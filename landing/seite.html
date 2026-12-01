@@ -242,9 +242,9 @@ footer a{margin-right:16px}
 <script>
 (function(){
   // download files: next to this page in download/ or on GitHub Releases (ROSETTA_DOWNLOAD_BASE); names come from the build
-  var FILES={windows:{href:"/*@@DL@@*//*@@WIN@@*/",label:"Für Windows herunterladen",meta:"Windows 10 und 11"},
-             mac:{href:"/*@@DL@@*//*@@MAC@@*/",label:"Für Mac herunterladen",meta:"macOS 13 oder neuer, Apple-Chip und Intel"},
-             linux:{href:"/*@@DL@@*//*@@LINUX@@*/",label:"Für Linux herunterladen",meta:"Ubuntu und Pop!_OS (.deb)"}};
+  var FILES={windows:{href:"/*@@WINURL@@*/",label:"Für Windows herunterladen",meta:"Windows 10 und 11"},
+             mac:{href:"/*@@MACURL@@*/",label:"Für Mac herunterladen",meta:"macOS 13 oder neuer, Apple-Chip und Intel"},
+             linux:{href:"/*@@LINUXURL@@*/",label:"Für Linux herunterladen",meta:"Ubuntu und Pop!_OS (.deb)"}};
   var NAMES={windows:"Windows",mac:"Mac",linux:"Linux"};
   function detect(){
     var p=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"")+" "+navigator.userAgent;
@@ -263,7 +263,10 @@ footer a{margin-right:16px}
   var os=detect();
   document.querySelectorAll("[data-dl]").forEach(function(box){
     var main=box.querySelector("[data-main]"),other=box.querySelector("[data-other]");
-    if(os){
+    if(os&&!FILES[os].href){
+      main.querySelector("[data-label]").textContent="Download folgt in Kürze";
+      main.querySelector("[data-meta]").textContent="Die Version für "+NAMES[os]+" wird gerade bereitgestellt.";
+    }else if(os){
       main.href=FILES[os].href;main.setAttribute("download","");
       main.querySelector("[data-label]").textContent=FILES[os].label;
       main.querySelector("[data-meta]").textContent=FILES[os].meta+" · kostenlos, ohne Konto";
@@ -276,7 +279,7 @@ footer a{margin-right:16px}
       main.querySelector("[data-meta]").textContent="Für Windows, Mac und Linux. Bitte am Computer öffnen.";
     }
     var rest=Object.keys(FILES).filter(function(k){return k!==os;});
-    other.innerHTML=(os?"Anderes System: ":"Direkt wählen: ")+rest.map(function(k){return '<a href="'+FILES[k].href+'" download>'+NAMES[k]+"</a>";}).join(" · ");
+    other.innerHTML=(os?"Anderes System: ":"Direkt wählen: ")+rest.map(function(k){return FILES[k].href?'<a href="'+FILES[k].href+'" download>'+NAMES[k]+"</a>":NAMES[k]+" (bald)";}).join(" · ");
   });
   var h=os&&document.querySelector('#hilfe details[data-os="'+os+'"]');
   if(h)h.parentNode.insertBefore(h,h.parentNode.firstChild);

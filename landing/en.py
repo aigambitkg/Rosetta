@@ -1,5 +1,8 @@
 # English texts for the landing page: (German in seite.html, English). Applied in order by landing/bauen.py.
 PAIRS = [
+    ('"Download folgt in Kürze"', '"Download coming soon"'),
+    ('"Die Version für "+NAMES[os]+" wird gerade bereitgestellt."', '"The "+NAMES[os]+" version is being prepared."'),
+    ('" (bald)"', '" (soon)"'),
     ('>Quellcode auf GitHub</a>', '>Source code on GitHub</a>'),
     ('alt="Rosetta-Logo"', 'alt="Rosetta logo"'),
     ('<html lang="de">', '<html lang="en">'),

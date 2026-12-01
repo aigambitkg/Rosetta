@@ -5,6 +5,7 @@ Impressum und Datenschutzerklärung: ROSETTA_IMPRESSUM und ROSETTA_DATENSCHUTZ a
 Der Ordner build/landing kann so auf jeden statischen Webspace (z. B. Netlify) gelegt werden."""
 import glob
 import json
+import urllib.request
 import os
 import re
 import shutil
@@ -58,8 +59,24 @@ def main():
                      ("landing/bilder/og-de.jpg", "bilder/og-de.jpg"), ("landing/bilder/og-en.jpg", "bilder/og-en.jpg")):
         shutil.copy2(os.path.join(REPO, src), os.path.join(OUT, dst))
     site = (os.environ.get("ROSETTA_SITE") or (os.environ.get("URL", "") if os.environ.get("NETLIFY") else "")).rstrip("/")
+    urls = {k: (remote + v if remote else "download/" + v) for k, v in found.items()}
     if remote:
         os.rmdir(dl)
+        # GitHub Releases: nur Dateien verlinken, die im neuesten Release wirklich liegen (sonst "Download folgt")
+        m = re.match(r"https://github\.com/([^/]+)/([^/]+)/releases/", remote)
+        if m:
+            assets = set()
+            try:
+                req = urllib.request.Request(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}/releases/latest",
+                                             headers={"Accept": "application/vnd.github+json", "User-Agent": "rosetta-landing-build"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    assets = {a["name"] for a in json.load(r).get("assets", [])}
+            except Exception as e:
+                print("GitHub-Release nicht erreichbar (Repo privat oder noch kein Release):", e)
+            for k, v in found.items():
+                if v not in assets:
+                    print("noch nicht im Release:", v)
+                    urls[k] = ""
     common = {"SCHRIFT": fonts, "VERSION": ver, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"]}
     langs = {
         "de": {"BASE": "", "OTHER": "en/", "OTHERCODE": "en", "OTHERNAME": "EN",
@@ -91,7 +108,9 @@ def main():
               "codeRepository": "https://github.com/aigambitkg/Rosetta",
               "publisher": {"@type": "Organization", "name": "AI-Gambit"},
               "image": site + "/bilder/og-" + code + ".jpg" if site else "bilder/og-" + code + ".jpg"}
-        extra = {**meta, "SELFURL": self_url, "DL": remote or vals["BASE"] + "download/", "JSONLD": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
+        extra = {**meta, "SELFURL": self_url, "WINURL": urls["WIN"] and (urls["WIN"] if remote else vals["BASE"] + urls["WIN"]),
+                 "MACURL": urls["MAC"] and (urls["MAC"] if remote else vals["BASE"] + urls["MAC"]),
+                 "LINUXURL": urls["LINUX"] and (urls["LINUX"] if remote else vals["BASE"] + urls["LINUX"]), "JSONLD": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
                  "OGIMG": (site + "/" if site else vals["BASE"]) + "bilder/og-" + code + ".jpg"}
         for key, value in {**common, **vals, **extra, "DEURL": site + "/", "ENURL": site + "/en/"}.items():
             text = text.replace(f"/*@@{key}@@*/", value)
