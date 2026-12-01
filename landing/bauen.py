@@ -36,7 +36,14 @@ def main():
     dl = os.path.join(OUT, "download")
     os.makedirs(dl)
     found = {}
+    # ROSETTA_DOWNLOAD_BASE gesetzt (z. B. GitHub Releases): Links zeigen dorthin, nichts wird kopiert.
+    remote = os.environ.get("ROSETTA_DOWNLOAD_BASE", "").strip()
+    if remote and not remote.endswith("/"):
+        remote += "/"
     for key, pattern in (("WIN", "Rosetta-Setup.exe"), ("MAC", "Rosetta.dmg"), ("LINUX", "rosetta_*_all.deb")):
+        if remote:
+            found[key] = pattern.replace("*", ver.replace("-", "."))
+            continue
         hits = sorted(glob.glob(os.path.join(BUILD, pattern)))
         name = os.path.basename(hits[-1]) if hits else pattern.replace("*", ver.replace("-", "."))
         if hits:
@@ -50,7 +57,9 @@ def main():
                      ("icons/apple-touch-icon.png", "apple-touch-icon.png"), ("icons/rosetta-128.png", "bilder/rosetta-logo.png"),
                      ("landing/bilder/og-de.jpg", "bilder/og-de.jpg"), ("landing/bilder/og-en.jpg", "bilder/og-en.jpg")):
         shutil.copy2(os.path.join(REPO, src), os.path.join(OUT, dst))
-    site = os.environ.get("ROSETTA_SITE", "").rstrip("/")
+    site = (os.environ.get("ROSETTA_SITE") or (os.environ.get("URL", "") if os.environ.get("NETLIFY") else "")).rstrip("/")
+    if remote:
+        os.rmdir(dl)
     common = {"SCHRIFT": fonts, "VERSION": ver, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"]}
     langs = {
         "de": {"BASE": "", "OTHER": "en/", "OTHERCODE": "en", "OTHERNAME": "EN",
@@ -82,7 +91,7 @@ def main():
               "codeRepository": "https://github.com/aigambitkg/Rosetta",
               "publisher": {"@type": "Organization", "name": "AI-Gambit"},
               "image": site + "/bilder/og-" + code + ".jpg" if site else "bilder/og-" + code + ".jpg"}
-        extra = {**meta, "SELFURL": self_url, "JSONLD": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
+        extra = {**meta, "SELFURL": self_url, "DL": remote or vals["BASE"] + "download/", "JSONLD": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
                  "OGIMG": (site + "/" if site else vals["BASE"]) + "bilder/og-" + code + ".jpg"}
         for key, value in {**common, **vals, **extra, "DEURL": site + "/", "ENURL": site + "/en/"}.items():
             text = text.replace(f"/*@@{key}@@*/", value)
@@ -90,6 +99,13 @@ def main():
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as fh:
             fh.write(text)
+    if site:
+        with open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8") as fh:
+            fh.write(f"User-agent: *\nAllow: /\nSitemap: {site}/sitemap.xml\n")
+        alt = f'<xhtml:link rel="alternate" hreflang="de" href="{site}/"/><xhtml:link rel="alternate" hreflang="en" href="{site}/en/"/>'
+        urls = "".join(f"<url><loc>{site}{p}</loc><lastmod>{ver[:10]}</lastmod>{alt}</url>" for p in ("/", "/en/"))
+        with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8") as fh:
+            fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + urls + "</urlset>\n")
     print("gebaut:", OUT, "(Deutsch und Englisch)")
 
 

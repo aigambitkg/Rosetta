@@ -1,0 +1,23 @@
+# Landingpage auf Netlify: baut aus landing/ (nur Python-Standardbibliothek), keine Installer im Repo nötig.
+# Die Download-Knöpfe zeigen auf die Dateien des neuesten GitHub-Release.
+[build]
+  command = "python3 landing/bauen.py"
+  publish = "build/landing"
+
+[build.environment]
+  ROSETTA_DOWNLOAD_BASE = "https://github.com/aigambitkg/Rosetta/releases/latest/download/"
+  PYTHON_VERSION = "3.11"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+[[headers]]
+  for = "/bilder/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

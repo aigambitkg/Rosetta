@@ -236,15 +236,15 @@ footer a{margin-right:16px}
 
 <footer><div class="wrap">
   <span>Rosetta von AI-Gambit · Version <span data-version>/*@@VERSION@@*/</span></span>
-  <span><a href="/*@@IMPRESSUM@@*/">Impressum</a><a href="/*@@DATENSCHUTZ@@*/">Datenschutzerklärung</a></span>
+  <span><a href="https://github.com/aigambitkg/Rosetta">Quellcode auf GitHub</a><a href="/*@@IMPRESSUM@@*/">Impressum</a><a href="/*@@DATENSCHUTZ@@*/">Datenschutzerklärung</a></span>
 </div></footer>
 
 <script>
 (function(){
-  // the download files sit next to this page in download/; names come from the build
-  var FILES={windows:{href:"/*@@BASE@@*/download//*@@WIN@@*/",label:"Für Windows herunterladen",meta:"Windows 10 und 11"},
-             mac:{href:"/*@@BASE@@*/download//*@@MAC@@*/",label:"Für Mac herunterladen",meta:"macOS 13 oder neuer, Apple-Chip und Intel"},
-             linux:{href:"/*@@BASE@@*/download//*@@LINUX@@*/",label:"Für Linux herunterladen",meta:"Ubuntu und Pop!_OS (.deb)"}};
+  // download files: next to this page in download/ or on GitHub Releases (ROSETTA_DOWNLOAD_BASE); names come from the build
+  var FILES={windows:{href:"/*@@DL@@*//*@@WIN@@*/",label:"Für Windows herunterladen",meta:"Windows 10 und 11"},
+             mac:{href:"/*@@DL@@*//*@@MAC@@*/",label:"Für Mac herunterladen",meta:"macOS 13 oder neuer, Apple-Chip und Intel"},
+             linux:{href:"/*@@DL@@*//*@@LINUX@@*/",label:"Für Linux herunterladen",meta:"Ubuntu und Pop!_OS (.deb)"}};
   var NAMES={windows:"Windows",mac:"Mac",linux:"Linux"};
   function detect(){
     var p=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"")+" "+navigator.userAgent;
