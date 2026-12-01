@@ -1,0 +1,24 @@
+{
+  "id": "claude",
+  "name": "Claude",
+  "farbe": "#C96B4B",
+  "adresse": "https://claude.ai/",
+  "app": "claude://",
+  "notiz": "",
+  "zweck": "KI-Assistent für Texte, Zusammenfassungen und Ideen",
+  "stichworte": [
+    "ki",
+    "ai",
+    "text",
+    "zusammenfassen",
+    "prompt"
+  ],
+  "regeln": [
+    {
+      "id": "mx3i6oauo236k",
+      "text": "Keine Personendaten oder vertraulichen Kundendaten eingeben.",
+      "pflicht": true
+    }
+  ],
+  "reihenfolge": 3
+}

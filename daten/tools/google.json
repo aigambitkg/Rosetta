@@ -1,0 +1,27 @@
+{
+  "id": "google",
+  "name": "Google Workspace",
+  "farbe": "#4285F4",
+  "adresse": "https://mail.google.com/",
+  "app": "",
+  "notiz": "",
+  "zweck": "E-Mail, Kalender, Dateien (Drive) und Videocalls",
+  "stichworte": [
+    "mail",
+    "email",
+    "kalender",
+    "termin",
+    "drive",
+    "datei",
+    "ablage",
+    "meet"
+  ],
+  "regeln": [
+    {
+      "id": "mx3i6oaunhuo6",
+      "text": "Dateien im Team-Drive ablegen, nicht in „Meine Ablage“.",
+      "pflicht": true
+    }
+  ],
+  "reihenfolge": 6
+}

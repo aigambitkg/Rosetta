@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rosetta</title>
+<meta name="description" content="Rosetta ist der Arbeitsplatz mit eingebautem Standard: Abläufe, Tools und Regeln an einem Ort. Läuft auf deinem Rechner, deine Daten bleiben bei dir.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="alternate" hreflang="de" href="/*@@DEURL@@*/">
+<link rel="alternate" hreflang="en" href="/*@@ENURL@@*/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 2h28v20l-8 8H2z' fill='%230f7a62'/%3E%3Cpath d='M9 9h14v4H9zm0 7h9v4H9z' fill='%23f7f5ef'/%3E%3C/svg%3E">
+<style>
+/*@@SCHRIFT@@*/
+:root{
+  --ink:#0b1a1f;--night:#0d2329;--deep:#10343a;--brand:#0f7a62;--brand-600:#0c6652;--brand-300:#5cc4a8;--brand-50:#eaf6f2;
+  --gold:#d4af37;--gold-600:#b8941f;--sand:#f7f5ef;--line:#e3e0d6;--card:#fff;--muted:#4d5f63;
+  --bg:var(--sand);--fg:var(--ink);--soft:var(--muted);--panel:var(--card);--edge:var(--line);
+  --ease:cubic-bezier(.2,.9,.25,1.15);
+  --display:"Rosetta Display","Montserrat",system-ui,sans-serif;--text:"Rosetta Text","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:var(--ink);--fg:#eef2ef;--soft:#a9bab7;--panel:var(--night);--edge:#1f3c42}}
+:root[data-theme="dark"]{--bg:var(--ink);--fg:#eef2ef;--soft:#a9bab7;--panel:var(--night);--edge:#1f3c42}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--text);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.cut{clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c,14px)),calc(100% - var(--c,14px)) 100%,0 100%)}
+
+/* top */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font:700 18px var(--display);letter-spacing:.01em;text-decoration:none}
+.logo i{width:22px;height:22px;background:var(--brand);--c:7px;display:block}
+header nav a{font-size:14px;text-decoration:none;color:var(--soft);margin-left:20px}
+header nav a:hover{color:var(--fg)}
+header nav a.lang{font:700 12px var(--display);letter-spacing:.08em;color:var(--fg);border:1px solid var(--edge);padding:4px 8px}
+
+/* hero */
+.hero{background:var(--night);color:#eef2ef;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:auto -10% -40% 45%;height:120%;background:linear-gradient(135deg,transparent 0 40%,rgba(15,122,98,.35) 40% 60%,transparent 60%);transform:skewX(-18deg)}
+.hero .wrap{position:relative;padding:72px 16px 80px;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.kicker{display:inline-flex;align-items:center;gap:8px;font:600 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--brand-300)}
+.kicker::before{content:"";width:10px;height:10px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 55%,55% 100%,0 100%)}
+h1{font:800 clamp(34px,5.2vw,56px)/1.08 var(--display);margin:16px 0 18px;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--gold)}
+.lead{font-size:19px;color:#c9d6d3;max-width:34em;margin:0 0 30px}
+.dl{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.btn-dl{--c:14px;display:inline-flex;align-items:center;gap:14px;background:var(--gold);color:var(--ink);text-decoration:none;font:700 18px var(--display);padding:18px 30px 18px 24px;border:0;cursor:pointer;transition:transform .35s var(--ease),background .2s}
+.btn-dl:hover{background:#e2bf4a;transform:translateY(-2px)}
+.btn-dl:active{transform:translateY(1px) scale(.99)}
+.btn-dl svg{width:22px;height:22px;flex:none}
+.btn-dl small{display:block;font:500 12px var(--text);opacity:.75;margin-top:2px}
+.btn-dl.done{animation:stamp .6s var(--ease)}
+@keyframes stamp{0%{transform:scale(1)}35%{transform:scale(.96)}100%{transform:scale(1)}}
+.other{font-size:14px;color:#a9bab7}
+.other a{color:#eef2ef;margin:0 4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:14px;color:#c9d6d3;padding:0;list-style:none}
+.facts li::before{content:"✓";color:var(--brand-300);font-weight:700;margin-right:6px}
+
+/* mock window */
+.mock{background:var(--sand);color:var(--ink);--c:22px;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);transform:rotate(1.2deg);animation:rise .9s var(--ease) both .15s}
+@keyframes rise{from{opacity:0;transform:translateY(24px) rotate(1.2deg)}}
+.mock-bar{display:flex;gap:6px;padding:10px 12px;background:var(--deep)}
+.mock-bar span{width:28px;height:6px;background:#2c5059}
+.mock-bar span:first-child{background:var(--gold)}
+.mock-body{padding:18px}
+.mock-q{background:#fff;border:2px solid var(--brand);padding:10px 12px;font:600 14px var(--display);display:flex;justify-content:space-between}
+.mock-q b{color:var(--brand)}
+.mock-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mock-card{background:#fff;border:1px solid var(--line);padding:10px;font-size:12px;--c:8px;opacity:0;animation:pop .5s var(--ease) forwards}
+.mock-card:nth-child(1){animation-delay:.5s}.mock-card:nth-child(2){animation-delay:.62s}.mock-card:nth-child(3){animation-delay:.74s}.mock-card:nth-child(4){animation-delay:.86s}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mock-card b{display:block;font:700 13px var(--display);margin-bottom:4px}
+.mock-card i{display:inline-block;font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;background:var(--brand-50);color:var(--brand-600);margin-right:4px}
+.mock-card i.g{background:#f8efcf;color:#7a5f0c}
+
+/* sections */
+section.band{padding:80px 0}
+.sh{display:flex;align-items:center;gap:10px;font:700 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
+.sh::before{content:"";width:10px;height:10px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 55%,55% 100%,0 100%)}
+h2{font:800 clamp(26px,3.4vw,38px)/1.15 var(--display);margin:10px 0 14px;max-width:22em}
+.sub{color:var(--soft);font-size:18px;max-width:40em;margin:0 0 36px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s;padding:0;list-style:none;margin:0}
+.steps li{background:var(--panel);border:1px solid var(--edge);padding:26px 22px 24px;--c:16px;position:relative;counter-increment:s;transition:transform .35s var(--ease),border-color .2s}
+.steps li:hover{transform:translateY(-3px);border-color:var(--brand)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;background:var(--brand);color:#fff;font:800 18px var(--display);margin-bottom:16px;clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
+.steps b{display:block;font:700 18px var(--display);margin-bottom:6px}
+.steps p{margin:0;color:var(--soft);font-size:15px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.val{border-top:4px solid var(--brand);background:var(--panel);padding:24px 22px;--c:16px}
+.val:nth-child(2){border-color:var(--gold)}
+.val:nth-child(3){border-color:var(--deep)}
+.val h3{font:700 19px/1.3 var(--display);margin:0 0 8px}
+.val p{margin:0 0 10px;color:var(--soft);font-size:15px}
+.val ul{margin:0;padding-left:18px;font-size:14px;color:var(--soft)}
+.promise{background:var(--deep);color:#eef2ef}
+.promise .sh{color:var(--brand-300)}
+.promise .sub{color:#c9d6d3}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#1f4a52;border:1px solid #1f4a52}
+.pgrid div{background:var(--deep);padding:22px 20px}
+.pgrid b{display:block;font:700 17px var(--display);margin-bottom:6px;color:#fff}
+.pgrid span{font-size:14px;color:#c9d6d3}
+.help{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.help details{background:var(--panel);border:1px solid var(--edge);padding:16px 18px;--c:12px}
+.help summary{cursor:pointer;font:700 16px var(--display);list-style:none;display:flex;justify-content:space-between;gap:10px}
+.help summary::after{content:"+";color:var(--brand);font-weight:800;transition:transform .3s var(--ease)}
+.help details[open] summary::after{transform:rotate(45deg)}
+.help p,.help ol{color:var(--soft);font-size:15px;margin:10px 0 0}
+.help ol{padding-left:20px}
+.cta{text-align:center}
+.cta .dl{align-items:center}
+.cta .btn-dl{margin:0 auto}
+.cta .other a{color:var(--fg)}
+footer{border-top:1px solid var(--edge);padding:28px 0 40px;font-size:14px;color:var(--soft)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+footer a{margin-right:16px}
+
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;padding:48px 16px 56px;gap:36px}
+  .mock{transform:none}
+  .steps,.grid3,.help{grid-template-columns:1fr}
+  .pgrid{grid-template-columns:1fr 1fr}
+  header nav a:not(.lang):not([href="#download"]){display:none}
+  section.band{padding:56px 0}
+}
+@media (max-width:480px){.pgrid{grid-template-columns:1fr}.btn-dl{width:100%;justify-content:center}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.mock-card{opacity:1}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#top"><i class="cut" aria-hidden="true"></i>Rosetta</a>
+  <nav><a href="#so-gehts">So geht's</a><a href="#team">Für Teams</a><a href="#datenschutz">Datenschutz</a><a href="#download">Herunterladen</a><a class="lang" href="/*@@OTHER@@*/" hreflang="/*@@OTHERCODE@@*/" data-lang="/*@@OTHERCODE@@*/">/*@@OTHERNAME@@*/</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="kicker">Für alle Abteilungen</span>
+    <h1>Dein Arbeitsplatz mit <em>eingebautem Standard</em>.</h1>
+    <p class="lead">Rosetta zeigt bei jeder Aufgabe, wie sie bei euch richtig geht: welches Tool, welche Regeln, welche Vorlage. Schritt für Schritt, ohne Handbuch. Läuft auf deinem Rechner, deine Daten bleiben bei dir.</p>
+    <div class="dl" data-dl>
+      <a class="btn-dl cut" href="#download" data-main><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span><span data-label>Rosetta herunterladen</span><small data-meta>Kostenlos, ohne Konto</small></span></a>
+      <span class="other" data-other></span>
+    </div>
+    <ul class="facts"><li>Kein Konto</li><li>Keine Administratorrechte</li><li>Startklar in 3 Minuten</li></ul>
+  </div>
+  <div class="mock cut" aria-hidden="true">
+    <div class="mock-bar"><span></span><span></span><span></span></div>
+    <div class="mock-body">
+      <div class="mock-q"><span>Was möchtest du tun?</span><b>Angebot schreiben</b></div>
+      <div class="mock-cards">
+        <div class="mock-card cut"><b>Angebot erstellen</b><i>HubSpot</i><i class="g">Regel: 4-Augen</i></div>
+        <div class="mock-card cut"><b>Kunde nachfassen</b><i>Outlook</i><i>Vorlage</i></div>
+        <div class="mock-card cut"><b>KI sicher nutzen</b><i class="g">Team-Standard</i></div>
+        <div class="mock-card cut"><b>Urlaub beantragen</b><i>Personio</i></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="so-gehts"><div class="wrap">
+  <span class="sh">So geht's</span>
+  <h2>In drei Schritten startklar.</h2>
+  <p class="sub">Keine Schulung, keine Einrichtung durch die IT. Rosetta fragt dich am Anfang, was du brauchst, und richtet sich passend ein.</p>
+  <ol class="steps">
+    <li class="cut"><b>Herunterladen</b><p>Ein Klick oben. Rosetta erkennt dein System und gibt dir die passende Datei.</p></li>
+    <li class="cut"><b>Fünf kurze Fragen</b><p>Bereich, Tools, wie du KI nutzen willst. Daraus wird dein Startpaket mit fertigen Abläufen und Regeln.</p></li>
+    <li class="cut"><b>Ersten Ablauf starten</b><p>Tipp ein, was du tun willst. Rosetta führt dich durch jeden Schritt und öffnet die richtigen Tools.</p></li>
+  </ol>
+</div></section>
+
+<section class="band" id="team" style="padding-top:0"><div class="wrap">
+  <span class="sh">Was Rosetta anders macht</span>
+  <h2>Kein weiteres Tool. Die Ordnung über deinen Tools.</h2>
+  <p class="sub">Rosetta ersetzt nichts, was ihr schon nutzt. Es sorgt dafür, dass alle es gleich nutzen.</p>
+  <div class="grid3">
+    <div class="val cut"><h3>Ein Ort statt Tool-Chaos</h3><p>Abläufe, Tools, Vorlagen und Aufgaben an einer Stelle. Für jede wiederkehrende Aufgabe ein klarer Weg.</p><ul><li>Pflicht-Regeln als Haken, die man nicht überspringt</li><li>Startpakete für Vertrieb, Marketing, Personal, Buchhaltung und mehr</li></ul></div>
+    <div class="val cut"><h3>Ein Standard fürs ganze Team</h3><p>Eine Person gestaltet, alle anderen nutzen. Verteilt über den Ordner, den eure Firma schon teilt.</p><ul><li>OneDrive, SharePoint, Google Drive oder Netzlaufwerk</li><li>Kein eigener Server, jede Version unterschrieben</li></ul></div>
+    <div class="val cut"><h3>KI sicher nutzen</h3><p>KI ist aus, bis du sie einschaltest. Lokale Modelle gehen immer, Cloud-KI nur nach Freigabe je Ablauf.</p><ul><li>Namen, E-Mails und IBANs werden vorher ersetzt</li><li>Alles, was nach außen geht, gibt eine Person frei</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band promise" id="datenschutz"><div class="wrap">
+  <span class="sh">Unser Versprechen</span>
+  <h2>Deine Daten bleiben bei dir.</h2>
+  <p class="sub">Rosetta speichert alles als normale Dateien auf deinem Rechner. Wir sehen nichts davon.</p>
+  <div class="pgrid">
+    <div><b>Kein Konto</b><span>Herunterladen, öffnen, loslegen.</span></div>
+    <div><b>Keine Cloud-Pflicht</b><span>Läuft vollständig lokal, auch offline.</span></div>
+    <div><b>Kein Tracking</b><span>Auch diese Seite lädt nichts von Dritten.</span></div>
+    <div><b>Deine Dateien</b><span>Lesbar, kopierbar, jederzeit mitnehmbar.</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="hilfe"><div class="wrap">
+  <span class="sh">Erster Start</span>
+  <h2>Falls dein System nachfragt.</h2>
+  <p class="sub">Rosetta ist noch neu und hat noch kein gekauftes Herausgeber-Zertifikat. Deshalb fragt dein System beim ersten Öffnen einmal nach.</p>
+  <div class="help">
+    <details class="cut" data-os="windows"><summary>Windows</summary><ol><li>„Rosetta-Setup.exe“ doppelklicken.</li><li>Erscheint „Der Computer wurde durch Windows geschützt“: auf <b>Weitere Informationen</b> klicken.</li><li>Dann <b>Trotzdem ausführen</b>. Fertig.</li></ol></details>
+    <details class="cut" data-os="mac"><summary>Mac</summary><ol><li>„Rosetta.dmg“ öffnen und Rosetta in „Programme“ ziehen.</li><li>Beim ersten Öffnen: Rechtsklick auf Rosetta, dann <b>Öffnen</b>.</li><li>Ab macOS 15: Systemeinstellungen, Datenschutz &amp; Sicherheit, <b>Dennoch öffnen</b>.</li></ol></details>
+    <details class="cut" data-os="linux"><summary>Linux</summary><ol><li>Die .deb-Datei doppelklicken, die Software-Verwaltung öffnet sich.</li><li><b>Installieren</b> klicken.</li><li>Rosetta im Anwendungsmenü starten.</li></ol><p>Für Ubuntu und Pop!_OS. Im Terminal: <code>sudo apt install ./rosetta_*.deb</code></p></details>
+  </div>
+</div></section>
+
+<section class="band cta" id="download" style="padding-top:0"><div class="wrap">
+  <h2 style="margin:0 auto 10px">Bereit? Probier es aus.</h2>
+  <p class="sub" style="margin:0 auto 26px">Kostenlos ausprobieren, in drei Minuten startklar.</p>
+  <div class="dl" data-dl>
+    <a class="btn-dl cut" href="#download" data-main><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span><span data-label>Rosetta herunterladen</span><small data-meta>Kostenlos, ohne Konto</small></span></a>
+    <span class="other" data-other style="color:var(--soft)"></span>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>Rosetta von AI-Gambit · Version <span data-version>/*@@VERSION@@*/</span></span>
+  <span><a href="/*@@IMPRESSUM@@*/">Impressum</a><a href="/*@@DATENSCHUTZ@@*/">Datenschutzerklärung</a></span>
+</div></footer>
+
+<script>
+(function(){
+  // the download files sit next to this page in download/; names come from the build
+  var FILES={windows:{href:"/*@@BASE@@*/download//*@@WIN@@*/",label:"Für Windows herunterladen",meta:"Windows 10 und 11"},
+             mac:{href:"/*@@BASE@@*/download//*@@MAC@@*/",label:"Für Mac herunterladen",meta:"macOS 13 oder neuer, Apple-Chip und Intel"},
+             linux:{href:"/*@@BASE@@*/download//*@@LINUX@@*/",label:"Für Linux herunterladen",meta:"Ubuntu und Pop!_OS (.deb)"}};
+  var NAMES={windows:"Windows",mac:"Mac",linux:"Linux"};
+  function detect(){
+    var p=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"")+" "+navigator.userAgent;
+    if(/iPhone|iPad|Android/i.test(p))return "";
+    if(/Win/i.test(p))return "windows";
+    if(/Mac/i.test(p))return "mac";
+    if(/Linux|X11/i.test(p))return "linux";
+    return "";
+  }
+  // first visit: people whose browser is not German get the English page; a click on DE/EN is remembered
+  var here=document.documentElement.lang,pick=null;
+  try{pick=localStorage.getItem("rosetta-lang");}catch(e){}
+  var want=pick||(/^de\b/i.test(navigator.language||"")?"de":"en");
+  if(want!==here){var sw=document.querySelector("a.lang");if(sw){location.replace(sw.getAttribute("href"));return;}}
+  document.querySelectorAll("a.lang").forEach(function(a){a.addEventListener("click",function(){try{localStorage.setItem("rosetta-lang",a.dataset.lang);}catch(e){}});});
+  var os=detect();
+  document.querySelectorAll("[data-dl]").forEach(function(box){
+    var main=box.querySelector("[data-main]"),other=box.querySelector("[data-other]");
+    if(os){
+      main.href=FILES[os].href;main.setAttribute("download","");
+      main.querySelector("[data-label]").textContent=FILES[os].label;
+      main.querySelector("[data-meta]").textContent=FILES[os].meta+" · kostenlos, ohne Konto";
+      main.addEventListener("click",function(){
+        main.classList.remove("done");void main.offsetWidth;main.classList.add("done");
+        main.querySelector("[data-meta]").textContent="Download läuft. Danach die Datei öffnen.";
+        var h=document.querySelector('#hilfe details[data-os="'+os+'"]');if(h)h.open=true;
+      });
+    }else{
+      main.querySelector("[data-meta]").textContent="Für Windows, Mac und Linux. Bitte am Computer öffnen.";
+    }
+    var rest=Object.keys(FILES).filter(function(k){return k!==os;});
+    other.innerHTML=(os?"Anderes System: ":"Direkt wählen: ")+rest.map(function(k){return '<a href="'+FILES[k].href+'" download>'+NAMES[k]+"</a>";}).join(" · ");
+  });
+  var h=os&&document.querySelector('#hilfe details[data-os="'+os+'"]');
+  if(h)h.parentNode.insertBefore(h,h.parentNode.firstChild);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "id": "hubspot",
+  "name": "HubSpot",
+  "farbe": "#FF7A59",
+  "adresse": "https://app.hubspot.com/",
+  "app": "",
+  "notiz": "",
+  "zweck": "Kundenkontakte, Leads, Deals und Angebote",
+  "stichworte": [
+    "kunde",
+    "lead",
+    "deal",
+    "angebot",
+    "crm",
+    "vertrieb"
+  ],
+  "regeln": [
+    {
+      "id": "mx3i6oaupvbnd",
+      "text": "Jeder neue Kontakt bekommt eine Quelle (Messe, Website, Empfehlung).",
+      "pflicht": true
+    },
+    {
+      "id": "mx3i6oaucuui5",
+      "text": "Ein Deal hat immer Phase, Betrag und erwartetes Abschlussdatum.",
+      "pflicht": true
+    }
+  ],
+  "reihenfolge": 2
+}

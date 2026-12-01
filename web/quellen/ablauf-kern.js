@@ -1,0 +1,424 @@
+/* ===== Rosetta: Abläufe (Ketten über mehrere Tools), Tool-Regeln und Wegweiser =====
+   Deterministisch und lokal: Ein Ablauf plus Feldwerte plus Datum ergibt immer dieselben Aktionen.
+   Dieselbe Logik steckt in mcp/rosetta_mcp.py (Probelauf über MCP); Änderungen bitte dort spiegeln. */
+const FLOW_SEED="ablaeufe-1";
+const STEP_KINDS={
+  text:{label:"Text vorbereiten",hint:"Setzt einen Text mit Feldern zusammen und merkt ihn sich für spätere Schritte.",auto:true,icon:"¶"},
+  vorlage:{label:"Vorlage ausfüllen",hint:"Füllt eine vorhandene Vorlage oder einen Prompt mit den Feldern aus.",auto:true,icon:"▤"},
+  ki:{label:"KI fragen",hint:"Schickt einen Text mit Feldern an ein KI-Modell und merkt sich die Antwort für spätere Schritte.",auto:false,icon:"✦"},
+  kopieren:{label:"In Zwischenablage",hint:"Kopiert einen Text, damit du ihn im nächsten Tool einfügen kannst.",auto:false,icon:"⧉"},
+  oeffnen:{label:"Tool öffnen",hint:"Öffnet ein Tool, eine Unterseite oder eine Adresse.",auto:false,icon:"↗"},
+  mail:{label:"E-Mail vorbereiten",hint:"Öffnet dein Mailprogramm mit Empfänger, Betreff und Text.",auto:false,icon:"✉"},
+  datei:{label:"Datei speichern",hint:"Speichert einen Text als Datei mit Standard-Dateinamen.",auto:false,icon:"⤓"},
+  pruefen:{label:"Checkliste",hint:"Punkte zum Abhaken. Pflicht-Regeln eines Tools kommen automatisch dazu.",auto:false,icon:"✓"},
+  aufgabe:{label:"Aufgabe anlegen",hint:"Legt eine Aufgabe in dieser oder einer späteren Kalenderwoche an.",auto:true,icon:"☐"},
+  protokoll:{label:"Notiz ablegen",hint:"Legt eine Notiz oder ein Protokoll im Bereich Protokolle ab.",auto:true,icon:"✎"}
+};
+/* Stufe D: AI models. "lokal" stays on this computer (Ollama), "anthropic" goes to the cloud and needs a release per flow */
+const AI_PROVIDERS={lokal:"Lokales Modell (Ollama)",anthropic:"Anthropic (Claude)"};
+const AI_CLOUD=new Set(["anthropic"]);
+const AI_MODELS=["claude-opus-5-5","claude-sonnet-5-5","claude-haiku-5-5"],AI_LOCAL_URL="http://localhost:11434";
+const localAiUrl=u=>/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?\/?$/i.test(str(u).trim());
+function normAi(a){a=a&&typeof a==="object"?a:{};return {on:a.on===true,anthropicModel:AI_MODELS.includes(str(a.anthropicModel))?str(a.anthropicModel):AI_MODELS[0],
+  localUrl:localAiUrl(a.localUrl)?str(a.localUrl).trim().replace(/\/$/,""):AI_LOCAL_URL,localModel:str(a.localModel).trim().slice(0,80),chatCloud:a.chatCloud===true,protect:(Array.isArray(a.protect)?a.protect:[]).map(x=>str(x).trim()).filter(Boolean).slice(0,500),
+  cats:Object.fromEntries(Object.entries(a.cats&&typeof a.cats==="object"?a.cats:{}).filter(([k,v])=>PSEUDO_CATS_KEYS.includes(k)&&typeof v==="boolean")),
+  vars:Array.isArray(a.vars)?a.vars.map(x=>normKey(x)).filter(Boolean).slice(0,300):null,sensitive:(Array.isArray(a.sensitive)?a.sensitive:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,200),mcp:a.mcp!==false};}
+const PSEUDO_CATS_KEYS=["meine","namen","anrede","email","tel","iban","adresse","datum","betrag","nummer","sensibel"];
+const aiToJson=a=>JSON.stringify({an:!!a.on,anthropic:{modell:a.anthropicModel},lokal:{adresse:a.localUrl,modell:a.localModel},chat:{anthropic:!!a.chatCloud},schutzliste:a.protect||[],
+  schutz:Object.assign({kategorien:pseudoCats(a)},Array.isArray(a.vars)?{variablen:a.vars}:{},a.sensitive&&a.sensitive.length?{stichworte:a.sensitive}:{},{mcp:a.mcp!==false}),
+  hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Modelle festgelegt. Schlüssel liegen im Schlüsselbund des Systems, nie hier."},null,2)+"\n";
+/* Stufe C: fill the start form from a photo or PDF. The model only proposes values; the person checks them and starts. */
+function formFillPrompt(fields){
+  return "Lies das beigefügte Dokument (Foto, Scan oder PDF) und fülle daraus diese Felder aus: "+fields.map(x=>`„${x.name}“${x.options&&x.options.length?` (einer von: ${x.options.join(", ")})`:""}`).join(", ")+
+    ". Antworte nur mit einem JSON-Objekt, das genau diese Feldnamen als Schlüssel hat. Ist ein Wert im Dokument nicht zu finden, nimm einen leeren Text. Datumsangaben als TT.MM.JJJJ. Keine Erklärungen.";
+}
+function parseFormFill(text,fields){
+  const t=str(text),a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<=a)return {};
+  let o;try{o=JSON.parse(t.slice(a,b+1));}catch(e){return {};}if(!o||typeof o!=="object")return {};
+  const out={};Object.keys(o).forEach(k=>{const f=fields.find(x=>normKey(x.name)===normKey(k));const v=o[k]==null?"":String(o[k]).trim();
+    if(!f||!v||typeof o[k]==="object")return;let w=v;if(f.options&&f.options.length){w=f.options.find(x=>x.toLowerCase()===v.toLowerCase());if(!w)return;}out[f.key]=w.slice(0,2000);});
+  return out;
+}
+const RESULT_KINDS=new Set(["text","vorlage","ki"]);
+/* Stufe B: steps that may run without a person (only local results inside Rosetta) */
+const HEADLESS_KINDS=new Set(["text","vorlage","aufgabe","protokoll","datei"]);
+function headlessBlockers(f){return [...new Set((f.steps||[]).filter(s=>!s.invalid&&!HEADLESS_KINDS.has(s.kind)).map(s=>STEP_KINDS[s.kind].label))];}
+const STEP_ORDER=["text","vorlage","ki","kopieren","oeffnen","mail","datei","pruefen","aufgabe","protokoll"];
+/* field rules that keep the company standard: required, pattern, choice */
+const FIELD_PATTERNS={
+  email:{re:/^[^\s@]+@[^\s@]+\.[^\s@]+$/,label:"E-Mail-Adresse",hint:"eine E-Mail-Adresse wie name@firma.de"},
+  zahl:{re:/^-?\d+([.,]\d+)?$/,label:"Zahl",hint:"eine Zahl, z. B. 1200 oder 12,5"},
+  datum:{re:/^(\d{1,2}\.\d{1,2}\.\d{4}|\d{4}-\d{2}-\d{2})$/,label:"Datum",hint:"ein Datum wie 31.12.2026"},
+  telefon:{re:/^\+?[\d][\d\s\/()-]{4,}$/,label:"Telefonnummer",hint:"eine Telefonnummer wie +49 30 1234567"},
+  plz:{re:/^\d{5}$/,label:"Postleitzahl",hint:"eine fünfstellige Postleitzahl"}
+};
+const WEEK_SHIFT={diese:0,naechste:1,uebernaechste:2,in4:4};
+const WEEK_LABEL={diese:"diese Woche",naechste:"nächste Woche",uebernaechste:"übernächste Woche",in4:"in 4 Wochen"};
+const str=v=>v==null?"":String(v);
+function normRules(a){return Array.isArray(a)?a.filter(r=>r&&str(r.text).trim()).map(r=>({id:str(r.id)||uid(),text:str(r.text).replace(/\s*\n\s*/g," ").trim(),required:!!(r.required||r.pflicht)})):[];}
+function normKeywords(a){return (Array.isArray(a)?a:str(a).split(",")).map(x=>str(x).trim()).filter(Boolean).filter((x,i,l)=>l.findIndex(y=>normKey(y)===normKey(x))===i);}
+function normPatternName(p){p=str(p).trim();if(!p)return "";if(FIELD_PATTERNS[p.toLowerCase()])return p.toLowerCase();try{new RegExp(p);return p;}catch(e){return "";}}
+function normFlowField(f){
+  if(!f||!str(f.name).trim())return null;
+  const options=(Array.isArray(f.options)?f.options:Array.isArray(f.auswahl)?f.auswahl:[]).map(x=>str(x).trim()).filter(Boolean);
+  return {name:str(f.name).trim(),required:!!(f.required||f.pflicht),pattern:normPatternName(f.pattern||f.muster),options,hint:str(f.hint||f.hinweis).trim()};
+}
+function normStep(s){
+  if(!s||typeof s!=="object")return null;
+  const kind=str(s.kind||s.art).toLowerCase();if(!STEP_KINDS[kind])return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel),invalid:true};
+  const items=(Array.isArray(s.items)?s.items:Array.isArray(s.punkte)?s.punkte:[]).map(x=>str(x).trim()).filter(Boolean);
+  const week=str(s.week||s.woche)||"diese";
+  return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim(),text:str(s.text),result:str(s.result||s.ergebnis).trim(),
+    tplId:str(s.tplId||s.vorlage),toolId:str(s.toolId||s.tool),page:str(s.page||s.seite),url:str(s.url||s.adresse).trim(),
+    to:str(s.to||s.an).trim(),subject:str(s.subject||s.betreff),fileName:str(s.fileName||s.dateiname),items,
+    toolRules:str(s.toolRules||s.toolregeln),provider:AI_PROVIDERS[str(s.provider||s.anbieter)]?str(s.provider||s.anbieter):"lokal",withFile:s.withFile===true||s.withFile==="1"||s.datei===true,week:WEEK_SHIFT[week]!==undefined?week:"diese",noteKind:(s.noteKind||s.notizart)==="protokoll"?"protokoll":"notiz"};
+}
+function normFlow(f){
+  if(!f||!str(f.title||f.titel).trim())return null;
+  const fields=(Array.isArray(f.fields)?f.fields:Array.isArray(f.felder)?f.felder:[]).map(normFlowField).filter(Boolean);
+  const steps=(Array.isArray(f.steps)?f.steps:Array.isArray(f.schritte)?f.schritte:[]).map(normStep).filter(Boolean);
+  const status=str(f.status)==="entwurf"?"entwurf":"aktiv",origin=["ki","beispiel"].includes(str(f.origin||f.herkunft))?str(f.origin||f.herkunft):"hand";
+  return {id:str(f.id)||uid(),title:str(f.title||f.titel).trim(),desc:str(f.desc||f.beschreibung).trim(),status,origin,fields,steps,usedAt:Number(f.usedAt)||0,note:str(f.note||f.ki_hinweis).trim(),
+    cloudOk:(f.cloudOk===true||f.cloud_erlaubt===true)&&status!=="entwurf",pseudo:!(f.pseudo===false||f.pseudonym===false)||status==="entwurf",
+    ohneKlick:(f.ohneKlick===true||f.ohne_klick===true)&&status!=="entwurf"&&!headlessBlockers({steps}).length};
+}
+function normFlows(a){const seen=new Set();return (Array.isArray(a)?a:[]).map(normFlow).filter(f=>{if(!f||seen.has(f.id))return false;seen.add(f.id);return true;});}
+function normOrders(a){return (Array.isArray(a)?a:[]).filter(o=>o&&str(o.flowId||o.ablauf_id)).map(o=>{const vals={};const w=o.vals||o.werte||{};if(w&&typeof w==="object")Object.keys(w).forEach(k=>{if(str(w[k]).trim())vals[str(k)]=str(w[k]);});
+  return {id:str(o.id)||uid(),flowId:str(o.flowId||o.ablauf_id),vals,created:str(o.created||o.erstellt),from:str(o.from||o.von)||"ki",note:str(o.note||o.hinweis).trim(),auto:o.auto===true||str(o.modus)==="ohne_klick"};});}
+/* run log of flows that ran without a click (einstellungen/laeufe.json), newest first, at most 50 */
+const RUN_RESULTS=["ok","fehler","abgebrochen"];
+function normRuns(a){return (Array.isArray(a)?a:[]).filter(r=>r&&str(r.flowId||r.ablauf_id)).map(r=>({id:str(r.id)||uid(),flowId:str(r.flowId||r.ablauf_id),title:str(r.title||r.titel),at:str(r.at||r.zeit),
+  result:RUN_RESULTS.includes(str(r.result||r.ergebnis))?str(r.result||r.ergebnis):"fehler",from:str(r.from||r.von)||"hand",steps:Number(r.steps||r.schritte)||0,
+  lines:(Array.isArray(r.lines||r.protokoll)?(r.lines||r.protokoll):[]).map(x=>str(x).slice(0,500)).slice(0,40),errors:(Array.isArray(r.errors||r.fehler)?(r.errors||r.fehler):[]).map(x=>str(x).slice(0,300)).slice(0,10),
+  vals:(()=>{const v={},w=r.vals||r.werte;if(w&&typeof w==="object")Object.keys(w).forEach(k=>{v[str(k)]=str(w[k]).slice(0,2000);});return v;})(),order:str(r.order||r.auftrag)})).slice(0,50);}
+const runsToJson=list=>JSON.stringify({hinweis:"Läufe ohne Klick, neueste zuerst. Wird von Rosetta geschrieben.",laeufe:list.slice(0,50).map(r=>({id:r.id,ablauf_id:r.flowId,titel:r.title,zeit:r.at,ergebnis:r.result,von:r.from,schritte:r.steps,protokoll:r.lines,fehler:r.errors,werte:r.vals,auftrag:r.order||undefined}))},null,2)+"\n";
+/* files: German keys, readable and the same shape the MCP server writes */
+function stepToJson(s){
+  const o={art:s.kind};if(s.title)o.titel=s.title;
+  if(["text","kopieren","mail","datei","aufgabe","protokoll","ki"].includes(s.kind)&&s.text)o.text=s.text;
+  if(s.kind==="vorlage")o.vorlage=s.tplId;
+  if(RESULT_KINDS.has(s.kind)&&s.result)o.ergebnis=s.result;
+  if(s.kind==="ki"){o.anbieter=s.provider;if(s.withFile)o.datei=true;}
+  if(s.kind==="oeffnen"){if(s.toolId)o.tool=s.toolId;if(s.page)o.seite=s.page;if(s.url)o.adresse=s.url;}
+  if(s.kind==="mail"){if(s.to)o.an=s.to;if(s.subject)o.betreff=s.subject;}
+  if(s.kind==="datei")o.dateiname=s.fileName;
+  if(s.kind==="pruefen"){o.punkte=s.items;if(s.toolRules)o.toolregeln=s.toolRules;}
+  if(s.kind==="aufgabe")o.woche=s.week;
+  if(s.kind==="protokoll"){o.notizart=s.noteKind;if(s.tplId)o.vorlage=s.tplId;}
+  return o;
+}
+function flowToJson(f){
+  const o={id:f.id,titel:f.title,beschreibung:f.desc,status:f.status,herkunft:f.origin};
+  if(f.note)o.ki_hinweis=f.note;
+  if(f.ohneKlick&&f.status!=="entwurf")o.ohne_klick=true;
+  if(f.cloudOk&&f.status!=="entwurf")o.cloud_erlaubt=true;
+  if(f.pseudo===false&&f.status!=="entwurf")o.pseudonym=false;
+  o.felder=f.fields.map(x=>Object.assign({name:x.name},x.required?{pflicht:true}:{},x.pattern?{muster:x.pattern}:{},x.options.length?{auswahl:x.options}:{},x.hint?{hinweis:x.hint}:{}));
+  o.schritte=f.steps.filter(s=>!s.invalid).map(stepToJson);
+  return JSON.stringify(o,null,2)+"\n";
+}
+const orderToJson=o=>JSON.stringify(Object.assign({id:o.id,ablauf_id:o.flowId,werte:o.vals,erstellt:o.created,von:o.from,hinweis:o.note},o.auto?{modus:"ohne_klick"}:{}),null,2)+"\n";
+function toolExtraToJson(t){
+  const o={};if(t.purpose)o.zweck=t.purpose;if(t.owner)o.zustaendig=t.owner;if((t.keywords||[]).length)o.stichworte=t.keywords;
+  if((t.rules||[]).length)o.regeln=t.rules.map(r=>({id:r.id,text:r.text,pflicht:r.required}));return o;
+}
+
+/* ---- which fields a flow asks for: once at the start, declared ones first ---- */
+function stepTexts(st,s){
+  const out=[s.text,s.to,s.subject,s.fileName,s.url].concat(s.items||[]);
+  if(s.kind==="aufgabe"||s.kind==="protokoll")out.push(s.title);
+  const own=s.kind==="vorlage"?[]:out.map(t=>protect(t,false)),tpl=[];
+  /* a template (also a protocol template in a "protokoll" step) brings its own fields */
+  if(s.kind==="vorlage"||(s.kind==="protokoll"&&s.tplId)){const p=(st.templates||[]).find(x=>x.id===s.tplId);if(p){const cf=!!p.codeFields;tpl.push(protect(p.subject,cf),protect(p.text,cf));}}
+  return s.kind==="vorlage"?out.concat(tpl):own.concat(tpl);
+}
+function flowResultKeys(f){return new Set(f.steps.filter(s=>RESULT_KINDS.has(s.kind)&&s.result).map(s=>normKey(s.result)));}
+function flowFields(st,f){
+  const results=flowResultKeys(f),map=new Map();
+  f.fields.forEach(d=>{const ph=parsePh(d.name+(d.options.length?"|"+d.options.join(","):""));ph.name=d.name;map.set(ph.key,Object.assign(ph,{required:d.required,pattern:d.pattern,hint:d.hint,declared:true}));});
+  f.steps.forEach(s=>{if(s.invalid)return;fieldsOf(...stepTexts(st,s)).forEach(ph=>{if(results.has(ph.key))return;
+    if(!map.has(ph.key))map.set(ph.key,Object.assign(ph,{required:false,pattern:"",hint:"",declared:false}));
+    else{const g=map.get(ph.key);if(!g.options&&ph.options){g.options=ph.options;g.type="select";}if(!g.def&&ph.def)g.def=ph.def;if(!g.fmt&&ph.fmt)g.fmt=ph.fmt;if(ph.type==="date"&&g.type==="text")g.type="date";if(ph.type==="long"&&g.type==="text")g.type="long";}});});
+  map.forEach(f=>{if(f.pattern==="datum"&&f.type==="text")f.type="date";});
+  return [...map.values()];
+}
+function patternOk(p,v){const b=FIELD_PATTERNS[p];if(b)return b.re.test(v);try{return new RegExp("^(?:"+p+")$").test(v);}catch(e){return true;}}
+/* Klartext problems with the entered values; empty list = good to go */
+function flowValueIssues(st,f,vals){
+  const out=[];
+  flowFields(st,f).forEach(x=>{const v=str(vals[x.key]).trim();
+    if(!v){if(x.required)out.push({key:x.key,text:`„${x.name}“ ist Pflicht.`});return;}
+    if(x.options&&x.options.length&&!x.options.includes(v))out.push({key:x.key,text:`„${x.name}“: bitte einen der Werte ${x.options.join(", ")} wählen.`});
+    if(x.pattern&&!patternOk(x.pattern,v))out.push({key:x.key,text:`„${x.name}“ braucht ${FIELD_PATTERNS[x.pattern]?FIELD_PATTERNS[x.pattern].hint:"das vorgegebene Format"}.`});});
+  return out;
+}
+/* ---- structural check: the same rules the MCP server applies before saving a draft ---- */
+const httpUrl=u=>/^https?:\/\/[^\s]+$/i.test(str(u).trim());
+function toolPage(t,page){if(!t||!page)return null;const k=normKey(page);return (t.pages||[]).find(pg=>pg.id===page||normKey(pg.name)===k)||null;}
+function flowIssues(st,f){
+  const out=[],tools=st.tools||[],tool=id=>tools.find(t=>t.id===id||normKey(t.name)===normKey(id));
+  if(!f.title)out.push({step:-1,text:"Der Ablauf braucht einen Titel."});
+  if(!f.steps.length)out.push({step:-1,text:"Der Ablauf hat noch keine Schritte."});
+  const results=new Map();f.steps.forEach((s,i)=>{if(RESULT_KINDS.has(s.kind)&&s.result){const k=normKey(s.result);if(results.has(k))out.push({step:i,text:`Der Name „${s.result}“ wird schon in Schritt ${results.get(k)+1} vergeben.`});else results.set(k,i);}});
+  f.steps.forEach((s,i)=>{
+    const say=t=>out.push({step:i,text:t});
+    if(s.invalid){say(`Unbekannte Schrittart „${s.kind}“. Erlaubt: ${STEP_ORDER.join(", ")}.`);return;}
+    const need=(v,what)=>{if(!str(v).trim())say(`${STEP_KINDS[s.kind].label}: ${what} fehlt.`);};
+    if(["text","kopieren","aufgabe","ki"].includes(s.kind)||(s.kind==="protokoll"&&!s.tplId))need(s.text,"Text");
+    if(s.kind==="protokoll"&&s.tplId&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Protokoll-Vorlage gibt es nicht (mehr).");
+    if(s.kind==="vorlage"&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Vorlage gibt es nicht (mehr).");
+    if(s.kind==="oeffnen"){
+      if(s.toolId){const t=tool(s.toolId);if(!t)say(`Das Tool „${s.toolId}“ gibt es nicht.`);else if(s.page&&!toolPage(t,s.page))say(`${t.name} hat keine Unterseite „${s.page}“.`);else if(!s.page&&!safeUrl(t.web)&&!s.url)say(`${t.name} hat noch keine Adresse.`);}
+      else if(!s.url)say("Tool oder Adresse fehlt.");
+      if(s.url&&!httpUrl(s.url.replace(PH_RE,"x")))say("Die Adresse muss mit https:// oder http:// beginnen.");
+    }
+    if(s.kind==="mail"&&!s.text.trim()&&!s.subject.trim())say("E-Mail: Betreff oder Text fehlt.");
+    if(s.kind==="datei"){need(s.fileName,"Dateiname");need(s.text,"Inhalt");}
+    if(s.kind==="pruefen"){const t=s.toolRules?tool(s.toolRules):null;if(s.toolRules&&!t)say(`Das Tool „${s.toolRules}“ gibt es nicht.`);
+      if(!s.items.length&&!(t&&(t.rules||[]).some(r=>r.required)))say("Checkliste: mindestens ein Punkt oder ein Tool mit Pflicht-Regeln nötig.");}
+    /* a result can only be used after the step that produces it */
+    fieldsOf(...stepTexts(st,s)).forEach(ph=>{const at=results.get(ph.key);if(at!==undefined&&at>=i)say(`„${ph.name}“ entsteht erst in Schritt ${at+1} und kann hier noch nicht verwendet werden.`);});
+  });
+  return out;
+}
+/* ---- resolve: flow + values + date -> finished actions (no side effects). The same as the MCP "Probelauf". ---- */
+function weekShift(now,n){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7*n);return weekKey(d);}
+function fillPlain(text,ctx){return unprotect(fillText(protect(text,false),ctx));}
+function fillUrl(text,ctx){return str(text).replace(PH_RE,(m,raw)=>{const ph=parsePh(raw),v=phValue(ph,ctx);return v?encodeURIComponent(v):"";});}
+function resolveFlow(st,f,vals,now,answers){
+  now=now||new Date();const tools=st.tools||[],tool=id=>tools.find(t=>t.id===id||normKey(t.name)===normKey(id));
+  const today=fmtDate.format(now),ctx={};
+  flowFields(st,f).forEach(x=>{const v=str(vals&&vals[x.key]);ctx[x.key]=v.trim()?v:(x.key==="datum"||x.key==="heute")?today:(meValue(st,x.key)||x.def||"");});
+  if(!ctx.datum)ctx.datum=today;if(!ctx.heute)ctx.heute=today;
+  return f.steps.filter(s=>!s.invalid).map((s,i)=>{
+    const a={i,id:s.id,kind:s.kind,title:s.title||STEP_KINDS[s.kind].label,auto:STEP_KINDS[s.kind].auto};
+    if(s.kind==="text"){a.text=fillPlain(s.text,ctx);}
+    else if(s.kind==="vorlage"){const p=(st.templates||[]).find(x=>x.id===s.tplId);
+      if(p){const v={};tplFields(p).forEach(ph=>{v[ph.key]=ctx[ph.key]||autoVal(st,ph);});const o=tplOutput(st,p,v);a.text=o.text;a.subject=o.subject;a.tplTitle=p.title;if(!s.title)a.title=`Vorlage „${p.title}“`;}else{a.text="";a.error="Vorlage fehlt";}}
+    else if(s.kind==="kopieren"){a.text=fillPlain(s.text,ctx);}
+    else if(s.kind==="ki"){a.prompt=fillPlain(s.text,ctx);a.provider=s.provider;a.cloud=AI_CLOUD.has(s.provider);a.withFile=!!s.withFile;const ans=answers&&answers[s.id];a.answered=ans!=null;a.text=a.answered?str(ans):"";}
+    else if(s.kind==="oeffnen"){const t=s.toolId?tool(s.toolId):null,pg=toolPage(t,s.page);
+      a.url=s.url?fillUrl(s.url,ctx):pg?pg.url:t?t.web:"";a.url=httpUrl(a.url)?safeUrl(a.url):"";a.toolId=t?t.id:"";a.toolName=t?t.name+(pg?` · ${pg.name}`:""):"";if(!s.title)a.title=t?`${a.toolName} öffnen`:"Adresse öffnen";}
+    else if(s.kind==="mail"){a.to=fillPlain(s.to,ctx).replace(/[^\w.@+\-,; ]/g,"").replace(/\s+/g,"");a.subject=fillPlain(s.subject,ctx);a.text=fillPlain(s.text,ctx);
+      const enc=x=>encodeURIComponent(str(x).replace(/\r\n/g,"\n")).replace(/%0A/g,"%0D%0A");a.url=`mailto:${a.to}?subject=${enc(a.subject)}&body=${enc(a.text)}`;}
+    else if(s.kind==="datei"){const raw=fillPlain(s.fileName,ctx),m=/\.([A-Za-z0-9]{1,5})$/.exec(raw);const base=m?raw.slice(0,-m[0].length):raw;a.fileName=(cleanFilename(base)||"datei")+(m?"."+m[1].toLowerCase():".txt");a.text=fillPlain(s.text,ctx);}
+    else if(s.kind==="pruefen"){const t=s.toolRules?tool(s.toolRules):null;a.items=s.items.map(x=>({text:fillPlain(x,ctx),rule:false})).concat(t?(t.rules||[]).filter(r=>r.required).map(r=>({text:r.text,rule:true,tool:t.name})):[]);}
+    else if(s.kind==="aufgabe"){a.text=fillPlain(s.text,ctx).replace(/\s*\n\s*/g," ").trim();a.week=weekShift(now,WEEK_SHIFT[s.week]||0);a.weekLabel=WEEK_LABEL[s.week];a.flowId=f.id;}
+    else if(s.kind==="protokoll"){const p=s.tplId?(st.templates||[]).find(x=>x.id===s.tplId):null;let body="";
+      if(p){const v={};tplFields(p).forEach(ph=>{v[ph.key]=ctx[ph.key]||autoVal(st,ph);});body=tplOutput(st,p,v).text;a.tplTitle=p.title;}
+      const extra=fillPlain(s.text,ctx);a.text=body&&extra.trim()?body.replace(/\s+$/,"")+"\n\n"+extra:body||extra;
+      a.noteTitle=fillPlain(s.title||(p?p.title+" {{Datum}}":f.title),ctx).trim()||f.title;a.noteKind=p?"protokoll":s.noteKind;a.date=iso(now);a.flowId=f.id;}
+    a.title=fillPlain(a.title,ctx);
+    if(RESULT_KINDS.has(s.kind)&&s.result){a.result=s.result;if(s.kind!=="ki"||a.answered)ctx[normKey(s.result)]=a.text||"";}
+    return a;
+  });
+}
+const flowTools=(st,f)=>{const ids=[];f.steps.forEach(s=>{[s.toolId,s.toolRules,s.kind==="vorlage"?((st.templates||[]).find(p=>p.id===s.tplId)||{}).toolId:""].forEach(id=>{const t=(st.tools||[]).find(x=>x.id===id);if(t&&!ids.includes(t.id))ids.push(t.id);});});return ids;};
+
+/* ---- Wegweiser: "Was möchtest du tun?" -> flows and tools, ranked by plain word matches ---- */
+function scoreHay(words,parts){let s=0;words.forEach(w=>{let hit=false;parts.forEach(([text,weight])=>{const h=normKey(text);if(h&&h.includes(w)){s+=weight;hit=true;}});if(!hit)s-=100;});return s;}
+function guide(st,q){
+  const words=str(q).toLowerCase().split(/\s+/).map(normKey).filter(w=>w.length>1);
+  if(!words.length)return {flows:[],tools:[]};
+  const flows=(st.flows||[]).map(f=>({f,s:scoreHay(words,[[f.title,5],[f.desc,2],[f.steps.map(s=>s.title).join(" "),1],[flowTools(st,f).map(id=>((st.tools||[]).find(t=>t.id===id)||{}).name).join(" "),1]])})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.f);
+  const tools=(st.tools||[]).map(t=>({t,s:scoreHay(words,[[t.name,5],[(t.keywords||[]).join(" "),4],[t.purpose,3],[t.owner,1],[(t.pages||[]).map(p=>p.name).join(" "),2]])})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.t);
+  return {flows,tools};
+}
+
+/* ---- starter content: purposes for the standard tools and three example flows ---- */
+const TOOL_EXTRAS={
+  asana:{purpose:"Aufgaben und Projekte im Team planen und verteilen",keywords:["aufgabe","projekt","planung","todo","verteilen"]},
+  miro:{purpose:"Whiteboards, Workshops und gemeinsames Skizzieren",keywords:["whiteboard","workshop","brainstorming","skizze"]},
+  hubspot:{purpose:"Kundenkontakte, Leads, Deals und Angebote",keywords:["kunde","lead","deal","angebot","crm","vertrieb"],rules:[{text:"Jeder neue Kontakt bekommt eine Quelle (Messe, Website, Empfehlung).",required:true},{text:"Ein Deal hat immer Phase, Betrag und erwartetes Abschlussdatum.",required:true}]},
+  claude:{purpose:"KI-Assistent für Texte, Zusammenfassungen und Ideen",keywords:["ki","ai","text","zusammenfassen","prompt"],rules:[{text:"Keine Personendaten oder vertraulichen Kundendaten eingeben.",required:true}]},
+  slack:{purpose:"Schnelle Abstimmung im Team, Status-Updates",keywords:["chat","nachricht","team","status","abstimmung"],rules:[{text:"Status-Updates im Projektkanal posten, nicht per Direktnachricht.",required:false}]},
+  notion:{purpose:"Wissen, Dokumentation und Meeting-Notizen",keywords:["wiki","doku","dokumentation","wissen","notiz","meeting"]},
+  google:{purpose:"E-Mail, Kalender, Dateien (Drive) und Videocalls",keywords:["mail","email","kalender","termin","drive","datei","ablage","meet"],rules:[{text:"Dateien im Team-Drive ablegen, nicht in „Meine Ablage“.",required:true}]}
+};
+function exampleFlows(){
+  return [
+    {id:"abl-lead",title:"Neuen Lead übernehmen",desc:"Vom ersten Kontakt bis zur Wiedervorlage, immer nach Vertriebsstandard.",origin:"beispiel",
+      fields:[{name:"Firma",required:true},{name:"Name",required:true,hint:"Ansprechperson"},{name:"E-Mail",required:true,pattern:"email"},{name:"Quelle",required:true,options:["Messe","Website","Empfehlung","Kaltakquise"]},{name:"Thema",required:true}],
+      steps:[
+        {kind:"text",title:"Kontaktnotiz vorbereiten",text:"Lead: {{Firma}}\nAnsprechperson: {{Name}} ({{E-Mail}})\nQuelle: {{Quelle}}\nThema: {{Thema}}\nErfasst am {{Datum}}",result:"Kontaktnotiz"},
+        {kind:"kopieren",title:"Kontaktnotiz kopieren",text:"{{Kontaktnotiz}}"},
+        {kind:"oeffnen",title:"Kontakt in HubSpot anlegen",toolId:"hubspot"},
+        {kind:"pruefen",title:"Vertriebsstandard prüfen",items:["Kontakt mit Firma und E-Mail angelegt","Notiz am Kontakt eingefügt"],toolRules:"hubspot"},
+        {kind:"vorlage",title:"Erste Nachricht ausfüllen",tplId:"tpl-lead",result:"Erstmail"},
+        {kind:"mail",title:"Erste Nachricht senden",to:"{{E-Mail}}",subject:"Kurzer Austausch zu {{Thema}}",text:"{{Erstmail}}"},
+        {kind:"aufgabe",title:"Wiedervorlage",text:"{{Firma}}: Antwort von {{Name}} prüfen und nachfassen",week:"naechste"}
+      ]},
+    {id:"abl-meeting",title:"Meeting nachbereiten",desc:"Notiz ablegen, Team informieren, Aufgaben festhalten.",origin:"beispiel",
+      fields:[{name:"Projekt",required:true},{name:"Entscheidungen",required:true},{name:"Nächste Schritte",required:true}],
+      steps:[
+        {kind:"protokoll",title:"Meeting {{Projekt}} {{Datum}}",text:"Meeting {{Projekt}} am {{Datum}}\n\nEntscheidungen\n{{Entscheidungen}}\n\nNächste Schritte\n{{Nächste Schritte}}",noteKind:"protokoll"},
+        {kind:"text",title:"Status-Update formulieren",text:"Kurzes Update zu {{Projekt}}:\n• Entschieden: {{Entscheidungen}}\n• Nächste Schritte: {{Nächste Schritte}}",result:"Update"},
+        {kind:"kopieren",title:"Status-Update kopieren",text:"{{Update}}"},
+        {kind:"oeffnen",title:"In Slack posten",toolId:"slack"},
+        {kind:"aufgabe",title:"Nächste Schritte als Aufgabe",text:"{{Projekt}}: {{Nächste Schritte}}",week:"diese"}
+      ]},
+    {id:"abl-ablage",title:"Datei nach Standard ablegen",desc:"Einheitlicher Dateiname und richtiger Ablageort, ohne Nachdenken.",origin:"beispiel",
+      fields:[{name:"Dokumentart",required:true,options:["Angebot","Rechnung","Vertrag","Protokoll","Präsentation"]},{name:"Kunde oder Projekt",required:true},{name:"Version",pattern:"zahl"}],
+      steps:[
+        {kind:"text",title:"Dateinamen bilden",text:"{{Datum:JJJJ-MM-TT}}_{{Dokumentart}}_{{Kunde oder Projekt}}_v{{Version=1}}",result:"Dateiname"},
+        {kind:"kopieren",title:"Dateinamen kopieren",text:"{{Dateiname}}"},
+        {kind:"oeffnen",title:"Google Drive öffnen",url:"https://drive.google.com/"},
+        {kind:"pruefen",title:"Ablage prüfen",items:["Datei mit dem kopierten Namen gespeichert","Im Projektordner des Kunden abgelegt"],toolRules:"google"}
+      ]}
+  ].map(normFlow);
+}
+/* adds purposes, keywords and rules to the standard tools once (only empty fields) and the example flows */
+function seedRosetta(st){
+  st.prefs.seeds=Array.isArray(st.prefs.seeds)?st.prefs.seeds:[];
+  if(st.prefs.seeds.includes(FLOW_SEED))return false;
+  st.tools.forEach(t=>{const x=TOOL_EXTRAS[t.id];if(!x)return;if(!t.purpose)t.purpose=x.purpose;if(!(t.keywords||[]).length)t.keywords=x.keywords.slice();if(!(t.rules||[]).length&&x.rules)t.rules=normRules(x.rules);});
+  const have=new Set((st.flows||[]).map(f=>f.id));st.flows=(st.flows||[]).concat(exampleFlows().filter(f=>!have.has(f.id)));
+  st.prefs.seeds.push(FLOW_SEED);return true;
+}
+
+/* ---- attachments: files in anhaenge/, listed in einstellungen/anhaenge.json with their owner ----
+   owner: "tool:<id>", "ablauf:<id>", "vorlage:<id>" (templates and prompts), "protokoll:<id>" */
+const ATT_OWNER=/^(tool|ablauf|vorlage|protokoll):[\w.\-]{1,120}$/;
+const ATT_FILE=/^[^\/\\\x00]{1,200}$/;
+function normAttachments(a){
+  const seen=new Set();
+  return (Array.isArray(a)?a:[]).map(x=>x&&({id:str(x.id)||uid(),owner:str(x.owner||x.gehoert_zu),name:str(x.name).trim().slice(0,160),datei:str(x.datei||x.file),size:Number(x.groesse||x.size)||0,at:str(x.am||x.at).slice(0,10),ki:x.ki===true||x.ki_lesen===true}))
+    .filter(x=>x&&ATT_OWNER.test(x.owner)&&ATT_FILE.test(x.datei)&&!x.datei.startsWith(".")&&!seen.has(x.id)&&seen.add(x.id)).map(x=>Object.assign(x,{name:x.name||x.datei}));
+}
+function attachmentsToJson(list){
+  return JSON.stringify({anhaenge:list.slice().sort((a,b)=>a.owner.localeCompare(b.owner)||a.at.localeCompare(b.at)||a.id.localeCompare(b.id)).map(a=>Object.assign({id:a.id,gehoert_zu:a.owner,name:a.name,datei:a.datei,groesse:a.size,am:a.at},a.ki?{ki_lesen:true}:{}))},null,2)+"\n";
+}
+
+/* ---- proposals of the AI (MCP): vorschlaege/<id>.json; a person accepts or discards them in Rosetta.
+   art: vorlage | prompt | tool | aufgabe | protokoll; daten: the proposed object with German keys */
+const PROPOSAL_KINDS={vorlage:"Vorlage",prompt:"Prompt",tool:"Tool",aufgabe:"Aufgabe",protokoll:"Protokoll",standard:"Standard"};
+function normProposals(a){
+  const seen=new Set();
+  return (Array.isArray(a)?a:[]).filter(o=>o&&PROPOSAL_KINDS[str(o.kind||o.art)]&&o.data!==null).map(o=>{
+    const d=o.data||o.daten;return {id:str(o.id)||uid(),kind:str(o.kind||o.art),data:d&&typeof d==="object"&&!Array.isArray(d)?JSON.parse(JSON.stringify(d)):{},note:str(o.note||o.hinweis).trim().slice(0,400),created:str(o.created||o.erstellt).slice(0,19),from:str(o.from||o.von)||"ki"};
+  }).filter(o=>/^[\w.-]{1,80}$/.test(o.id)&&!seen.has(o.id)&&seen.add(o.id));
+}
+function proposalToJson(o){return JSON.stringify({id:o.id,art:o.kind,daten:o.data,hinweis:o.note,erstellt:o.created,von:o.from},null,2)+"\n";}
+/* ===== Standards: Prozess-, Tool- und Szenario-Standards. Gelten für Menschen und die KI.
+   Datei: einstellungen/standards.json. Pflicht-Regeln sind verbindlich: Der Chat schickt sie bei jeder Aufgabe mit,
+   und jede Freigabe zeigt die passenden Pflicht-Regeln zum Abhaken. Tool-Regeln an den Tools zählen als Tool-Standards. ===== */
+const STD_KINDS={prozess:"Prozess-Standard",tool:"Tool-Standard",szenario:"Szenario-Standard"};
+const STD_HINT={prozess:"Wie ein Vorgang immer abläuft, egal mit welchem Tool. Z. B. „Angebote“: Vier-Augen-Prinzip ab 5.000 €.",
+  tool:"Wie ein Tool benutzt wird. Z. B. HubSpot: Jeder Kontakt bekommt eine Quelle.",
+  szenario:"Was in einer bestimmten Lage gilt. Z. B. „Beschwerde eines Kunden“: innerhalb von 24 h antworten, Teamleitung in Kopie."};
+function normStandards(a){
+  return (Array.isArray(a)?a:[]).filter(s=>s&&str(s.title||s.titel).trim()).map(s=>{
+    const kind=STD_KINDS[str(s.kind||s.art)]?str(s.kind||s.art):"prozess";
+    const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false))}).filter(r=>r.text);
+    return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim().slice(0,120),when:str(s.when||s.wann).trim().slice(0,600),
+      toolId:str(s.toolId||s.tool),flowId:str(s.flowId||s.ablauf),keywords:(Array.isArray(s.keywords)?s.keywords:Array.isArray(s.stichworte)?s.stichworte:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
+      rules,updatedAt:Number(s.updatedAt||0)||0};});
+}
+const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
+  s.keywords.length?{stichworte:s.keywords}:{},{regeln:s.rules.map(r=>({text:r.text,pflicht:r.required}))})),
+  hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
+/* all standards that apply, including the rules stored at the tools */
+function allStandards(st){
+  const own=(st.standards||[]).slice();
+  (st.tools||[]).forEach(t=>{if((t.rules||[]).length)own.push({id:"tool:"+t.id,kind:"tool",title:t.name,when:"Immer bei "+t.name,toolId:t.id,flowId:"",keywords:[],rules:t.rules.map(r=>({text:r.text,required:!!r.required})),fromTool:true});});
+  return own;
+}
+/* which standards matter for an action: by tool, by flow, by words of the task */
+function standardsFor(st,ctx){
+  ctx=ctx||{};const text=normKey(ctx.text||""),ids=new Set(ctx.ids||[]);
+  return allStandards(st).filter(s=>ids.has(s.id)||(ctx.toolId&&s.toolId===ctx.toolId)||(ctx.flowId&&s.flowId===ctx.flowId)||
+    (text&&(s.keywords.some(k=>text.includes(normKey(k)))||(s.kind!=="tool"&&normKey(s.title).length>3&&text.includes(normKey(s.title))))));
+}
+const toolByHost=(st,u)=>{const h=siteOf(u).replace(/^www\./,"");if(!h)return null;return (st.tools||[]).find(t=>{const th=siteOf(t.web||"").replace(/^www\./,"");return th&&(h===th||h.endsWith("."+th)||th.endsWith("."+h));})||null;};
+function standardsText(st){
+  const l=allStandards(st);if(!l.length)return "(noch keine Standards hinterlegt)";
+  return l.map(s=>`- ${STD_KINDS[s.kind]} „${s.title}“ (id ${s.id})${s.when?" – gilt: "+s.when:""}${s.toolId&&toolById(s.toolId)?" – Tool "+toolById(s.toolId).name:""}${s.flowId&&flowById(s.flowId)?" – Ablauf "+flowById(s.flowId).title:""}\n`+s.rules.map(r=>`    ${r.required?"[PFLICHT]":"[Empfehlung]"} ${r.text}`).join("\n")).join("\n");
+}
+
+
+/* ===== Pseudonymisierung: vor jedem Versand an eine Cloud-KI ersetzt Rosetta auf dem Gerät sensible Angaben durch
+   Platzhalter ([NAME_1], [EMAIL_1] …) und setzt die echten Werte erst in der Antwort lokal wieder ein. Die Zuordnung
+   bleibt nur im Speicher. Was geschützt wird, legt die Person je Kategorie fest (Einstellungen > KI-Modelle).
+   Immer geschützt: Schutzliste und gewählte Vorlagen-Variablen. Gleiche Regeln im MCP-Server (mcp/rosetta_mcp.py). ===== */
+const PSEUDO_CATS={
+  meine:["Meine Angaben",true,"Dein Name, Telefon, E-Mail aus „Meine Angaben“"],
+  namen:["Vor- und Nachnamen",true,"z. B. „Anna Weber“; danach auch „Weber“ allein"],
+  anrede:["Namen nach Anrede",true,"Herr, Frau, Dr., Prof."],
+  email:["E-Mail-Adressen",true,""],
+  tel:["Telefonnummern",true,""],
+  iban:["IBAN, Konto- und Kartennummern",true,""],
+  adresse:["Adressen",true,"Straße mit Hausnummer, PLZ mit Ort"],
+  datum:["Geburtsdaten und Datumsangaben",false,"z. B. 12.03.1985"],
+  betrag:["Geldbeträge",false,"z. B. 4.500 €"],
+  nummer:["Kunden-, Vertrags- und Steuernummern",false,"Zahlen ab 6 Stellen"],
+  sensibel:["Sensible Inhalte",false,"Ganzer Satz, wenn ein sensibles Stichwort vorkommt (Gesundheit, Gehalt …)"]};
+const PSEUDO_SENSITIVE=["krank","krankheit","krankmeldung","diagnose","therapie","attest","arzt","ärztin","klinik","behinderung","schwanger","psychisch","gesundheit",
+  "gehalt","lohn","kündigung","abmahnung","schulden","pfändung","vorstrafe","religion","konfession","gewerkschaft","sexuell","ethnisch","politisch"];
+const PSEUDO_VAR_AUTO=/name|kunde|firma|kontakt|ansprech|e-?mail|mail|telefon|handy|mobil|adresse|straße|strasse|ort|plz|iban|konto|geburt|person|mitarbeit|bewerber|rufnummer|partner|teilnehm|empf/i;
+const PSEUDO_FIRST=("anna maria lena laura julia sarah sara lisa lea leonie hannah hanna sophie sophia emma mia marie lara katharina christina kristina jana nina "+
+  "sandra sabine petra andrea claudia susanne stefanie stephanie nicole melanie jessica jennifer daniela kerstin karin monika ursula renate brigitte birgit heike "+
+  "silke anja tanja katrin kathrin carina corinna simone martina barbara elisabeth helga gabriele ingrid inge christine angelika manuela michaela nadine vanessa "+
+  "jasmin miriam theresa franziska johanna charlotte clara klara amelie emily emilia mila ella luisa louisa alina celina carla paula greta frieda ida ronja nele "+
+  "pia selin elif ayse fatma zeynep merve olga natalia natalie irina svetlana ewa agnieszka lucia giulia chiara elena ana "+
+  "peter thomas michael andreas stefan stephan markus marcus martin klaus jürgen juergen frank uwe wolfgang dieter hans werner manfred bernd ralf rolf holger jörg "+
+  "joerg matthias christian daniel tobias florian sebastian alexander maximilian max lukas lucas leon paul jonas felix finn elias noah luca julian tim jan niklas "+
+  "nils moritz philipp philip david simon fabian kevin dennis marcel patrick sven dirk heiko oliver torsten thorsten carsten karsten kai olaf rainer harald "+
+  "günter guenter gerhard horst helmut heinz karl kurt otto fritz walter georg johannes jens lars mario marco benjamin dominik jonathan henry anton emil ben "+
+  "mehmet ahmet ali mustafa murat hasan hüseyin ivan dmitri sergej piotr tomasz adam marek luca giuseppe antonio carlos juan josé jose pedro john james robert "+
+  "william richard joseph charles george mary patricia linda elizabeth susan jennifer").split(" ");
+const PSEUDO_TOKEN=/\[[A-ZÄÖÜ][A-ZÄÖÜ0-9]{1,23}_\d+\]/g;
+function pseudoCats(a){const c=(a&&a.cats)||{};return Object.fromEntries(Object.keys(PSEUDO_CATS).map(k=>[k,typeof c[k]==="boolean"?c[k]:PSEUDO_CATS[k][1]]));}
+const pseudoKind=label=>(str(label).toUpperCase().replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z0-9]/g,"").slice(0,20))||"FELD";
+/* cfg: Array of terms (old form) or {terms, cats, fields:[{label,value}], sensitive:[words]} */
+function makePseudo(cfg){
+  cfg=Array.isArray(cfg)?{terms:cfg}:(cfg||{});
+  const on=Object.assign(Object.fromEntries(Object.keys(PSEUDO_CATS).map(k=>[k,PSEUDO_CATS[k][1]])),cfg.cats||{});
+  const fwd=new Map(),rev=new Map(),count={};
+  const esc_=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const words=list=>{list=[...new Set(list.map(t=>str(t).trim()).filter(t=>t.length>=3))].sort((a,b)=>b.length-a.length);
+    return list.length?new RegExp("(?<![\\p{L}\\d])("+list.map(esc_).join("|")+")(?![\\p{L}\\d])","giu"):null;};
+  const termRe=words(cfg.terms||[]);
+  const fieldRes=(cfg.fields||[]).filter(f=>str(f.value).trim().length>=2).map(f=>({kind:pseudoKind(f.label),re:words([f.value])})).filter(f=>f.re);
+  const sensRe=on.sensibel?words(cfg.sensitive&&cfg.sensitive.length?cfg.sensitive:PSEUDO_SENSITIVE):null;
+  const firstRe=new RegExp("(?<![\\p{L}])((?:"+PSEUDO_FIRST.map(esc_).join("|")+")(?:[- ]\\p{Lu}\\p{Ll}+)?)\\s+(\\p{Lu}[\\p{Ll}ß]+(?:-\\p{Lu}[\\p{Ll}ß]+)?)(?![\\p{L}])","giu");
+  const tok=(kind,v)=>{const key=kind+"\u0000"+v.toLowerCase();if(fwd.has(key))return fwd.get(key);count[kind]=(count[kind]||0)+1;const t=`[${kind}_${count[kind]}]`;fwd.set(key,t);rev.set(t,v);return t;};
+  const digits=s=>s.replace(/\D/g,"").length;
+  const surnames=new Set();
+  function mask(text){
+    let s=str(text);if(!s)return s;
+    if(termRe)s=s.replace(termRe,m=>tok("SCHUTZ",m));
+    fieldRes.forEach(f=>{s=s.replace(f.re,m=>tok(f.kind,m));});
+    if(sensRe)s=s.split(/(?<=[.!?\n])/).map(x=>{sensRe.lastIndex=0;if(!sensRe.test(x))return x;const t=x.match(/^(\s*)([\s\S]*?)(\s*)$/);return t[1]+tok("SENSIBEL",t[2])+t[3];}).join("");
+    if(on.email)s=s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>tok("EMAIL",m));
+    if(on.iban){s=s.replace(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b/g,m=>tok("IBAN",m));
+      s=s.replace(/\b(?:\d{4}[ -]?){3}\d{1,7}\b/g,m=>digits(m)>=13&&digits(m)<=19?tok("KONTO",m):m);
+      s=s.replace(/\b(Konto(?:nummer|nr\.?)?|Kto\.?(?:-?Nr\.?)?)(\s*:?\s*)(\d[\d ]{4,14}\d)/gi,(m,a,b,n)=>a+b+tok("KONTO",n));}
+    if(on.adresse){s=s.replace(/(?<![\p{L}])\p{Lu}[\p{L}ß.-]*?(?:straße|strasse|str\.|weg|gasse|allee|platz|ring|damm|ufer|chaussee|steig|pfad)\s+\d{1,4}\s?[a-zA-Z]?(?![\p{L}\d])/gu,m=>tok("ADRESSE",m));
+      s=s.replace(/(?<![\p{L}])(?:Am|An der|Im|In der|Auf der|Zum|Zur)\s+\p{Lu}\p{Ll}+\s+\d{1,4}[a-z]?(?![\p{L}\d])/gu,m=>tok("ADRESSE",m));
+      s=s.replace(/(?<![\d\p{L}])\d{5}\s+\p{Lu}[\p{L}-]+(?:\s(?:am|an der|im|in der)\s\p{Lu}[\p{L}-]+)?/gu,m=>tok("ADRESSE",m));}
+    if(on.datum){s=s.replace(/(?<![\d.])\d{1,2}\.\s?\d{1,2}\.\s?(?:19|20)?\d{2}(?!\d)/g,m=>tok("DATUM",m));
+      s=s.replace(/(?<![\d])\d{1,2}\.\s(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s\d{4}/g,m=>tok("DATUM",m));}
+    if(on.tel)s=s.replace(/(?:\+|\b00|\b0)\d[\d \/().-]{5,}\d/g,m=>digits(m)>=7&&!/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(m.trim())?tok("TEL",m):m);
+    if(on.betrag)s=s.replace(/(?:€|EUR)\s?\d[\d.,]*\d|\d[\d.]*(?:,\d{1,2})?\s?(?:€|EUR\b|Euro\b|Tsd\.? ?€)/g,m=>tok("BETRAG",m));
+    if(on.nummer)s=s.replace(/(?<![\p{L}\d_\[])(?:[A-Z]{1,5}-?)?\d[\d\/-]{4,}\d(?![\d\]])/gu,m=>digits(m)>=6?tok("NUMMER",m):m);
+    if(on.namen)s=s.replace(firstRe,(m,f,l)=>{if(/^(Herr|Frau|Dr|Prof)/i.test(l))return m;surnames.add(l);return tok("NAME",m);});
+    if(on.anrede)s=s.replace(/\b(Herrn?|Frau|Hr\.|Fr\.|Dr\.|Prof\.)(\s+)((?:Dr\.\s+)?\p{Lu}[\p{Ll}ß]+(?:[- ]\p{Lu}[\p{Ll}ß]+)?)/gu,(m,a,sp,n)=>{surnames.add(n.replace(/^Dr\.\s+/,"").split(/[ ]/).pop());return a+sp+tok("NAME",n);});
+    if(on.namen&&surnames.size){const re=new RegExp("(?<![\\p{L}\\[])("+[...surnames].filter(x=>x.length>=3).map(esc_).join("|")+")(?![\\p{L}])","gu");s=s.replace(re,m=>tok("NAME",m));}
+    return s;
+  }
+  const unmask=text=>str(text).replace(PSEUDO_TOKEN,m=>rev.has(m)?rev.get(m):m);
+  const deep=(v,fn)=>typeof v==="string"?fn(v):Array.isArray(v)?v.map(x=>deep(x,fn)):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deep(x,fn)])):v;
+  return {mask,unmask,maskDeep:v=>deep(v,mask),unmaskDeep:v=>deep(v,unmask),size:()=>rev.size};
+}
+/* the protected terms: own list plus own details (name, phone, e-mail) if that category is on */
+function pseudoTerms(st){const a=st.prefs.ai||{};return (a.protect||[]).concat(pseudoCats(a).meine?((st.prefs&&st.prefs.me)||[]).map(x=>str(x.value)).filter(v=>v&&v.length<80):[]);}
+/* all variables used in templates and flows; protected ones: chosen list, or names that look personal */
+function pseudoAllVars(st){const m=new Map();
+  (st.templates||[]).forEach(p=>{try{fieldsOf(protect(p.subject,!!p.codeFields),protect(p.text,!!p.codeFields)).forEach(f=>{if(!f.auto&&!m.has(f.key))m.set(f.key,f.name||f.key);});}catch(e){}});
+  (st.flows||[]).forEach(f=>(f.fields||[]).forEach(d=>{const k=normKey(d.name);if(k&&!m.has(k))m.set(k,d.name);}));
+  return [...m.entries()].map(([key,name])=>({key,name})).sort((a,b)=>a.name.localeCompare(b.name,"de"));}
+function pseudoVarOn(st,key,name){const a=st.prefs.ai||{};return Array.isArray(a.vars)?a.vars.includes(key):PSEUDO_VAR_AUTO.test(name||key);}
+/* everything a pseudonymizer needs; vals = current field values {key:value} with field list [{key,name|label}] */
+function pseudoFor(st,vals,fields){const a=st.prefs.ai||{};
+  const fl=(fields||[]).filter(f=>vals&&str(vals[f.key]).trim()&&pseudoVarOn(st,f.key,f.name||f.label)).map(f=>({label:f.name||f.label||f.key,value:str(vals[f.key])}));
+  return makePseudo({terms:pseudoTerms(st),cats:pseudoCats(a),fields:fl,sensitive:a.sensitive||[]});}

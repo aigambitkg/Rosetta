@@ -1,0 +1,102 @@
+ROSETTA FÜR WINDOWS
+===================
+
+Rosetta bringt Ordnung in das Tool-Chaos: Für jede wiederkehrende Aufgabe gibt es
+einen Ablauf, der dich Schritt für Schritt durch die richtigen Tools führt und
+dabei die Regeln eures Unternehmens automatisch einhält. Dazu Vorlagen, Prompts,
+Aufgaben und Protokolle wie bisher im Cockpit.
+Läuft komplett lokal auf deinem Rechner: Es wird nichts ins Internet gesendet.
+
+
+INSTALLIEREN (etwa 1 Minute)
+----------------------------
+1. Diese ZIP-Datei entpacken (Rechtsklick > "Alle extrahieren").
+2. Doppelklick auf "Rosetta installieren".
+   Falls Windows warnt ("Der Computer wurde durch Windows geschützt"):
+   auf "Weitere Informationen" und dann "Trotzdem ausführen" klicken.
+3. Im Installer den Ordner wählen (oder den Vorschlag übernehmen) und
+   auf "Installieren" klicken. Administratorrechte sind nicht nötig.
+4. Beim ersten Start einmal auf "Datenordner verbinden" klicken und den
+   Ordner "daten" im Installationsordner wählen. Fertig.
+
+Voraussetzung: Microsoft Edge (auf jedem Windows 10 und 11 vorhanden)
+oder Google Chrome. Nach einem Neustart des Browsers fragt Rosetta einmal
+nach "Speicherung fortsetzen" (Sicherheitsregel von Edge und Chrome).
+
+
+IN 3 MINUTEN STARTKLAR
+----------------------
+1. Tab "Abläufe": Oben steht "Was möchtest du tun?". Tipp z. B. "Lead" oder
+   "Datei ablegen". Rosetta zeigt den passenden Ablauf und welches Tool dafür gilt.
+2. "Starten": Felder einmal ausfüllen, dann führt dich Rosetta durch jeden
+   Schritt (Text kopieren, Tool öffnen, Checkliste abhaken, Aufgabe anlegen).
+3. Eigene Abläufe: "Neuer Ablauf", Schritte als Kacheln hinzufügen, "Probelauf",
+   "Speichern". Felder schreibst du als {{Feldname}}.
+4. Standards hinterlegen: Bei jedem Tool (… > Bearbeiten) unter "Standards und
+   Zuordnung" eintragen, wofür ihr es nutzt, wer zuständig ist und welche Regeln
+   gelten. Pflicht-Regeln erscheinen in Abläufen als Haken, die man nicht
+   überspringen kann.
+
+
+BISHERIGE COCKPIT-DATEN ÜBERNEHMEN
+----------------------------------
+Rosetta liest denselben Datenordner wie das Cockpit. Unter "Speichern und
+Einstellungen" > "Datenordner verbinden" den Ordner "daten" der bisherigen
+Cockpit-Installation wählen. Rosetta ergänzt beim ersten Start die neuen Ordner und Beispiel-Abläufe.
+Danach bitte nicht mehr gleichzeitig mit dem alten Cockpit auf diesem Ordner
+arbeiten (das Cockpit kennt Abläufe und Tool-Regeln nicht).
+
+
+KI-ANBINDUNG (optional)
+-----------------------
+Eine KI (Claude Desktop, LM Studio) kann Abläufe für dich entwerfen und Starts
+vorbereiten. Freigeben und Ausführen bleibt immer bei dir.
+Dafür wird Python 3 gebraucht (python.org). Die fertige Konfiguration mit
+deinen Pfaden liegt nach der Installation in
+  mcp\mcp-konfiguration.json
+Anleitung: dokumente\KI-ANBINDUNG.md
+
+
+WO LIEGT WAS?
+-------------
+Im gewählten Installationsordner:
+
+  daten\ablaeufe          je Ablauf eine .json-Datei
+  daten\auftraege         von der KI vorbereitete Starts (verschwinden nach dem Start)
+  daten\tools             je Tool eine .json- (mit Zweck und Regeln) und eine .md-Datei
+  daten\schnellzugriffe   je Schnellzugriff eine .json- und eine .md-Datei
+  daten\vorlagen          Vorlagen und Protokoll-Vorlagen als .md
+  daten\prompts           KI-Prompts als .md
+  daten\tabellen          die Tabelle jeder Vorlage (CSV, JSON oder XML)
+  daten\aufgaben          Aufgaben je Kalenderwoche (z. B. 2026-KW44.md)
+  daten\protokolle        Protokolle, Nachweise, Übergaben und Notizen
+  daten\abwesenheiten     Urlaub und Vertretungen
+  daten\archiv            gelöschte Vorlagen, mit Datum
+  daten\einstellungen     Ausgabeformate, Prompt-Raster, Meine Angaben
+  mcp                     KI-Anbindung (optional)
+
+Dateien kannst du auch direkt bearbeiten. Rosetta übernimmt Änderungen nach
+wenigen Sekunden.
+
+
+GUT ZU WISSEN
+-------------
+- Entfernen: Einstellungen > Apps > Rosetta > Deinstallieren. Deine Daten
+  bleiben erhalten, außer du wählst es ausdrücklich.
+- Tastatur: "/" springt in "Was möchtest du tun?", "A" neuer Ablauf,
+  "N" neue Vorlage, Strg+K durchsucht alles.
+- Aktualisieren: neue Version entpacken und erneut "Rosetta installieren"
+  starten. Deine Daten bleiben unverändert.
+
+
+DATENSCHUTZ
+-----------
+Rosetta lädt keine Schriften, Skripte oder Bilder aus dem Internet und sendet
+keine Daten. Eine Sicherheitsregel in der Datei verbietet dem Browser technisch jeden
+Netzwerkzugriff. Auch Abläufe senden nichts selbst: Sie bereiten Texte
+vor und öffnen Seiten, die du dann selbst bedienst. Links auf lokale Dateien und
+Systemprotokolle werden gesperrt.
+Ausführlich: dokumente\DATENSCHUTZ-UND-SICHERHEIT.md
+
+Enthaltene Drittsoftware: QR-Code-Generator "qrcode-generator" von
+Kazuhiko Arase (MIT-Lizenz, siehe dokumente\DRITTSOFTWARE-LIZENZEN.md).

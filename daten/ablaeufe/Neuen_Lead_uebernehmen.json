@@ -1,0 +1,83 @@
+{
+  "id": "abl-lead",
+  "titel": "Neuen Lead übernehmen",
+  "beschreibung": "Vom ersten Kontakt bis zur Wiedervorlage, immer nach Vertriebsstandard.",
+  "status": "aktiv",
+  "herkunft": "beispiel",
+  "felder": [
+    {
+      "name": "Firma",
+      "pflicht": true
+    },
+    {
+      "name": "Name",
+      "pflicht": true,
+      "hinweis": "Ansprechperson"
+    },
+    {
+      "name": "E-Mail",
+      "pflicht": true,
+      "muster": "email"
+    },
+    {
+      "name": "Quelle",
+      "pflicht": true,
+      "auswahl": [
+        "Messe",
+        "Website",
+        "Empfehlung",
+        "Kaltakquise"
+      ]
+    },
+    {
+      "name": "Thema",
+      "pflicht": true
+    }
+  ],
+  "schritte": [
+    {
+      "art": "text",
+      "titel": "Kontaktnotiz vorbereiten",
+      "text": "Lead: {{Firma}}\nAnsprechperson: {{Name}} ({{E-Mail}})\nQuelle: {{Quelle}}\nThema: {{Thema}}\nErfasst am {{Datum}}",
+      "ergebnis": "Kontaktnotiz"
+    },
+    {
+      "art": "kopieren",
+      "titel": "Kontaktnotiz kopieren",
+      "text": "{{Kontaktnotiz}}"
+    },
+    {
+      "art": "oeffnen",
+      "titel": "Kontakt in HubSpot anlegen",
+      "tool": "hubspot"
+    },
+    {
+      "art": "pruefen",
+      "titel": "Vertriebsstandard prüfen",
+      "punkte": [
+        "Kontakt mit Firma und E-Mail angelegt",
+        "Notiz am Kontakt eingefügt"
+      ],
+      "toolregeln": "hubspot"
+    },
+    {
+      "art": "vorlage",
+      "titel": "Erste Nachricht ausfüllen",
+      "vorlage": "tpl-lead",
+      "ergebnis": "Erstmail"
+    },
+    {
+      "art": "mail",
+      "titel": "Erste Nachricht senden",
+      "text": "{{Erstmail}}",
+      "an": "{{E-Mail}}",
+      "betreff": "Kurzer Austausch zu {{Thema}}"
+    },
+    {
+      "art": "aufgabe",
+      "titel": "Wiedervorlage",
+      "text": "{{Firma}}: Antwort von {{Name}} prüfen und nachfassen",
+      "woche": "naechste"
+    }
+  ]
+}

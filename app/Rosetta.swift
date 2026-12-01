@@ -1,0 +1,1451 @@
+// Rosetta – native macOS app (formerly Cockpit).
+// Shows web/rosetta.html in a window and keeps all data as plain files in the data folder:
+//   tools/ (JSON + .md), schnellzugriffe/ (JSON + .md), vorlagen/ (.md), prompts/ (.md), tabellen/ (CSV, JSON or XML),
+//   aufgaben/ (one checklist per calendar week), protokolle/ (.md), abwesenheiten/ (JSON), ablaeufe/, auftraege/,
+//   anhaenge/ (attached files), archiv/, einstellungen/ (JSON), export/
+// All logic lives in the HTML page; this file only reads, writes and watches files and bridges macOS features.
+// Rosetta itself sends nothing: its own web view is blocked from loading internet resources.
+// Tools and websites open as native macOS tabs of the Rosetta window. Each tab is a separate browser view that
+// never sees Rosetta's data or messages.
+
+import Cocoa
+import WebKit
+import Security
+import PDFKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate {
+    var window: NSWindow!
+    var web: WKWebView!
+    var repoDir: URL!
+    var dataDir: URL!
+    let managed = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen", "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege"]
+    let allFolders = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen", "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege", "anhaenge", "archiv", "export"]
+    /// open tool and website tabs
+    var tabs: [WebTab] = []
+    var tabSeq = 0
+    /// attachments with these endings are never opened directly (they could run code); the Finder shows them instead
+    let risky: Set<String> = ["exe", "msi", "bat", "cmd", "com", "ps1", "vbs", "js", "jse", "wsf", "scr", "jar", "sh", "bash", "run",
+                              "bin", "appimage", "desktop", "py", "pl", "rb", "app", "command", "pkg", "dmg", "deb", "rpm", "lnk", "reg", "workflow", "scpt"]
+    let attachLimit = 50 * 1024 * 1024
+
+    /// File types the app reads and writes per folder.
+    func allowedExtensions(_ dir: String) -> [String] {
+        switch dir {
+        case "tabellen": return ["csv", "json", "xml"]
+        case "archiv": return ["md", "csv", "json", "xml"]
+        default: return ["md", "json"]
+        }
+    }
+    var lastWrite = Date.distantPast
+    /// when the page last received the files; files that appeared later (e.g. drafts from the Rosetta MCP server) are never removed
+    var lastSent = Date.distantPast
+    /// files this app wrote for the page; the page may remove them again
+    var ownWrites = Set<String>()
+    var signature = ""
+    /// true for the downloadable app: page and starter data come from the app itself, not from a repo folder
+    var standalone = false
+    /// Team-Standard: a folder the company already shares (OneDrive, Google Drive, network drive). Only "Gestalten" writes there.
+    let teamSub = ["tools", "schnellzugriffe", "ablaeufe", "vorlagen", "prompts", "einstellungen"]
+    let teamSettings: Set<String> = ["standards.json", "erste-woche.json", "team-vorgaben.json"]
+    // Freigabe-Protokoll: one line per approval, chained by SHA-256 in the page; the app only ever appends
+    let auditDir = "freigaben"
+    let auditLineLimit = 8000
+    let auditFileLimit = 8 * 1024 * 1024
+    let teamLimit = 20 * 1024 * 1024
+    var teamSig = ""
+    /// app schemes the user confirmed in this session (e.g. slack://)
+    var confirmedSchemes = Set<String>()
+
+    // MARK: Start
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        buildMenu()
+        guard let repo = locateRepo() else { NSApp.terminate(nil); return }
+        repoDir = repo
+        dataDir = resolveDataDir()
+        ensureFolders()
+
+        let config = WKWebViewConfiguration()
+        let ucc = WKUserContentController()
+        ucc.add(self, name: "cockpitApp")
+        config.userContentController = ucc
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 860), configuration: config)
+        web.uiDelegate = self
+
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 860),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          backing: .buffered, defer: false)
+        window.title = "Rosetta"
+        window.tabbingIdentifier = "rosetta"
+        window.tabbingMode = .preferred
+        window.minSize = NSSize(width: 720, height: 500)
+        window.contentView = web
+        window.center()
+        _ = window.setFrameAutosaveName("RosettaMain")
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        // closing the Rosetta tab itself ends the app (tool tabs without Rosetta make no sense)
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+            NSApp.terminate(nil)
+        }
+
+        // The page may not load anything from the internet: every http(s) request of the web view is blocked.
+        // Links the user clicks are handed to macOS and open in the default browser.
+        let rules = """
+        [{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},
+         {"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}}]
+        """
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "rosetta-offline", encodedContentRuleList: rules) { list, _ in
+            DispatchQueue.main.async {
+                if let list = list { self.web.configuration.userContentController.add(list) }
+                self.loadPage()
+            }
+        }
+        Timer.scheduledTimer(timeInterval: 2.0, target: self, selector: #selector(watch), userInfo: nil, repeats: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // MARK: Folders
+
+    func locateRepo() -> URL? {
+        let fm = FileManager.default
+        func valid(_ u: URL) -> Bool { fm.fileExists(atPath: u.appendingPathComponent("web/rosetta.html").path) }
+        if let p = UserDefaults.standard.string(forKey: "repoPath"), valid(URL(fileURLWithPath: p)) { return URL(fileURLWithPath: p) }
+        if let res = Bundle.main.url(forResource: "repo-path", withExtension: "txt"),
+           let p = try? String(contentsOf: res, encoding: .utf8) {
+            let u = URL(fileURLWithPath: p.trimmingCharacters(in: .whitespacesAndNewlines))
+            if valid(u) { return u }
+        }
+        // the downloadable app (Rosetta.dmg) carries the page and the starter data itself
+        if let res = Bundle.main.resourceURL, fm.fileExists(atPath: res.appendingPathComponent("standalone.txt").path) {
+            standalone = true
+            return res
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.message = "Wo liegt der Ordner „rosetta-app“ (das Repo)?"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        if panel.runModal() == .OK, let u = panel.url, valid(u) {
+            UserDefaults.standard.set(u.path, forKey: "repoPath")
+            return u
+        }
+        let alert = NSAlert()
+        alert.messageText = "Repo nicht gefunden"
+        alert.informativeText = "Im gewählten Ordner fehlt web/rosetta.html."
+        alert.runModal()
+        return nil
+    }
+
+    func resolveDataDir() -> URL {
+        if let p = UserDefaults.standard.string(forKey: "dataPath") {
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: p, isDirectory: &isDir), isDir.boolValue { return URL(fileURLWithPath: p) }
+        }
+        if standalone {
+            // Dokumente/Rosetta/daten, filled once with the starter data from the app
+            let fm = FileManager.default
+            let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first ?? fm.homeDirectoryForCurrentUser
+            let target = docs.appendingPathComponent("Rosetta").appendingPathComponent("daten")
+            if !fm.fileExists(atPath: target.path) {
+                try? fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? fm.copyItem(at: repoDir.appendingPathComponent("daten"), to: target)
+            }
+            return target
+        }
+        return repoDir.appendingPathComponent("daten")
+    }
+
+    func ensureFolders() {
+        for f in allFolders {
+            try? FileManager.default.createDirectory(at: dataDir.appendingPathComponent(f), withIntermediateDirectories: true)
+        }
+    }
+
+    // MARK: Reading
+
+    func readFiles() -> [[String: String]] {
+        var out: [[String: String]] = []
+        let fm = FileManager.default
+        for dir in managed {
+            let d = dataDir.appendingPathComponent(dir)
+            let items = (try? fm.contentsOfDirectory(at: d, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+            for u in items.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                guard allowedExtensions(dir).contains(u.pathExtension.lowercased()), let text = readText(u) else { continue }
+                out.append(["path": "\(dir)/\(u.lastPathComponent)", "content": text])
+            }
+        }
+        return out
+    }
+
+    /// UTF-8 first, Windows-1252 as fallback (older Excel exports).
+    func readText(_ url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        if let s = String(data: data, encoding: .utf8) { return s }
+        return String(data: data, encoding: .windowsCP1252)
+    }
+
+    func json(_ obj: Any) -> String {
+        guard let d = try? JSONSerialization.data(withJSONObject: obj, options: [.fragmentsAllowed]),
+              let s = String(data: d, encoding: .utf8) else { return "null" }
+        return s
+    }
+
+    func loadPage() {
+        let ucc = web.configuration.userContentController
+        ucc.removeAllUserScripts()
+        lastSent = Date()
+        let boot: [String: Any] = ["dataDir": dataDir.path, "files": readFiles(), "folders": managed, "platform": "mac",
+                                   "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"], "team": readTeam().map { $0 as Any } ?? NSNull(),
+                                   "konto": account(), "protokoll": auditFiles(dataDir.appendingPathComponent(auditDir))]
+        ucc.addUserScript(WKUserScript(source: "window.__COCKPIT_APP=\(json(boot));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        signature = currentSignature()
+        teamSig = teamSignature()
+        var page = repoDir.appendingPathComponent("web/rosetta.html")
+        if !FileManager.default.fileExists(atPath: page.path), let bundled = Bundle.main.url(forResource: "rosetta", withExtension: "html") {
+            page = bundled
+        }
+        web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    }
+
+    func currentSignature() -> String {
+        var parts: [String] = []
+        let fm = FileManager.default
+        for dir in managed {
+            let d = dataDir.appendingPathComponent(dir)
+            let items = (try? fm.contentsOfDirectory(at: d, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey], options: [.skipsHiddenFiles])) ?? []
+            for u in items {
+                let v = try? u.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+                parts.append("\(dir)/\(u.lastPathComponent)|\(v?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(v?.fileSize ?? 0)")
+            }
+        }
+        return parts.sorted().joined(separator: "\n")
+    }
+
+    /// Picks up changes made outside the app (text editor, git pull).
+    @objc func watch() {
+        let ts = teamSignature()
+        if ts != teamSig { teamSig = ts; sendTeam() }
+        let sig = currentSignature()
+        guard sig != signature else { return }
+        if Date().timeIntervalSince(lastWrite) < 1.5 { return }
+        signature = sig
+        lastSent = Date()
+        web.evaluateJavaScript("window.__appFiles&&window.__appFiles(\(json(readFiles())));", completionHandler: nil)
+    }
+
+    // MARK: Team-Standard
+
+    func teamDir() -> URL? {
+        guard let p = UserDefaults.standard.string(forKey: "teamPath") else { return nil }
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: p, isDirectory: &isDir), isDir.boolValue else { return nil }
+        return URL(fileURLWithPath: p)
+    }
+
+    func teamPaths() -> [(String, URL)] {
+        guard let d = teamDir() else { return [] }
+        var out: [(String, URL)] = [("rosetta-team.json", d.appendingPathComponent("rosetta-team.json"))]
+        let fm = FileManager.default
+        for sub in teamSub {
+            let folder = d.appendingPathComponent("standard").appendingPathComponent(sub)
+            let items = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+            for u in items.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                let n = u.lastPathComponent
+                let ext = u.pathExtension.lowercased()
+                guard ext == "md" || ext == "json" else { continue }
+                if sub == "einstellungen" && !teamSettings.contains(n) { continue }
+                out.append(("standard/\(sub)/\(n)", u))
+            }
+        }
+        return out
+    }
+
+    func readTeam() -> [String: Any]? {
+        guard let p = UserDefaults.standard.string(forKey: "teamPath") else { return nil }
+        var files: [[String: String]] = []
+        var total = 0
+        for (rel, u) in teamPaths() {
+            guard let data = try? Data(contentsOf: u) else { continue }
+            total += data.count
+            if total > teamLimit { break }
+            guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) else { continue }
+            files.append(["path": rel, "content": text])
+        }
+        let prot: [[String: String]] = teamDir().map { auditFiles($0.appendingPathComponent(auditDir)) } ?? []
+        return ["dir": p, "files": files, "protokolle": prot]
+    }
+
+    func teamSignature() -> String {
+        var parts: [String] = []
+        for (rel, u) in teamPaths() {
+            guard let v = try? u.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]) else { continue }
+            parts.append("\(rel)|\(v.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(v.fileSize ?? 0)")
+        }
+        return parts.joined(separator: "\n")
+    }
+
+    func sendTeam() {
+        let payload: Any = readTeam().map { $0 as Any } ?? NSNull()
+        web.evaluateJavaScript("window.__appTeam&&window.__appTeam(\(json(payload)));", completionHandler: nil)
+    }
+
+    func teamPick(_ body: [String: Any]) {
+        let publish = (body["mode"] as? String) == "publish"
+        let panel = NSOpenPanel()
+        panel.message = publish ? "Ordner für den Team-Standard wählen (z. B. in OneDrive oder Google Drive)" : "Geteilten Ordner des Teams wählen"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = publish
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK, let u = panel.url else { return }
+            let full = u.standardizedFileURL.path
+            let data = self.dataDir.standardizedFileURL.path
+            if full.hasPrefix(data + "/") && !full.hasSuffix("/team-datei") {
+                self.toast("Bitte einen geteilten Ordner außerhalb des Datenordners wählen.")
+                return
+            }
+            UserDefaults.standard.set(full, forKey: "teamPath")
+            self.teamSig = self.teamSignature()
+            self.sendTeam()
+        }
+    }
+
+    func teamLeave() {
+        UserDefaults.standard.removeObject(forKey: "teamPath")
+        teamSig = ""
+    }
+
+    func teamPublish(_ body: [String: Any]) {
+        guard let d = teamDir(), let files = body["files"] as? [[String: Any]], let manifest = body["manifest"] as? String, !manifest.isEmpty else {
+            toast("Kein Team-Ordner gewählt.")
+            return
+        }
+        let fm = FileManager.default
+        var keep = Set<String>()
+        do {
+            for f in files {
+                guard let rel = f["path"] as? String, let content = f["content"] as? String else { continue }
+                let parts = rel.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+                guard parts.count == 3, parts[0] == "standard", teamSub.contains(parts[1]) else { continue }
+                let n = parts[2]
+                let ext = (n as NSString).pathExtension.lowercased()
+                guard !n.isEmpty, !n.hasPrefix("."), !n.contains(".."), !n.contains("\\"), !n.contains(":"), ext == "md" || ext == "json" else { continue }
+                if parts[1] == "einstellungen" && !teamSettings.contains(n) { continue }
+                let folder = d.appendingPathComponent("standard").appendingPathComponent(parts[1])
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                try content.write(to: folder.appendingPathComponent(n), atomically: true, encoding: .utf8)
+                keep.insert(rel)
+            }
+            for (rel, u) in teamPaths() where rel.hasPrefix("standard/") && !keep.contains(rel) {
+                try? fm.removeItem(at: u)
+            }
+            // the signed manifest comes last, so readers never see new files under an old signature for long
+            try manifest.write(to: d.appendingPathComponent("rosetta-team.json"), atomically: true, encoding: .utf8)
+        } catch {
+            toast("Veröffentlichen hat nicht geklappt: \(error.localizedDescription)")
+            return
+        }
+        teamSig = teamSignature()
+        sendTeam()
+    }
+
+    func teamImport() {
+        let panel = NSOpenPanel()
+        panel.message = "Team-Datei einlesen"
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowedFileTypes = ["json"]
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK, let u = panel.url, let data = try? Data(contentsOf: u),
+                  let bundle = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  "\(bundle["rosetta_team_datei"] ?? "")" == "1", let files = bundle["dateien"] as? [[String: Any]] else {
+                self.toast("Das ist keine Rosetta-Team-Datei.")
+                return
+            }
+            let target = self.dataDir.appendingPathComponent("team-datei")
+            try? FileManager.default.removeItem(at: target.appendingPathComponent("standard"))
+            try? FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            UserDefaults.standard.set(target.path, forKey: "teamPath")
+            self.teamPublish(["files": files, "manifest": self.json(bundle["manifest"] ?? [String: Any]())])
+        }
+    }
+
+    // MARK: Writing
+
+    func safeURL(_ path: String, allowed: [String]) -> URL? {
+        let parts = path.split(separator: "/").map(String.init)
+        guard parts.count == 2, allowed.contains(parts[0]) else { return nil }
+        let name = parts[1]
+        let ext = (name as NSString).pathExtension.lowercased()
+        guard !name.hasPrefix("."), !name.contains(".."), !name.contains("\\"), allowedExtensions(parts[0]).contains(ext) else { return nil }
+        return dataDir.appendingPathComponent(parts[0]).appendingPathComponent(name)
+    }
+
+    func save(_ plan: [String: Any]) {
+        guard let files = plan["files"] as? [[String: Any]] else { reply(false, "Ungültige Daten"); return }
+        let fm = FileManager.default
+        var keep = Set<String>()
+        for p in (plan["keep"] as? [String]) ?? [] {
+            if let u = safeURL(p, allowed: managed) { keep.insert(u.standardizedFileURL.path) }
+        }
+        do {
+            ensureFolders()
+            for f in files {
+                guard let path = f["path"] as? String, let content = f["content"] as? String,
+                      let url = safeURL(path, allowed: managed) else { continue }
+                keep.insert(url.standardizedFileURL.path)
+                if readText(url) != content {
+                    try content.write(to: url, atomically: true, encoding: .utf8)
+                    ownWrites.insert(url.standardizedFileURL.path)
+                }
+            }
+            // files of the cockpit that no longer exist in the cockpit are removed (templates were archived beforehand)
+            for dir in managed {
+                let d = dataDir.appendingPathComponent(dir)
+                let items = (try? fm.contentsOfDirectory(at: d, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])) ?? []
+                for u in items where allowedExtensions(dir).contains(u.pathExtension.lowercased()) && !keep.contains(u.standardizedFileURL.path) {
+                    let modified = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
+                    if ownWrites.contains(u.standardizedFileURL.path) || modified < lastSent.addingTimeInterval(-0.5) {
+                        try? fm.removeItem(at: u)
+                    }
+                }
+            }
+            for f in (plan["archive"] as? [[String: Any]]) ?? [] {
+                guard let path = f["path"] as? String, let content = f["content"] as? String,
+                      let url = safeURL(path, allowed: ["archiv"]) else { continue }
+                try content.write(to: url, atomically: true, encoding: .utf8)
+            }
+            lastWrite = Date()
+            signature = currentSignature()
+            reply(true, "")
+        } catch {
+            reply(false, error.localizedDescription)
+        }
+    }
+
+    func reply(_ ok: Bool, _ msg: String) {
+        web.evaluateJavaScript("window.__appSaved&&window.__appSaved(\(ok ? "true" : "false"),\(json(msg)));", completionHandler: nil)
+    }
+
+    func toast(_ msg: String) {
+        web.evaluateJavaScript("window.__appToast&&window.__appToast(\(json(msg)));", completionHandler: nil)
+    }
+
+    // MARK: Messages from the page
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "save":
+            if let plan = body["plan"] as? [String: Any] { save(plan) }
+        case "copy":
+            if let t = body["text"] as? String {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(t, forType: .string)
+            }
+        case "open":
+            if let s = body["url"] as? String, let u = URL(string: s) { openSafely(u) }
+        case "tab":
+            if let s = body["url"] as? String { openTab(s, title: (body["title"] as? String) ?? "") }
+        case "attachPick":
+            attachPick((body["id"] as? String) ?? "")
+        case "attach":
+            attachData(body)
+        case "openAttachment":
+            openAttachment((body["datei"] as? String) ?? "")
+        case "removeAttachment":
+            if let u = attachmentURL((body["datei"] as? String) ?? "") { try? FileManager.default.removeItem(at: u) }
+        case "openApp":
+            let app = (body["app"] as? String).flatMap { URL(string: $0) }
+            let webURL = (body["web"] as? String).flatMap { URL(string: $0) }
+            if let a = app, NSWorkspace.shared.urlForApplication(toOpen: a) != nil {
+                openSafely(a)
+            } else if let w = webURL {
+                openSafely(w)
+                toast("Die Desktop-App ist nicht installiert, die Web-Version ist offen.")
+            }
+        case "purgeArchive":
+            purgeArchive(days: (body["days"] as? NSNumber)?.intValue ?? 0)
+        case "download":
+            download(body)
+        case "pick":
+            pick(body)
+        case "reveal":
+            let folder = (body["folder"] as? String) ?? ""
+            let safeFolder = allFolders.contains(folder) ? folder : ""
+            let target = safeFolder.isEmpty ? dataDir! : dataDir.appendingPathComponent(safeFolder)
+            NSWorkspace.shared.open(target)
+        case "reload":
+            reloadAll()
+        case "audit":
+            auditAppend(body)
+        case "auditPurge":
+            auditPurge(body)
+        case "ai":
+            aiRequest(body)
+        case "chat":
+            chatRequest(body)
+        case "tabs":
+            let list: [[String: Any]] = tabs.map { ["tab": $0.tabId, "titel": $0.view.title ?? $0.window.title, "adresse": $0.view.url?.absoluteString ?? ""] }
+            tabReply((body["id"] as? String) ?? "", ["tabs": list])
+        case "tabOpen":
+            chatTabOpen(body)
+        case "tabRun":
+            tabRun(body)
+        case "focus":
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        case "teamPick":
+            teamPick(body)
+        case "teamLeave":
+            teamLeave()
+        case "teamPublish":
+            teamPublish(body)
+        case "teamImport":
+            teamImport()
+        case "secretSet":
+            secretSet((body["provider"] as? String) ?? "", (body["key"] as? String) ?? "")
+        case "secretStatus":
+            secretStatus()
+        default:
+            break
+        }
+    }
+
+    // MARK: AI step (Stufe D)
+    // Only a "KI fragen" step that a person starts sends anything: to a local model (Ollama on this Mac)
+    // or, if the flow is released for it, to Anthropic. The key lives in the macOS keychain, never in the data folder.
+    let aiModels = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+    let aiFallbackModels = ["claude-opus-5-5", "claude-sonnet-5-5"]
+    let aiFileTypes = ["jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "gif": "image/gif", "webp": "image/webp", "pdf": "application/pdf"]
+
+    func keychainQuery(_ provider: String) -> [String: Any] {
+        return [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "Rosetta KI", kSecAttrAccount as String: provider]
+    }
+
+    func secretGet(_ provider: String) -> String {
+        guard provider == "anthropic" else { return "" }
+        var q = keychainQuery(provider)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data,
+              let s = String(data: d, encoding: .utf8) else { return "" }
+        return s
+    }
+
+    func secretSet(_ provider: String, _ key: String) {
+        guard provider == "anthropic" else { return }
+        SecItemDelete(keychainQuery(provider) as CFDictionary)
+        if key.isEmpty {
+            toast("Schlüssel entfernt")
+        } else {
+            var q = keychainQuery(provider)
+            q[kSecValueData as String] = Data(key.utf8)
+            q[kSecAttrLabel as String] = "Rosetta: Anthropic-Schlüssel"
+            toast(SecItemAdd(q as CFDictionary, nil) == errSecSuccess ? "Schlüssel im Schlüsselbund gespeichert" : "Der Schlüsselbund hat den Schlüssel nicht angenommen.")
+        }
+        secretStatus()
+    }
+
+    func secretStatus() {
+        let state: [String: Any] = ["anthropic": !secretGet("anthropic").isEmpty]
+        web.evaluateJavaScript("window.__appSecrets&&window.__appSecrets(\(json(state)));", completionHandler: nil)
+    }
+
+    func readJSONFile(_ url: URL) -> [String: Any] {
+        guard let d = try? Data(contentsOf: url), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
+        return o
+    }
+
+    func flowCloudOK(_ id: String) -> Bool {
+        let dir = dataDir.appendingPathComponent("ablaeufe")
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".json") }.sorted()
+        for n in names {
+            let f = readJSONFile(dir.appendingPathComponent(n))
+            if (f["id"] as? String) == id {
+                return (f["cloud_erlaubt"] as? Bool) == true && (f["status"] as? String) != "entwurf"
+            }
+        }
+        return false
+    }
+
+    func aiReply(_ id: String, text: String?, error: String = "", via: String = "") {
+        var res: [String: Any] = ["error": error]
+        if let t = text { res = ["text": t, "via": via] }
+        web.evaluateJavaScript("window.__appAi&&window.__appAi(\(json(id)),\(json(res)));", completionHandler: nil)
+    }
+
+    // ---------- Freigabe-Protokoll ----------
+    func account() -> String {
+        let a = NSUserName() + "@" + (Host.current().localizedName ?? ProcessInfo.processInfo.hostName)
+        return String(a.prefix(120))
+    }
+
+    func auditFiles(_ folder: URL) -> [[String: String]] {
+        let fm = FileManager.default
+        let items = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles])) ?? []
+        var out: [[String: String]] = []
+        for u in items.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where u.pathExtension == "jsonl" {
+            let size: Int = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            guard size <= auditFileLimit, let text = readText(u) else { continue }
+            out.append(["datei": u.lastPathComponent, "inhalt": text])
+        }
+        return out
+    }
+
+    func auditNameOk(_ n: String) -> Bool {
+        return n.range(of: "^[A-Za-z0-9._@-]{1,120}\\.jsonl$", options: .regularExpression) != nil && !n.contains("..")
+    }
+
+    func appendLine(_ line: String, to u: URL) -> Bool {
+        let data = Data((line + "\n").utf8)
+        do {
+            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if !FileManager.default.fileExists(atPath: u.path) { try data.write(to: u); return true }
+            let h = try FileHandle(forWritingTo: u)
+            h.seekToEndOfFile()
+            h.write(data)
+            h.closeFile()
+            return true
+        } catch { return false }
+    }
+
+    /// Appends one line; never rewrites or shortens a file. The page builds the hash chain.
+    func auditAppend(_ body: [String: Any]) {
+        let line = (body["zeile"] as? String) ?? ""
+        let name = (body["datei"] as? String) ?? ""
+        guard !line.isEmpty, !line.contains("\n"), !line.contains("\r"), line.count <= auditLineLimit,
+              let d = line.data(using: .utf8), (try? JSONSerialization.jsonObject(with: d)) is [String: Any] else { return }
+        if (body["nurTeam"] as? Bool) != true {
+            guard name.range(of: "^[0-9]{4}\\.jsonl$", options: .regularExpression) != nil else { return }
+            if !appendLine(line, to: dataDir.appendingPathComponent(auditDir).appendingPathComponent(name)) {
+                toast("Freigabe-Protokoll konnte nicht geschrieben werden.")
+            }
+        }
+        let team = (body["teamDatei"] as? String) ?? ""
+        if !team.isEmpty, auditNameOk(team), let td = teamDir() {
+            _ = appendLine(line, to: td.appendingPathComponent(auditDir).appendingPathComponent(team))
+        }
+    }
+
+    /// Retention: removes a whole year of the own log, only years before the current one.
+    func auditPurge(_ body: [String: Any]) {
+        let name = (body["datei"] as? String) ?? ""
+        guard name.range(of: "^[0-9]{4}\\.jsonl$", options: .regularExpression) != nil,
+              let year = Int(name.prefix(4)), year < Calendar.current.component(.year, from: Date()) else { return }
+        try? FileManager.default.removeItem(at: dataDir.appendingPathComponent(auditDir).appendingPathComponent(name))
+    }
+
+    func aiLog(_ entry: [String: Any]) {
+        let u = dataDir.appendingPathComponent("einstellungen/ki-protokoll.jsonl")
+        let line = Data((json(entry) + "\n").utf8)
+        if let h = try? FileHandle(forWritingTo: u) {
+            h.seekToEndOfFile()
+            h.write(line)
+            h.closeFile()
+        } else {
+            try? line.write(to: u)
+        }
+    }
+
+    func aiRequest(_ body: [String: Any]) {
+        let id = (body["id"] as? String) ?? ""
+        let provider = (body["provider"] as? String) ?? ""
+        let prompt = (body["prompt"] as? String) ?? ""
+        let flowId = (body["flowId"] as? String) ?? ""
+        let cfg = readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))
+        guard (cfg["an"] as? Bool) == true else {
+            aiReply(id, text: nil, error: "KI-Schritte sind in den Einstellungen ausgeschaltet."); return
+        }
+        guard !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, prompt.count <= 200000 else {
+            aiReply(id, text: nil, error: "Der Text für die KI ist leer oder zu lang."); return
+        }
+        guard provider == "anthropic" || provider == "lokal" else {
+            aiReply(id, text: nil, error: "Unbekannter Anbieter."); return
+        }
+        if provider == "anthropic" && !flowCloudOK(flowId) {
+            aiReply(id, text: nil, error: "Für diesen Ablauf ist Senden an Anthropic nicht freigegeben."); return
+        }
+        // Stufe C: a photo or PDF the person picks right now goes along with the text
+        var promptText = prompt
+        var media = ""
+        var b64 = ""
+        var ftype = ""
+        if (body["file"] as? String) == "pick" {
+            let panel = NSOpenPanel()
+            panel.message = "Foto oder PDF für die KI"
+            panel.prompt = "Senden"
+            panel.allowsMultipleSelection = false
+            panel.allowedFileTypes = Array(aiFileTypes.keys) + aiFileTypes.keys.map { $0.uppercased() }
+            guard panel.runModal() == .OK, let url = panel.url else {
+                aiReply(id, text: nil, error: "Keine Datei gewählt."); return
+            }
+            let ext = url.pathExtension.lowercased()
+            guard let m = aiFileTypes[ext] else {
+                aiReply(id, text: nil, error: "Bitte ein Foto (JPG, PNG, GIF, WEBP) oder ein PDF wählen."); return
+            }
+            guard let data = try? Data(contentsOf: url) else {
+                aiReply(id, text: nil, error: "Die Datei ließ sich nicht lesen."); return
+            }
+            guard data.count <= 20 * 1024 * 1024 else {
+                aiReply(id, text: nil, error: "Die Datei ist größer als 20 MB."); return
+            }
+            media = m
+            ftype = ext
+            if provider == "lokal" && m == "application/pdf" {
+                let t = (PDFDocument(url: url)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !t.isEmpty else {
+                    aiReply(id, text: nil, error: "Aus diesem PDF ließ sich lokal kein Text lesen. Bitte ein Foto davon wählen."); return
+                }
+                promptText += "\n\nInhalt des PDFs:\n" + String(t.prefix(100000))
+            } else {
+                b64 = data.base64EncodedString()
+            }
+        }
+        var req: URLRequest
+        var model = ""
+        var via = ""
+        if provider == "anthropic" {
+            guard flowCloudOK(flowId) else {
+                aiReply(id, text: nil, error: "Für diesen Ablauf ist Senden an Anthropic nicht freigegeben."); return
+            }
+            let key = secretGet("anthropic")
+            guard !key.isEmpty else {
+                aiReply(id, text: nil, error: "Kein Anthropic-Schlüssel hinterlegt (Einstellungen > KI-Modelle)."); return
+            }
+            let m = ((cfg["anthropic"] as? [String: Any])?["modell"] as? String) ?? ""
+            model = aiModels.contains(m) ? m : aiModels[0]
+            req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+            req.setValue(key, forHTTPHeaderField: "x-api-key")
+            req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+            var content: Any = promptText
+            if !b64.isEmpty {
+                let block: [String: Any] = ["type": media == "application/pdf" ? "document" : "image",
+                                            "source": ["type": "base64", "media_type": media, "data": b64]]
+                content = [block, ["type": "text", "text": promptText]]
+            }
+            var payload: [String: Any] = ["model": model, "max_tokens": 16000, "messages": [["role": "user", "content": content]]]
+            if aiFallbackModels.contains(model) {
+                payload["fallbacks"] = "default"
+                req.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
+            }
+            req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+            via = "Anthropic \(model)"
+        } else if provider == "lokal" {
+            let loc = (cfg["lokal"] as? [String: Any]) ?? [:]
+            var addr = (loc["adresse"] as? String) ?? "http://localhost:11434"
+            model = ((loc["modell"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
+            let localPattern = "^https?://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?/?$"
+            guard addr.range(of: localPattern, options: [.regularExpression, .caseInsensitive]) != nil else {
+                aiReply(id, text: nil, error: "Lokale Modelle nur über eine Adresse auf diesem Gerät."); return
+            }
+            guard !model.isEmpty else {
+                aiReply(id, text: nil, error: "Bitte den Namen des lokalen Modells eintragen."); return
+            }
+            if addr.hasSuffix("/") { addr.removeLast() }
+            req = URLRequest(url: URL(string: addr + "/api/chat")!)
+            var msg: [String: Any] = ["role": "user", "content": promptText]
+            if !b64.isEmpty { msg["images"] = [b64] }
+            var payload: [String: Any] = ["model": model, "stream": false, "messages": [msg]]
+            if (body["json"] as? Bool) == true { payload["format"] = "json" }
+            req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+            via = "lokal \(model)"
+        } else {
+            aiReply(id, text: nil, error: "Unbekannter Anbieter."); return
+        }
+        req.httpMethod = "POST"
+        req.timeoutInterval = 300
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        let config = URLSessionConfiguration.ephemeral
+        if provider == "lokal" { config.connectionProxyDictionary = [:] }   // a local model is reached directly
+        let session = URLSession(configuration: config)
+        let started = Date()
+        let usedModel = model
+        let sentChars = promptText.count
+        let fileType = ftype
+        let replyVia = via
+        session.dataTask(with: req) { data, resp, err in
+            var text: String? = nil
+            var msg = ""
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            let obj = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            if let e = err {
+                msg = (provider == "lokal" ? "Keine Verbindung zum lokalen Modell. Läuft Ollama?" : "Keine Verbindung.") + " (\(e.localizedDescription))"
+            } else if code != 200 {
+                let detail = ((obj["error"] as? [String: Any])?["message"] as? String) ?? ""
+                let base = code == 401 ? "Der Schlüssel wurde abgelehnt." : code == 429 ? "Zu viele Anfragen. Bitte gleich noch einmal."
+                    : code == 404 ? "Modell oder Adresse nicht gefunden." : "Fehler \(code)"
+                msg = detail.isEmpty ? base : "\(base) (\(String(detail.prefix(200))))"
+            } else if provider == "anthropic" {
+                if (obj["stop_reason"] as? String) == "refusal" {
+                    msg = "Das Modell hat die Anfrage abgelehnt."
+                } else {
+                    let blocks = (obj["content"] as? [[String: Any]]) ?? []
+                    var t = blocks.filter { ($0["type"] as? String) == "text" }.compactMap { $0["text"] as? String }.joined()
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if (obj["stop_reason"] as? String) == "max_tokens" { t += "\n\n[Antwort gekürzt]" }
+                    text = t
+                }
+            } else {
+                text = (((obj["message"] as? [String: Any])?["content"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            if let t = text, t.isEmpty, msg.isEmpty {
+                text = nil
+                msg = "Das Modell hat nichts geantwortet."
+            }
+            let entry: [String: Any] = ["zeit": ISO8601DateFormatter().string(from: Date()), "anbieter": provider, "modell": usedModel,
+                                        "ablauf_id": flowId, "zeichen_gesendet": sentChars, "datei": fileType, "zeichen_erhalten": text?.count ?? 0,
+                                        "ergebnis": text == nil ? "fehler" : "ok", "dauer_s": Double(Int(Date().timeIntervalSince(started) * 10)) / 10]
+            let finalText = text
+            let finalMsg = msg
+            DispatchQueue.main.async {
+                self.aiLog(entry)
+                self.aiReply(id, text: finalText, error: finalMsg, via: replyVia)
+            }
+        }.resume()
+        session.finishTasksAndInvalidate()
+    }
+
+    // MARK: Rosetta-Chat
+    // The page runs the conversation and the tools. The host sends each model turn (rules checked again here,
+    // log without content) and runs the page's small script in a tab to read, click or type.
+    func tabReply(_ id: String, _ res: [String: Any]) {
+        web.evaluateJavaScript("window.__appTab&&window.__appTab(\(json(id)),\(json(res)));", completionHandler: nil)
+    }
+
+    func chatTabOpen(_ body: [String: Any]) {
+        let id = (body["id"] as? String) ?? ""
+        guard let u = URL(string: (body["url"] as? String) ?? ""), let scheme = u.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else { tabReply(id, ["error": "Nur http- und https-Adressen."]); return }
+        let host = u.host?.lowercased() ?? ""
+        if let t = tabs.first(where: { $0.site == host }) {
+            t.view.load(URLRequest(url: u))
+            tabReply(id, ["tab": t.tabId])
+            return
+        }
+        let t = WebTab(owner: self, url: u, title: host, configuration: nil)
+        addTab(t)
+        window.makeKeyAndOrderFront(nil)   // Rosetta (and the chat) stays in front
+        tabReply(id, ["tab": t.tabId])
+    }
+
+    func tabRun(_ body: [String: Any]) {
+        let id = (body["id"] as? String) ?? ""
+        let n = (body["tab"] as? NSNumber)?.intValue ?? -1
+        guard let t = tabs.first(where: { $0.tabId == n }) else {
+            tabReply(id, ["error": "Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs."]); return
+        }
+        let code = (body["code"] as? String) ?? ""
+        guard code.count <= 200000 else { tabReply(id, ["error": "Zu lang."]); return }
+        t.view.evaluateJavaScript(code) { result, error in
+            if let s = result as? String {
+                self.tabReply(id, ["result": s])
+            } else {
+                self.tabReply(id, ["error": "Die Seite hat die Aktion nicht zugelassen" + (error.map { " (\(String($0.localizedDescription.prefix(120))))" } ?? "") + "."])
+            }
+        }
+    }
+
+    func chatReply(_ id: String, data: Any?, error: String) {
+        let res: [String: Any] = data != nil ? ["data": data!] : ["error": error]
+        web.evaluateJavaScript("window.__appChat&&window.__appChat(\(json(id)),\(json(res)));", completionHandler: nil)
+    }
+
+    func chatRequest(_ body: [String: Any]) {
+        let id = (body["id"] as? String) ?? ""
+        let provider = (body["provider"] as? String) ?? ""
+        let cfg = readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))
+        guard (cfg["an"] as? Bool) == true else { chatReply(id, data: nil, error: "KI ist in den Einstellungen ausgeschaltet."); return }
+        guard let inner = body["body"] as? [String: Any], let messages = inner["messages"] as? [Any] else {
+            chatReply(id, data: nil, error: "Ungültige Anfrage."); return
+        }
+        let size = (try? JSONSerialization.data(withJSONObject: inner))?.count ?? 0
+        guard size <= 600000 else { chatReply(id, data: nil, error: "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen."); return }
+        var req: URLRequest
+        var model = ""
+        if provider == "anthropic" {
+            guard ((cfg["chat"] as? [String: Any])?["anthropic"] as? Bool) == true else {
+                chatReply(id, data: nil, error: "Senden an Anthropic ist für den Chat nicht freigegeben."); return
+            }
+            let key = secretGet("anthropic")
+            guard !key.isEmpty else { chatReply(id, data: nil, error: "Kein Anthropic-Schlüssel hinterlegt (Einstellungen > KI-Modelle)."); return }
+            let m = ((cfg["anthropic"] as? [String: Any])?["modell"] as? String) ?? ""
+            model = aiModels.contains(m) ? m : aiModels[0]
+            req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+            req.setValue(key, forHTTPHeaderField: "x-api-key")
+            req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+            var payload: [String: Any] = ["model": model, "max_tokens": 16000, "messages": messages]
+            if let sys = inner["system"] { payload["system"] = sys }
+            if let tools = inner["tools"] { payload["tools"] = tools }
+            if aiFallbackModels.contains(model) {
+                payload["fallbacks"] = "default"
+                req.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
+            }
+            req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+        } else if provider == "lokal" {
+            let loc = (cfg["lokal"] as? [String: Any]) ?? [:]
+            var addr = (loc["adresse"] as? String) ?? "http://localhost:11434"
+            model = ((loc["modell"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
+            let localPattern = "^https?://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?/?$"
+            guard addr.range(of: localPattern, options: [.regularExpression, .caseInsensitive]) != nil else {
+                chatReply(id, data: nil, error: "Lokale Modelle nur über eine Adresse auf diesem Gerät."); return
+            }
+            guard !model.isEmpty else { chatReply(id, data: nil, error: "Bitte den Namen des lokalen Modells eintragen."); return }
+            if addr.hasSuffix("/") { addr.removeLast() }
+            req = URLRequest(url: URL(string: addr + "/api/chat")!)
+            var payload: [String: Any] = ["model": model, "stream": false, "messages": messages]
+            if let tools = inner["tools"] { payload["tools"] = tools }
+            req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+        } else {
+            chatReply(id, data: nil, error: "Unbekannter Anbieter."); return
+        }
+        req.httpMethod = "POST"
+        req.timeoutInterval = 300
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        let config = URLSessionConfiguration.ephemeral
+        if provider == "lokal" { config.connectionProxyDictionary = [:] }
+        let session = URLSession(configuration: config)
+        let started = Date()
+        let usedModel = model
+        session.dataTask(with: req) { data, resp, err in
+            var result: Any? = nil
+            var msg = ""
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            let obj = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            if let e = err {
+                msg = (provider == "lokal" ? "Keine Verbindung zum lokalen Modell. Läuft Ollama?" : "Keine Verbindung.") + " (\(e.localizedDescription))"
+            } else if code != 200 {
+                let detail = ((obj?["error"] as? [String: Any])?["message"] as? String) ?? ((obj?["error"] as? String) ?? "")
+                let base = code == 401 ? "Der Schlüssel wurde abgelehnt." : code == 429 ? "Zu viele Anfragen. Bitte gleich noch einmal."
+                    : code == 404 ? "Modell oder Adresse nicht gefunden." : "Fehler \(code)"
+                msg = detail.isEmpty ? base : "\(base) (\(String(detail.prefix(200))))"
+                if provider == "lokal" && code == 400 && detail.contains("tools") {
+                    msg = "Dieses lokale Modell kann keine Werkzeuge nutzen. Bitte ein Modell mit Werkzeugen wählen, z. B. qwen3 oder llama3.1."
+                }
+            } else if let o = obj {
+                result = o
+            } else {
+                msg = "Das Modell hat nichts Lesbares geantwortet."
+            }
+            let entry: [String: Any] = ["zeit": ISO8601DateFormatter().string(from: Date()), "art": "chat", "anbieter": provider, "modell": usedModel,
+                                        "zeichen_gesendet": size, "zeichen_erhalten": data?.count ?? 0, "ergebnis": result == nil ? "fehler" : "ok",
+                                        "dauer_s": Double(Int(Date().timeIntervalSince(started) * 10)) / 10]
+            let finalResult = result
+            let finalMsg = msg
+            DispatchQueue.main.async {
+                self.aiLog(entry)
+                self.chatReply(id, data: finalResult, error: finalMsg)
+            }
+        }.resume()
+        session.finishTasksAndInvalidate()
+    }
+
+    func download(_ body: [String: Any]) {
+        let name = (body["name"] as? String) ?? "export.txt"
+        var data: Data?
+        if let b64 = body["base64"] as? String { data = Data(base64Encoded: b64) }
+        else if let text = body["text"] as? String { data = text.data(using: .utf8) }
+        guard let payload = data else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.directoryURL = dataDir.appendingPathComponent("export")
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK, let url = panel.url else { return }
+            do { try payload.write(to: url, options: .atomic) } catch { self.toast("Speichern hat nicht geklappt.") }
+        }
+    }
+
+    func pick(_ body: [String: Any]) {
+        guard let id = body["id"] as? String else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = (body["multiple"] as? Bool) ?? false
+        panel.canChooseDirectories = false
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK else { return }
+            let files: [[String: String]] = panel.urls.compactMap { u in
+                guard let text = self.readText(u) else { return nil }
+                return ["name": u.lastPathComponent, "text": text]
+            }
+            self.web.evaluateJavaScript("window.__appPicked&&window.__appPicked(\(self.json(id)),\(self.json(files)));", completionHandler: nil)
+        }
+    }
+
+    /// Security: web and mail links open directly; other apps only after confirmation;
+    /// local files and system protocols that can run code are never opened.
+    func openSafely(_ url: URL) {
+        let scheme = (url.scheme ?? "").lowercased()
+        let blocked: Set<String> = ["file", "javascript", "vbscript", "data", "blob", "about", "ms-msdt", "search-ms",
+                                    "ms-officecmd", "shell", "x-apple.systempreferences"]
+        if ["http", "https", "mailto", "tel"].contains(scheme) { NSWorkspace.shared.open(url); return }
+        if scheme.isEmpty || blocked.contains(scheme) {
+            toast("Dieser Link wird aus Sicherheitsgründen nicht geöffnet.")
+            return
+        }
+        if confirmedSchemes.contains(scheme) { NSWorkspace.shared.open(url); return }
+        let alert = NSAlert()
+        alert.messageText = "Anderes Programm öffnen?"
+        alert.informativeText = "Der Link „\(String(url.absoluteString.prefix(140)))“ öffnet ein Programm auf diesem Mac. Nur öffnen, wenn du dem Link vertraust."
+        alert.addButton(withTitle: "Öffnen")
+        alert.addButton(withTitle: "Abbrechen")
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn {
+                self.confirmedSchemes.insert(scheme)
+                NSWorkspace.shared.open(url)
+            }
+        }
+    }
+
+    /// Storage limitation: removes archived files older than the chosen number of days (negative: all).
+    func purgeArchive(days: Int) {
+        let fm = FileManager.default
+        let folder = dataDir.appendingPathComponent("archiv")
+        let items = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd"
+        let cutoff = Date().addingTimeInterval(-Double(max(days, 0)) * 86400)
+        var removed = 0
+        for u in items where allowedExtensions("archiv").contains(u.pathExtension.lowercased()) {
+            let name = u.lastPathComponent
+            var old = days < 0
+            if !old, name.count >= 10, let date = parser.date(from: String(name.prefix(10))) { old = date < cutoff }
+            if old, (try? fm.removeItem(at: u)) != nil { removed += 1 }
+        }
+        if days < 0 || removed > 0 {
+            toast(removed == 0 ? "Das Archiv ist bereits leer." : "\(removed) Datei(en) aus dem Archiv gelöscht.")
+        }
+    }
+
+    // MARK: Tabs
+
+    /// http(s) opens as a tab of the Rosetta window; the tab of the same site is reused so tools do not pile up.
+    func openTab(_ s: String, title: String) {
+        guard let u = URL(string: s), let scheme = u.scheme?.lowercased() else { return }
+        guard scheme == "http" || scheme == "https" else { openSafely(u); return }
+        let host = u.host?.lowercased() ?? ""
+        if let t = tabs.first(where: { $0.site == host }) {
+            t.view.load(URLRequest(url: u))
+            t.window.makeKeyAndOrderFront(nil)
+            return
+        }
+        addTab(WebTab(owner: self, url: u, title: title, configuration: nil))
+    }
+
+    func addTab(_ t: WebTab) {
+        tabs.append(t)
+        let host = NSApp.keyWindow?.tabbingIdentifier == "rosetta" ? NSApp.keyWindow! : window!
+        host.addTabbedWindow(t.window, ordered: .above)
+        t.window.makeKeyAndOrderFront(nil)
+    }
+
+    func closed(_ t: WebTab) { tabs.removeAll { $0 === t } }
+
+    @objc func showRosetta() { window.makeKeyAndOrderFront(nil) }
+
+    // MARK: Attachments (files in anhaenge/)
+
+    func cleanName(_ raw: String) -> String {
+        let name = (raw as NSString).lastPathComponent
+        let ext = ((name as NSString).pathExtension).replacingOccurrences(of: "[^A-Za-z0-9]", with: "", options: .regularExpression)
+        var base = (name as NSString).deletingPathExtension
+            .replacingOccurrences(of: "[^\\p{L}\\p{N} ._-]+", with: "_", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+        if base.isEmpty { base = "datei" }
+        return String(base.prefix(80)) + (ext.isEmpty ? "" : "." + String(ext.prefix(12)).lowercased())
+    }
+
+    func storeAttachment(name: String, data: Data? = nil, source: URL? = nil) throws -> [String: Any] {
+        let dir = dataDir.appendingPathComponent("anhaenge")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let clean = cleanName(name)
+        let stamp = String(String(Int(Date().timeIntervalSince1970 * 1000), radix: 16).suffix(7))
+        var datei = "\(stamp)-\(clean)"
+        var n = 1
+        while FileManager.default.fileExists(atPath: dir.appendingPathComponent(datei).path) {
+            datei = "\(stamp)\(n)-\(clean)"
+            n += 1
+        }
+        let target = dir.appendingPathComponent(datei)
+        if let src = source { try FileManager.default.copyItem(at: src, to: target) } else { try (data ?? Data()).write(to: target) }
+        let size = (try? target.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        return ["name": String((name as NSString).lastPathComponent.prefix(120)), "datei": datei, "groesse": size]
+    }
+
+    func attached(_ id: String, _ items: [[String: Any]], _ error: String) {
+        web.evaluateJavaScript("window.__appAttached&&window.__appAttached(\(json(id)),\(json(items)),\(json(error)));", completionHandler: nil)
+    }
+
+    func attachPick(_ id: String) {
+        let panel = NSOpenPanel()
+        panel.message = "Datei anhängen"
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK else { self.attached(id, [], ""); return }
+            var items: [[String: Any]] = []
+            var errorText = ""
+            for u in panel.urls {
+                let size = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+                if size > self.attachLimit { errorText = "„\(u.lastPathComponent)“ ist größer als 50 MB."; continue }
+                do { items.append(try self.storeAttachment(name: u.lastPathComponent, source: u)) }
+                catch { errorText = "„\(u.lastPathComponent)“ ließ sich nicht kopieren." }
+            }
+            self.attached(id, items, errorText)
+        }
+    }
+
+    func attachData(_ body: [String: Any]) {
+        let id = (body["id"] as? String) ?? ""
+        guard let b64 = body["base64"] as? String, let data = Data(base64Encoded: b64) else { attached(id, [], "Die Datei ließ sich nicht lesen."); return }
+        if data.count > attachLimit { attached(id, [], "Die Datei ist größer als 50 MB."); return }
+        do { attached(id, [try storeAttachment(name: (body["name"] as? String) ?? "datei", data: data)], "") }
+        catch { attached(id, [], "Die Datei ließ sich nicht speichern.") }
+    }
+
+    func attachmentURL(_ datei: String) -> URL? {
+        guard !datei.isEmpty, !datei.contains("/"), !datei.contains("\\"), !datei.hasPrefix("."), !datei.contains("\u{0}") else { return nil }
+        let u = dataDir.appendingPathComponent("anhaenge").appendingPathComponent(datei)
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
+
+    func openAttachment(_ datei: String) {
+        guard let u = attachmentURL(datei) else { toast("Diese Datei fehlt im Ordner „anhaenge“."); return }
+        if risky.contains(u.pathExtension.lowercased()) {
+            NSWorkspace.shared.activateFileViewerSelecting([u])
+            toast("Programme und Skripte öffnet Rosetta nicht direkt. Der Finder zeigt die Datei.")
+            return
+        }
+        NSWorkspace.shared.open(u)
+    }
+
+    // Links with target="_blank" that slip through go through the same safety check.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let u = navigationAction.request.url { openSafely(u) }
+        return nil
+    }
+
+    // MARK: Menu
+
+    func buildMenu() {
+        let main = NSMenu()
+
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Über Rosetta", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Rosetta ausblenden", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Rosetta beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let fileItem = NSMenuItem()
+        main.addItem(fileItem)
+        let fileMenu = NSMenu(title: "Ablage")
+        let reveal = NSMenuItem(title: "Datenordner im Finder zeigen", action: #selector(revealData), keyEquivalent: "o")
+        reveal.target = self
+        fileMenu.addItem(reveal)
+        let choose = NSMenuItem(title: "Datenordner wählen …", action: #selector(chooseData), keyEquivalent: "")
+        choose.target = self
+        fileMenu.addItem(choose)
+        fileMenu.addItem(.separator())
+        let showRepo = NSMenuItem(title: "Repo-Ordner im Finder zeigen", action: #selector(revealRepo), keyEquivalent: "")
+        showRepo.target = self
+        fileMenu.addItem(showRepo)
+        let pickRepo = NSMenuItem(title: "Repo-Ordner wählen …", action: #selector(chooseRepo), keyEquivalent: "")
+        pickRepo.target = self
+        fileMenu.addItem(pickRepo)
+        fileMenu.addItem(.separator())
+        let reload = NSMenuItem(title: "Neu einlesen", action: #selector(reloadAll), keyEquivalent: "r")
+        reload.target = self
+        fileMenu.addItem(reload)
+        fileItem.submenu = fileMenu
+
+        let editItem = NSMenuItem()
+        main.addItem(editItem)
+        let edit = NSMenu(title: "Bearbeiten")
+        edit.addItem(withTitle: "Widerrufen", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = edit.addItem(withTitle: "Wiederholen", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Ausschneiden", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Kopieren", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Einsetzen", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Alles auswählen", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+
+        let winItem = NSMenuItem()
+        main.addItem(winItem)
+        let win = NSMenu(title: "Fenster")
+        win.addItem(withTitle: "Tab schließen", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        win.addItem(withTitle: "Im Dock ablegen", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        win.addItem(.separator())
+        let home = NSMenuItem(title: "Zu Rosetta", action: #selector(showRosetta), keyEquivalent: "0")
+        home.target = self
+        win.addItem(home)
+        let next = win.addItem(withTitle: "Nächster Tab", action: #selector(NSWindow.selectNextTab(_:)), keyEquivalent: "\t")
+        next.keyEquivalentModifierMask = [.control]
+        let prev = win.addItem(withTitle: "Vorheriger Tab", action: #selector(NSWindow.selectPreviousTab(_:)), keyEquivalent: "\t")
+        prev.keyEquivalentModifierMask = [.control, .shift]
+        winItem.submenu = win
+        NSApp.windowsMenu = win
+
+        NSApp.mainMenu = main
+    }
+
+    @objc func revealData() { NSWorkspace.shared.open(dataDir) }
+
+    @objc func chooseData() {
+        let panel = NSOpenPanel()
+        panel.message = "Datenordner für Rosetta wählen"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK, let u = panel.url else { return }
+            UserDefaults.standard.set(u.path, forKey: "dataPath")
+            self.dataDir = u
+            self.ensureFolders()
+            self.loadPage()
+        }
+    }
+
+    @objc func reloadAll() { loadPage() }
+
+    @objc func revealRepo() { NSWorkspace.shared.open(repoDir) }
+
+    /// Points the app to another copy of the repo (e.g. a freshly downloaded one) without rebuilding.
+    @objc func chooseRepo() {
+        let panel = NSOpenPanel()
+        panel.message = "Repo-Ordner „rosetta-app“ wählen (enthält web/rosetta.html)"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK, let u = panel.url else { return }
+            guard FileManager.default.fileExists(atPath: u.appendingPathComponent("web/rosetta.html").path) else {
+                self.toast("In diesem Ordner fehlt web/rosetta.html.")
+                return
+            }
+            UserDefaults.standard.set(u.path, forKey: "repoPath")
+            self.repoDir = u
+            if UserDefaults.standard.string(forKey: "dataPath") == nil { self.dataDir = u.appendingPathComponent("daten") }
+            self.ensureFolders()
+            self.loadPage()
+        }
+    }
+}
+
+/// Tabs identify themselves exactly like Safari on this Mac. A bare WKWebView leaves out "Version/… Safari/…",
+/// so many web apps (WhatsApp, Teams, Google sign-in …) answer "Dein Browser wird nicht unterstützt".
+let safariUserAgent: String = {
+    var version = "18.0"
+    for path in ["/Applications/Safari.app", "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"] {
+        if let v = Bundle(path: path)?.infoDictionary?["CFBundleShortVersionString"] as? String, !v.isEmpty {
+            version = v
+            break
+        }
+    }
+    return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/\(version) Safari/605.1.15"
+}()
+
+/// One tool or website: a native tab of the Rosetta window with its own browser view.
+final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
+    let window: NSWindow
+    let view: WKWebView
+    let tabId: Int
+    var site: String
+    weak var owner: AppDelegate?
+    let address = NSTextField(labelWithString: "")
+    var observers: [NSKeyValueObservation] = []
+
+    init(owner: AppDelegate, url: URL?, title: String, configuration: WKWebViewConfiguration?) {
+        self.owner = owner
+        owner.tabSeq += 1
+        tabId = owner.tabSeq
+        let config: WKWebViewConfiguration
+        if let given = configuration {
+            config = given
+        } else {
+            config = WKWebViewConfiguration()
+            config.websiteDataStore = .default()  // logins stay between starts
+            config.preferences.javaScriptCanOpenWindowsAutomatically = true
+            if #available(macOS 12.3, *) { config.preferences.isElementFullscreenEnabled = true }
+        }
+        view = WKWebView(frame: .zero, configuration: config)
+        view.customUserAgent = safariUserAgent
+        site = url?.host?.lowercased() ?? ""
+        window = NSWindow(contentRect: owner.window.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          backing: .buffered, defer: false)
+        super.init()
+        window.title = title.isEmpty ? (site.isEmpty ? "Seite" : site) : title
+        window.tabbingIdentifier = "rosetta"
+        window.tabbingMode = .preferred
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.contentView = view
+        view.navigationDelegate = self
+        view.uiDelegate = self
+        view.allowsBackForwardNavigationGestures = true
+
+        let bar = NSStackView()
+        bar.orientation = .horizontal
+        bar.spacing = 6
+        bar.edgeInsets = NSEdgeInsets(top: 3, left: 10, bottom: 5, right: 10)
+        func button(_ label: String, _ action: Selector, _ tip: String) -> NSButton {
+            let b = NSButton(title: label, target: self, action: action)
+            b.bezelStyle = .texturedRounded
+            b.toolTip = tip
+            return b
+        }
+        address.lineBreakMode = .byTruncatingMiddle
+        address.textColor = .secondaryLabelColor
+        address.isSelectable = true
+        address.stringValue = url?.absoluteString ?? ""
+        address.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        bar.addArrangedSubview(button("‹", #selector(goBack), "Zurück"))
+        bar.addArrangedSubview(button("›", #selector(goForward), "Vor"))
+        bar.addArrangedSubview(button("↻", #selector(reload), "Neu laden"))
+        bar.addArrangedSubview(address)
+        bar.addArrangedSubview(button("Zu Rosetta", #selector(home), "Zurück zu Rosetta (⌘0)"))
+        bar.addArrangedSubview(button("Im Browser öffnen", #selector(external), "Diese Seite im Standardbrowser öffnen"))
+        bar.frame = NSRect(x: 0, y: 0, width: 900, height: 32)
+        let accessory = NSTitlebarAccessoryViewController()
+        accessory.view = bar
+        accessory.layoutAttribute = .bottom
+        window.addTitlebarAccessoryViewController(accessory)
+
+        observers.append(view.observe(\.title, options: [.new]) { [weak self] v, _ in
+            guard let self = self, let t = v.title, !t.isEmpty else { return }
+            self.window.title = t
+        })
+        observers.append(view.observe(\.url, options: [.new]) { [weak self] v, _ in
+            guard let self = self, let u = v.url else { return }
+            self.address.stringValue = u.absoluteString
+            if let h = u.host?.lowercased(), !h.isEmpty { self.site = h }
+        })
+        if let u = url { view.load(URLRequest(url: u)) }
+    }
+
+    @objc func goBack() { view.goBack() }
+    @objc func goForward() { view.goForward() }
+    @objc func reload() { view.reload() }
+    @objc func home() { owner?.showRosetta() }
+    @objc func external() { if let u = view.url { owner?.openSafely(u) } }
+
+    func windowWillClose(_ notification: Notification) {
+        observers.removeAll()
+        view.stopLoading()
+        owner?.closed(self)
+    }
+
+    /// Inside tabs only web pages load; mail, phone and app links go to macOS (with the usual safety check).
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let scheme = (navigationAction.request.url?.scheme ?? "").lowercased()
+        if ["http", "https", "about", "blob", "data", ""].contains(scheme) { decisionHandler(.allow); return }
+        decisionHandler(.cancel)
+        if let u = navigationAction.request.url { owner?.openSafely(u) }
+    }
+
+    /// Files the page cannot show (PDF downloads, exports) are saved to „Downloads“.
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.canShowMIMEType { decisionHandler(.allow); return }
+        if #available(macOS 11.3, *) { decisionHandler(.download); return }
+        decisionHandler(.cancel)
+        if let u = navigationResponse.response.url { owner?.openSafely(u) }
+    }
+
+    /// Sign-in pop-ups (Google, Microsoft) open as their own tab and can talk back to the page that opened them.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        guard let owner = owner else { return nil }
+        let t = WebTab(owner: owner, url: nil, title: "Anmeldung", configuration: configuration)
+        owner.addTab(t)
+        return t.view
+    }
+
+    func webViewDidClose(_ webView: WKWebView) { window.close() }
+
+    /// Like a normal browser: file upload, alert/confirm/prompt, camera and microphone (macOS asks the person first).
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.beginSheetModal(for: window) { r in completionHandler(r == .OK ? panel.urls : nil) }
+    }
+
+    private func dialog(_ message: String, frame: WKFrameInfo, buttons: [String]) -> NSAlert {
+        let a = NSAlert()
+        a.messageText = frame.request.url?.host ?? site
+        a.informativeText = message
+        for b in buttons { a.addButton(withTitle: b) }
+        return a
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        dialog(message, frame: frame, buttons: ["OK"]).beginSheetModal(for: window) { _ in completionHandler() }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        dialog(message, frame: frame, buttons: ["OK", "Abbrechen"]).beginSheetModal(for: window) { r in
+            completionHandler(r == .alertFirstButtonReturn)
+        }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let a = dialog(prompt, frame: frame, buttons: ["OK", "Abbrechen"])
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = defaultText ?? ""
+        a.accessoryView = field
+        a.beginSheetModal(for: window) { r in completionHandler(r == .alertFirstButtonReturn ? field.stringValue : nil) }
+    }
+
+    @available(macOS 12.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(.prompt)
+    }
+}
+
+@available(macOS 11.3, *)
+extension WebTab: WKDownloadDelegate {
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String,
+                  completionHandler: @escaping (URL?) -> Void) {
+        let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory())
+        let name = (suggestedFilename as NSString).lastPathComponent
+        let base = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
+        var target = folder.appendingPathComponent(name.isEmpty ? "download" : name)
+        var i = 1
+        while FileManager.default.fileExists(atPath: target.path) {
+            target = folder.appendingPathComponent(ext.isEmpty ? "\(base) (\(i))" : "\(base) (\(i)).\(ext)")
+            i += 1
+        }
+        owner?.toast("Download: \(target.lastPathComponent) landet in „Downloads“.")
+        completionHandler(target)
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+_ = app.setActivationPolicy(.regular)
+app.run()

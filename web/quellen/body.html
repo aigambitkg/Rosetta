@@ -1,0 +1,768 @@
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><path d="M11 23V9h6a4.2 4.2 0 0 1 0 8.4h-6M16.6 17.4 21.5 23"/></svg></span>
+      <div><h1>Rosetta</h1><p id="summary"></p><button class="away-chip" type="button" id="awayChip" hidden></button></div>
+    </div>
+    <button class="search-btn ask" id="paletteBtn" type="button">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Was möchtest du tun?</span><kbd id="kbdHint">Strg K</kbd>
+    </button>
+    <div class="top-actions">
+      <button class="btn" id="chatBtn" type="button" hidden title="Mit der KI chatten: Aufgaben erledigen lassen">✦ Chat</button>
+      <button class="btn primary" id="newTplTop" type="button">Neuer Ablauf</button>
+      <button class="sync-pill" id="syncPill" type="button" aria-label="Speichern und Einstellungen"></button>
+    </div>
+  </header>
+
+  <div class="banner" id="resumeBanner" hidden>
+    <span id="resumeText">Rosetta ist mit einer Datei verbunden. Bestätige einmal, damit Änderungen wieder direkt gespeichert werden.</span>
+    <button class="btn small primary" type="button" id="resumeFile">Speicherung fortsetzen</button>
+  </div>
+  <div class="banner" id="folderWelcome" hidden>
+    <span id="folderWelcomeText"></span>
+    <button class="btn small primary" type="button" id="folderWelcomeBtn">Datenordner verbinden</button>
+  </div>
+  <div class="banner warn" id="backupBanner" hidden>
+    <span id="backupText"></span>
+    <button class="btn small primary" type="button" id="backupConnect">Automatisch in Datei speichern</button>
+    <button class="btn small" type="button" id="backupNow">Als HTML sichern</button>
+    <button class="btn small" type="button" id="backupLater">Heute nicht mehr</button>
+  </div>
+
+
+  <div class="work" id="work">
+   <div class="main-col">
+    <section class="panel" aria-labelledby="tplH">
+      <div class="section-head" style="flex-wrap:wrap">
+        <div class="tabs main-tabs" role="tablist" aria-label="Bereich">
+          <button class="tab" role="tab" type="button" data-area="start" aria-selected="true">Start</button>
+          <button class="tab" role="tab" type="button" data-area="flow" id="flowH" aria-selected="false">Abläufe</button>
+          <button class="tab" role="tab" type="button" data-area="todo" aria-selected="false">Aufgaben</button>
+          <button class="tab" role="tab" type="button" data-area="std" aria-selected="false">Standards</button>
+          <span class="more-wrap"><button class="tab" role="tab" type="button" id="moreBtn" aria-selected="false" aria-haspopup="menu" aria-expanded="false">Mehr <span aria-hidden="true">▾</span></button>
+            <span class="more-menu" id="moreMenu" role="menu" hidden>
+              <button type="button" role="menuitem" data-area="tpl" id="tplH">Vorlagen</button>
+              <button type="button" role="menuitem" data-area="prompt">Prompts</button>
+              <button type="button" role="menuitem" data-area="notes">Protokolle</button>
+            </span></span>
+        </div>
+        <div class="tpl-tools">
+          <input type="search" class="field" id="tplSearch" placeholder="Vorlagen durchsuchen …" aria-label="Suchen" autocomplete="off">
+          <select class="field" id="boardSort" aria-label="Raster anordnen" hidden>
+            <option value="">Anordnen …</option><option value="name">nach Name</option><option value="tool">nach Tool</option><option value="format">nach Ausgabeformat</option><option value="fav">Favoriten zuerst</option><option value="used">zuletzt genutzt zuerst</option>
+          </select>
+          <button class="btn small primary" type="button" id="newTplBtn">Neue Vorlage</button>
+        </div>
+      </div>
+      <div class="kind-chips" id="kindChips" hidden></div>
+      <div class="filter-bar" id="filterBar" hidden>
+        <span id="filterText"></span>
+        <button class="link-btn" id="clearFilter" type="button">Alle Tools zeigen</button>
+      </div>
+      <div id="startArea" hidden></div>
+      <div id="flowArea"></div>
+      <div id="tplOverview"></div>
+      <div id="promptArea" hidden>
+        <div class="board-bar"><span class="hint" style="margin:0" id="boardInfo"></span><span class="spacer"></span><div class="board-pages" id="boardPages"></div></div>
+        <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Prompt-Raster, 10 mal 10 Felder"></div></div>
+        <div class="board-detail" id="boardDetail" hidden></div>
+      </div>
+      <p class="hint plan-notice" id="planNotice" hidden>Für Aufgaben und Protokolle braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.</p>
+      <div id="todoArea" hidden>
+        <div class="week-nav">
+          <button class="btn small" type="button" id="wkPrev" aria-label="Vorherige Woche">‹</button>
+          <b id="wkLabel"></b>
+          <button class="btn small" type="button" id="wkNext" aria-label="Nächste Woche">›</button>
+          <button class="btn small" type="button" id="wkToday">Diese Woche</button>
+          <span class="spacer"></span><span class="hint" style="margin:0" id="wkCount"></span>
+        </div>
+        <p class="week-away" id="wkAway" hidden></p>
+        <div class="todo-add">
+          <input class="field" id="todoInput" placeholder="Neue Aufgabe, Enter zum Hinzufügen" autocomplete="off" aria-label="Neue Aufgabe">
+          <select class="field" id="todoFlow" aria-label="Mit Ablauf verknüpfen" title="Beim Abhaken direkt den Ablauf starten"></select>
+          <button class="btn small primary" type="button" id="todoAdd">Hinzufügen</button>
+        </div>
+        <ul class="todo-list" id="todoList"></ul>
+        <details class="box todo-more" id="todoOld" hidden>
+          <summary><span class="chev" aria-hidden="true"></span><span>Aus früheren Wochen offen</span><span class="cnt" id="todoOldCnt"></span></summary>
+          <div class="box-body"><ul class="todo-list" id="todoOldList"></ul><button class="btn small" type="button" id="todoOldAll">Alle in diese Woche holen</button></div>
+        </details>
+        <details class="box todo-more" id="todoDone" hidden>
+          <summary><span class="chev" aria-hidden="true"></span><span>Erledigt</span><span class="cnt" id="todoDoneCnt"></span></summary>
+          <div class="box-body"><ul class="todo-list" id="todoDoneList"></ul></div>
+        </details>
+      </div>
+      <div id="stdArea" hidden></div>
+      <div id="notesArea" hidden>
+        <div class="notes-grid">
+          <section class="notes-col" aria-labelledby="absHead">
+            <div class="col-head"><b id="absHead">Abwesenheiten und Vertretungen</b><button class="btn small" type="button" id="absNew">Eintragen</button></div>
+            <div id="absList"></div>
+          </section>
+          <section class="notes-col" aria-labelledby="noteHead">
+            <div class="col-head"><b id="noteHead">Protokolle und Notizen</b></div>
+            <div class="prt-row" id="prtRow"></div>
+            <ul class="note-list" id="noteList"></ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <div class="dock" id="dock"></div>
+   </div>
+
+    <aside class="side-col">
+    <section class="rail tool-list" aria-labelledby="toolsH">
+      <div class="section-head">
+        <h2 id="toolsH">Tools</h2>
+        <span class="hint" style="margin:0" id="toolsHint">Klick öffnet das Tool</span>
+      </div>
+      <ul class="keys" id="keys"></ul>
+    </section>
+      <section class="panel tool-card" id="toolCard" hidden></section>
+      <section class="panel" id="quickPanel" aria-labelledby="quickH"></section>
+      <details class="shortcuts-box"><summary>Tastenkürzel</summary><div class="shortcuts" id="shortcuts"></div></details>
+    </aside>
+  </div>
+</div>
+
+<!-- Fill a template: form and table side by side, preview of all results -->
+<dialog id="useDlg" aria-labelledby="useH">
+  <div class="dlg">
+    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="useH">Vorlage</h2>
+      <div class="head-links"><button class="link-btn" type="button" id="useSeries">CSV importieren</button><button class="link-btn" type="button" id="useMd">Als .md</button><button class="link-btn" type="button" id="useDup">Duplizieren</button><button class="link-btn" type="button" id="useEdit">Bearbeiten</button></div>
+    </div>
+    <div class="dlg-body">
+      <div class="att-box" id="uAtt"></div>
+      <div class="use-grid">
+        <div class="use-col">
+          <details class="box" id="boxForm" open>
+            <summary><span class="chev" aria-hidden="true"></span><span>Felder ausfüllen</span><span class="cnt" id="formCnt"></span><span class="spacer"></span><span class="sum-hint" id="formHint"></span></summary>
+            <div class="box-body">
+              <div class="ph-grid" id="useFields"></div>
+              <div class="ser-actions" id="formActs" style="margin-top:10px">
+                <button class="btn small" type="button" id="formToRow">Als Zeile in die Tabelle</button>
+                <button class="btn small" type="button" id="formReset">Zurücksetzen</button>
+              </div>
+            </div>
+          </details>
+          <details class="box" id="boxTable">
+            <summary><span class="chev" aria-hidden="true"></span><span>Tabelle</span><span class="cnt" id="tblCnt"></span><span class="spacer"></span><span class="sum-hint" id="tblSum"></span></summary>
+            <div class="box-body">
+              <div class="ser-actions" style="margin-bottom:8px">
+                <button class="btn small primary" type="button" id="tblAdd">Zeile hinzufügen</button>
+                <button class="btn small" type="button" id="tblPasteBtn">Aus Excel einfügen</button>
+                <span class="spacer"></span>
+                <label class="hint" style="margin:0;display:flex;gap:6px;align-items:center">Speichern als <select class="field" id="tblFormat" style="width:auto;padding:4px 8px"><option value="csv">CSV</option><option value="json">JSON</option><option value="xml">XML</option></select></label>
+                <button class="btn small" type="button" id="tblDl">Herunterladen</button>
+              </div>
+              <div id="tblPasteBox" class="ser-step" hidden style="margin-bottom:8px">
+                <span class="hint" style="margin:0">Zeilen aus Excel, Numbers oder Google Sheets einfügen. Die erste Zeile enthält die Spaltennamen, sie werden den Feldern automatisch zugeordnet.</span>
+                <textarea class="field" id="tblPaste" style="min-height:80px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem"></textarea>
+                <div class="ser-actions"><button class="btn small primary" type="button" id="tblPasteOk">Zeilen anhängen</button><span class="hint" style="margin:0" id="tblPasteInfo"></span></div>
+              </div>
+              <div class="tbl-wrap"><table class="tbl" id="tbl"></table></div>
+              <span class="hint" style="margin:6px 0 0;display:block" id="tblSaveInfo"></span>
+            </div>
+          </details>
+        </div>
+        <div class="use-col prev-col">
+          <div class="prev-head">
+            <b class="lbl" id="usePrevLbl" style="margin:0">Vorschau</b>
+            <div class="seg" id="prevSeg" role="group" aria-label="Vorschau zeigt"></div>
+            <span class="spacer"></span>
+            <label class="hint" id="useFmtWrap" style="margin:0;display:flex;gap:6px;align-items:center">Format <select class="field" id="useFmt" style="width:auto;padding:4px 8px"></select></label>
+          </div>
+          <div id="prevForm">
+            <div id="useSubjWrap" style="margin-bottom:8px"><div class="preview subj" id="useSubj"></div></div>
+            <div class="preview" id="usePreview"></div>
+            <span class="hint" style="margin:6px 0 0;display:block" id="useInfo"></span>
+          </div>
+          <div id="prevTable" class="plist" hidden></div>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" type="button" data-close>Schließen</button>
+      <span class="spacer"></span>
+      <span class="foot-grp" id="footForm"><button class="btn" type="button" id="useCopy">Kopieren</button><button class="btn primary" type="button" id="useSaveNote" hidden>Als Protokoll speichern</button><button class="btn" type="button" id="useMail">In Mail öffnen</button><button class="btn primary" type="button" id="useOpen">Kopieren und öffnen</button></span>
+      <span class="foot-grp" id="footTable" hidden><button class="btn" type="button" id="tblTxtAll">Als Textdatei</button><button class="btn primary" type="button" id="tblCopyAll">Alle kopieren</button></span>
+    </div>
+  </div>
+</dialog>
+
+<!-- Edit a template -->
+<dialog id="tplDlg" aria-labelledby="tplDlgH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="tplDlgH">Vorlage</h2></div>
+    <div class="dlg-body">
+      <div class="row2">
+        <label class="f">Name der Vorlage<input class="field" id="pTitle" placeholder="z. B. 1:1 nachfassen"></label>
+        <label class="f">Gehört zu<select class="field" id="pTool"></select></label>
+      </div>
+      <div class="row2" id="pPageRow" hidden>
+        <span></span>
+        <label class="f">Seite im Tool <small>Dorthin führt „Kopieren und öffnen“</small><select class="field" id="pPage"></select></label>
+      </div>
+      <div class="row2">
+        <label class="f">Art<select class="field" id="pKind"><option value="">Text oder E-Mail</option><option value="prompt">Prompt</option><option value="filename">Dateiname</option><option value="protokoll">Protokoll</option></select></label>
+        <div class="f" id="pFormatWrap"><span>Ausgabeformat</span>
+          <select class="field" id="pFormat" aria-label="Ausgabeformat"></select>
+          <small style="display:flex;gap:14px;flex-wrap:wrap"><button class="link-btn" type="button" id="pStarter" style="padding:0">Fertigen Text einsetzen</button><button class="link-btn" type="button" id="pFormatsBtn" style="padding:0">Formate verwalten</button></small>
+        </div>
+        <div class="f" id="pFnWrap">Regeln für den Dateinamen
+          <label class="inline-check" style="font-weight:400"><input type="checkbox" id="pFnUml" checked> Umlaute ersetzen (ä wird ae)</label>
+          <label class="inline-check" style="font-weight:400"><input type="checkbox" id="pFnSpace" checked> Leerzeichen durch _ ersetzen</label>
+        </div>
+      </div>
+      <label class="f" id="pSubjectWrap">Betreff <small>Nur für E-Mail-Vorlagen. Dann gibt es den Knopf „In Mail öffnen“.</small><input class="field" id="pSubject" placeholder="z. B. Terminbestätigung {{Datum}}"></label>
+      <label class="f"><span id="pTextLbl">Text</span><textarea class="field" id="pText" style="min-height:200px"></textarea></label>
+      <div class="analysis" id="pInfo"></div>
+      <div class="att-box" id="pAtt"></div>
+      <details class="adv"><summary>Erweitert</summary>
+        <label class="inline-check" style="font-weight:400;margin-top:8px"><input type="checkbox" id="pCode"> Felder auch innerhalb von Codeblöcken (```) ausfüllen</label>
+      </details>
+      <div class="cheat">
+        Felder: <code>{{Name}}</code> Freitext, <code>{{Ort|Online,Vor Ort}}</code> Auswahl, <code>{{Anrede=Hallo}}</code> mit Standardwert.
+        Felder mit „Datum“ im Namen bekommen einen Kalender, <code>{{Datum:JJJJ-MM-TT}}</code> legt das Format fest. Felder wie <code>{{Mein Name}}</code> füllen sich aus „Meine Angaben“. <code>\{{</code> schreibt echte Klammern.
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="pDelete">Löschen</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close>Abbrechen</button>
+      <button class="btn primary" type="button" id="pSave" data-primary>Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Series -->
+<dialog id="serDlg" aria-labelledby="serH">
+  <div class="dlg">
+    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="serH">Serie</h2><span class="hint" style="margin:0" id="serSub"></span></div>
+    <div class="dlg-body">
+      <div class="ser-step">
+        <b><span class="num">1</span>Daten einfügen</b>
+        <span class="hint" style="margin:0">Jede Zeile wird ein fertiger Text, die erste Zeile enthält die Spaltennamen. Tabelle in Excel, Numbers oder Google Sheets markieren, kopieren und hier einfügen, oder eine CSV-Datei wählen.</span>
+        <textarea class="field" id="serPaste" style="min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem"></textarea>
+        <div class="ser-actions">
+          <label class="btn small" style="cursor:pointer">CSV-Datei wählen<input type="file" id="serFile" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" hidden></label>
+          <button class="btn small" type="button" id="serSample">Leere Tabelle mit passenden Spalten herunterladen</button>
+          <span class="hint" style="margin:0" id="serInfo"></span>
+        </div>
+        <div class="ser-table" id="serTable" hidden></div>
+      </div>
+      <div class="ser-step" id="serMapStep" hidden>
+        <b><span class="num">2</span>Spalten zuordnen</b>
+        <span class="hint" style="margin:0">Gleichnamige Spalten sind schon zugeordnet, auch bei „Maßnahme“ und „Massnahme“. Fehlt eine Spalte, trag einen festen Wert für alle ein.</span>
+        <div class="map-grid" id="serMap"></div>
+      </div>
+      <div class="ser-step" id="serResStep" hidden>
+        <b><span class="num">3</span>Ergebnis</b>
+        <div class="ser-actions">
+          <span class="hint" style="margin:0" id="serCount"></span><span class="spacer"></span>
+          <button class="btn small" type="button" id="serAll">Alle auswählen</button>
+          <button class="btn small" type="button" id="serCopyAll">Ausgewählte kopieren</button>
+          <button class="btn small" type="button" id="serDlTxt">Als Textdatei</button>
+          <button class="btn small primary" type="button" id="serDlCsv">Als Tabelle (CSV)</button>
+          <button class="btn small" type="button" id="serToTable">In die Tabelle der Vorlage übernehmen</button>
+        </div>
+        <div class="ser-results" id="serResults"></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><span class="spacer"></span><button class="btn primary" type="button" data-close>Fertig</button></div>
+  </div>
+</dialog>
+
+<!-- Packages -->
+<dialog id="pkgDlg" aria-labelledby="pkgH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="pkgH">Vorlagenpakete</h2></div>
+    <div class="dlg-body">
+      <div class="ser-step">
+        <b>Paket teilen</b>
+        <span class="hint" style="margin:0">Wähle aus, was ins Paket soll. Wer es importiert, bekommt die Vorlagen in den eigenen Baukasten. Dort wird nichts überschrieben.</span>
+        <div class="checks" id="pkgTools"></div>
+        <label class="inline-check" style="font-weight:400"><input type="checkbox" id="pkgQuick" checked> Schnellzugriffe der gewählten Tools mitnehmen</label>
+        <div class="ser-actions"><button class="btn small primary" type="button" id="pkgExport">Paket herunterladen</button><button class="btn small" type="button" id="pkgCopy">Paket kopieren</button><button class="btn small" type="button" id="pkgMd">Als .md-Dateien (ZIP)</button><span class="hint" style="margin:0" id="pkgCount"></span></div>
+      </div>
+      <div class="ser-step">
+        <b>Paket importieren</b>
+        <div class="ser-actions"><label class="btn small" style="cursor:pointer">Paket oder .md-Dateien wählen<input type="file" id="pkgFile" accept=".json,application/json,.md,.markdown,text/markdown,.txt" multiple hidden></label><span class="hint" style="margin:0" id="pkgInfo"></span></div>
+        <textarea class="field" id="pkgText" placeholder="Oder den kopierten Paketinhalt bzw. den Text einer .md-Datei hier einfügen" style="min-height:70px"></textarea>
+        <div class="f">Vorlagen, die es mit gleichem Namen schon gibt
+          <div class="seg" id="pkgDup"><button type="button" data-v="skip" aria-pressed="true">Überspringen</button><button type="button" data-v="copy" aria-pressed="false">Als Kopie anlegen</button></div>
+        </div>
+        <div><button class="btn small primary" type="button" id="pkgImport" disabled>Importieren</button></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><span class="spacer"></span><button class="btn primary" type="button" data-close>Fertig</button></div>
+  </div>
+</dialog>
+
+<!-- Tool -->
+<dialog id="toolDlg" aria-labelledby="toolDlgH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="toolDlgH">Tool</h2></div>
+    <div class="dlg-body">
+      <div class="row2">
+        <label class="f">Name<input class="field" id="oName"></label>
+        <label class="f">Position<select class="field" id="oPos"></select></label>
+      </div>
+      <div style="display:grid;gap:5px;font-weight:700;font-size:.92rem">Farbe<div class="swatches" id="oSwatches"></div></div>
+      <label class="f">Adresse im Browser<input class="field" id="oWeb" inputmode="url" placeholder="https://…"></label>
+      <label class="f">Desktop-App-Link <small>Optional, z. B. slack://open. Ist die App nicht installiert, öffnet sich die Browser-Adresse.</small><input class="field" id="oApp" placeholder="z. B. slack://open"></label>
+      <label class="f">Notiz <small>Zugangshinweise, Workspace-Namen</small><textarea class="field" id="oNote"></textarea></label>
+      <fieldset class="std-box">
+        <legend>Standards und Zuordnung</legend>
+        <label class="f">Wofür nutzen wir es? <small>Ein Satz. Damit findet der Wegweiser das richtige Tool.</small><input class="field" id="oPurpose" placeholder="z. B. Kundenkontakte, Deals und Angebote"></label>
+        <div class="row2">
+          <label class="f">Zuständig <small>Team oder Ansprechperson</small><input class="field" id="oOwner" placeholder="z. B. Vertrieb, Lena"></label>
+          <label class="f">Stichworte <small>Mit Komma getrennt</small><input class="field" id="oKeywords" placeholder="z. B. kunde, lead, angebot"></label>
+        </div>
+        <div class="f" style="display:grid;gap:6px">
+          <span>Regeln <small>Was gilt in diesem Tool? Pflicht-Regeln werden in Abläufen zum Abhaken.</small></span>
+          <div id="oRules" class="pages"></div>
+          <div><button class="btn small" type="button" id="oRuleAdd">Regel hinzufügen</button></div>
+        </div>
+      </fieldset>
+      <div class="att-box" id="oAtt"></div>
+      <div class="f" style="display:grid;gap:6px">
+        <span>Unterseiten <small>Direkte Seiten im Tool, z. B. Kontakte oder Deals. Vorlagen können darauf verweisen.</small></span>
+        <div id="oPages" class="pages"></div>
+        <div><button class="btn small" type="button" id="oPageAdd">Unterseite hinzufügen</button></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="oDelete">Tool entfernen</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close>Abbrechen</button>
+      <button class="btn primary" type="button" id="oSave" data-primary>Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Rosetta: run a flow -->
+<dialog id="runDlg" aria-labelledby="runH">
+  <div class="dlg">
+    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="runH">Ablauf</h2><span class="hint" style="margin:0" id="runSub"></span>
+      <div class="head-links"><button class="link-btn" type="button" id="runEdit">Bearbeiten</button></div></div>
+    <div class="dlg-body" id="runBody"></div>
+    <div class="dlg-foot" id="runFoot"></div>
+  </div>
+</dialog>
+
+<!-- Standards -->
+<dialog id="stdDlg" aria-labelledby="stdH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="stdH">Neuer Standard</h2></div>
+    <div class="dlg-body" style="display:grid;gap:10px">
+      <div class="note-meta">
+        <label class="f">Art<select class="field" id="sKind"><option value="prozess">Prozess-Standard</option><option value="tool">Tool-Standard</option><option value="szenario">Szenario-Standard</option></select></label>
+        <label class="f" style="grid-column:span 2">Titel<input class="field" id="sTitle" autocomplete="off" placeholder="z. B. Angebote erstellen"></label>
+      </div>
+      <span class="hint" style="margin:0" id="sKindHint"></span>
+      <label class="f">Wann gilt er?<textarea class="field" id="sWhen" rows="2" placeholder="z. B. Immer, wenn ein Angebot an einen Kunden geht."></textarea></label>
+      <div class="note-meta">
+        <label class="f">Tool<select class="field" id="sTool"></select></label>
+        <label class="f">Ablauf<select class="field" id="sFlow"></select></label>
+        <label class="f">Stichworte <small>mit Komma</small><input class="field" id="sKeys" placeholder="angebot, preis"></label>
+      </div>
+      <label class="f">Pflicht-Regeln <small>eine pro Zeile, müssen immer eingehalten werden</small><textarea class="field" id="sMust" rows="5"></textarea></label>
+      <label class="f">Empfehlungen <small>eine pro Zeile</small><textarea class="field" id="sNice" rows="3"></textarea></label>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="sDelete" hidden>Löschen</button><span class="spacer"></span>
+      <button class="btn" type="button" id="sCancel">Abbrechen</button>
+      <button class="btn primary" type="button" id="sSave" data-primary>Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Rosetta-Chat -->
+<aside class="chat-panel" id="chatPanel" hidden aria-label="KI-Chat">
+  <div class="chat-head">
+    <b>✦ Chat</b>
+    <select class="field" id="chatProvider" aria-label="Modell"><option value="lokal">Lokal (dieses Gerät)</option><option value="anthropic">Anthropic (Cloud)</option></select>
+    <button class="link-btn" type="button" id="chatNew">Neu</button>
+    <button class="icon-btn" type="button" id="chatClose" aria-label="Chat schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <span class="hint chat-where" id="chatWhere"></span>
+  <label class="chat-pseudo" id="chatPseudoRow" hidden><input type="checkbox" id="chatPseudo" checked> Pseudonymisieren <small class="hint" style="margin:0">Namen, E-Mails, Telefon, IBAN, Schutzliste werden ersetzt</small></label>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <div class="chat-foot">
+    <textarea class="field" id="chatInput" rows="2" placeholder="Was soll ich erledigen? (Enter sendet)"></textarea>
+    <button class="btn primary" type="button" id="chatSend">Senden</button>
+    <button class="btn" type="button" id="chatStop" hidden>Anhalten</button>
+  </div>
+  <span class="hint chat-priv">Der Chat wird nicht gespeichert.</span>
+  <div class="chat-tasks" id="chatTasks" aria-label="Aufgaben dieser Woche"></div>
+</aside>
+
+<!-- Rosetta: build a flow -->
+<dialog id="flowDlg" aria-labelledby="flowDlgH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="flowDlgH">Ablauf bauen</h2></div>
+    <div class="dlg-body">
+      <div class="row2">
+        <label class="f">Name des Ablaufs<input class="field" id="fTitle" placeholder="z. B. Neuen Lead übernehmen"></label>
+        <label class="f">Kurzbeschreibung <small>Wann nutze ich ihn?</small><input class="field" id="fDesc" placeholder="z. B. nach jedem Erstkontakt"></label>
+      </div>
+      <div class="flow-ki" id="fKi" hidden></div>
+      <div class="f"><span>Schritte <small>Werden der Reihe nach ausgeführt. Felder schreibst du als {{Feldname}}.</small></span></div>
+      <ol class="step-list" id="fSteps"></ol>
+      <div class="step-add" id="fAdd"></div>
+      <details class="box" id="fFieldsBox">
+        <summary><span class="chev" aria-hidden="true"></span><span>Felder und Standards</span><span class="cnt" id="fFieldCnt"></span><span class="spacer"></span><span class="sum-hint">Pflicht, Format, Auswahl</span></summary>
+        <div class="box-body"><p class="hint" style="margin:0 0 8px">Alle Felder werden beim Start einmal abgefragt. Hier legst du fest, was Pflicht ist und welches Format gilt.</p><div id="fFields"></div></div>
+      </details>
+      <div class="att-box" id="fAtt"></div>
+      <div class="auto-box" id="fAutoBox"><label class="ki-row"><input type="checkbox" id="fAuto"> <span><b>Ohne Klick erlauben</b> <small>Die KI oder ein Auftrag darf diesen Ablauf im Hintergrund starten.</small></span></label><p class="hint" id="fAutoHint"></p></div>
+      <div class="auto-box cloud-box" id="fCloudBox" hidden><label class="ki-row"><input type="checkbox" id="fCloud"> <span><b>Senden an Anthropic erlauben</b> <small>Die Texte der Schritte „KI fragen“ mit Anbieter Anthropic gehen in die Cloud.</small></span></label><p class="hint">Nur Felder in diese Schritte schreiben, die raus dürfen. Ohne diese Freigabe stoppt der Ablauf vor dem Senden.</p>
+        <label class="ki-row"><input type="checkbox" id="fPseudo" checked> <span><b>Pseudonymisieren</b> <small>Namen, E-Mails, Telefonnummern, IBANs und die Schutzliste werden vor dem Senden durch Platzhalter ersetzt und in der Antwort wieder eingesetzt (empfohlen).</small></span></label></div>
+      <div class="analysis" id="fIssues"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="fDelete">Löschen</button>
+      <button class="btn" type="button" id="fExport">Als Datei</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close>Abbrechen</button>
+      <button class="btn" type="button" id="fTry">Probelauf</button>
+      <button class="btn primary" type="button" id="fSave" data-primary>Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Quick link -->
+<dialog id="qlDlg" aria-labelledby="qlDlgH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="qlDlgH">Schnellzugriff</h2></div>
+    <div class="dlg-body">
+      <label class="f">Beschriftung des Buttons<input class="field" id="lLabel" placeholder="z. B. Wochenplanung"></label>
+      <label class="f">Adresse<input class="field" id="lUrl" inputmode="url" placeholder="https://…"></label>
+      <label class="f">Gehört zu<select class="field" id="lTool"></select></label>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="lDelete">Löschen</button>
+      <button class="btn" type="button" id="lQr">QR-Code</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close>Abbrechen</button>
+      <button class="btn primary" type="button" id="lSave" data-primary>Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Settings -->
+<dialog id="setDlg" aria-labelledby="setDlgH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="setDlgH">Speichern und Einstellungen</h2></div>
+    <div class="dlg-body">
+      <div class="status" id="syncStatus"></div>
+      <div id="verBox" style="display:grid;gap:8px" hidden>
+        <b>Versionen</b>
+        <span class="hint" style="margin:0">Das Konto bewahrt die letzten 30 Stände auf: automatisch höchstens alle 10 Minuten und zusätzlich vor jedem Löschen, Import oder Zurücksetzen.</span>
+        <div class="ver-list" id="verList"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" id="verNow">Jetzt eine Version speichern</button><button class="btn small danger" type="button" id="verDelAll" hidden>Alle Versionen löschen</button></div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <b>Meine Angaben</b>
+        <span class="hint" style="margin:0">Füllen gleichnamige Felder in allen Vorlagen automatisch aus, z. B. {{Mein Name}} oder {{Telefon}}.</span>
+        <div class="me-rows" id="meRows"></div>
+        <div><button class="btn small" type="button" id="meAdd">Angabe hinzufügen</button></div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <b>Nachweise</b>
+        <span class="hint" style="margin:0">Das Freigabe-Protokoll zeigt, wer wann was freigegeben hat. Export als PDF oder Tabelle, mit Prüfung auf Veränderungen.</span>
+        <span class="hint" style="margin:0" id="auditSetState"></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" id="auditOpen">Freigabe-Protokoll öffnen</button><button class="btn small" type="button" data-mgmt-open>Übersicht für die Leitung</button></div>
+      </div>
+      <div id="appBox" style="display:grid;gap:8px" hidden>
+        <b>Datenordner</b>
+        <span class="hint" style="margin:0">Alles liegt als Dateien in diesem Ordner: Tools und Schnellzugriffe als JSON und .md, Vorlagen und Prompts als .md. Gelöschte Vorlagen landen im Ordner „archiv“.</span>
+        <code class="path" id="appPath"></code>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" type="button" data-app-cmd="reveal" data-folder="" id="appReveal">Im Finder zeigen</button>
+          <button class="btn small" type="button" data-app-cmd="reveal" data-folder="archiv">Archiv öffnen</button>
+          <button class="btn small" type="button" id="appJson">Alles als JSON exportieren</button>
+          <button class="btn small" type="button" data-app-cmd="reload">Neu einlesen</button>
+        </div>
+      </div>
+      <div id="folderBox" style="display:grid;gap:8px" hidden>
+        <b>Datenordner</b>
+        <span class="hint" style="margin:0">Speichert alles als einzelne Dateien in einem Ordner deiner Wahl, wie die Mac-App: Vorlagen und Prompts als .md, Tools und Schnellzugriffe als JSON, Tabellen als CSV, JSON oder XML, gelöschte Vorlagen im Archiv.</span>
+        <span class="hint" style="margin:0" id="folderState"></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small primary" type="button" id="folderConnect">Datenordner verbinden</button>
+          <button class="btn small" type="button" id="folderResume" hidden>Speicherung fortsetzen</button>
+          <button class="btn small" type="button" id="folderDisconnect" hidden>Verbindung lösen</button>
+        </div>
+      </div>
+      <div id="fileBox" style="display:grid;gap:8px">
+        <b>Direkt in die HTML-Datei speichern</b>
+        <span class="hint" style="margin:0" id="fileHint"></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small primary" type="button" id="fileConnect">Mit Datei verbinden</button>
+          <button class="btn small" type="button" id="fileDisconnect" hidden>Verbindung lösen</button>
+        </div>
+      </div>
+      <div id="hudBox" style="display:grid;gap:8px">
+        <b>Desktop-HUD versorgen</b>
+        <span class="hint" style="margin:0">Für das HUD auf dem Mac: Wähle einmal die Datei cockpit-hud.html aus. Danach tauschen Rosetta und HUD jeden Stand über diese Datei aus.</span>
+        <span class="hint" style="margin:0" id="hudState"></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small primary" type="button" id="hudConnect">HUD-Datei verbinden</button>
+          <button class="btn small" type="button" id="hudResume" hidden>Weiter versorgen</button>
+          <button class="btn small" type="button" id="hudDisconnect" hidden>Verbindung lösen</button>
+        </div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <b>Sichern und übertragen</b>
+        <span class="hint" style="margin:0">„Als HTML herunterladen“ speichert Rosetta komplett mit deinem Stand als eine Datei. Die Sicherung als Text eignet sich zum Übertragen in einen anderen Browser.</span>
+        <details class="explain" id="backupExplain"><summary>Was ist eine Sicherung?</summary>
+          <p>Eine Sicherung ist eine Kopie deines kompletten Rosetta-Stands als Text: Tools mit Regeln, Standards, Vorlagen, Prompts, Abläufe, Aufgaben, Protokolle und Einstellungen. Angehängte Dateien und KI-Schlüssel sind nicht enthalten.</p>
+          <p><b>Wozu?</b> Zum Umziehen auf einen anderen Rechner oder Browser, zum Weitergeben an Kolleg:innen oder um einen älteren Stand zurückzuholen.</p>
+          <p><b>So geht’s:</b> „Sicherung kopieren“ legt den Text in die Zwischenablage. Füge ihn in eine Textdatei ein und heb sie auf. Zum Zurückholen den Text unten einfügen und „Sicherung übernehmen“ klicken. Das ersetzt den aktuellen Stand komplett, Rosetta merkt sich vorher automatisch den alten Stand.</p>
+          <p>In der Rosetta-App (Mac, Windows, Linux) liegt ohnehin alles als Dateien im Datenordner. Dort brauchst du die Sicherung nur zum Umziehen oder Weitergeben.</p>
+        </details>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" type="button" id="exportHtml">Als HTML herunterladen</button>
+          <button class="btn small" type="button" id="exportCopy">Sicherung kopieren</button>
+        </div>
+        <label class="f">Sicherung einfügen<textarea class="field" id="importText" placeholder="Kopierte Sicherung hier einfügen"></textarea></label>
+        <div><button class="btn small" type="button" id="importBtn">Sicherung übernehmen</button></div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <b>Tabellen der Vorlagen</b>
+        <span class="hint" style="margin:0" id="tblStoreInfo"></span>
+        <label class="f" style="max-width:240px">Speichern als<select class="field" id="tblFormatSet"><option value="csv">CSV (Excel, Numbers)</option><option value="json">JSON</option><option value="xml">XML</option></select></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="tblDirBox">
+          <button class="btn small" type="button" id="tblDirConnect">Ordner für Tabellen wählen</button>
+          <button class="btn small" type="button" id="tblDirResume" hidden>Weiter speichern</button>
+          <button class="btn small" type="button" id="tblDirDisconnect" hidden>Verbindung lösen</button>
+        </div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <b>Ausgabeformate für Prompts</b>
+        <span class="hint" style="margin:0">Auswahl wie Tabelle, JSON oder Folienstruktur. Du kannst sie anpassen und eigene ergänzen.</span>
+        <div><button class="btn small" type="button" id="fmtOpen">Formate verwalten</button></div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <b>Vorlagen teilen und importieren</b>
+        <span class="hint" style="margin:0">Vorlagen als Paket oder als .md-Dateien weitergeben und einlesen. Tabellen, Protokolle und Meine Angaben reisen nie mit.</span>
+        <div><button class="btn small" type="button" id="pkgBtn">Vorlagen teilen oder importieren</button></div>
+      </div>
+      <div style="display:grid;gap:8px">
+        <b>Datenschutz</b>
+        <div id="archBox" style="display:grid;gap:8px" hidden>
+          <label class="f" style="max-width:340px">Gelöschte Vorlagen im Archiv aufbewahren
+            <select class="field" id="archDays"><option value="0">unbegrenzt</option><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select></label>
+          <span class="hint" style="margin:0">Danach werden archivierte Vorlagen und ihre Tabellen endgültig gelöscht. Sinnvoll, wenn Tabellen Personendaten enthalten.</span>
+          <div><button class="btn small danger" type="button" id="archPurge">Archiv jetzt leeren</button></div>
+        </div>
+        <div><button class="btn small danger" type="button" id="browserWipe">Alle Rosetta-Daten aus diesem Browser entfernen</button></div>
+      </div>
+      <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="kiBox">KI-Zugriff (MCP)
+        <span class="hint" style="margin:0;font-weight:400">Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:</span>
+        <label class="ki-row"><input type="checkbox" id="kiTasks"> <span>Aufgaben lesen und neue vorschlagen</span></label>
+        <label class="ki-row"><input type="checkbox" id="kiNotes"> <span>Protokolle lesen und Entwürfe vorschlagen</span></label>
+        <span class="hint" style="margin:0;font-weight:400">Anhänge liest die KI nur, wenn du sie einzeln freigibst (Knopf „KI“ an der Datei). Meine Angaben, Tabellen und Abwesenheiten bleiben immer gesperrt.</span>
+      </div>
+      <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="aiBox">KI-Modelle in Abläufen
+        <span class="hint" style="margin:0;font-weight:400">Der Schritt „KI fragen“ schickt einen Text an ein Modell. Lokale Modelle bleiben auf diesem Gerät. Anthropic liegt in der Cloud und ist nur in Abläufen erlaubt, die du dafür einzeln freigibst. Vor jedem Senden steht, wohin es geht.</span>
+        <label class="ki-row"><input type="checkbox" id="aiOn"> <span>KI-Schritte erlauben <small id="aiOnHint" style="font-weight:400"></small></span></label>
+        <div class="ai-grid" id="aiCfg">
+          <label class="f">Lokales Modell (Ollama) <small>Name, z. B. llama3.2</small><input class="field" id="aiLocalModel" placeholder="z. B. llama3.2"></label>
+          <label class="f">Adresse <small>nur dieses Gerät</small><input class="field" id="aiLocalUrl" placeholder="http://localhost:11434"></label>
+          <label class="f">Anthropic-Modell<select class="field" id="aiModel"><option value="claude-opus-5-5">Claude Opus 5.5 (empfohlen)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option><option value="claude-haiku-5-5">Claude Haiku 5.5</option></select></label>
+          <label class="ai-check wide"><input type="checkbox" id="aiChatCloud"> Chat darf an Anthropic senden <small>Im Chat wählst du dann je Gespräch: lokal oder Anthropic. Was die KI in Tabs liest, geht dann mit.</small></label>
+          <label class="f wide-f">Schutzliste <small>Begriffe, die nie im Klartext an Anthropic gehen: Kunden, Personen, Projekte (einer pro Zeile)</small><textarea class="field" id="aiProtect" rows="3" placeholder="z. B. Müller GmbH&#10;Anna Weber"></textarea></label>
+          <details class="pseudo-cfg wide-f" id="pseudoCfg"><summary>Was wird vor dem Senden an Anthropic geschützt? <small>Pseudonymisierung</small></summary>
+            <p class="hint" style="margin:6px 0">Vor jedem Versand an die Cloud ersetzt Rosetta auf diesem Gerät diese Angaben durch Platzhalter wie [NAME_1]. Die Antwort bekommt die echten Werte erst hier zurück. Die Schutzliste gilt immer.</p>
+            <div class="ai-grid" id="pseudoCats"></div>
+            <label class="f wide-f" id="pseudoSensRow">Sensible Stichworte <small>Kommt eines davon in einem Satz vor, wird der ganze Satz ersetzt (mit Komma trennen)</small><textarea class="field" id="pseudoSens" rows="2"></textarea></label>
+            <div class="pseudo-vars"><b>Eigene Variablen aus Vorlagen und Abläufen</b> <small id="pseudoVarsN"></small>
+              <p class="hint" style="margin:2px 0 6px">Was du in diese Felder einträgst, geht nur als Platzhalter raus, z. B. [KUNDE_1].</p><div class="ai-grid" id="pseudoVars"></div></div>
+            <label class="ai-check"><input type="checkbox" id="pseudoMcp"> Auch für Claude Desktop (MCP) <small>Rosettas Werkzeuge geben dann nur Platzhalter aus</small></label>
+          </details>
+          <label class="f">Anthropic-Schlüssel <small id="aiKeyState" style="font-weight:400">nicht hinterlegt</small><span class="ai-key"><input class="field" id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…"><button class="btn small" type="button" id="aiKeySave">Sichern</button><button class="btn small" type="button" id="aiKeyDrop" hidden>Entfernen</button></span></label>
+        </div>
+        <span class="hint" style="margin:0;font-weight:400">Der Schlüssel liegt im Schlüsselbund deines Systems, nie im Datenordner. Jede Anfrage wird ohne Inhalte in <code>einstellungen/ki-protokoll.jsonl</code> notiert.</span>
+      </div>
+      <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Tools und Websites öffnen
+        <div class="seg" id="tabSeg"><button type="button" data-tabs-set="in">In Rosetta</button><button type="button" data-tabs-set="out">Im Browser</button></div>
+        <span class="hint" style="margin:0;font-weight:400" id="tabHint"></span>
+      </div>
+      <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Darstellung
+        <div class="seg" id="themeSeg"><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Hell</button><button type="button" data-theme-set="dark">Dunkel</button></div>
+      </div>
+      <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem" data-no-i18n>Sprache / Language
+        <div class="seg" id="langSeg"><button type="button" data-lang-set="de">Deutsch</button><button type="button" data-lang-set="en">English</button></div>
+      </div>
+    </div>
+    <div class="about" id="aboutBox" style="padding:0 18px 10px"></div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="resetAll">Alles auf Anfang</button>
+      <span class="spacer"></span>
+      <button class="btn primary" type="button" data-close>Fertig</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Absence with substitutes -->
+<dialog id="absDlg" aria-labelledby="absH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="absH">Abwesenheit eintragen</h2></div>
+    <div class="dlg-body">
+      <div class="abs-row">
+        <label class="f">Grund<select class="field" id="aReason"><option>Urlaub</option><option>Fortbildung</option><option>Dienstreise</option><option>Elternzeit</option><option>Sonstiges</option></select></label>
+        <label class="f">Von<input type="date" class="field" id="aFrom"></label>
+        <label class="f">Bis<input type="date" class="field" id="aTo"></label>
+      </div>
+      <div style="display:grid;gap:6px">
+        <b>Vertretungen</b>
+        <span class="hint" style="margin:0">Wer ist in dieser Zeit wofür zuständig?</span>
+        <div id="aReps" class="reps"></div>
+        <div><button class="btn small" type="button" id="aRepAdd">Vertretung hinzufügen</button></div>
+        <datalist id="repNames"></datalist>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="aDelete">Löschen</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close>Abbrechen</button>
+      <button class="btn" type="button" id="aHandover">Speichern und Übergabe erstellen</button>
+      <button class="btn primary" type="button" id="aSave" data-primary>Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Protocol, handover or note: fillable like a template -->
+<dialog id="noteDlg" aria-labelledby="noteH">
+  <div class="dlg">
+    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="noteH">Protokoll</h2><div class="head-links"><button class="link-btn" type="button" id="nMd">Als .md</button></div></div>
+    <div class="dlg-body">
+      <div class="use-grid">
+        <div class="use-col">
+          <div class="note-meta">
+            <label class="f">Titel<input class="field" id="nTitle" autocomplete="off"></label>
+            <label class="f">Art<select class="field" id="nKind"><option value="protokoll">Protokoll</option><option value="uebergabe">Übergabe</option><option value="notiz">Notiz</option></select></label>
+            <label class="f">Datum<input type="date" class="field" id="nDate"></label>
+          </div>
+          <div class="att-box" id="nAtt"></div>
+          <details class="box" id="nBoxFields" open>
+            <summary><span class="chev" aria-hidden="true"></span><span>Felder ausfüllen</span><span class="cnt" id="nFieldCnt"></span><span class="spacer"></span><span class="sum-hint" id="nFieldHint"></span></summary>
+            <div class="box-body"><div class="ph-grid" id="nFields"></div></div>
+          </details>
+          <details class="box" id="nBoxText">
+            <summary><span class="chev" aria-hidden="true"></span><span>Text mit Feldern</span><span class="spacer"></span><span class="sum-hint">{{Feldname}} wird ein Eingabefeld</span></summary>
+            <div class="box-body"><textarea class="field" id="nText" rows="14" style="min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem" aria-label="Text mit Feldern"></textarea>
+              <span class="hint" style="margin:6px 0 0;display:block">Felder wie bei den Vorlagen: {{Name}}, {{Ort|Online,Vor Ort}}, {{Anrede=Hallo}}, {{Datum}}. Ein Feld allein in einer Zeile wird ein großes Textfeld.</span></div>
+          </details>
+        </div>
+        <div class="use-col prev-col">
+          <div class="prev-head"><b class="lbl" style="margin:0" id="nPrevLbl">Vorschau</b></div>
+          <div class="preview" id="nPreview"></div>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn danger" type="button" id="nDelete">Löschen</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="nClose">Schließen</button>
+      <button class="btn" type="button" id="nMail">In Mail öffnen</button>
+      <button class="btn" type="button" id="nCopy">Kopieren</button>
+      <button class="btn primary" type="button" id="nSave" data-primary>Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- QR code -->
+<dialog id="qrDlg" aria-labelledby="qrH" style="width:min(460px,calc(100vw - 24px))">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="qrH">QR-Code</h2></div>
+    <div class="dlg-body">
+      <label class="f">Adresse oder Text<input class="field" id="qrText" placeholder="https://…"></label>
+      <div class="qr-box" id="qrBox"></div>
+      <span class="hint" style="margin:0" id="qrInfo"></span>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" type="button" data-close>Schließen</button><span class="spacer"></span>
+      <button class="btn" type="button" id="qrSvg">SVG herunterladen</button>
+      <button class="btn primary" type="button" id="qrPng">PNG herunterladen</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Output formats -->
+<dialog id="fmtDlg" aria-labelledby="fmtH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="fmtH">Ausgabeformate</h2></div>
+    <div class="dlg-body">
+      <span class="hint" style="margin:0">Die <b>Formatvorgabe</b> wird beim Kopieren unter den Prompt gesetzt und gilt sofort für alle Prompt-Vorlagen. Der <b>fertige Prompt-Text</b> wird eingesetzt, wenn du das Format für eine neue Prompt-Vorlage wählst.</span>
+      <div class="fmt-rows" id="fmtRows"></div>
+      <div><button class="btn small" type="button" id="fmtAdd">Format hinzufügen</button></div>
+    </div>
+    <div class="dlg-foot"><span class="spacer"></span><button class="btn primary" type="button" data-close>Fertig</button></div>
+  </div>
+</dialog>
+
+<!-- Übersicht für die Leitung -->
+<dialog id="mgmtDlg" aria-labelledby="mgmtH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="mgmtH">Übersicht für die Leitung</h2></div>
+    <div class="dlg-body"><div id="mgmtBody"></div></div>
+    <div class="dlg-foot">
+      <button class="btn" type="button" id="mgmtPdf">Bericht als PDF</button>
+      <button class="btn" type="button" id="mgmtAudit">Freigabe-Protokoll</button>
+      <span class="spacer"></span>
+      <button class="btn primary" type="button" data-close>Fertig</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Freigabe-Protokoll -->
+<dialog id="auditDlg" aria-labelledby="auditH">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="auditH">Freigabe-Protokoll</h2></div>
+    <div class="dlg-body">
+      <p class="hint" style="margin:0">Wer hat wann welchen Ablauf freigegeben, geändert oder durchgeführt, und wann ging etwas an Anthropic. Inhalte stehen nie darin. Die Einträge sind verkettet: Jede nachträgliche Änderung fällt hier auf.</p>
+      <div id="auditBody"></div>
+      <div class="audit-opts">
+        <label class="f" style="max-width:260px">Aufbewahren<select class="field" id="auditYears"><option value="1">1 Jahr</option><option value="3">3 Jahre</option><option value="6">6 Jahre</option><option value="10">10 Jahre</option></select></label>
+        <label class="ai-check" id="auditTeamRow" hidden><input type="checkbox" id="auditCollect"> Freigabe-Protokolle aller Personen im Team-Ordner sammeln <small>Für Datenschutz und Leitung. Alle im Team sehen beim Start einen Hinweis.</small></label>
+        <p class="hint" id="auditMemberNote" hidden style="margin:0">Dein Team sammelt die Freigabe-Protokolle im Team-Ordner. Deine Einträge gehen deshalb zusätzlich dorthin, ohne Inhalte.</p>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" type="button" id="auditCsv">Als Tabelle (CSV)</button>
+      <button class="btn" type="button" id="auditPdfBtn">Als PDF</button>
+      <button class="btn" type="button" id="auditDpo">Beschreibung für Datenschutz</button>
+      <span class="spacer"></span>
+      <button class="btn primary" type="button" data-close>Fertig</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirm -->
+<dialog id="confirmDlg" aria-labelledby="confirmMsg" style="width:min(440px,calc(100vw - 24px))">
+  <div class="dlg">
+    <div class="dlg-body" style="padding-top:18px"><p id="confirmMsg" style="margin:0;font-weight:700"></p><p id="confirmSub" class="hint" style="margin:0"></p></div>
+    <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" id="confirmNo">Abbrechen</button><button class="btn primary" type="button" id="confirmYes" data-primary>Löschen</button></div>
+  </div>
+</dialog>
+
+<!-- Command palette -->
+<dialog id="palette" aria-label="Suchen und öffnen">
+  <div class="pal-input">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="palInput" placeholder="Tool, Button oder Vorlage …" role="combobox" aria-controls="palList" aria-expanded="true" aria-autocomplete="list">
+    <kbd>Esc</kbd>
+  </div>
+  <ul class="pal-list" id="palList" role="listbox"></ul>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="cockpit-data" type="application/json" data-cockpit>null</script>

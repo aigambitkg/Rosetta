@@ -1,0 +1,90 @@
+﻿ROSETTA FÜR WINDOWS
+===================
+
+Abläufe, Tools mit Regeln, Vorlagen und KI-Prompts an einem Ort. Läuft komplett lokal
+auf deinem Rechner: Es wird nichts ins Internet gesendet.
+
+
+INSTALLIEREN (etwa 1 Minute)
+----------------------------
+1. Diese ZIP-Datei entpacken (Rechtsklick > "Alle extrahieren").
+2. Doppelklick auf "Rosetta installieren".
+   Falls Windows warnt ("Der Computer wurde durch Windows geschützt"):
+   auf "Weitere Informationen" und dann "Trotzdem ausführen" klicken.
+   Das passiert bei Programmen ohne Herstellerzertifikat, einmalig.
+3. Im Installer den Ordner wählen (oder den Vorschlag übernehmen) und
+   auf "Installieren" klicken. Administratorrechte sind nicht nötig.
+4. Beim ersten Start einmal auf "Datenordner verbinden" klicken und den
+   Ordner "daten" im Installationsordner wählen. Der Pfad wird angezeigt.
+   Fertig: Ab jetzt wird jede Änderung dort als Datei gespeichert.
+
+Voraussetzung: Microsoft Edge (auf jedem Windows 10 und 11 vorhanden)
+oder Google Chrome.
+
+
+WO LIEGT WAS?
+-------------
+Im gewählten Installationsordner:
+
+  rosetta.html            Rosetta selbst
+  daten\ablaeufe          je Ablauf eine .json-Datei
+  daten\tools             je Tool eine .json- und eine .md-Datei
+  daten\schnellzugriffe   je Schnellzugriff eine .json- und eine .md-Datei
+  daten\vorlagen          je Vorlage eine .md-Datei
+  daten\prompts           je KI-Prompt eine .md-Datei
+  daten\tabellen          die Tabelle jeder Vorlage (CSV, JSON oder XML)
+  daten\aufgaben          Aufgaben je Kalenderwoche (z. B. 2026-KW44.md)
+  daten\protokolle        Protokolle, Übergaben und Notizen
+  daten\abwesenheiten     Urlaub und Vertretungen
+  daten\anhaenge          angehängte Dateien (PDF, Word, Bilder ...)
+  daten\archiv            in Rosetta gelöschte Vorlagen, mit Datum
+  daten\einstellungen     Ausgabeformate, Prompt-Raster, Meine Angaben
+
+Dateien kannst du auch direkt bearbeiten (z. B. eine Tabelle in Excel).
+Rosetta übernimmt Änderungen nach wenigen Sekunden.
+Gelöschte Vorlage zurückholen: Datei aus "archiv" zurück nach "vorlagen"
+bzw. "prompts" verschieben.
+
+
+GUT ZU WISSEN
+-------------
+- Tools öffnen: Unter Windows bekommt jedes Tool sein eigenes Browserfenster
+  bzw. seinen eigenen Tab, der beim nächsten Klick wiederverwendet wird.
+  Echte Tabs innerhalb von Rosetta gibt es vorerst auf Mac und Linux.
+- Anhänge: PDFs und andere Dateien per Knopf "Datei anhängen" oder per
+  Ziehen an Tools, Abläufe, Vorlagen, Prompts und Protokolle hängen.
+  Sie liegen im Ordner daten\anhaenge.
+- Aufgaben und Protokolle: Tabs "Aufgaben" und "Protokolle". Vor dem Urlaub
+  die Abwesenheit mit Vertretungen eintragen und "Übergabe erstellen" klicken:
+  Das Übergabeprotokoll mit offenen Aufgaben entsteht automatisch.
+- Fertige Protokoll-Vorlagen (Teammeeting, 1:1-Gespräch, Kick-off, Workshop,
+  Telefonnotiz, Kursdurchführung, Entscheidung) im Tab "Protokolle" anklicken,
+  Felder ausfüllen, "Als Protokoll speichern".
+- Nach einem Neustart des Browsers fragt Rosetta einmal oben im Fenster
+  nach "Speicherung fortsetzen". Das ist eine Sicherheitsregel von Edge und
+  Chrome; ein Klick genügt.
+- Bestehende Daten aus dem Online-Cockpit oder der Mac-App übernehmen:
+  dort "Sicherung kopieren", hier unter "Speichern und Einstellungen"
+  "Sicherung einfügen". Oder den Ordner "daten" der Mac-App einfach
+  in den Installationsordner kopieren: Mac und Windows nutzen dasselbe Format.
+- Aktualisieren: Neue Version entpacken und erneut "Rosetta installieren"
+  starten. Deine Daten bleiben unverändert.
+- Entfernen: Einstellungen > Apps > Rosetta > Deinstallieren.
+  Deine Daten bleiben erhalten, außer du wählst es ausdrücklich.
+
+
+DATENSCHUTZ
+-----------
+Rosetta lädt keine Schriften, Skripte oder Bilder aus dem Internet und
+sendet keine Daten. Eine Sicherheitsregel in der Datei verbietet dem Browser
+technisch jeden Netzwerkzugriff. Nur was du selbst anklickst (ein Tool, ein
+Link, "In Mail öffnen"), öffnet sich im Browser bzw. Mailprogramm.
+
+Gefährliche Links (lokale Dateien, Systemprotokolle) werden gesperrt. Unter
+"Speichern und Einstellungen" > "Datenschutz" legst du fest, wie lange gelöschte
+Vorlagen im Archiv bleiben, und kannst alle Daten aus dem Browser entfernen.
+Ausführlich: dokumente\DATENSCHUTZ-UND-SICHERHEIT.md (mit Prüfbericht und
+Vorlage für das Verarbeitungsverzeichnis).
+
+Enthaltene Drittsoftware: QR-Code-Generator "qrcode-generator" von
+Kazuhiko Arase (MIT-Lizenz, siehe dokumente\DRITTSOFTWARE-LIZENZEN.md).

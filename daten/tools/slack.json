@@ -1,0 +1,24 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "farbe": "#7C3A8C",
+  "adresse": "https://app.slack.com/client",
+  "app": "slack://open",
+  "notiz": "",
+  "zweck": "Schnelle Abstimmung im Team, Status-Updates",
+  "stichworte": [
+    "chat",
+    "nachricht",
+    "team",
+    "status",
+    "abstimmung"
+  ],
+  "regeln": [
+    {
+      "id": "mx3i6oaucdv09",
+      "text": "Status-Updates im Projektkanal posten, nicht per Direktnachricht.",
+      "pflicht": false
+    }
+  ],
+  "reihenfolge": 4
+}

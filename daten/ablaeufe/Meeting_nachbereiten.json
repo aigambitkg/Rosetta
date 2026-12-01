@@ -1,0 +1,51 @@
+{
+  "id": "abl-meeting",
+  "titel": "Meeting nachbereiten",
+  "beschreibung": "Notiz ablegen, Team informieren, Aufgaben festhalten.",
+  "status": "aktiv",
+  "herkunft": "beispiel",
+  "felder": [
+    {
+      "name": "Projekt",
+      "pflicht": true
+    },
+    {
+      "name": "Entscheidungen",
+      "pflicht": true
+    },
+    {
+      "name": "Nächste Schritte",
+      "pflicht": true
+    }
+  ],
+  "schritte": [
+    {
+      "art": "protokoll",
+      "titel": "Meeting {{Projekt}} {{Datum}}",
+      "text": "Meeting {{Projekt}} am {{Datum}}\n\nEntscheidungen\n{{Entscheidungen}}\n\nNächste Schritte\n{{Nächste Schritte}}",
+      "notizart": "protokoll"
+    },
+    {
+      "art": "text",
+      "titel": "Status-Update formulieren",
+      "text": "Kurzes Update zu {{Projekt}}:\n• Entschieden: {{Entscheidungen}}\n• Nächste Schritte: {{Nächste Schritte}}",
+      "ergebnis": "Update"
+    },
+    {
+      "art": "kopieren",
+      "titel": "Status-Update kopieren",
+      "text": "{{Update}}"
+    },
+    {
+      "art": "oeffnen",
+      "titel": "In Slack posten",
+      "tool": "slack"
+    },
+    {
+      "art": "aufgabe",
+      "titel": "Nächste Schritte als Aufgabe",
+      "text": "{{Projekt}}: {{Nächste Schritte}}",
+      "woche": "diese"
+    }
+  ]
+}

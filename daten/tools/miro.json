@@ -1,0 +1,16 @@
+{
+  "id": "miro",
+  "name": "Miro",
+  "farbe": "#F5C518",
+  "adresse": "https://miro.com/app/dashboard/",
+  "app": "",
+  "notiz": "",
+  "zweck": "Whiteboards, Workshops und gemeinsames Skizzieren",
+  "stichworte": [
+    "whiteboard",
+    "workshop",
+    "brainstorming",
+    "skizze"
+  ],
+  "reihenfolge": 1
+}

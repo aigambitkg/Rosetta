@@ -1,0 +1,22 @@
+build/
+__pycache__/
+mcp/mcp-konfiguration.json
+
+# Persönliche Dateien aus einem Datenordner: niemals ins Repo
+team-schluessel.json
+meine-angaben.json
+nutzung.json
+start.json
+team.json
+team-stand.json
+ki.json
+*.jsonl
+freigaben/
+anhaenge/
+archiv/
+export/
+.env
+*.pem
+*.key
+*.pfx
+*.p12

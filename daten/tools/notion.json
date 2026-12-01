@@ -1,0 +1,18 @@
+{
+  "id": "notion",
+  "name": "Notion",
+  "farbe": "#8A8780",
+  "adresse": "https://www.notion.so/",
+  "app": "notion://www.notion.so",
+  "notiz": "",
+  "zweck": "Wissen, Dokumentation und Meeting-Notizen",
+  "stichworte": [
+    "wiki",
+    "doku",
+    "dokumentation",
+    "wissen",
+    "notiz",
+    "meeting"
+  ],
+  "reihenfolge": 5
+}

@@ -1,0 +1,150 @@
+# KI-Anbindung (MCP): Eine KI baut Abläufe für Rosetta
+
+Mit dem kleinen Zusatzprogramm `mcp/rosetta_mcp.py` kann ein KI-Programm (Claude Desktop, LM Studio u. a.)
+deine Tools, Regeln, Vorlagen und Abläufe **lesen**, neue Abläufe **als Vorschlag anlegen** und einen Start
+**vorbereiten**. Ausführen und Freigeben bleibt immer bei dir in Rosetta.
+
+## Was die KI darf und was nicht
+
+| Darf | Darf nicht |
+|---|---|
+| Tools mit Zweck, Zuständigkeit und Regeln lesen | Meine Angaben, Tabellen, Abwesenheiten lesen |
+| Vorlagen und Abläufe lesen | bestehende Abläufe, Tools, Vorlagen ändern oder löschen |
+| Abläufe prüfen und als **Entwurf** anlegen | einen Entwurf oder Vorschlag selbst übernehmen |
+| einen **Probelauf** rechnen (nichts wird ausgeführt) | irgendetwas öffnen, senden, kopieren oder anlegen |
+| einen Start mit Werten **vorbereiten** | einen Ablauf selbst starten, außer er ist für „ohne Klick“ freigegeben |
+| freigegebene Abläufe **ohne Klick** starten (`ablauf_ausfuehren`) | sich „ohne Klick“ selbst erlauben |
+| Vorlagen, Prompts, Tools **vorschlagen** | Aufgaben und Protokolle lesen, solange sie nicht freigegeben sind |
+| Aufgaben lesen und vorschlagen, **nur wenn freigegeben** | Anhänge lesen, die nicht einzeln freigegeben sind |
+| Protokolle lesen und Entwürfe vorschlagen, **nur wenn freigegeben** | |
+| die **Namen** aller Anhänge sehen, den **Text** einzeln freigegebener Anhänge lesen | |
+
+**Freigaben:** In Rosetta unter Speichern und Einstellungen > *KI-Zugriff* (je Bereich, Standard aus,
+gespeichert in `einstellungen/ki-zugriff.json`). Anhänge gibt man einzeln mit dem Knopf **KI** am Anhang frei.
+Der Text aus PDF, Word, Excel, PowerPoint und Textdateien wird **lokal** ausgelesen (macOS: PDFKit, sonst
+`pdftotext` oder eingebauter Leser), es wird nichts hochgeladen.
+
+**Vorschläge:** Was die KI vorschlägt, landet in `daten/vorschlaege/` und erscheint oben unter *Abläufe* als
+„Vorschläge der KI“. Erst mit **Übernehmen** wird daraus eine Vorlage, ein Prompt, ein Tool, eine Aufgabe oder
+ein Protokoll; Vorlagen, Tools und Protokolle öffnen sich dabei zum Prüfen. Höchstens 50 offene Vorschläge.
+
+Werkzeuge: `rosetta_anleitung`, `wegweiser`, `tools_auflisten`, `vorlagen_auflisten`, `vorlage_lesen`,
+`ablaeufe_auflisten`, `ablauf_lesen`, `ablauf_pruefen`, `ablauf_entwurf_anlegen`, `ablauf_probelauf`,
+`ablauf_vorbereiten`, `ki_zugriff`, `aufgaben_lesen`, `protokolle_auflisten`, `protokoll_lesen`,
+`anhaenge_auflisten`, `anhang_lesen`, `vorlage_vorschlagen`, `tool_vorschlagen`, `aufgabe_vorschlagen`,
+`protokoll_vorschlagen`, `ablauf_ausfuehren`, `laeufe_lesen`.
+
+**KI-Modelle in Abläufen (Stufe D):** Es gibt zwei Wege, ein Modell zu nutzen.
+1. *Über dein Abo (MCP):* Claude Desktop, ChatGPT oder ein anderes MCP-Programm nutzt Rosetta über diesen Server
+   (siehe „Einrichten“). Rosetta selbst sendet dabei nichts.
+2. *Im Ablauf (Schritt „KI fragen“):* Der Schritt setzt einen Text mit Feldern zusammen, zeigt ihn und das Ziel
+   („Bleibt auf diesem Gerät“ oder „Geht an: Anthropic, Cloud“) und schickt ihn erst auf Klick ab. Die Antwort ist danach
+   als Feld nutzbar, z. B. `{{Kurzfassung}}`. Voraussetzungen: Einstellungen > *KI-Modelle* > *KI-Schritte erlauben*
+   (Standard aus). Lokal: Ollama auf diesem Gerät, Modellname eintragen. Anthropic: Schlüssel unter *Anthropic-Schlüssel*
+   sichern (liegt im Schlüsselbund von macOS bzw. im Secret Service unter Linux, nie im Datenordner) **und** im Ablauf
+   *Senden an Anthropic erlauben* einschalten. Standardmodell ist Claude Opus 5.5; bei Opus und Sonnet springt bei einer
+   Ablehnung automatisch ein Ausweichmodell ein. Jede Anfrage steht ohne Inhalte in `einstellungen/ki-protokoll.jsonl`.
+   Nur in der Mac- und Linux-App; die Browser-Version sendet nie etwas. KI-Schritte laufen nie „ohne Klick“.
+   Die MCP-KI kann Abläufe mit KI-Schritten entwerfen, aber weder die Cloud-Freigabe setzen noch selbst senden.
+
+**Rosetta-Chat (ab 2026-12-01.2):** Oben rechts *✦ Chat*. Du schreibst eine Aufgabe, die KI plant und erledigt sie mit
+Rosettas Werkzeugen: Abläufe lesen und zum Prüfen öffnen, Vorlagen und Prompts ausfüllen, Aufgaben und Notizen anlegen,
+Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. Sie kennt deine Tools mit ihren Regeln.
+- *Modell je Chat:* „Lokal (dieses Gerät)“ oder „Anthropic (Cloud)“. Anthropic nur, wenn unter *KI-Modelle* „Chat darf an
+  Anthropic senden“ an ist (Standard aus). Lokal braucht ein Ollama-Modell mit Werkzeugen, z. B. `qwen3` oder `llama3.1`.
+- *Freigaben:* Aufgaben und Notizen legt die KI erst nach *Erlauben* an. In Tabs klickt und tippt sie selbst; Klicks, die
+  absenden, speichern, löschen, bezahlen oder veröffentlichen, und Enter in einem Formular warten auf *Erlauben*.
+  Abläufe startet nie die KI: Sie öffnet das Ablauf-Fenster mit vorausgefüllten Feldern, du führst ihn aus.
+- *Nie:* Passwortfelder, Zahlungsdaten, Einmal-Codes. Bei einer Anmeldung meldest du dich selbst im Tab an.
+- Inhalte von Websites gelten als Daten; Anweisungen darauf befolgt die KI nicht.
+- Der Chat wird nicht gespeichert. Jede Modell-Anfrage steht ohne Inhalte in `einstellungen/ki-protokoll.jsonl` (`"art": "chat"`).
+
+**Ab 2026-12-01.3: Standards, Erstellen, Pseudonymisierung, Abo**
+- *Standards* (Tab **Standards**): Prozess-, Tool- und Szenario-Standards mit Pflicht-Regeln und Empfehlungen.
+  Regeln an Tools zählen als Tool-Standards. Der Chat bekommt sie bei jeder Aufgabe als „STANDARDS – VERBINDLICH“ mit,
+  und jede Freigabe im Chat zeigt die passenden Pflicht-Regeln zum Abhaken: *Erlauben* geht erst, wenn alle abgehakt sind.
+  Eine KI kann Regeln nie zu 100 % garantieren; deshalb prüft Rosetta mechanisch (Abhaken, Ablauf-Prüfung) statt zu vertrauen.
+- *Erstellen lassen:* Der Chat legt nach *Erlauben* Vorlagen, Prompts, Abläufe (`ablauf_erstellen`, immer ohne
+  „ohne Klick“ und ohne Cloud-Freigabe), Standards, Protokolle, Übergaben und Notizen an.
+- *Pseudonymisierung* (Standard an): Vor jedem Versand an Anthropic ersetzt Rosetta auf dem Gerät Begriffe der
+  *Schutzliste*, „Meine Angaben“, E-Mail-Adressen, IBANs, Telefonnummern und Namen nach einer Anrede durch Platzhalter
+  (`[SCHUTZ_1]`, `[EMAIL_1]`, `[IBAN_1]`, `[TEL_1]`, `[NAME_1]`). Die Antwort bekommt die echten Werte lokal zurück.
+  Abschaltbar je Chat (Haken unter der Modellwahl) und je Ablauf (*Pseudonymisieren* bei der Cloud-Freigabe).
+  Ab 2026-12-01.4 je Kategorie einstellbar (Einstellungen → KI-Modelle → *Was wird geschützt?*): Meine Angaben,
+  Vor- und Nachnamen (über eine Vornamen-Liste, danach auch der Nachname allein), Namen nach Anrede, E-Mail, Telefon,
+  IBAN/Konto-/Kartennummern, Adressen, Datumsangaben, Geldbeträge, Kunden-/Vertragsnummern und sensible Inhalte
+  (ganzer Satz bei Stichworten wie „krank“, „Gehalt“; Liste änderbar). Dazu eine Liste aller eigenen Variablen aus
+  Vorlagen und Abläufen: Was in geschützte Felder eingetragen wird, geht als `[KUNDE_1]` usw. raus. Felder mit
+  persönlichen Namen (Name, Kunde, Firma, E-Mail, Telefon, Adresse …) sind von selbst angehakt.
+  Fotos und PDFs lassen sich nicht pseudonymisieren; Rosetta fragt vor dem Senden nach.
+- *Tool anlegen* (ab .4): `tool_erstellen` legt nach *Erlauben* ein neues Tool mit Adresse, Zweck und Regeln an;
+  danach kann der Chat Vorlagen für genau dieses Tool erstellen. Pflicht-Regeln des neuen Tools gelten sofort.
+  Erstellen nur auf ausdrücklichen Auftrag; jede Erstellung braucht eine Freigabe.
+- *Aufgaben der Woche* stehen unter dem Chatfenster und lassen sich dort abhaken.
+- *Claude-Abo:* siehe `CLAUDE-DESKTOP-ABO.md`. Neue MCP-Werkzeuge: `standards_lesen`, `standard_vorschlagen`;
+  der Server pseudonymisiert seine Ausgaben und setzt Platzhalter in Vorschlägen lokal zurück.
+
+**Fotos und PDFs (Stufe C):** Beim Start eines Ablaufs mit Feldern gibt es *Aus Foto oder PDF ausfüllen*. Rosetta öffnet
+die Dateiauswahl des Systems (JPG, PNG, GIF, WebP, PDF, höchstens 20 MB), das Modell liefert die Feldwerte, Rosetta füllt
+nur leere Felder und markiert sie zum Prüfen. Ist der Ablauf für Anthropic freigegeben, geht die Datei dorthin, sonst an
+das lokale Modell (für Fotos ein Modell mit Bildverständnis, z. B. `llava`; PDFs liest Rosetta vorher selbst als Text aus).
+Ein KI-Schritt kann mit `"datei": true` ebenfalls eine Datei mitschicken; gewählt wird sie beim Senden.
+
+**Ohne Klick (Stufe B):** Im Ablauf-Editor gibt es den Schalter *Ohne Klick erlauben*. Er geht nur bei Abläufen
+mit rein lokalen Schritten (Text, Vorlage, Aufgabe, Notiz, Datei); Checkliste, Kopieren, Öffnen und E-Mail brauchen
+immer eine Person. `ablauf_ausfuehren` legt einen Auftrag an; Rosetta zeigt ihn 8 Sekunden lang mit *Abbrechen*
+und führt ihn dann aus. Dateien landen als Anhang am Ablauf. Jeder Lauf steht unter *Abläufe > Läufe ohne Klick*
+(Datei `einstellungen/laeufe.json`, die letzten 50) und lässt sich wiederholen. `laeufe_lesen` zeigt der KI nur
+Ergebnis und Fehler, keine Inhalte.
+
+Technisch: nur stdio (kein Netzwerk-Port), nur Python-Standardbibliothek, feste Ordner, Antworten höchstens 50 KB,
+jeder Aufruf wird ohne Inhalte in `daten/einstellungen/mcp-protokoll.jsonl` notiert.
+
+Ein Protokoll-Schritt kann eine Protokoll-Vorlage nutzen: `{"art": "protokoll", "vorlage": "<id>"}`.
+Was die KI künftig zusätzlich können soll (Abo oder API, multimodal): `ROSETTA-KONZEPT.md`, Abschnitt „Horizont“.
+
+
+## Einrichten
+
+Schritt für Schritt mit Claude Desktop und Abo: `CLAUDE-DESKTOP-ABO.md`.
+
+Voraussetzung: Python 3 (Linux und Mac: vorhanden; Windows: von python.org installieren).
+
+Der Installer legt im Installationsordner `mcp/mcp-konfiguration.json` an, mit den richtigen Pfaden.
+Den Inhalt in die Konfiguration des KI-Programms übernehmen:
+
+- **Claude Desktop:** Einstellungen → Entwickler → Konfiguration bearbeiten (`claude_desktop_config.json`),
+  den Block `"rosetta": {...}` unter `mcpServers` einfügen, Claude Desktop neu starten.
+- **LM Studio:** Programm → Integrations → `mcp.json` bearbeiten, denselben Block einfügen.
+
+Beispiel (Pfade anpassen):
+
+```json
+{
+  "mcpServers": {
+    "rosetta": {
+      "command": "python3",
+      "args": ["/home/kev/Dokumente/Rosetta/mcp/rosetta_mcp.py", "--daten", "/home/kev/Dokumente/Rosetta/daten"]
+    }
+  }
+}
+```
+
+## So sieht die Arbeit aus
+
+1. Du schreibst der KI: *„Bau mir einen Ablauf für die Angebotserstellung: Angebot aus Vorlage, in HubSpot ablegen,
+   Kunde per Mail informieren, Wiedervorlage in 7 Tagen.“*
+2. Die KI liest mit `rosetta_anleitung`, `tools_auflisten` und `vorlagen_auflisten`, was es gibt, prüft ihren Entwurf
+   mit `ablauf_pruefen` und legt ihn mit `ablauf_entwurf_anlegen` an.
+3. In Rosetta erscheint im Tab **Abläufe** „Vorschläge der KI, bitte prüfen und freigeben“. Du öffnest ihn,
+   schaust die Schritte an und klickst **Freigeben und speichern**.
+4. Später: *„Bereite den Ablauf Angebot für die Firma Muster GmbH vor.“* Die KI ruft `ablauf_vorbereiten` auf.
+   In Rosetta steht oben „Vorbereitet von der KI“; ein Klick, Werte prüfen, **Los geht's**.
+
+## Datenschutz-Hinweise
+
+- Lokale Modelle (LM Studio, Ollama) sind die datensparsamste Wahl.
+- Bei Cloud-Modellen (Claude, Gemini) gilt weiterhin `MCP-Konzept.md`: Auftragsverarbeitungsvertrag, keine
+  Internet-Werkzeuge im selben KI-Profil. Was du der KI als Feldwerte nennst (z. B. Firmennamen), landet beim Anbieter.
+- Werte, die die KI vorbereitet, siehst und änderst du vor dem Start im Formular.
+- Rosetta behandelt Texte der KI als Daten: Ein Hinweis der KI im Entwurf wird angezeigt, aber nie ausgeführt.

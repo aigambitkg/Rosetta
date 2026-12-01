@@ -1,0 +1,55 @@
+{
+  "id": "abl-ablage",
+  "titel": "Datei nach Standard ablegen",
+  "beschreibung": "Einheitlicher Dateiname und richtiger Ablageort, ohne Nachdenken.",
+  "status": "aktiv",
+  "herkunft": "beispiel",
+  "felder": [
+    {
+      "name": "Dokumentart",
+      "pflicht": true,
+      "auswahl": [
+        "Angebot",
+        "Rechnung",
+        "Vertrag",
+        "Protokoll",
+        "Präsentation"
+      ]
+    },
+    {
+      "name": "Kunde oder Projekt",
+      "pflicht": true
+    },
+    {
+      "name": "Version",
+      "muster": "zahl"
+    }
+  ],
+  "schritte": [
+    {
+      "art": "text",
+      "titel": "Dateinamen bilden",
+      "text": "{{Datum:JJJJ-MM-TT}}_{{Dokumentart}}_{{Kunde oder Projekt}}_v{{Version=1}}",
+      "ergebnis": "Dateiname"
+    },
+    {
+      "art": "kopieren",
+      "titel": "Dateinamen kopieren",
+      "text": "{{Dateiname}}"
+    },
+    {
+      "art": "oeffnen",
+      "titel": "Google Drive öffnen",
+      "adresse": "https://drive.google.com/"
+    },
+    {
+      "art": "pruefen",
+      "titel": "Ablage prüfen",
+      "punkte": [
+        "Datei mit dem kopierten Namen gespeichert",
+        "Im Projektordner des Kunden abgelegt"
+      ],
+      "toolregeln": "google"
+    }
+  ]
+}

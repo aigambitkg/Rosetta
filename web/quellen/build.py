@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Builds rosetta.html (online) and rosetta-offline.html (local files and apps, with network lock) from the parts.
+app.js holds two markers that receive the Rosetta parts: ablauf-kern.js (data model, engine) and ablauf-ui.js (screens)."""
+import os
+D = os.path.dirname(os.path.abspath(__file__))
+r = lambda n: open(os.path.join(D, n), encoding='utf-8').read()
+app = r('app.js')
+for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js'), ('/*@@STANDARDS@@*/', 'standards.js'), ('/*@@CHAT@@*/', 'chat.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js')):
+    assert app.count(marker) == 1, marker
+    app = app.replace(marker, '\n'.join(r(x) for x in parts))
+page = r('head.html') + r('schrift.css') + r('style.css') + r('ablauf.css') + r('design.css') + r('start.css') + '</style>\n</head>\n' + r('body.html') + '<script data-cockpit>\n' + 'window.ROSETTA_EN=' + r('sprache-en.json').strip() + ';\nwindow.ROSETTA_PACKS_EN=' + r('startpakete-en.json').strip() + ';\n' + r('sprache.js') + '\n</script>\n<script data-cockpit>\n' + app + '\n' + r('fx.js') + '\n' + r('dock.js') + '\n</script>\n</body>\n</html>\n'
+open(os.path.join(D, 'rosetta.html'), 'w', encoding='utf-8').write(page)
+off = page.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" id="cockpit-csp" content="%s">\n' % r('csp.txt'), 1)
+open(os.path.join(D, 'rosetta-offline.html'), 'w', encoding='utf-8').write(off)

@@ -1,0 +1,44 @@
+ROSETTA FÜR WINDOWS
+===================
+
+Rosetta ist dein Arbeitsplatz mit eingebautem Standard: Für jede wiederkehrende
+Aufgabe gibt es einen Ablauf, der dich durch die richtigen Tools führt und dabei
+die Regeln eures Unternehmens einhält. Läuft lokal, deine Daten bleiben auf
+diesem Rechner.
+
+
+INSTALLIEREN (unter einer Minute)
+---------------------------------
+1. Doppelklick auf "Rosetta-Setup.exe". Administratorrechte sind nicht nötig.
+2. Falls Windows warnt ("Der Computer wurde durch Windows geschützt"):
+   auf "Weitere Informationen" und dann "Trotzdem ausführen" klicken.
+   (Die Warnung kommt, weil Rosetta noch kein gekauftes Herausgeber-Zertifikat hat.)
+3. "Rosetta jetzt starten". Beim ersten Start fragt Rosetta fünf kurze Fragen
+   und richtet passende Abläufe ein.
+
+Voraussetzung: Windows 10 oder 11. Die nötige Anzeige-Komponente
+(Microsoft Edge WebView2) ist auf Windows 11 schon da. Fehlt sie, zeigt Rosetta
+beim Start den Link zur Microsoft-Seite.
+
+
+WO LIEGT WAS?
+-------------
+Programm:      %LOCALAPPDATA%\Programs\Rosetta
+Deine Daten:   Dokumente\Rosetta\daten  (Abläufe, Vorlagen, Aufgaben, Protokolle)
+Anderen Datenordner wählen: Menü > Datenordner wählen.
+
+
+TEAM-STANDARD
+-------------
+Wer im Team die Standards gestaltet, legt sie in einem Ordner ab, den eure Firma
+schon teilt (OneDrive, SharePoint, Google Drive, Netzlaufwerk). Alle anderen
+verbinden diesen Ordner einmal unter Start > Team. Rosetta prüft jede neue
+Version mit einer Unterschrift; persönliche Daten bleiben immer lokal.
+
+
+GUT ZU WISSEN
+-------------
+- Aktualisieren: neue Rosetta-Setup.exe ausführen. Deine Daten bleiben.
+- Entfernen: Einstellungen > Apps > Rosetta > Deinstallieren. Deine Daten
+  bleiben, außer du wählst ausdrücklich etwas anderes.
+- KI ist aus, bis du sie einschaltest. Cloud-KI nur nach Freigabe je Ablauf.

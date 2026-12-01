@@ -1,0 +1,17 @@
+{
+  "id": "asana",
+  "name": "Asana",
+  "farbe": "#F06A6A",
+  "adresse": "https://app.asana.com/",
+  "app": "",
+  "notiz": "",
+  "zweck": "Aufgaben und Projekte im Team planen und verteilen",
+  "stichworte": [
+    "aufgabe",
+    "projekt",
+    "planung",
+    "todo",
+    "verteilen"
+  ],
+  "reihenfolge": 0
+}

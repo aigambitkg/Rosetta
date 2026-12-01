@@ -1,0 +1,1389 @@
+#!/usr/bin/env python3
+"""Rosetta for Linux (Pop!_OS, Ubuntu): shows rosetta.html in a window and keeps all data as files.
+
+Folders in the data folder: tools/, schnellzugriffe/, vorlagen/, prompts/, tabellen/, aufgaben/,
+protokolle/, abwesenheiten/, ablaeufe/, auftraege/, vorschlaege/, einstellungen/, anhaenge/, archiv/, export/.
+Files that appear while the window is open (e.g. drafts from the Rosetta MCP server) are never removed
+before the page has seen them.
+All logic lives in rosetta.html; this program only reads, writes and watches files and bridges
+desktop features (clipboard, links, file dialogs, attachments). The Rosetta view is blocked from loading
+internet resources. The only thing this program sends is a "KI fragen" step that a person starts: to a local
+model (Ollama on this computer) or, if the flow is released for it, to Anthropic. Keys stay in the system keyring.
+Tools and websites can open in tabs inside the window. Each tab is a separate browser view with its own
+storage (logins stay in ~/.local/share/rosetta/web); it never sees Rosetta's data or messages.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta
+from urllib.parse import urlsplit
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+try:
+    gi.require_version("WebKit2", "4.1")
+except ValueError:
+    gi.require_version("WebKit2", "4.0")
+from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "rosetta")
+CONFIG_FILE = os.path.join(CONFIG_DIR, "einstellungen.json")
+MANAGED = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen",
+           "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege"]
+ALL_FOLDERS = MANAGED + ["anhaenge", "archiv", "export"]
+# Team-Standard: a folder the company already shares (OneDrive, Drive, Nextcloud ...). Rosetta reads it; only "Gestalten" writes.
+TEAM_SUB = ["tools", "schnellzugriffe", "ablaeufe", "vorlagen", "prompts", "einstellungen"]
+TEAM_SETTINGS = {"standards.json", "erste-woche.json", "team-vorgaben.json"}
+# Freigabe-Protokoll: one line per approval, chained by SHA-256 in the page; the app only ever appends
+AUDIT_DIR = "freigaben"
+AUDIT_LINE_LIMIT = 8000
+AUDIT_FILE_LIMIT = 8 * 1024 * 1024
+TEAM_LIMIT = 20 * 1024 * 1024
+ATTACH_LIMIT = 50 * 1024 * 1024
+# Stufe D: AI step. Models a person can pick in Rosetta; the default is the most capable one.
+AI_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")
+AI_FALLBACK_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5")   # models with server-side refusal fallbacks
+ANTHROPIC_URL = os.environ.get("ROSETTA_ANTHROPIC_URL", "https://api.anthropic.com/v1/messages")
+AI_TIMEOUT = 300
+AI_PROMPT_LIMIT = 200000
+AI_FILE_LIMIT = 20 * 1024 * 1024
+AI_FILE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp", ".pdf": "application/pdf"}
+LOCAL_AI_RE = re.compile(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?/?$", re.I)
+# attachments with these endings are never opened directly (they could run code); Rosetta shows the folder instead
+RISKY = {"exe", "msi", "bat", "cmd", "com", "ps1", "vbs", "js", "jse", "wsf", "scr", "jar", "sh", "bash", "run",
+         "bin", "appimage", "desktop", "py", "pl", "rb", "app", "command", "pkg", "dmg", "deb", "rpm", "lnk", "reg"}
+WEB_DATA_DIR = os.path.join(GLib.get_user_data_dir(), "rosetta", "web")
+WEB_SCHEMES = {"http", "https", "mailto", "tel"}
+BLOCKED_SCHEMES = {"file", "javascript", "vbscript", "data", "blob", "about", "ms-msdt", "search-ms",
+                   "ms-officecmd", "shell"}
+# every http(s) and websocket request of the web view is blocked (same rules as the Mac app)
+CONTENT_RULES = json.dumps([
+    {"trigger": {"url-filter": "^https?://"}, "action": {"type": "block"}},
+    {"trigger": {"url-filter": "^wss?://"}, "action": {"type": "block"}},
+])
+
+
+def allowed_extensions(folder):
+    if folder == "tabellen":
+        return {"csv", "json", "xml"}
+    if folder == "archiv":
+        return {"md", "csv", "json", "xml"}
+    return {"md", "json"}
+
+
+def read_text(path):
+    """UTF-8 first, Windows-1252 as fallback (older Excel exports)."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
+def write_atomic(path, text):
+    tmp = path + ".tmp-rosetta"
+    with open(tmp, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+
+def load_config():
+    try:
+        with open(CONFIG_FILE, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_config(cfg):
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    write_atomic(CONFIG_FILE, json.dumps(cfg, indent=2, ensure_ascii=False))
+
+
+class RosettaApp:
+    def __init__(self):
+        self.config = load_config()
+        self.data_dir = self.resolve_data_dir()
+        self.ensure_folders()
+        self.last_write = 0.0
+        self.last_sent = 0.0  # when the page last received the files; newer files (e.g. from the MCP server) are never removed
+        self.signature = ""
+        self.team_sig = ""
+        self.own_writes = set()  # files this program wrote for the page; the page may remove them again
+        self.confirmed_schemes = set()
+
+        self.ucm = WebKit2.UserContentManager()
+        self.ucm.register_script_message_handler("cockpitApp")
+        self.ucm.connect("script-message-received::cockpitApp", self.on_message)
+        self.web = WebKit2.WebView.new_with_user_content_manager(self.ucm)
+        settings = self.web.get_settings()
+        settings.set_enable_developer_extras(False)
+        settings.set_javascript_can_open_windows_automatically(False)
+        self.web.connect("decide-policy", self.on_decide_policy)
+        self.web.connect("create", self.on_create)
+
+        self.window = Gtk.Window(title="Rosetta")
+        self.window.set_default_size(1280, 860)
+        icon = os.path.join(APP_DIR, "rosetta.png")
+        if os.path.exists(icon):
+            self.window.set_icon_from_file(icon)
+        self.window.set_titlebar(self.build_header())
+        self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
+        self.tabs.set_show_tabs(False)
+        self.tabs.append_page(self.web, self.tab_label("Rosetta", None))
+        self.tabs.connect("switch-page", self.on_switch_tab)
+        self.web_context = None
+        self.tab_seq = 0
+        self.window.add(self.tabs)
+        self.window.connect("destroy", Gtk.main_quit)
+        self.window.connect("key-press-event", self.on_key)
+        self.window.show_all()
+
+        self.install_filter_then_load()
+        GLib.timeout_add(2000, self.watch)
+
+    # ---------- folders ----------
+    def resolve_data_dir(self):
+        p = self.config.get("datenordner")
+        if p and os.path.isdir(p):
+            return p
+        if os.access(APP_DIR, os.W_OK):
+            return os.path.join(APP_DIR, "daten")
+        # installed as a system package (/opt/rosetta): the data lives in ~/Dokumente/Rosetta/daten,
+        # filled once with the starter data that comes with the program
+        docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser("~")
+        target = os.path.join(docs, "Rosetta", "daten")
+        seed = os.path.join(APP_DIR, "daten")
+        if not os.path.exists(target) and os.path.isdir(seed):
+            try:
+                shutil.copytree(seed, target)
+            except OSError:
+                pass
+        return target
+
+    def ensure_folders(self):
+        for f in ALL_FOLDERS:
+            os.makedirs(os.path.join(self.data_dir, f), exist_ok=True)
+
+    def read_files(self):
+        out = []
+        for folder in MANAGED:
+            d = os.path.join(self.data_dir, folder)
+            try:
+                names = sorted(os.listdir(d))
+            except OSError:
+                continue
+            for name in names:
+                if name.startswith(".") or name.rsplit(".", 1)[-1].lower() not in allowed_extensions(folder):
+                    continue
+                path = os.path.join(d, name)
+                if not os.path.isfile(path):
+                    continue
+                try:
+                    out.append({"path": f"{folder}/{name}", "content": read_text(path)})
+                except OSError:
+                    pass
+        return out
+
+    def current_signature(self):
+        parts = []
+        for folder in MANAGED:
+            d = os.path.join(self.data_dir, folder)
+            try:
+                for entry in os.scandir(d):
+                    if entry.is_file() and not entry.name.startswith("."):
+                        st = entry.stat()
+                        parts.append(f"{folder}/{entry.name}|{st.st_mtime_ns}|{st.st_size}")
+            except OSError:
+                pass
+        return "\n".join(sorted(parts))
+
+    def safe_path(self, rel, allowed):
+        parts = rel.split("/")
+        if len(parts) != 2 or parts[0] not in allowed:
+            return None
+        name = parts[1]
+        ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        if (not name or name.startswith(".") or ".." in name or "\\" in name or "\x00" in name
+                or ext not in allowed_extensions(parts[0])):
+            return None
+        return os.path.join(self.data_dir, parts[0], name)
+
+    # ---------- page ----------
+    def install_filter_then_load(self):
+        store_dir = os.path.join(GLib.get_user_cache_dir(), "rosetta", "filter")
+        os.makedirs(store_dir, exist_ok=True)
+        store = WebKit2.UserContentFilterStore.new(store_dir)
+
+        def done(st, res):
+            try:
+                self.ucm.add_filter(st.save_finish(res))
+            except GLib.Error:
+                pass  # the Content Security Policy in rosetta.html still blocks all network access
+            self.load_page()
+
+        store.save("rosetta-offline", GLib.Bytes.new(CONTENT_RULES.encode()), None, done)
+
+    def load_page(self):
+        self.ucm.remove_all_scripts()
+        self.last_sent = time.time()
+        boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
+                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"], "team": self.read_team(),
+                "konto": self.account(), "protokoll": self.audit_files(os.path.join(self.data_dir, AUDIT_DIR))}
+        script = WebKit2.UserScript.new(
+            "window.__COCKPIT_APP=" + json.dumps(boot, ensure_ascii=False) + ";",
+            WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START, None, None)
+        self.ucm.add_script(script)
+        self.signature = self.current_signature()
+        self.team_sig = self.team_signature()
+        self.web.load_uri(GLib.filename_to_uri(os.path.join(APP_DIR, "rosetta.html"), None))
+
+    def js(self, source):
+        if hasattr(self.web, "evaluate_javascript"):
+            self.web.evaluate_javascript(source, -1, None, None, None, None, None)
+        else:
+            self.web.run_javascript(source, None, None, None)
+
+    def toast(self, msg):
+        self.js("window.__appToast&&window.__appToast(" + json.dumps(msg) + ");")
+
+    def watch(self):
+        """Picks up changes made outside the app (text editor, Excel, git pull)."""
+        sig = self.current_signature()
+        if sig != self.signature and time.time() - self.last_write >= 1.5:
+            self.signature = sig
+            self.last_sent = time.time()
+            self.js("window.__appFiles&&window.__appFiles(" + json.dumps(self.read_files(), ensure_ascii=False) + ");")
+        tsig = self.team_signature()
+        if tsig != self.team_sig:
+            self.team_sig = tsig
+            self.send_team()
+        return True
+
+    # ---------- Team-Standard ----------
+    def team_dir(self):
+        d = self.config.get("teamordner") or ""
+        return d if d and os.path.isdir(d) else ""
+
+    def team_paths(self):
+        d = self.team_dir()
+        if not d:
+            return []
+        out = [("rosetta-team.json", os.path.join(d, "rosetta-team.json"))]
+        for sub in TEAM_SUB:
+            folder = os.path.join(d, "standard", sub)
+            try:
+                names = sorted(os.listdir(folder))
+            except OSError:
+                continue
+            for n in names:
+                if n.startswith(".") or n.rsplit(".", 1)[-1].lower() not in ("md", "json"):
+                    continue
+                if sub == "einstellungen" and n not in TEAM_SETTINGS:
+                    continue
+                out.append((f"standard/{sub}/{n}", os.path.join(folder, n)))
+        return out
+
+    def read_team(self):
+        if not self.config.get("teamordner"):
+            return None
+        files, total = [], 0
+        for rel, path in self.team_paths():
+            try:
+                if not os.path.isfile(path):
+                    continue
+                total += os.path.getsize(path)
+                if total > TEAM_LIMIT:
+                    break
+                files.append({"path": rel, "content": read_text(path)})
+            except OSError:
+                pass
+        d = self.team_dir()
+        return {"dir": self.config.get("teamordner"), "files": files,
+                "protokolle": self.audit_files(os.path.join(d, AUDIT_DIR)) if d else []}
+
+    def team_signature(self):
+        parts = []
+        for rel, path in self.team_paths():
+            try:
+                st = os.stat(path)
+                parts.append(f"{rel}|{st.st_mtime_ns}|{st.st_size}")
+            except OSError:
+                pass
+        return "\n".join(parts)
+
+    def send_team(self):
+        self.js("window.__appTeam&&window.__appTeam(" + json.dumps(self.read_team(), ensure_ascii=False) + ");")
+
+    def team_pick(self, body):
+        publish = body.get("mode") == "publish"
+        dlg = Gtk.FileChooserDialog(title="Ordner für den Team-Standard wählen" if publish else "Geteilten Ordner des Teams wählen",
+                                    transient_for=self.window, action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Wählen", Gtk.ResponseType.ACCEPT)
+        path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else ""
+        dlg.destroy()
+        if not path:
+            return
+        if os.path.realpath(path).startswith(os.path.realpath(self.data_dir) + os.sep) and not path.endswith("team-datei"):
+            self.toast("Bitte einen geteilten Ordner außerhalb des Datenordners wählen.")
+            return
+        self.config["teamordner"] = path
+        save_config(self.config)
+        self.team_sig = self.team_signature()
+        self.send_team()
+
+    def team_leave(self):
+        self.config.pop("teamordner", None)
+        save_config(self.config)
+        self.team_sig = ""
+
+    def team_publish(self, body):
+        d = self.team_dir()
+        files, manifest = body.get("files"), str(body.get("manifest") or "")
+        if not d or not isinstance(files, list) or not manifest:
+            self.toast("Kein Team-Ordner gewählt.")
+            return
+        keep = set()
+        try:
+            for f in files:
+                rel = str((f or {}).get("path") or "")
+                parts = rel.split("/")
+                if (len(parts) != 3 or parts[0] != "standard" or parts[1] not in TEAM_SUB or parts[2].startswith(".") or ".." in parts[2]
+                        or "\\" in parts[2] or parts[2].rsplit(".", 1)[-1].lower() not in ("md", "json")
+                        or (parts[1] == "einstellungen" and parts[2] not in TEAM_SETTINGS)):
+                    continue
+                folder = os.path.join(d, "standard", parts[1])
+                os.makedirs(folder, exist_ok=True)
+                write_atomic(os.path.join(folder, parts[2]), str(f.get("content") or ""))
+                keep.add(rel)
+            for rel, path in self.team_paths():
+                if rel.startswith("standard/") and rel not in keep:
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
+            write_atomic(os.path.join(d, "rosetta-team.json"), manifest)
+        except OSError as err:
+            self.toast("Veröffentlichen hat nicht geklappt: " + str(err)[:120])
+            return
+        self.team_sig = self.team_signature()
+        self.send_team()
+
+    def team_import(self):
+        dlg = Gtk.FileChooserDialog(title="Team-Datei einlesen", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Einlesen", Gtk.ResponseType.ACCEPT)
+        flt = Gtk.FileFilter()
+        flt.set_name("Team-Datei (.json)")
+        flt.add_pattern("*.json")
+        dlg.add_filter(flt)
+        path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else ""
+        dlg.destroy()
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as fh:
+                bundle = json.load(fh)
+            if not isinstance(bundle, dict) or bundle.get("rosetta_team_datei") != 1 or not isinstance(bundle.get("dateien"), list):
+                raise ValueError
+        except (OSError, ValueError):
+            self.toast("Das ist keine Rosetta-Team-Datei.")
+            return
+        target = os.path.join(self.data_dir, "team-datei")
+        shutil.rmtree(os.path.join(target, "standard"), ignore_errors=True)
+        os.makedirs(target, exist_ok=True)
+        self.config["teamordner"] = target
+        save_config(self.config)
+        self.team_publish({"files": bundle["dateien"], "manifest": json.dumps(bundle.get("manifest") or {}, ensure_ascii=False, indent=2)})
+
+    # ---------- messages from the page ----------
+    def on_message(self, _ucm, result):
+        value = result.get_js_value() if hasattr(result, "get_js_value") else result
+        try:
+            body = json.loads(value.to_json(0))
+        except (ValueError, TypeError):
+            return
+        if not isinstance(body, dict):
+            return
+        kind = body.get("type")
+        if kind == "save":
+            self.save(body.get("plan") or {})
+        elif kind == "copy":
+            cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            cb.set_text(str(body.get("text", "")), -1)
+            cb.store()
+        elif kind == "open":
+            self.open_safely(str(body.get("url", "")))
+        elif kind == "tab":
+            self.open_tab(str(body.get("url", "")), str(body.get("title") or ""))
+        elif kind == "attachPick":
+            self.attach_pick(str(body.get("id") or ""))
+        elif kind == "attach":
+            self.attach_data(body)
+        elif kind == "openAttachment":
+            self.open_attachment(str(body.get("datei") or ""))
+        elif kind == "removeAttachment":
+            self.remove_attachment(str(body.get("datei") or ""))
+        elif kind == "openApp":
+            app, web = str(body.get("app") or ""), str(body.get("web") or "")
+            scheme = urlsplit(app).scheme.lower()
+            if app and scheme and Gio.AppInfo.get_default_for_uri_scheme(scheme):
+                self.open_safely(app)
+            elif web:
+                self.open_safely(web)
+                self.toast("Die Desktop-App ist nicht installiert, die Web-Version ist offen.")
+        elif kind == "download":
+            self.download(body)
+        elif kind == "pick":
+            self.pick(body)
+        elif kind == "reveal":
+            folder = str(body.get("folder") or "")
+            self.reveal(folder if folder in ALL_FOLDERS else "")
+        elif kind == "reload":
+            self.load_page()
+        elif kind == "audit":
+            self.audit_append(body)
+        elif kind == "auditPurge":
+            self.audit_purge(body)
+        elif kind == "ai":
+            self.ai_request(body)
+        elif kind == "chat":
+            self.chat_request(body)
+        elif kind == "tabs":
+            self.tab_reply(str(body.get("id") or ""), {"tabs": [{"tab": p.tab_id, "titel": p.view.get_title() or p.title or p.site,
+                                                                "adresse": p.view.get_uri() or ""} for p in self.web_tabs()]})
+        elif kind == "tabOpen":
+            self.chat_tab_open(body)
+        elif kind == "tabRun":
+            self.tab_run(body)
+        elif kind == "focus":
+            self.tabs.set_current_page(0)
+            self.window.present()
+        elif kind == "teamPick":
+            self.team_pick(body)
+        elif kind == "teamLeave":
+            self.team_leave()
+        elif kind == "teamPublish":
+            self.team_publish(body)
+        elif kind == "teamImport":
+            self.team_import()
+        elif kind == "secretSet":
+            self.secret_set(str(body.get("provider") or ""), str(body.get("key") or ""))
+        elif kind == "secretStatus":
+            self.secret_status()
+        elif kind == "purgeArchive":
+            try:
+                self.purge_archive(int(body.get("days") or 0))
+            except (TypeError, ValueError):
+                pass
+
+    def save(self, plan):
+        files = plan.get("files")
+        if not isinstance(files, list):
+            self.reply(False, "Ungültige Daten")
+            return
+        keep = set()
+        for rel in plan.get("keep") or []:
+            p = self.safe_path(str(rel), MANAGED)
+            if p:
+                keep.add(os.path.realpath(p))
+        try:
+            self.ensure_folders()
+            for f in files:
+                p = self.safe_path(str(f.get("path", "")), MANAGED) if isinstance(f, dict) else None
+                if not p:
+                    continue
+                content = str(f.get("content", ""))
+                keep.add(os.path.realpath(p))
+                try:
+                    if read_text(p) == content:
+                        continue
+                except OSError:
+                    pass
+                write_atomic(p, content)
+                self.own_writes.add(os.path.realpath(p))
+            # files Rosetta no longer has are removed (templates were archived beforehand)
+            for folder in MANAGED:
+                d = os.path.join(self.data_dir, folder)
+                for name in os.listdir(d):
+                    path = os.path.join(d, name)
+                    ext = name.rsplit(".", 1)[-1].lower()
+                    if (os.path.isfile(path) and not name.startswith(".") and ext in allowed_extensions(folder)
+                            and os.path.realpath(path) not in keep
+                            and (os.path.realpath(path) in self.own_writes or os.path.getmtime(path) < self.last_sent - 0.5)):
+                        try:
+                            os.remove(path)
+                        except OSError:
+                            pass
+            for f in plan.get("archive") or []:
+                p = self.safe_path(str(f.get("path", "")), ["archiv"]) if isinstance(f, dict) else None
+                if p:
+                    write_atomic(p, str(f.get("content", "")))
+            self.last_write = time.time()
+            self.signature = self.current_signature()
+            self.reply(True, "")
+        except OSError as err:
+            self.reply(False, str(err))
+
+    def reply(self, ok, msg):
+        self.js("window.__appSaved&&window.__appSaved(" + ("true" if ok else "false") + "," + json.dumps(msg) + ");")
+
+    # ---------- links ----------
+    def open_safely(self, url):
+        """Web and mail links open directly; other apps only after confirmation; local files and
+        system protocols that can run code are never opened."""
+        scheme = urlsplit(url).scheme.lower()
+        if scheme in WEB_SCHEMES:
+            try:
+                Gio.AppInfo.launch_default_for_uri(url, None)
+            except GLib.Error:
+                self.toast("Kein Programm für diesen Link gefunden.")
+            return
+        if not scheme or scheme in BLOCKED_SCHEMES:
+            self.toast("Dieser Link wird aus Sicherheitsgründen nicht geöffnet.")
+            return
+        if scheme in self.confirmed_schemes:
+            try:
+                Gio.AppInfo.launch_default_for_uri(url, None)
+            except GLib.Error:
+                self.toast("Kein Programm für diesen Link gefunden.")
+            return
+        dlg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                buttons=Gtk.ButtonsType.NONE, text="Anderes Programm öffnen?")
+        dlg.format_secondary_text(f"Der Link „{url[:140]}“ öffnet ein Programm auf diesem Rechner. "
+                                  "Nur öffnen, wenn du dem Link vertraust.")
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Öffnen", Gtk.ResponseType.OK)
+        if dlg.run() == Gtk.ResponseType.OK:
+            self.confirmed_schemes.add(scheme)
+            try:
+                Gio.AppInfo.launch_default_for_uri(url, None)
+            except GLib.Error:
+                self.toast("Kein Programm für diesen Link gefunden.")
+        dlg.destroy()
+
+    def on_decide_policy(self, _web, decision, kind):
+        if kind in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION, WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            uri = decision.get_navigation_action().get_request().get_uri() or ""
+            if not uri.startswith("file://"):
+                decision.ignore()
+                if uri and not uri.startswith("about:"):
+                    self.open_safely(uri)
+                return True
+        return False
+
+    def on_create(self, _web, action):
+        uri = action.get_request().get_uri() or ""
+        if uri:
+            self.open_safely(uri)
+        return None
+
+    # ---------- tabs ----------
+    def tab_label(self, title, close_cb):
+        box = Gtk.Box(spacing=6)
+        label = Gtk.Label(label=title[:28] or "Seite")
+        label.set_ellipsize(3)
+        label.set_width_chars(min(max(len(title), 6), 18))
+        label.set_max_width_chars(24)
+        box.pack_start(label, True, True, 0)
+        if close_cb:
+            btn = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.set_tooltip_text("Tab schließen (Strg+W)")
+            btn.connect("clicked", lambda *_: close_cb())
+            box.pack_start(btn, False, False, 0)
+        box.label = label
+        box.show_all()
+        return box
+
+    def context(self):
+        """One shared browser storage for all tabs, separate from Rosetta's own view."""
+        if self.web_context is None:
+            os.makedirs(WEB_DATA_DIR, exist_ok=True)
+            manager = WebKit2.WebsiteDataManager(base_data_directory=WEB_DATA_DIR,
+                                                 base_cache_directory=os.path.join(GLib.get_user_cache_dir(), "rosetta", "web"))
+            self.web_context = WebKit2.WebContext.new_with_website_data_manager(manager)
+            try:
+                manager.get_cookie_manager().set_persistent_storage(os.path.join(WEB_DATA_DIR, "cookies.sqlite"),
+                                                                    WebKit2.CookiePersistentStorage.SQLITE)
+            except (AttributeError, GLib.Error):
+                pass
+            self.web_context.connect("download-started", self.on_download)
+        return self.web_context
+
+    def web_tabs(self):
+        return [self.tabs.get_nth_page(i) for i in range(1, self.tabs.get_n_pages())]
+
+    def open_tab(self, url, title=""):
+        """http(s) opens in a tab; the tab of the same site is reused so tools do not pile up."""
+        scheme = urlsplit(url).scheme.lower()
+        if scheme not in ("http", "https"):
+            self.open_safely(url)
+            return
+        host = urlsplit(url).netloc.lower()
+        for page in self.web_tabs():
+            if page.site == host:
+                page.view.load_uri(url)
+                self.tabs.set_current_page(self.tabs.page_num(page))
+                return
+        self.add_tab(url=url, title=title)
+
+    def add_tab(self, url=None, title="", related=None):
+        if related is not None:
+            view = WebKit2.WebView(related_view=related)
+        else:
+            view = WebKit2.WebView(web_context=self.context())
+        st = view.get_settings()
+        st.set_enable_developer_extras(False)
+        st.set_javascript_can_open_windows_automatically(True)
+        for name in ("set_enable_media_stream", "set_enable_webrtc", "set_enable_fullscreen", "set_enable_encrypted_media"):
+            if hasattr(st, name):
+                getattr(st, name)(True)
+        view.connect("permission-request", self.on_permission)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        page.view = view
+        self.tab_seq += 1
+        page.tab_id = self.tab_seq
+        page.site = urlsplit(url).netloc.lower() if url else ""
+        page.title = title
+        bar = Gtk.Box(spacing=4, margin=4)
+        for icon, tip, fn in (("go-previous-symbolic", "Zurück", lambda *_: view.go_back()),
+                              ("go-next-symbolic", "Vor", lambda *_: view.go_forward()),
+                              ("view-refresh-symbolic", "Neu laden", lambda *_: view.reload())):
+            b = Gtk.Button.new_from_icon_name(icon, Gtk.IconSize.BUTTON)
+            b.set_tooltip_text(tip)
+            b.connect("clicked", fn)
+            bar.pack_start(b, False, False, 0)
+        addr = Gtk.Label(label=url or "", xalign=0)
+        addr.set_ellipsize(3)
+        addr.set_selectable(True)
+        addr.get_style_context().add_class("dim-label")
+        bar.pack_start(addr, True, True, 6)
+        ext = Gtk.Button(label="Im Browser öffnen")
+        ext.connect("clicked", lambda *_: self.open_safely(view.get_uri() or ""))
+        bar.pack_end(ext, False, False, 0)
+        home = Gtk.Button(label="Zu Rosetta")
+        home.connect("clicked", lambda *_: self.tabs.set_current_page(0))
+        bar.pack_end(home, False, False, 0)
+        page.pack_start(bar, False, False, 0)
+        page.pack_start(view, True, True, 0)
+        label = self.tab_label(title or page.site or "Seite", lambda: self.close_tab(page))
+        page.show_all()
+        idx = self.tabs.append_page(page, label)
+        self.tabs.set_tab_reorderable(page, True)
+        self.tabs.set_show_tabs(True)
+
+        def on_title(v, _p):
+            t = v.get_title() or page.title or page.site
+            label.label.set_text(t[:28])
+            label.label.set_width_chars(min(max(len(t), 6), 18))
+            label.set_tooltip_text(t)
+            if self.tabs.get_current_page() == self.tabs.page_num(page):
+                self.window.set_title(f"{t} · Rosetta")
+
+        def on_uri(v, _p):
+            if v.get_uri():
+                addr.set_text(v.get_uri())
+                page.site = urlsplit(v.get_uri()).netloc.lower() or page.site
+
+        view.connect("notify::title", on_title)
+        view.connect("notify::uri", on_uri)
+        view.connect("decide-policy", self.on_tab_policy)
+        view.connect("create", lambda v, action: self.add_tab(related=v, title="Anmeldung"))
+        view.connect("close", lambda v: self.close_tab(page))
+        if url:
+            view.load_uri(url)
+        self.tabs.set_current_page(idx)
+        return view
+
+    def on_permission(self, view, request):
+        """Camera, microphone, location or notifications: the person decides, like in a normal browser."""
+        site = urlsplit(view.get_uri() or "").netloc or "Diese Seite"
+        if isinstance(request, WebKit2.UserMediaPermissionRequest):
+            cam = WebKit2.user_media_permission_is_for_video_device(request)
+            mic = WebKit2.user_media_permission_is_for_audio_device(request)
+            what = "Kamera und Mikrofon" if cam and mic else "die Kamera" if cam else "das Mikrofon"
+        elif isinstance(request, WebKit2.GeolocationPermissionRequest):
+            what = "deinen Standort"
+        elif isinstance(request, WebKit2.NotificationPermissionRequest):
+            what = "Mitteilungen"
+        else:
+            request.deny()
+            return True
+        dlg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                buttons=Gtk.ButtonsType.YES_NO, text=f"{site} möchte {what} nutzen. Erlauben?")
+        ok = dlg.run() == Gtk.ResponseType.YES
+        dlg.destroy()
+        (request.allow if ok else request.deny)()
+        return True
+
+    def close_tab(self, page):
+        n = self.tabs.page_num(page)
+        if n > 0:
+            self.tabs.remove_page(n)
+            page.view.destroy()
+        if self.tabs.get_n_pages() == 1:
+            self.tabs.set_show_tabs(False)
+
+    def on_switch_tab(self, _nb, page, num):
+        title = (page.view.get_title() or page.title or page.site) if num > 0 else ""
+        self.window.set_title(f"{title} · Rosetta" if title else "Rosetta")
+
+    def on_tab_policy(self, _web, decision, kind):
+        """Inside tabs only web pages load; mail, phone and app links go to the system."""
+        if kind in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION, WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            uri = decision.get_navigation_action().get_request().get_uri() or ""
+            scheme = urlsplit(uri).scheme.lower()
+            if scheme not in ("http", "https", "about", "blob", "data", ""):
+                decision.ignore()
+                self.open_safely(uri)
+                return True
+        return False
+
+    def on_download(self, _ctx, download):
+        def destination(d, suggested):
+            folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~")
+            name = os.path.basename(suggested or "download")
+            base, ext = os.path.splitext(name)
+            path, i = os.path.join(folder, name), 1
+            while os.path.exists(path):
+                path, i = os.path.join(folder, f"{base} ({i}){ext}"), i + 1
+            d.set_destination(GLib.filename_to_uri(path, None))
+            self.toast(f"Download: {os.path.basename(path)} landet in „Downloads“.")
+            return True
+        download.connect("decide-destination", destination)
+
+    # ---------- AI step (Stufe D) ----------
+    # Keys live in the Secret Service keyring (secret-tool from libsecret-tools), never in the data folder.
+    SECRET_ATTRS = ["app", "rosetta", "anbieter"]
+
+    def secret_get(self, provider):
+        if provider != "anthropic" or not shutil.which("secret-tool"):
+            return ""
+        try:
+            r = subprocess.run(["secret-tool", "lookup"] + self.SECRET_ATTRS + [provider], capture_output=True, text=True, timeout=15)
+            return r.stdout.strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    def secret_set(self, provider, key):
+        if provider != "anthropic":
+            return
+        if not shutil.which("secret-tool"):
+            self.toast("Zum sicheren Speichern braucht Rosetta das Programm secret-tool (Paket libsecret-tools).")
+            return
+        try:
+            if key:
+                subprocess.run(["secret-tool", "store", "--label=Rosetta: Anthropic-Schlüssel"] + self.SECRET_ATTRS + [provider],
+                               input=key, text=True, capture_output=True, timeout=30, check=True)
+                self.toast("Schlüssel im Schlüsselbund gespeichert")
+            else:
+                subprocess.run(["secret-tool", "clear"] + self.SECRET_ATTRS + [provider], capture_output=True, timeout=15)
+                self.toast("Schlüssel entfernt")
+        except (OSError, subprocess.SubprocessError):
+            self.toast("Der Schlüsselbund hat den Schlüssel nicht angenommen.")
+        self.secret_status()
+
+    def secret_status(self):
+        self.js("window.__appSecrets&&window.__appSecrets(" + json.dumps({"anthropic": bool(self.secret_get("anthropic"))}) + ");")
+
+    def read_json(self, *parts):
+        try:
+            with open(os.path.join(self.data_dir, *parts), encoding="utf-8") as fh:
+                d = json.load(fh)
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def flow_cloud_ok(self, flow_id):
+        d = os.path.join(self.data_dir, "ablaeufe")
+        for n in (sorted(os.listdir(d)) if os.path.isdir(d) else []):
+            if n.endswith(".json"):
+                f = self.read_json("ablaeufe", n)
+                if str(f.get("id")) == flow_id:
+                    return f.get("cloud_erlaubt") is True and f.get("status") != "entwurf"
+        return False
+
+    def ai_pick(self):
+        dlg = Gtk.FileChooserDialog(title="Foto oder PDF für die KI", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Senden", Gtk.ResponseType.ACCEPT)
+        flt = Gtk.FileFilter()
+        flt.set_name("Fotos und PDFs")
+        for ext in AI_FILE_TYPES:
+            flt.add_pattern("*" + ext)
+            flt.add_pattern("*" + ext.upper())
+        dlg.add_filter(flt)
+        path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else ""
+        dlg.destroy()
+        return path
+
+    @staticmethod
+    def pdf_text(path):
+        """Local text of a PDF (pdftotext from poppler-utils); nothing leaves the computer."""
+        if not shutil.which("pdftotext"):
+            return ""
+        try:
+            r = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", path, "-"], capture_output=True, timeout=60)
+            return r.stdout.decode("utf-8", "replace").strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    def ai_reply(self, rid, text=None, error="", via=""):
+        res = {"text": text, "via": via} if text is not None else {"error": error}
+        self.js("window.__appAi&&window.__appAi(" + json.dumps(rid) + "," + json.dumps(res, ensure_ascii=False) + ");")
+        return False
+
+    # ---------- Freigabe-Protokoll ----------
+    @staticmethod
+    def account():
+        try:
+            import getpass
+            import socket
+            return (getpass.getuser() + "@" + socket.gethostname())[:120]
+        except Exception:
+            return ""
+
+    @staticmethod
+    def audit_files(folder):
+        out = []
+        try:
+            names = sorted(os.listdir(folder))
+        except OSError:
+            return out
+        for n in names:
+            path = os.path.join(folder, n)
+            if n.startswith(".") or not n.endswith(".jsonl") or not os.path.isfile(path):
+                continue
+            try:
+                if os.path.getsize(path) <= AUDIT_FILE_LIMIT:
+                    out.append({"datei": n, "inhalt": read_text(path)})
+            except OSError:
+                pass
+        return out
+
+    @staticmethod
+    def audit_name(name):
+        return bool(re.fullmatch(r"[A-Za-z0-9._@-]{1,120}\.jsonl", name)) and ".." not in name
+
+    def audit_append(self, body):
+        """Appends one line; never rewrites or shortens a file. The page builds the hash chain."""
+        line, name = str(body.get("zeile") or ""), str(body.get("datei") or "")
+        if not line or "\n" in line or "\r" in line or len(line) > AUDIT_LINE_LIMIT:
+            return
+        try:
+            if not isinstance(json.loads(line), dict):
+                return
+        except ValueError:
+            return
+        targets = []
+        if not body.get("nurTeam"):
+            if not re.fullmatch(r"\d{4}\.jsonl", name):
+                return
+            targets.append((os.path.join(self.data_dir, AUDIT_DIR), name, True))
+        team = str(body.get("teamDatei") or "")
+        if team and self.audit_name(team) and self.team_dir():
+            targets.append((os.path.join(self.team_dir(), AUDIT_DIR), team, False))
+        for folder, fname, own in targets:
+            try:
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, fname), "a", encoding="utf-8") as fh:
+                    fh.write(line + "\n")
+            except OSError as err:
+                if own:
+                    self.toast("Freigabe-Protokoll konnte nicht geschrieben werden: " + str(err)[:100])
+
+    def audit_purge(self, body):
+        """Retention: removes a whole year file of the local protocol, only years before the current one."""
+        name = str(body.get("datei") or "")
+        m = re.fullmatch(r"(\d{4})\.jsonl", name)
+        if not m or int(m.group(1)) >= time.localtime().tm_year:
+            return
+        try:
+            os.remove(os.path.join(self.data_dir, AUDIT_DIR, name))
+        except OSError:
+            pass
+
+    def ai_log(self, entry):
+        try:
+            with open(os.path.join(self.data_dir, "einstellungen", "ki-protokoll.jsonl"), "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+    def ai_request(self, body):
+        """Checks the rules again (the page might be stale), then sends in a thread. Never logs content."""
+        rid, provider = str(body.get("id") or ""), str(body.get("provider") or "")
+        prompt, flow_id = str(body.get("prompt") or ""), str(body.get("flowId") or "")
+        cfg = self.read_json("einstellungen", "ki-modelle.json")
+        if cfg.get("an") is not True:
+            return self.ai_reply(rid, error="KI-Schritte sind in den Einstellungen ausgeschaltet.")
+        if not prompt.strip() or len(prompt) > AI_PROMPT_LIMIT:
+            return self.ai_reply(rid, error="Der Text für die KI ist leer oder zu lang.")
+        if provider not in ("anthropic", "lokal"):
+            return self.ai_reply(rid, error="Unbekannter Anbieter.")
+        if provider == "anthropic" and not self.flow_cloud_ok(flow_id):
+            return self.ai_reply(rid, error="Für diesen Ablauf ist Senden an Anthropic nicht freigegeben.")
+        # Stufe C: a photo or PDF the person picks right now goes along with the text
+        media, b64, ftype = "", "", ""
+        if body.get("file") == "pick":
+            path = self.ai_pick()
+            if not path:
+                return self.ai_reply(rid, error="Keine Datei gewählt.")
+            ext = os.path.splitext(path)[1].lower()
+            media = AI_FILE_TYPES.get(ext, "")
+            if not media:
+                return self.ai_reply(rid, error="Bitte ein Foto (JPG, PNG, GIF, WEBP) oder ein PDF wählen.")
+            try:
+                if os.path.getsize(path) > AI_FILE_LIMIT:
+                    return self.ai_reply(rid, error="Die Datei ist größer als 20 MB.")
+                with open(path, "rb") as fh:
+                    raw = fh.read()
+            except OSError:
+                return self.ai_reply(rid, error="Die Datei ließ sich nicht lesen.")
+            ftype = ext[1:]
+            if provider == "lokal" and media == "application/pdf":
+                text = self.pdf_text(path)
+                if not text:
+                    return self.ai_reply(rid, error="Aus diesem PDF ließ sich lokal kein Text lesen. Bitte ein Foto davon wählen.")
+                prompt += "\n\nInhalt des PDFs:\n" + text[:100000]
+            else:
+                b64 = GLib.base64_encode(raw)
+        if provider == "anthropic":
+            if not self.flow_cloud_ok(flow_id):
+                return self.ai_reply(rid, error="Für diesen Ablauf ist Senden an Anthropic nicht freigegeben.")
+            key = self.secret_get("anthropic")
+            if not key:
+                return self.ai_reply(rid, error="Kein Anthropic-Schlüssel hinterlegt (Einstellungen > KI-Modelle).")
+            model = str((cfg.get("anthropic") or {}).get("modell") or "")
+            model = model if model in AI_MODELS else AI_MODELS[0]
+            content = prompt
+            if b64:
+                block = "document" if media == "application/pdf" else "image"
+                content = [{"type": block, "source": {"type": "base64", "media_type": media, "data": b64}}, {"type": "text", "text": prompt}]
+            payload = {"model": model, "max_tokens": 16000, "messages": [{"role": "user", "content": content}]}
+            headers = {"content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"}
+            if model in AI_FALLBACK_MODELS:
+                payload["fallbacks"] = "default"
+                headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
+            req = urllib.request.Request(ANTHROPIC_URL, data=json.dumps(payload).encode(), headers=headers, method="POST")
+            via = f"Anthropic {model}"
+        elif provider == "lokal":
+            loc = cfg.get("lokal") or {}
+            url, model = str(loc.get("adresse") or "http://localhost:11434"), str(loc.get("modell") or "").strip()
+            if not LOCAL_AI_RE.match(url):
+                return self.ai_reply(rid, error="Lokale Modelle nur über eine Adresse auf diesem Gerät.")
+            if not model:
+                return self.ai_reply(rid, error="Bitte den Namen des lokalen Modells eintragen.")
+            msg = {"role": "user", "content": prompt}
+            if b64:
+                msg["images"] = [b64]
+            payload = {"model": model, "stream": False, "messages": [msg]}
+            if body.get("json") is True:
+                payload["format"] = "json"
+            req = urllib.request.Request(url.rstrip("/") + "/api/chat", data=json.dumps(payload).encode(),
+                                         headers={"content-type": "application/json"}, method="POST")
+            via = f"lokal {model}"
+        else:
+            return self.ai_reply(rid, error="Unbekannter Anbieter.")
+        started = time.time()
+
+        def work():
+            text, err = None, ""
+            try:
+                # a local model is reached directly, never through a proxy
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if provider == "lokal" else urllib.request.build_opener()
+                with opener.open(req, timeout=AI_TIMEOUT) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+                if provider == "anthropic":
+                    if data.get("stop_reason") == "refusal":
+                        err = "Das Modell hat die Anfrage abgelehnt."
+                    else:
+                        text = "".join(b.get("text", "") for b in data.get("content") or [] if b.get("type") == "text").strip()
+                        if data.get("stop_reason") == "max_tokens":
+                            text += "\n\n[Antwort gekürzt]"
+                else:
+                    text = str((data.get("message") or {}).get("content") or "").strip()
+                if text is not None and not text and not err:
+                    text, err = None, "Das Modell hat nichts geantwortet."
+            except urllib.error.HTTPError as e:
+                msg = ""
+                try:
+                    msg = str((json.loads(e.read().decode("utf-8")).get("error") or {}).get("message") or "")
+                except (ValueError, AttributeError, OSError):
+                    pass
+                err = {401: "Der Schlüssel wurde abgelehnt.", 429: "Zu viele Anfragen. Bitte gleich noch einmal.",
+                       404: "Modell oder Adresse nicht gefunden."}.get(e.code, f"Fehler {e.code}") + (f" ({msg[:200]})" if msg else "")
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                err = "Keine Verbindung" + (" zum lokalen Modell. Läuft Ollama?" if provider == "lokal" else ".") + f" ({str(e)[:120]})"
+            entry = {"zeit": datetime.now().isoformat(timespec="seconds"), "anbieter": provider, "modell": model, "ablauf_id": flow_id,
+                     "zeichen_gesendet": len(prompt), "datei": ftype, "zeichen_erhalten": len(text or ""), "ergebnis": "ok" if text else "fehler",
+                     "dauer_s": round(time.time() - started, 1)}
+
+            def done():
+                self.ai_log(entry)
+                return self.ai_reply(rid, text, err, via)
+            GLib.idle_add(done)
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---------- Rosetta-Chat: the page runs the loop; the host sends to the model and acts in tabs ----------
+    def tab_reply(self, rid, res):
+        self.js("window.__appTab&&window.__appTab(" + json.dumps(rid) + "," + json.dumps(res, ensure_ascii=False) + ");")
+        return False
+
+    def chat_tab_open(self, body):
+        rid, url = str(body.get("id") or ""), str(body.get("url") or "")
+        if urlsplit(url).scheme.lower() not in ("http", "https"):
+            return self.tab_reply(rid, {"error": "Nur http- und https-Adressen."})
+        host = urlsplit(url).netloc.lower()
+        for page in self.web_tabs():
+            if page.site == host:
+                page.view.load_uri(url)
+                return self.tab_reply(rid, {"tab": page.tab_id})
+        self.add_tab(url=url, title=host)
+        self.tabs.set_current_page(0)   # Rosetta (and the chat) stays in front
+        return self.tab_reply(rid, {"tab": self.web_tabs()[-1].tab_id})
+
+    def tab_run(self, body):
+        """Runs the page's tab script in one tab (read, click, type) and hands back its JSON text."""
+        rid, code = str(body.get("id") or ""), str(body.get("code") or "")
+        page = next((p for p in self.web_tabs() if p.tab_id == body.get("tab")), None)
+        if page is None:
+            return self.tab_reply(rid, {"error": "Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs."})
+        if len(code) > 200000:
+            return self.tab_reply(rid, {"error": "Zu lang."})
+
+        def done(view, res):
+            try:
+                if hasattr(view, "evaluate_javascript_finish"):
+                    val = view.evaluate_javascript_finish(res)
+                else:
+                    val = view.run_javascript_finish(res).get_js_value()
+                self.tab_reply(rid, {"result": val.to_string()})
+            except GLib.Error as e:
+                self.tab_reply(rid, {"error": "Die Seite hat die Aktion nicht zugelassen (" + str(e.message)[:120] + ")."})
+        if hasattr(page.view, "evaluate_javascript"):
+            page.view.evaluate_javascript(code, -1, None, None, None, done)
+        else:
+            page.view.run_javascript(code, None, done)
+        return False
+
+    def chat_reply(self, rid, data=None, error=""):
+        res = {"data": data} if data is not None else {"error": error}
+        self.js("window.__appChat&&window.__appChat(" + json.dumps(rid) + "," + json.dumps(res, ensure_ascii=False) + ");")
+        return False
+
+    def chat_request(self, body):
+        """One model turn for the chat. Checks the rules again; never logs content."""
+        rid, provider, inner = str(body.get("id") or ""), str(body.get("provider") or ""), body.get("body") or {}
+        cfg = self.read_json("einstellungen", "ki-modelle.json")
+        if cfg.get("an") is not True:
+            return self.chat_reply(rid, error="KI ist in den Einstellungen ausgeschaltet.")
+        if not isinstance(inner, dict) or not isinstance(inner.get("messages"), list):
+            return self.chat_reply(rid, error="Ungültige Anfrage.")
+        size = len(json.dumps(inner))
+        if size > 3 * AI_PROMPT_LIMIT:
+            return self.chat_reply(rid, error="Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen.")
+        if provider == "anthropic":
+            if (cfg.get("chat") or {}).get("anthropic") is not True:
+                return self.chat_reply(rid, error="Senden an Anthropic ist für den Chat nicht freigegeben.")
+            key = self.secret_get("anthropic")
+            if not key:
+                return self.chat_reply(rid, error="Kein Anthropic-Schlüssel hinterlegt (Einstellungen > KI-Modelle).")
+            model = str((cfg.get("anthropic") or {}).get("modell") or "")
+            model = model if model in AI_MODELS else AI_MODELS[0]
+            payload = {"model": model, "max_tokens": 16000, "messages": inner["messages"]}
+            for k in ("system", "tools"):
+                if k in inner:
+                    payload[k] = inner[k]
+            headers = {"content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"}
+            if model in AI_FALLBACK_MODELS:
+                payload["fallbacks"] = "default"
+                headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
+            req = urllib.request.Request(ANTHROPIC_URL, data=json.dumps(payload).encode(), headers=headers, method="POST")
+        elif provider == "lokal":
+            loc = cfg.get("lokal") or {}
+            url, model = str(loc.get("adresse") or "http://localhost:11434"), str(loc.get("modell") or "").strip()
+            if not LOCAL_AI_RE.match(url):
+                return self.chat_reply(rid, error="Lokale Modelle nur über eine Adresse auf diesem Gerät.")
+            if not model:
+                return self.chat_reply(rid, error="Bitte den Namen des lokalen Modells eintragen.")
+            payload = {"model": model, "stream": False, "messages": inner["messages"]}
+            if isinstance(inner.get("tools"), list):
+                payload["tools"] = inner["tools"]
+            req = urllib.request.Request(url.rstrip("/") + "/api/chat", data=json.dumps(payload).encode(),
+                                         headers={"content-type": "application/json"}, method="POST")
+        else:
+            return self.chat_reply(rid, error="Unbekannter Anbieter.")
+        started = time.time()
+
+        def work():
+            data, err = None, ""
+            try:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if provider == "lokal" else urllib.request.build_opener()
+                with opener.open(req, timeout=AI_TIMEOUT) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                msg = ""
+                try:
+                    msg = str((json.loads(e.read().decode("utf-8")).get("error") or {}).get("message") or "")
+                except (ValueError, AttributeError, OSError):
+                    pass
+                err = {401: "Der Schlüssel wurde abgelehnt.", 429: "Zu viele Anfragen. Bitte gleich noch einmal.",
+                       404: "Modell oder Adresse nicht gefunden."}.get(e.code, f"Fehler {e.code}") + (f" ({msg[:200]})" if msg else "")
+                if provider == "lokal" and e.code == 400 and "tools" in msg:
+                    err = "Dieses lokale Modell kann keine Werkzeuge nutzen. Bitte ein Modell mit Werkzeugen wählen, z. B. qwen3 oder llama3.1."
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                err = "Keine Verbindung" + (" zum lokalen Modell. Läuft Ollama?" if provider == "lokal" else ".") + f" ({str(e)[:120]})"
+            got = len(json.dumps(data)) if data is not None else 0
+            entry = {"zeit": datetime.now().isoformat(timespec="seconds"), "art": "chat", "anbieter": provider, "modell": model,
+                     "zeichen_gesendet": size, "zeichen_erhalten": got, "ergebnis": "ok" if data is not None else "fehler",
+                     "dauer_s": round(time.time() - started, 1)}
+
+            def done():
+                self.ai_log(entry)
+                return self.chat_reply(rid, data, err)
+            GLib.idle_add(done)
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---------- attachments ----------
+    def attach_dir(self):
+        d = os.path.join(self.data_dir, "anhaenge")
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    @staticmethod
+    def clean_name(name):
+        name = os.path.basename(str(name)).replace("\x00", "")
+        base, ext = os.path.splitext(name)
+        base = re.sub(r"[^\w .-]+", "_", base, flags=re.UNICODE).strip(" .") or "datei"
+        ext = re.sub(r"[^\w]+", "", ext[1:])[:12]
+        return (base[:80] + ("." + ext.lower() if ext else ""))
+
+    def store_attachment(self, name, data=None, source=None):
+        clean = self.clean_name(name)
+        stamp = format(int(time.time() * 1000), "x")[-7:]
+        datei, n = f"{stamp}-{clean}", 1
+        while os.path.exists(os.path.join(self.attach_dir(), datei)):
+            datei, n = f"{stamp}{n}-{clean}", n + 1
+        path = os.path.join(self.attach_dir(), datei)
+        if source:
+            shutil.copyfile(source, path)
+        else:
+            with open(path, "wb") as fh:
+                fh.write(data)
+        return {"name": os.path.basename(str(name))[:120], "datei": datei, "groesse": os.path.getsize(path)}
+
+    def attached(self, rid, items, error=""):
+        self.js("window.__appAttached&&window.__appAttached(" + json.dumps(rid) + "," + json.dumps(items, ensure_ascii=False)
+                + "," + json.dumps(error) + ");")
+
+    def attach_pick(self, rid):
+        dlg = Gtk.FileChooserDialog(title="Datei anhängen", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Anhängen", Gtk.ResponseType.ACCEPT)
+        dlg.set_select_multiple(True)
+        items, error = [], ""
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            for path in dlg.get_filenames():
+                try:
+                    if os.path.getsize(path) > ATTACH_LIMIT:
+                        error = f"„{os.path.basename(path)}“ ist größer als 50 MB."
+                        continue
+                    items.append(self.store_attachment(os.path.basename(path), source=path))
+                except OSError:
+                    error = f"„{os.path.basename(path)}“ ließ sich nicht kopieren."
+        dlg.destroy()
+        self.attached(rid, items, error)
+
+    def attach_data(self, body):
+        rid = str(body.get("id") or "")
+        try:
+            data = GLib.base64_decode(str(body.get("base64") or ""))
+            if len(data) > ATTACH_LIMIT:
+                self.attached(rid, [], "Die Datei ist größer als 50 MB.")
+                return
+            self.attached(rid, [self.store_attachment(str(body.get("name") or "datei"), data=data)])
+        except (OSError, GLib.Error):
+            self.attached(rid, [], "Die Datei ließ sich nicht speichern.")
+
+    def attachment_path(self, datei):
+        if not datei or "/" in datei or "\\" in datei or datei.startswith(".") or "\x00" in datei:
+            return None
+        p = os.path.join(self.data_dir, "anhaenge", datei)
+        return p if os.path.isfile(p) else None
+
+    def open_attachment(self, datei):
+        p = self.attachment_path(datei)
+        if not p:
+            self.toast("Diese Datei fehlt im Ordner „anhaenge“.")
+            return
+        if datei.rsplit(".", 1)[-1].lower() in RISKY:
+            self.reveal("anhaenge")
+            self.toast("Programme und Skripte öffnet Rosetta nicht direkt. Der Ordner ist offen.")
+            return
+        try:
+            Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(p, None), None)
+        except GLib.Error:
+            self.toast("Kein Programm für diese Datei gefunden.")
+
+    def remove_attachment(self, datei):
+        p = self.attachment_path(datei)
+        if p:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+    # ---------- file dialogs ----------
+    def download(self, body):
+        name = str(body.get("name") or "export.txt")
+        if "base64" in body:
+            data = GLib.base64_decode(str(body.get("base64") or ""))
+        else:
+            data = str(body.get("text", "")).encode("utf-8")
+        dlg = Gtk.FileChooserDialog(title="Speichern unter", transient_for=self.window, action=Gtk.FileChooserAction.SAVE)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Speichern", Gtk.ResponseType.ACCEPT)
+        dlg.set_do_overwrite_confirmation(True)
+        dlg.set_current_folder(os.path.join(self.data_dir, "export"))
+        dlg.set_current_name(os.path.basename(name))
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            try:
+                with open(dlg.get_filename(), "wb") as fh:
+                    fh.write(data)
+            except OSError:
+                self.toast("Speichern hat nicht geklappt.")
+        dlg.destroy()
+
+    def pick(self, body):
+        field = str(body.get("id") or "")
+        dlg = Gtk.FileChooserDialog(title="Datei wählen", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Öffnen", Gtk.ResponseType.ACCEPT)
+        dlg.set_select_multiple(bool(body.get("multiple")))
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            files = []
+            for path in dlg.get_filenames():
+                try:
+                    files.append({"name": os.path.basename(path), "text": read_text(path)})
+                except OSError:
+                    pass
+            self.js("window.__appPicked&&window.__appPicked(" + json.dumps(field) + "," + json.dumps(files, ensure_ascii=False) + ");")
+        dlg.destroy()
+
+    def purge_archive(self, days):
+        """Storage limitation: removes archived files older than the chosen number of days (negative: all)."""
+        folder = os.path.join(self.data_dir, "archiv")
+        cutoff = datetime.now() - timedelta(days=max(days, 0))
+        removed = 0
+        for name in os.listdir(folder):
+            path = os.path.join(folder, name)
+            if not os.path.isfile(path) or name.startswith(".") or name.rsplit(".", 1)[-1].lower() not in allowed_extensions("archiv"):
+                continue
+            old = days < 0
+            if not old:
+                try:
+                    old = datetime.strptime(name[:10], "%Y-%m-%d") < cutoff
+                except ValueError:
+                    old = False
+            if old:
+                try:
+                    os.remove(path)
+                    removed += 1
+                except OSError:
+                    pass
+        if days < 0 or removed:
+            self.toast("Das Archiv ist bereits leer." if removed == 0 else f"{removed} Datei(en) aus dem Archiv gelöscht.")
+
+    # ---------- menu ----------
+    def build_header(self):
+        bar = Gtk.HeaderBar(title="Rosetta", show_close_button=True)
+        menu = Gtk.Menu()
+        for label, handler in (("Datenordner im Dateimanager zeigen", lambda *_: self.reveal("")),
+                               ("Archiv öffnen", lambda *_: self.reveal("archiv")),
+                               ("Datenordner wählen …", self.choose_data_dir),
+                               (None, None),
+                               ("Neu einlesen (Strg+R)", lambda *_: self.load_page()),
+                               (None, None),
+                               ("Rosetta entfernen …", self.uninstall)):
+            item = Gtk.SeparatorMenuItem() if label is None else Gtk.MenuItem(label=label)
+            if handler:
+                item.connect("activate", handler)
+            menu.append(item)
+        menu.show_all()
+        button = Gtk.MenuButton(popup=menu)
+        button.add(Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
+        button.set_tooltip_text("Menü")
+        bar.pack_end(button)
+        return bar
+
+    def reveal(self, folder):
+        target = os.path.join(self.data_dir, folder) if folder else self.data_dir
+        try:
+            Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(target, None), None)
+        except GLib.Error:
+            self.toast("Kein Dateimanager gefunden.")
+
+    def choose_data_dir(self, *_):
+        dlg = Gtk.FileChooserDialog(title="Datenordner für Rosetta wählen", transient_for=self.window,
+                                    action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Wählen", Gtk.ResponseType.ACCEPT)
+        dlg.set_current_folder(self.data_dir)
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            self.data_dir = dlg.get_filename()
+            self.config["datenordner"] = self.data_dir
+            save_config(self.config)
+            self.ensure_folders()
+            self.load_page()
+        dlg.destroy()
+
+    def uninstall(self, *_):
+        script = os.path.join(APP_DIR, "deinstallieren.py")
+        if not os.access(APP_DIR, os.W_OK):
+            msg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.INFO,
+                                    buttons=Gtk.ButtonsType.OK, text="Rosetta entfernen")
+            msg.format_secondary_text("Rosetta wurde als Programmpaket installiert. Entfernen geht über die Software-Verwaltung "
+                                      "oder im Terminal mit: sudo apt remove rosetta\n\nDeine Daten in Dokumente/Rosetta bleiben erhalten.")
+            msg.run()
+            msg.destroy()
+            return
+        if os.path.exists(script):
+            GLib.spawn_async([sys.executable, script], flags=GLib.SpawnFlags.DEFAULT)
+
+    def on_key(self, _w, event):
+        ctrl = event.state & Gdk.ModifierType.CONTROL_MASK
+        name = Gdk.keyval_name(event.keyval)
+        if ctrl and name in ("w", "W") and self.tabs.get_current_page() > 0:
+            self.close_tab(self.tabs.get_nth_page(self.tabs.get_current_page()))
+            return True
+        if ctrl and name in ("Tab", "ISO_Left_Tab") and self.tabs.get_n_pages() > 1:
+            step = -1 if event.state & Gdk.ModifierType.SHIFT_MASK or name == "ISO_Left_Tab" else 1
+            self.tabs.set_current_page((self.tabs.get_current_page() + step) % self.tabs.get_n_pages())
+            return True
+        if ctrl and name in ("r", "R") and self.tabs.get_current_page() > 0:
+            self.tabs.get_nth_page(self.tabs.get_current_page()).view.reload()
+            return True
+        if ctrl and Gdk.keyval_name(event.keyval) in ("r", "R"):
+            self.load_page()
+            return True
+        if ctrl and Gdk.keyval_name(event.keyval) in ("q", "Q"):
+            Gtk.main_quit()
+            return True
+        return False
+
+
+def main():
+    GLib.set_prgname("rosetta")
+    GLib.set_application_name("Rosetta")
+    RosettaApp()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,18 @@
+# Quellen der Oberfläche
+
+`rosetta.html` wird aus diesen Teilen gebaut:
+
+- `head.html`: Kopf der Seite
+- `style.css`: Gestaltung
+- `body.html`: Aufbau
+- `app.js`: Logik (inklusive Vorlagen-Kern und QR-Bibliothek)
+- `ablauf-kern.js`: Abläufe, Feldregeln, deterministischer Auflöser, Wegweiser (eingesetzt an `/*@@ABLAUF_KERN@@*/`)
+- `ablauf-ui.js`: Ablauf-Tab, Start-Dialog, Editor, Tool-Standards (eingesetzt an `/*@@ABLAUF_UI@@*/`)
+- `ablauf.css`: Gestaltung der Ablauf-Teile
+- `csp.txt`: Sicherheitsregel, die jeden Netzwerkzugriff verbietet (nur für die lokale Variante)
+
+Bauen: `python3 build.py` erzeugt `rosetta.html` (Online-Variante) und `rosetta-offline.html`
+(lokale Variante mit Netzwerksperre). Für das Repo und die Pakete wird `rosetta-offline.html`
+als `web/rosetta.html` verwendet.
+
+Der Auflöser existiert gleich in Python (`mcp/rosetta_mcp.py`); Änderungen an `ablauf-kern.js` dort nachziehen.

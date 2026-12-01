@@ -1,0 +1,65 @@
+{
+  "darstellung": "system",
+  "tabellenformat": "csv",
+  "archiv_aufbewahrung_tage": 0,
+  "eingespielt": [
+    "protokolle-1",
+    "ablaeufe-1"
+  ],
+  "ausgabeformate": [
+    {
+      "id": "fliesstext",
+      "name": "Fließtext",
+      "instruction": "Antworte in gut lesbarem Fließtext mit kurzen Absätzen (höchstens 4 Sätze je Absatz). Keine Aufzählungen, keine Überschriften. Beginne direkt mit dem Inhalt, ohne Einleitungssatz.",
+      "starter": "Erkläre {{Thema}} für {{Zielgruppe|Einsteiger,Fortgeschrittene,Fachpublikum}}.\n\nKontext:\n{{Kontext}}\n\nLänge: etwa {{Umfang=200}} Wörter\nTon: {{Ton|sachlich,freundlich,motivierend}}"
+    },
+    {
+      "id": "stichpunkte",
+      "name": "Stichpunkte",
+      "instruction": "Antworte als Aufzählung mit „- “. Ein Gedanke pro Punkt, höchstens 15 Wörter je Punkt. Keine Einleitung und kein Schlusssatz.",
+      "starter": "Fasse {{Thema}} in {{Anzahl=5}} Kernpunkten zusammen.\n\nGrundlage:\n{{Inhalt}}\n\nZielgruppe: {{Zielgruppe|Einsteiger,Fortgeschrittene,Fachpublikum}}"
+    },
+    {
+      "id": "tabelle",
+      "name": "Tabelle",
+      "instruction": "Gib das Ergebnis als Markdown-Tabelle aus:\n| Spalte 1 | Spalte 2 | Spalte 3 |\n|---|---|---|\nWähle sinnvolle Spaltennamen, eine Zeile pro Eintrag, keine leeren Zellen. Kein Text vor oder nach der Tabelle.",
+      "starter": "Vergleiche {{Gegenstand}} anhand dieser Kriterien: {{Kriterien=Nutzen, Aufwand, Risiken}}.\n\nKontext:\n{{Kontext}}"
+    },
+    {
+      "id": "markdown",
+      "name": "Markdown-Dokument",
+      "instruction": "Gib das Ergebnis als Markdown-Dokument aus:\n# Titel\n## Abschnitt\nText in kurzen Absätzen, bei Bedarf Aufzählungen mit „- “.\nKein Text außerhalb des Dokuments.",
+      "starter": "Erstelle ein Dokument zu {{Thema}} für {{Zielgruppe|Teilnehmende,Kolleginnen und Kollegen,Führungskräfte}}.\n\nZiel des Dokuments: {{Ziel}}\nGliederung: Einleitung, {{Abschnitte=3}} Hauptabschnitte, Fazit\n\nGrundlage:\n{{Inhalt}}"
+    },
+    {
+      "id": "json",
+      "name": "JSON",
+      "instruction": "Gib ausschließlich gültiges JSON aus, ohne Erklärtext und ohne Codeblock-Markierung. Verwende genau die genannten Feldnamen, fehlende Werte als null. Struktur:\n{\"eintraege\": [{\"feld\": \"wert\"}]}",
+      "starter": "Extrahiere aus dem folgenden Text die Felder: {{Felder=name, datum, thema}}.\nJeder Fund wird ein Eintrag.\n\nText:\n{{Inhalt}}"
+    },
+    {
+      "id": "csv",
+      "name": "CSV",
+      "instruction": "Gib ausschließlich CSV aus: erste Zeile Spaltennamen, Semikolon als Trennzeichen, Texte mit Semikolon in doppelten Anführungszeichen. Kein Erklärtext, keine Codeblock-Markierung.",
+      "starter": "Erstelle eine Liste zu {{Thema}} mit den Spalten: {{Spalten=Titel;Beschreibung;Verantwortlich}}.\n\nGrundlage:\n{{Inhalt}}"
+    },
+    {
+      "id": "email",
+      "name": "E-Mail",
+      "instruction": "Formuliere eine fertige E-Mail in dieser Form:\nBetreff: …\n\nAnrede,\n\nHauptteil in kurzen Absätzen\n\nGrußformel\nName\nHöchstens 150 Wörter.",
+      "starter": "Schreibe eine E-Mail an {{Empfänger}} zum Anlass: {{Anlass}}.\n\nWichtige Punkte:\n{{Punkte}}\n\nTon: {{Ton|förmlich (Sie),freundlich (Du)}}\nAbsender: {{Mein Name}}"
+    },
+    {
+      "id": "folien",
+      "name": "Folienstruktur",
+      "instruction": "Gliedere das Ergebnis in Folien in dieser Form:\nFolie 1: Titel\n- Stichpunkt\n- Stichpunkt\nHöchstens 5 Stichpunkte pro Folie, höchstens 8 Wörter je Stichpunkt. Letzte Folie: Zusammenfassung.",
+      "starter": "Erstelle eine Foliengliederung zu {{Thema}}.\n\nZielgruppe: {{Zielgruppe|Einsteiger,Fortgeschrittene,Fachpublikum}}\nDauer: {{Dauer=30}} Minuten\nAnzahl Folien: {{Anzahl=8}}\n\nGrundlage:\n{{Inhalt}}"
+    },
+    {
+      "id": "quiz",
+      "name": "Quiz",
+      "instruction": "Gib jede Frage in dieser Form aus:\nFrage 1: …\nA) …\nB) …\nC) …\nD) …\nRichtig: B\nBegründung: ein Satz\nGenau eine Antwort ist richtig, die falschen sind plausibel.",
+      "starter": "Erstelle {{Anzahl=5}} Multiple-Choice-Fragen zu {{Thema}} für {{Zielgruppe|Einsteiger,Fortgeschrittene}}.\n\nSchwierigkeit: {{Schwierigkeit|leicht,mittel,anspruchsvoll}}\n\nGrundlage:\n{{Inhalt}}"
+    }
+  ]
+}
