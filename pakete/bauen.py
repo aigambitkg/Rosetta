@@ -21,7 +21,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(REPO, "build")
 DOCS = [("docs/DATENSCHUTZ-UND-SICHERHEIT.md", "DATENSCHUTZ-UND-SICHERHEIT.md"), ("docs/MCP-Konzept.md", "MCP-Konzept.md"),
         ("docs/ROSETTA-KONZEPT.md", "ROSETTA-KONZEPT.md"), ("docs/KI-ANBINDUNG.md", "KI-ANBINDUNG.md"),
-        ("LICENSES/THIRD-PARTY.md", "DRITTSOFTWARE-LIZENZEN.md")]
+        ("LICENSE", "LIZENZ-Apache-2.0.txt"), ("LICENSES/THIRD-PARTY.md", "DRITTSOFTWARE-LIZENZEN.md")]
 SEED = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "ablaeufe"]
 # personal or machine-specific files never go into a package
 NEVER = {"meine-angaben.json", "nutzung.json", "mcp-protokoll.jsonl", "start.json", "team.json", "team-schluessel.json",
