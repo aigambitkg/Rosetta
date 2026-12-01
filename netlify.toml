@@ -7,6 +7,8 @@
 [build.environment]
   ROSETTA_DOWNLOAD_BASE = "https://github.com/aigambitkg/Rosetta/releases/latest/download/"
   PYTHON_VERSION = "3.11"
+  ROSETTA_IMPRESSUM = "https://ai-gambit.com/impressum"
+  ROSETTA_DATENSCHUTZ = "https://ai-gambit.com/datenschutz"
 
 [[headers]]
   for = "/*"
