@@ -24,6 +24,11 @@
 .onb{max-width:860px;padding:14px 0 6px}
 .onb h2{font-family:var(--font-display);font-size:clamp(1.5rem,3vw,2.1rem);font-weight:800;letter-spacing:-.03em;margin:4px 0 6px}
 .onb h3{font-family:var(--font-display);font-size:1.25rem;font-weight:750;margin:14px 0 6px}
+.onb-hero{display:flex;align-items:center;gap:16px;margin:6px 0 4px}
+.onb-hero img{width:72px;height:72px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.22));animation:onbLogo .7s var(--ease,ease) both}
+.onb-hero h2{margin:0}
+@keyframes onbLogo{from{opacity:0;transform:translateY(8px) rotate(-4deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.onb-hero img{animation:none}}
 .onb-lead{color:var(--muted);margin:0 0 12px}
 .onb-dots{display:flex;gap:6px;margin-bottom:6px}
 .onb-dots span{width:34px;height:5px;background:var(--line);clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%);transition:background .3s}

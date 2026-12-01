@@ -109,7 +109,7 @@ function renderOnboarding(el){
   el.dataset.view="onb";if(!onbAns)onbStart();const a=onbAns;
   const dots=Array.from({length:ONB_STEPS},(_,i)=>`<span class="${i<onbStep?"done":i===onbStep?"cur":""}"></span>`).join("");
   let body="";
-  if(onbStep===0)body=`<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div><h2>Willkommen bei Rosetta</h2><p class="onb-lead">Fünf kurze Fragen, dann ist Rosetta für dich eingerichtet. Alles lässt sich später ändern.</p>
+  if(onbStep===0)body=`<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div><div class="onb-hero"><img alt="" src="${esc((document.querySelector(".brand .logo img")||{}).src||"")}"><h2>Willkommen bei Rosetta</h2></div><p class="onb-lead">Fünf kurze Fragen, dann ist Rosetta für dich eingerichtet. Alles lässt sich später ändern.</p>
     <h3>Wie nutzt du Rosetta?</h3><div class="onb-grid">${onbChoice("use","allein","Allein","Ich richte mir meinen Arbeitsplatz ein",a.use==="allein")}
     ${onbChoice("use","team","Ich richte es für mein Team ein","Ich lege den Standard fest, den andere nutzen",a.use==="team")}
     ${onbChoice("use","beitreten","Mein Team nutzt es schon","Den Team-Standard übernehmen, fertig",a.use==="beitreten")}</div>`+onbNav(!!a.use);

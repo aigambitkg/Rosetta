@@ -3,12 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rosetta</title>
+<title>/*@@TITLE@@*/</title>
 <meta name="description" content="Rosetta ist der Arbeitsplatz mit eingebautem Standard: Abläufe, Tools und Regeln an einem Ort. Läuft auf deinem Rechner, deine Daten bleiben bei dir.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <link rel="alternate" hreflang="de" href="/*@@DEURL@@*/">
 <link rel="alternate" hreflang="en" href="/*@@ENURL@@*/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 2h28v20l-8 8H2z' fill='%230f7a62'/%3E%3Cpath d='M9 9h14v4H9zm0 7h9v4H9z' fill='%23f7f5ef'/%3E%3C/svg%3E">
+<link rel="icon" href="/*@@BASE@@*/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/*@@BASE@@*/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/*@@BASE@@*/apple-touch-icon.png">
+<meta name="theme-color" content="#0d2329">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rosetta">
+<meta property="og:title" content="/*@@TITLE@@*/">
+<meta property="og:description" content="/*@@DESC@@*/">
+<meta property="og:locale" content="/*@@LOCALE@@*/">
+<meta property="og:url" content="/*@@SELFURL@@*/">
+<meta property="og:image" content="/*@@OGIMG@@*/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="/*@@OGALT@@*/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/*@@OGIMG@@*/">
+<script type="application/ld+json">/*@@JSONLD@@*/</script>
 <style>
 /*@@SCHRIFT@@*/
 :root{
@@ -32,7 +48,8 @@ a{color:inherit}
 header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
 .logo{display:flex;align-items:center;gap:10px;font:700 18px var(--display);letter-spacing:.01em;text-decoration:none}
-.logo i{width:22px;height:22px;background:var(--brand);--c:7px;display:block}
+.cta-logo{display:block;margin:0 auto 14px;width:88px;height:88px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25))}
+.logo img{width:30px;height:30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
 header nav a{font-size:14px;text-decoration:none;color:var(--soft);margin-left:20px}
 header nav a:hover{color:var(--fg)}
 header nav a.lang{font:700 12px var(--display);letter-spacing:.08em;color:var(--fg);border:1px solid var(--edge);padding:4px 8px}
@@ -131,7 +148,7 @@ footer a{margin-right:16px}
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#top"><i class="cut" aria-hidden="true"></i>Rosetta</a>
+  <a class="logo" href="#top"><img src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="" width="30" height="30">Rosetta</a>
   <nav><a href="#so-gehts">So geht's</a><a href="#team">Für Teams</a><a href="#datenschutz">Datenschutz</a><a href="#download">Herunterladen</a><a class="lang" href="/*@@OTHER@@*/" hreflang="/*@@OTHERCODE@@*/" data-lang="/*@@OTHERCODE@@*/">/*@@OTHERNAME@@*/</a></nav>
 </div></header>
 
@@ -207,6 +224,7 @@ footer a{margin-right:16px}
 </div></section>
 
 <section class="band cta" id="download" style="padding-top:0"><div class="wrap">
+  <img class="cta-logo" src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="Rosetta-Logo" width="88" height="88">
   <h2 style="margin:0 auto 10px">Bereit? Probier es aus.</h2>
   <p class="sub" style="margin:0 auto 26px">Kostenlos ausprobieren, in drei Minuten startklar.</p>
   <div class="dl" data-dl>

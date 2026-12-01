@@ -2853,7 +2853,7 @@ var qrcode = function() {
 
 const $=s=>document.querySelector(s);
 /* shown under Speichern und Einstellungen, so you can see which file is actually loaded */
-const COCKPIT_VERSION="2026-12-01.8";
+const COCKPIT_VERSION="2026-12-01.9";
 /* Desktop app: the page runs inside the Rosetta app, which keeps everything as files in a data folder */
 const APP=!!(window.__COCKPIT_APP&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.cockpitApp);
 function appPost(o){try{window.webkit.messageHandlers.cockpitApp.postMessage(o);}catch(e){}}

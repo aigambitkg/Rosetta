@@ -156,7 +156,6 @@ dialog::backdrop{background:rgba(11,26,31,.5);-webkit-backdrop-filter:blur(3px);
 }
 .toast.warn::before{content:"!";background:var(--alert);color:#fff}
 .toast.warn::after{background:var(--alert)}
-.brand .logo rect{rx:5px;stroke:color-mix(in srgb,var(--gold) 45%,transparent);stroke-width:1}
 
 /* ===== Layout v4: Bereiche oben und groß, Tools als Liste rechts, Details klappen darunter auf ===== */
 .work{grid-template-columns:minmax(0,1fr) 300px;gap:22px}

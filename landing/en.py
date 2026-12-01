@@ -1,5 +1,6 @@
 # English texts for the landing page: (German in seite.html, English). Applied in order by landing/bauen.py.
 PAIRS = [
+    ('alt="Rosetta-Logo"', 'alt="Rosetta logo"'),
     ('<html lang="de">', '<html lang="en">'),
     ('content="Rosetta ist der Arbeitsplatz mit eingebautem Standard: Abläufe, Tools und Regeln an einem Ort. Läuft auf deinem Rechner, deine Daten bleiben bei dir."',
      'content="Rosetta is the workplace with the standard built in: workflows, tools and rules in one place. Runs on your computer, your data stays with you."'),

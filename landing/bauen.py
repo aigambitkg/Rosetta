@@ -4,6 +4,7 @@ Aufruf (nach pakete/bauen.py, auf dem Mac nach app/paket.sh):  python3 landing/b
 Impressum und Datenschutzerklärung: ROSETTA_IMPRESSUM und ROSETTA_DATENSCHUTZ als Adresse setzen.
 Der Ordner build/landing kann so auf jeden statischen Webspace (z. B. Netlify) gelegt werden."""
 import glob
+import json
 import os
 import re
 import shutil
@@ -12,6 +13,16 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(REPO, "build")
 OUT = os.path.join(BUILD, "landing")
+
+
+META = {
+    "de": {"TITLE": "Rosetta | Dein Arbeitsplatz mit eingebautem Standard", "LOCALE": "de_DE",
+           "DESC": "Rosetta ist der Arbeitsplatz mit eingebautem Standard: Abläufe, Tools und Regeln an einem Ort. Läuft auf deinem Rechner, deine Daten bleiben bei dir.",
+           "OGALT": "Rosetta-Logo: ein Stein mit drei Schriftbändern, daneben der Leitsatz"},
+    "en": {"TITLE": "Rosetta | Your workplace with the standard built in", "LOCALE": "en_US",
+           "DESC": "Rosetta is the workplace with the standard built in: workflows, tools and rules in one place. Runs on your computer, your data stays with you.",
+           "OGALT": "Rosetta logo: a stone with three bands of script, next to the tagline"},
+}
 
 
 def main():
@@ -33,6 +44,12 @@ def main():
         else:
             print("fehlt noch:", name)
         found[key] = name
+    # Logo, Favicons und Vorschaubilder (Quellen: icons/, landing/bilder/)
+    os.makedirs(os.path.join(OUT, "bilder"))
+    for src, dst in (("icons/favicon.ico", "favicon.ico"), ("icons/favicon-32.png", "favicon-32.png"),
+                     ("icons/apple-touch-icon.png", "apple-touch-icon.png"), ("icons/rosetta-128.png", "bilder/rosetta-logo.png"),
+                     ("landing/bilder/og-de.jpg", "bilder/og-de.jpg"), ("landing/bilder/og-en.jpg", "bilder/og-en.jpg")):
+        shutil.copy2(os.path.join(REPO, src), os.path.join(OUT, dst))
     site = os.environ.get("ROSETTA_SITE", "").rstrip("/")
     common = {"SCHRIFT": fonts, "VERSION": ver, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"]}
     langs = {
@@ -55,7 +72,19 @@ def main():
             left = [w for w in ("ä", "ö", "ü", "ß", "Für ", " und ") if w in re.sub(r"<style>.*?</style>", "", text, flags=re.S)]
             if left:
                 raise SystemExit(f"Englisch: noch deutscher Text übrig ({', '.join(left)})")
-        for key, value in {**common, **vals, "DEURL": site + "/", "ENURL": site + "/en/"}.items():
+        meta = META[code]
+        self_url = site + ("/" if code == "de" else "/en/")
+        ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Rosetta",
+              "applicationCategory": "BusinessApplication", "operatingSystem": "Windows, macOS, Linux",
+              "softwareVersion": ver, "inLanguage": ["de", "en"], "description": meta["DESC"],
+              "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+              "license": "https://www.apache.org/licenses/LICENSE-2.0",
+              "codeRepository": "https://github.com/aigambitkg/Rosetta",
+              "publisher": {"@type": "Organization", "name": "AI-Gambit"},
+              "image": site + "/bilder/og-" + code + ".jpg" if site else "bilder/og-" + code + ".jpg"}
+        extra = {**meta, "SELFURL": self_url, "JSONLD": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
+                 "OGIMG": (site + "/" if site else vals["BASE"]) + "bilder/og-" + code + ".jpg"}
+        for key, value in {**common, **vals, **extra, "DEURL": site + "/", "ENURL": site + "/en/"}.items():
             text = text.replace(f"/*@@{key}@@*/", value)
         target = os.path.join(OUT, "index.html" if code == "de" else os.path.join("en", "index.html"))
         os.makedirs(os.path.dirname(target), exist_ok=True)

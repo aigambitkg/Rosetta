@@ -108,9 +108,7 @@ fieldset.std-box legend{font-weight:800;padding:0 6px}
 body{background:var(--bg)}
 .top{align-items:center;margin-bottom:22px;gap:14px 20px}
 .brand{display:flex;align-items:center;gap:12px}
-.brand .logo svg{display:block;width:44px;height:44px}
-.brand .logo rect{fill:#0D2329}
-.brand .logo path{fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.brand .logo img{display:block;width:44px;height:44px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
 .brand h1{font-size:clamp(1.5rem,3vw,1.9rem);font-stretch:100%;letter-spacing:-.02em;line-height:1.1}
 .brand p{margin:2px 0 0;font-size:.88rem}
 .search-btn.ask{flex:1 1 360px;max-width:560px;min-width:0;padding:13px 14px 13px 18px;border-radius:var(--r-pill);font-size:1.02rem;background:var(--panel);border-color:var(--line-strong);box-shadow:var(--shadow)}
