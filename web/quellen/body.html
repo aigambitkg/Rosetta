@@ -323,7 +323,7 @@
           <label class="f">Stichworte <small>Mit Komma getrennt</small><input class="field" id="oKeywords" placeholder="z. B. kunde, lead, angebot"></label>
         </div>
         <div class="f" style="display:grid;gap:6px">
-          <span>Regeln <small>Was gilt in diesem Tool? Pflicht-Regeln werden in Abläufen zum Abhaken.</small></span>
+          <span>Regeln <small>Was gilt in diesem Tool? Pflicht-Regeln kommen in jeden Ablauf, der das Tool öffnet. Wo es geht, prüft Rosetta die Regel selbst.</small></span>
           <div id="oRules" class="pages"></div>
           <div><button class="btn small" type="button" id="oRuleAdd">Regel hinzufügen</button></div>
         </div>
@@ -370,8 +370,11 @@
         <label class="f">Ablauf<select class="field" id="sFlow"></select></label>
         <label class="f">Stichworte <small>mit Komma</small><input class="field" id="sKeys" placeholder="angebot, preis"></label>
       </div>
-      <label class="f">Pflicht-Regeln <small>eine pro Zeile, müssen immer eingehalten werden</small><textarea class="field" id="sMust" rows="5"></textarea></label>
-      <label class="f">Empfehlungen <small>eine pro Zeile</small><textarea class="field" id="sNice" rows="3"></textarea></label>
+      <div class="f" style="display:grid;gap:6px">
+        <span>Regeln <small>Mit Haken bei „Pflicht“ muss die Regel immer eingehalten werden, ohne Haken ist sie eine Empfehlung. Wo es geht, prüft Rosetta die Regel selbst.</small></span>
+        <div id="sRules" class="pages"></div>
+        <div><button class="btn small" type="button" id="sRuleAdd">Regel hinzufügen</button></div>
+      </div>
     </div>
     <div class="dlg-foot">
       <button class="btn danger" type="button" id="sDelete" hidden>Löschen</button><span class="spacer"></span>
@@ -727,7 +730,7 @@
   <div class="dlg">
     <div class="dlg-head"><h2 id="auditH">Freigabe-Protokoll</h2></div>
     <div class="dlg-body">
-      <p class="hint" style="margin:0">Wer hat wann welchen Ablauf freigegeben, geändert oder durchgeführt, und wann ging etwas an Anthropic. Inhalte stehen nie darin. Die Einträge sind verkettet: Jede nachträgliche Änderung fällt hier auf.</p>
+      <p class="hint" style="margin:0">Wer hat wann welchen Ablauf freigegeben, geändert oder durchgeführt, und wann ging etwas an Anthropic. Inhalte stehen nie darin. Die Einträge sind verkettet und mit deinem persönlichen Schlüssel signiert: Jede nachträgliche Änderung fällt hier auf.</p>
       <div id="auditBody"></div>
       <div class="audit-opts">
         <label class="f" style="max-width:260px">Aufbewahren<select class="field" id="auditYears"><option value="1">1 Jahr</option><option value="3">3 Jahre</option><option value="6">6 Jahre</option><option value="10">10 Jahre</option></select></label>

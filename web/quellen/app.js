@@ -4048,7 +4048,10 @@ $("#oSave").addEventListener("click",()=>{
     if(isBlockedUrl(pu)||!safeUrl(pu)){toast(`Die Adresse von „${pn}“ ist ungültig oder aus Sicherheitsgründen gesperrt.`);row.querySelector("[data-pu]").focus();return;}
     pages.push({id:row.dataset.pid||uid(),name:pn,url:safeUrl(pu)});
   }
+  {const bad=readRuleRows("#oRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
   const data=Object.assign({name,color:safeColor(toolColor),web:safeUrl($("#oWeb").value),app:safeUrl($("#oApp").value),note:$("#oNote").value.trim(),pages},readToolStd());
+  {const was=editingTool?toolById(editingTool):null,a=ruleStamp(was?was.rules||[]:[]),b=ruleStamp(data.rules);
+    if(a!==b)audit("regeln-geaendert",name,rulesAuditText(data.rules),{tool:editingTool||"",regelstand:b,vorher:a});}
   let t;
   if(editingTool){t=toolById(editingTool);Object.assign(t,data);state.tools.splice(state.tools.indexOf(t),1);}
   else{const base=normKey(name)||"tool";let id=base,k=2;while(toolById(id))id=base+"-"+k++;t=Object.assign({id},data);}

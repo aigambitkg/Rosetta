@@ -169,7 +169,7 @@ async function runTool(name,a){
         rules:(Array.isArray(a.pflicht)?a.pflicht:[]).map(t=>({text:str(t),required:true})).concat((Array.isArray(a.empfehlungen)?a.empfehlungen:[]).map(t=>({text:str(t),required:false}))),updatedAt:Date.now()}])[0];
       if(!sd||!sd.rules.length)return "Titel und mindestens eine Regel fehlen.";
       const ok=await approve(`${STD_KINDS[sd.kind]} „${sd.title}“ erstellen`,(sd.when?"Gilt: "+sd.when+"\n\n":"")+sd.rules.map(r=>(r.required?"Pflicht: ":"Empfehlung: ")+r.text).join("\n"));if(!ok)return "Die Person hat abgelehnt.";
-      state.standards=state.standards||[];state.standards.push(sd);commit();return "Standard erstellt. Er gilt ab sofort.";}
+      state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Im Chat erstellt und von der Person erlaubt. ","Created in the chat and allowed by the person. ")+rulesAuditText(sd.rules),{standard:sd.id,regelstand:ruleStamp(sd.rules)});commit();return "Standard erstellt. Er gilt ab sofort.";}
     case "text_kopieren":{appPost({type:"copy",text:str(a.text)});activity("Text in die Zwischenablage gelegt");return "Kopiert.";}
     case "tabs_auflisten":{const r=await host({type:"tabs"});return JSON.stringify(r.tabs||[]);}
     case "tab_oeffnen":{const u=safeUrl(a.adresse);if(!u||!/^https?:/i.test(u))return "Nur https-Adressen.";activity(`Öffnet ${siteOf(u)||u}`);

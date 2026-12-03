@@ -539,6 +539,16 @@ details.box,details.box *,details.box *::before,details.box *::after{box-sizing:
 fieldset.std-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 12px 12px;display:grid;gap:12px;margin:0}
 fieldset.std-box legend{font-weight:800;padding:0 6px}
 .rule-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.rule-check{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 0 8px 12px;margin-bottom:4px;border-left:3px solid var(--line)}
+.rule-check-l{display:flex;gap:8px;align-items:center;font-size:.84rem;color:var(--muted)}
+.rule-check .field{width:auto;min-width:150px;padding:5px 8px;font-size:.86rem}
+.rule-check-p{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.rule-check-p .field{flex:1}
+.rule-ok{color:#2f8f5b;display:block}
+.rule-src{display:block;color:var(--muted);font-weight:400}
+.rule-bad{color:var(--alert);display:block;font-weight:600}
+.rule-stop{margin:6px 0 0;padding:8px 12px;border-left:4px solid var(--alert);background:color-mix(in srgb,var(--alert) 8%,transparent);font-size:.9rem}
+.run-checks .rule.auto input{accent-color:#2f8f5b}
 .rule-row button{border:1px solid var(--line);background:var(--panel-2);border-radius:var(--r);padding:4px 9px;cursor:pointer;color:var(--alert)}
 
 /* run dialog */
@@ -1450,7 +1460,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
           <label class="f">Stichworte <small>Mit Komma getrennt</small><input class="field" id="oKeywords" placeholder="z. B. kunde, lead, angebot"></label>
         </div>
         <div class="f" style="display:grid;gap:6px">
-          <span>Regeln <small>Was gilt in diesem Tool? Pflicht-Regeln werden in Abläufen zum Abhaken.</small></span>
+          <span>Regeln <small>Was gilt in diesem Tool? Pflicht-Regeln kommen in jeden Ablauf, der das Tool öffnet. Wo es geht, prüft Rosetta die Regel selbst.</small></span>
           <div id="oRules" class="pages"></div>
           <div><button class="btn small" type="button" id="oRuleAdd">Regel hinzufügen</button></div>
         </div>
@@ -1497,8 +1507,11 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
         <label class="f">Ablauf<select class="field" id="sFlow"></select></label>
         <label class="f">Stichworte <small>mit Komma</small><input class="field" id="sKeys" placeholder="angebot, preis"></label>
       </div>
-      <label class="f">Pflicht-Regeln <small>eine pro Zeile, müssen immer eingehalten werden</small><textarea class="field" id="sMust" rows="5"></textarea></label>
-      <label class="f">Empfehlungen <small>eine pro Zeile</small><textarea class="field" id="sNice" rows="3"></textarea></label>
+      <div class="f" style="display:grid;gap:6px">
+        <span>Regeln <small>Mit Haken bei „Pflicht“ muss die Regel immer eingehalten werden, ohne Haken ist sie eine Empfehlung. Wo es geht, prüft Rosetta die Regel selbst.</small></span>
+        <div id="sRules" class="pages"></div>
+        <div><button class="btn small" type="button" id="sRuleAdd">Regel hinzufügen</button></div>
+      </div>
     </div>
     <div class="dlg-foot">
       <button class="btn danger" type="button" id="sDelete" hidden>Löschen</button><span class="spacer"></span>
@@ -1854,7 +1867,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
   <div class="dlg">
     <div class="dlg-head"><h2 id="auditH">Freigabe-Protokoll</h2></div>
     <div class="dlg-body">
-      <p class="hint" style="margin:0">Wer hat wann welchen Ablauf freigegeben, geändert oder durchgeführt, und wann ging etwas an Anthropic. Inhalte stehen nie darin. Die Einträge sind verkettet: Jede nachträgliche Änderung fällt hier auf.</p>
+      <p class="hint" style="margin:0">Wer hat wann welchen Ablauf freigegeben, geändert oder durchgeführt, und wann ging etwas an Anthropic. Inhalte stehen nie darin. Die Einträge sind verkettet und mit deinem persönlichen Schlüssel signiert: Jede nachträgliche Änderung fällt hier auf.</p>
       <div id="auditBody"></div>
       <div class="audit-opts">
         <label class="f" style="max-width:260px">Aufbewahren<select class="field" id="auditYears"><option value="1">1 Jahr</option><option value="3">3 Jahre</option><option value="6">6 Jahre</option><option value="10">10 Jahre</option></select></label>
@@ -2164,6 +2177,7 @@ window.ROSETTA_EN={
 "Bitte Zeilen mit Spaltennamen einfügen": "Please paste rows with column names",
 "Bitte bei jeder Unterseite Name und Adresse eintragen": "Please enter a name and address for every subpage",
 "Bitte den Schlüssel einfügen": "Please paste the key",
+"Bitte die Prüfung vervollständigen oder auf „Nein, eine Person hakt ab“ stellen.": "Please complete the check or set it to “No, a person ticks it off”.",
 "Bitte ein Datum für den Beginn wählen": "Please choose a start date",
 "Bitte ein lokales Modell eintragen oder für diesen Ablauf Senden an Anthropic erlauben.": "Please enter a local model or allow sending to Anthropic for this workflow.",
 "Bitte eine Beschriftung eingeben": "Please enter a label",
@@ -2216,6 +2230,7 @@ window.ROSETTA_EN={
 "Darf ohne Klick laufen": "May run without a click",
 "Darstellung": "Appearance",
 "Das Archiv ist bereits leer": "The archive is already empty",
+"Das Feld „{}“ gibt es in diesem Ablauf nicht.": "The field “{}” does not exist in this workflow.",
 "Das Freigabe-Protokoll zeigt, wer wann was freigegeben hat. Export als PDF oder Tabelle, mit Prüfung auf Veränderungen.": "The approval log shows who approved what and when. Export as PDF or table, checked for changes.",
 "Das Konto bewahrt die letzten 30 Stände auf: automatisch höchstens alle 10 Minuten und zusätzlich vor jedem Löschen, Import oder Zurücksetzen.": "The account keeps the last 30 versions: automatically at most every 10 minutes and also before every delete, import or reset.",
 "Das Modell hat die Anfrage abgelehnt.": "The model declined the request.",
@@ -2323,6 +2338,7 @@ window.ROSETTA_EN={
 "Die Datei wird aus dem Ordner „anhaenge“ gelöscht.": "The file is deleted from the “anhaenge” folder.",
 "Die Dateien im Datenordner bleiben erhalten.": "The files in the data folder are kept.",
 "Die Daten in deinem Konto bleiben erhalten.": "The data in your account is kept.",
+"Die E-Mail „{}“ enthält nicht „{}“.": "The email “{}” does not contain “{}”.",
 "Die Felder der Vorlage werden beim Start mit abgefragt. Das fertige Protokoll liegt danach unter „Protokolle“, verknüpft mit diesem Ablauf.": "The template fields are asked at the start. The finished record is then under “Records”, linked to this workflow.",
 "Die HUD-Datei konnte nicht verbunden werden": "The HUD file could not be connected",
 "Die KI darf den Inhalt lesen": "The AI may read the content",
@@ -2346,6 +2362,7 @@ window.ROSETTA_EN={
 "Dienstreise": "Business trip",
 "Diese Datei fehlt im Ordner „anhaenge“.": "This file is missing in the “anhaenge” folder.",
 "Diese Datei ist nicht das Cockpit HUD": "This file is not the Cockpit HUD",
+"Diese Pflicht-Regel braucht eine Person: {}": "This mandatory rule needs a person: {}",
 "Diese Rosetta-Version öffnet Seiten im Browser. Tabs im Fenster gibt es ab der neuen App (Linux, Mac).": "This Rosetta version opens pages in the browser. Tabs in the window come with the new app (Linux, Mac).",
 "Diese Umgebung kann Signaturen nicht prüfen.": "This environment cannot check signatures.",
 "Diese Version wiederherstellen?": "Restore this version?",
@@ -2376,6 +2393,7 @@ window.ROSETTA_EN={
 "E-Mail vorbereitet an {}": "Email prepared to {}",
 "E-Mail öffnen": "Open email",
 "E-Mail, Kalender, Dateien (Drive) und Videocalls": "Email, calendar, files (Drive) and video calls",
+"E-Mail-Adresse": "Email address",
 "E-Mail: Betreff oder Text fehlt.": "Email: subject or text missing.",
 "E-Mails und Termine": "Emails and appointments",
 "Eigene Variablen aus Vorlagen und Abläufen": "Your own variables from templates and workflows",
@@ -2383,6 +2401,9 @@ window.ROSETTA_EN={
 "Ein Ablauf verbindet deine Tools zu festen Schritten: Text vorbereiten, Tool öffnen, Checkliste abhaken, Aufgabe anlegen. Einmal gebaut, für alle gleich.": "A workflow connects your tools into fixed steps: prepare text, open tool, tick off checklist, create task. Built once, the same for everyone.",
 "Ein Dateiname hat nur eine Zeile.": "A file name has only one line.",
 "Ein Deal hat immer Phase, Betrag und erwartetes Abschlussdatum.": "A deal always has a stage, amount and expected close date.",
+"Ein Feld hat ein Format": "A field has a format",
+"Ein Feld hat einen erlaubten Wert": "A field has an allowed value",
+"Ein Feld ist ausgefüllt": "A field is filled in",
 "Ein Foto oder PDF wählen, die KI schlägt die Werte vor": "Choose a photo or PDF, the AI suggests the values",
 "Ein KI-Tool, das noch nicht freigegeben ist, zur Prüfung geben.": "Submit an AI tool that is not approved yet for review.",
 "Ein Kunde ist unzufrieden oder beschwert sich": "A client is unhappy or complains",
@@ -2392,6 +2413,7 @@ window.ROSETTA_EN={
 "Ein Team-Standard ist ein Ordner, den deine Firma schon teilt, zum Beispiel in OneDrive, SharePoint oder Google Drive. Rosetta legt dort nur den Standard ab: Tools, Regeln, Abläufe, Vorlagen. Persönliches bleibt auf jedem Rechner.": "A team standard is a folder your company already shares, for example in OneDrive, SharePoint or Google Drive. Rosetta only stores the standard there: tools, rules, workflows, templates. Personal things stay on each computer.",
 "Ein Text enthält Namen, Kontaktdaten, Gesundheits- oder Personaldaten": "A text contains names, contact details, health or HR data",
 "Eine Sicherung ist eine Kopie deines kompletten Rosetta-Stands als Text: Tools mit Regeln, Standards, Vorlagen, Prompts, Abläufe, Aufgaben, Protokolle und Einstellungen. Angehängte Dateien und KI-Schlüssel sind nicht enthalten.": "A backup is a copy of your complete Rosetta state as text: tools with rules, standards, templates, prompts, workflows, tasks, records and settings. Attached files and AI keys are not included.",
+"Eine Zahl liegt im Bereich": "A number is within a range",
 "Eine Zeile = ein Haken": "One line = one checkbox",
 "Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:": "A connected AI sees tools, workflows, templates and prompts and may make suggestions for them. You accept or discard them. Also allow:",
 "Eine bereits erstellte Übergabe bleibt als Protokoll erhalten.": "A handover already created stays as a record.",
@@ -2432,6 +2454,8 @@ window.ROSETTA_EN={
 "Erkannt: {} Vorlage{}{}{}": "Found: {} template{s}{}{}",
 "Erlauben": "Allow",
 "Erlaubt": "Allowed",
+"Erlaubte Werte": "Allowed values",
+"Erlaubte Werte, mit Komma": "Allowed values, separated by commas",
 "Erledigt": "Done",
 "Ersetzen": "Replace",
 "Erste Antwort (in 24 h)": "First answer (within 24 h)",
@@ -2533,6 +2557,7 @@ window.ROSETTA_EN={
 "Geht an Anthropic in der Cloud. Nur mit Freigabe für diesen Ablauf (unten).": "Goes to Anthropic in the cloud. Only with approval for this workflow (below).",
 "Geht an:": "Goes to:",
 "Geht nicht, weil diese Schritte eine Person brauchen: {}.": "Not possible because these steps need a person: {}.",
+"Geht so nicht raus.": "This must not go out like this.",
 "Gehört zu": "Belongs to",
 "Geklickt. Lies den Tab neu, um das Ergebnis zu sehen.": "Clicked. Read the tab again to see the result.",
 "Geladen aus:": "Loaded from:",
@@ -2629,6 +2654,7 @@ window.ROSETTA_EN={
 "Intern": "Internal",
 "Ja, beim Senden wählen": "Yes, choose when sending",
 "Ja, beitreten": "Yes, join",
+"Jede E-Mail enthält diese Wörter": "Every email contains these words",
 "Jede Entscheidung, die andere betrifft": "Every decision that affects others",
 "Jede Rechnung, die wir bezahlen": "Every invoice we pay",
 "Jede Tabelle wird automatisch als {} im Ordner „{}“ gespeichert.": "Every table is saved automatically as {} in the folder “{}”.",
@@ -2678,6 +2704,7 @@ window.ROSETTA_EN={
 "Kanji": "Kanji",
 "Kein Ablauf und kein Tool passt zu „{}“. Leg einen Ablauf an oder ergänze bei den Tools „Wofür nutzen wir es?“ und Stichworte.": "No workflow and no tool matches “{}”. Create a workflow or add “What do we use it for?” and keywords to the tools.",
 "Kein KI-Zugriff. Später jederzeit einschaltbar.": "No AI access. Can be turned on any time later.",
+"Kein Text enthält diese Wörter": "No text contains these words",
 "Kein bestimmter Ablauf": "No specific workflow",
 "Kein bestimmtes Tool": "No specific tool",
 "Kein gültiger Team-Standard": "No valid team standard",
@@ -2791,6 +2818,7 @@ window.ROSETTA_EN={
 "Mit Datei verbinden": "Connect to file",
 "Mit Datei verbunden": "Connected to file",
 "Mit Datei: Beim Senden wählst du ein Foto oder PDF.": "With file: when sending you choose a photo or PDF.",
+"Mit Haken bei „Pflicht“ muss die Regel immer eingehalten werden, ohne Haken ist sie eine Empfehlung. Wo es geht, prüft Rosetta die Regel selbst.": "With “Required” ticked the rule must always be followed, without the tick it is a recommendation. Where possible, Rosetta checks the rule itself.",
 "Mit Komma getrennt": "Separated by commas",
 "Mit dem Team teilen": "Share with the team",
 "Mit der KI chatten: Aufgaben erledigen lassen": "Chat with the AI: let it do tasks",
@@ -2815,6 +2843,8 @@ window.ROSETTA_EN={
 "Name der Vertretung": "Name of the cover",
 "Name der Vorlage": "Template name",
 "Name des Ablaufs": "Workflow name",
+"Name des Feldes": "Name of the field",
+"Name des Feldes, z. B. Betrag": "Name of the field, e.g. Amount",
 "Name des Formats": "Format name",
 "Name des Schritts": "Step name",
 "Name des Schritts (optional)": "Step name (optional)",
@@ -2827,6 +2857,7 @@ window.ROSETTA_EN={
 "Namen, E-Mails, Telefon, IBAN, Schutzliste werden ersetzt": "Names, emails, phone, IBAN, protection list are replaced",
 "Namen, E-Mails, Telefonnummern, IBANs und die Schutzliste werden vor dem Senden durch Platzhalter ersetzt und in der Antwort wieder eingesetzt (empfohlen).": "Names, emails, phone numbers, IBANs and the protection list are replaced by placeholders before sending and put back into the answer (recommended).",
 "Nein": "No",
+"Nein, eine Person hakt ab": "No, a person ticks it off",
 "Neu": "New",
 "Neu anordnen": "Rearrange",
 "Neu einlesen": "Reload",
@@ -2938,6 +2969,7 @@ window.ROSETTA_EN={
 "Pflicht": "Required",
 "Pflicht, Format, Auswahl": "Required, format, choice",
 "Pflicht-Regeln": "Mandatory rules",
+"Pflicht-Regeln bestätigen": "Confirm mandatory rules",
 "Pflicht-Regeln übernehmen von": "Take over mandatory rules from",
 "Pflicht-Regeln, die hier gelten. Bitte bestätigen:": "Mandatory rules that apply here. Please confirm:",
 "Pflicht:": "Required:",
@@ -3007,12 +3039,15 @@ window.ROSETTA_EN={
 "Regel entfernen": "Remove rule",
 "Regel hinzufügen": "Add rule",
 "Regel {}": "Rule {}",
+"Regel:": "Rule:",
 "Regeln": "Rules",
 "Regeln für den Dateinamen": "Rules for the file name",
 "Reise": "Travel",
 "Reisekosten abrechnen": "Settle travel expenses",
 "Rosetta": "Rosetta",
 "Rosetta ist mit einer Datei verbunden. Bestätige einmal, damit Änderungen wieder direkt gespeichert werden.": "Rosetta is connected to a file. Confirm once so changes are saved directly again.",
+"Rosetta prüft selbst": "Rosetta checks this itself",
+"Rosetta prüft:": "Rosetta checks:",
 "Rosettas Werkzeuge geben dann nur Platzhalter aus": "Rosetta's tools then only output placeholders",
 "Rückblick ablegen": "File review",
 "Rückruf als Aufgabe": "Callback as a task",
@@ -3035,6 +3070,7 @@ window.ROSETTA_EN={
 "Schritt löschen": "Delete step",
 "Schritt {} von {}": "Step {} of {}",
 "Schritt {}:": "Step {}:",
+"Schritt „{}“ enthält „{}“.": "Step “{}” contains “{}”.",
 "Schritte": "Steps",
 "Schritte brauchen eine Person: {}": "Steps need a person: {}",
 "Schritten angehalten. Schreib „weiter“, wenn die KI weitermachen soll.": "steps paused. Write “continue” if the AI should carry on.",
@@ -3228,6 +3264,8 @@ window.ROSETTA_EN={
 "Verantwortlich": "Responsible",
 "Verbindung lösen": "Disconnect",
 "Verbindung zur Datei gelöst": "Disconnected from the file",
+"Verbotene Wörter": "Forbidden words",
+"Verbotene Wörter, mit Komma": "Forbidden words, separated by commas",
 "Verbunden mit „{}“. Vorlagen, Prompts, Tools, Schnellzugriffe und Tabellen liegen dort als Dateien, gelöschte Vorlagen im Unterordner „archiv“.": "Connected to “{}”. Templates, prompts, tools, quick links and tables are stored there as files, deleted templates in the “archiv” subfolder.",
 "Verbunden mit „{}“{}.": "Connected to “{}”{}.",
 "Vergangene": "Past",
@@ -3263,6 +3301,7 @@ window.ROSETTA_EN={
 "Von": "From",
 "Von Hand abgebrochen": "Cancelled by hand",
 "Von Hand gesichert": "Backed up by hand",
+"Von Rosetta geprüft:": "Checked by Rosetta:",
 "Von: {}": "From: {}",
 "Vor dem Einsatz einer KI in 30 Sekunden prüfen, ob Tool und Daten passen.": "Before using an AI, check in 30 seconds whether tool and data fit.",
 "Vor dem Einspielen einer Sicherung": "Before applying a backup",
@@ -3316,7 +3355,7 @@ window.ROSETTA_EN={
 "Was": "What",
 "Was bis zu meiner Rückkehr warten kann": "What can wait until I am back",
 "Was du in diese Felder einträgst, geht nur als Platzhalter raus, z. B. [KUNDE_1].": "What you enter in these fields only goes out as a placeholder, e.g. [KUNDE_1].",
-"Was gilt in diesem Tool? Pflicht-Regeln werden in Abläufen zum Abhaken.": "What applies in this tool? Mandatory rules become checkboxes in workflows.",
+"Was gilt in diesem Tool? Pflicht-Regeln kommen in jeden Ablauf, der das Tool öffnet. Wo es geht, prüft Rosetta die Regel selbst.": "What applies in this tool? Mandatory rules are added to every workflow that opens the tool. Where possible, Rosetta checks the rule itself.",
 "Was in einer bestimmten Lage gilt. Z. B. „Beschwerde eines Kunden“: innerhalb von 24 h antworten, Teamleitung in Kopie.": "What applies in a specific situation. E.g. “Customer complaint”: answer within 24 h, team lead in copy.",
 "Was ist eine Sicherung?": "What is a backup?",
 "Was möchtest du tun?": "What do you want to do?",
@@ -3333,7 +3372,7 @@ window.ROSETTA_EN={
 "Welche Tools nutzt ihr?": "Which tools do you use?",
 "Wer": "Who",
 "Wer KI nutzt, hat die interne KI-Schulung gemacht (Art. 4 KI-Verordnung).": "Anyone using AI has completed the internal AI training (Art. 4 EU AI Act).",
-"Wer hat wann welchen Ablauf freigegeben, geändert oder durchgeführt, und wann ging etwas an Anthropic. Inhalte stehen nie darin. Die Einträge sind verkettet: Jede nachträgliche Änderung fällt hier auf.": "Who approved, changed or ran which workflow and when, and when something went to Anthropic. Content is never included. The entries are chained: any later change shows up here.",
+"Wer hat wann welchen Ablauf freigegeben, geändert oder durchgeführt, und wann ging etwas an Anthropic. Inhalte stehen nie darin. Die Einträge sind verkettet und mit deinem persönlichen Schlüssel signiert: Jede nachträgliche Änderung fällt hier auf.": "Who approved, changed or ran which workflow and when, and when something went to Anthropic. Content is never included. The entries are chained and signed with your personal key: any later change shows up here.",
 "Wer ist in dieser Zeit wofür zuständig?": "Who is responsible for what during this time?",
 "Wer, warum, bis wann, damit nichts verloren geht.": "Who, why, by when, so nothing gets lost.",
 "Werden der Reihe nach ausgeführt. Felder schreibst du als {{Feldname}}.": "Run in order. Write fields as {{field name}}.",
@@ -3382,6 +3421,8 @@ window.ROSETTA_EN={
 "Wähle einen Ordner, den dein Team schon teilt (OneDrive, SharePoint, Drive …).": "Choose a folder your team already shares (OneDrive, SharePoint, Drive …).",
 "Wähle einmal genau die HTML-Datei, die du gerade geöffnet hast, und überschreibe sie. Danach landet jede Änderung sofort darin.": "Choose exactly the HTML file you just opened once and overwrite it. After that every change goes straight into it.",
 "Wählt „{}“": "Chooses “{}”",
+"Wörter, die in jeder E-Mail stehen müssen": "Words every email must contain",
+"Wörter, die in jeder E-Mail stehen müssen, mit Komma": "Words every email must contain, separated by commas",
 "Zahl": "Number",
 "Zahlen ab 6 Stellen": "Numbers with 6 or more digits",
 "Zahlung einplanen": "Schedule payment",
@@ -3449,12 +3490,16 @@ window.ROSETTA_EN={
 "für neue Kolleginnen und Kollegen (bis zu 5 Abläufe):": "for new colleagues (up to 5 workflows):",
 "geändert": "changed",
 "hinterlegt ✓": "stored ✓",
+"höchstens": "at most",
 "in {} Ablauf{}": "in {} workflow{s}",
 "in {} Tagen": "in {} days",
+"jede E-Mail enthält: {}": "every email contains: {}",
+"kein Text enthält: {}": "no text contains: {}",
 "kleine Änderungen": "small changes",
 "leer: {}": "empty: {}",
 "legt das Format fest. Felder wie": "sets the format. Fields like",
 "läuft": "running",
+"mindestens": "at least",
 "mit Komma": "comma separated",
 "mit Standardwert. Felder mit „Datum“ im Namen bekommen einen Kalender,": "with a default value. Fields with “Datum” in the name get a calendar,",
 "nach Ausgabeformat": "by output format",
@@ -3609,16 +3654,27 @@ window.ROSETTA_EN={
 "„Sicherung kopieren“ legt den Text in die Zwischenablage. Füge ihn in eine Textdatei ein und heb sie auf. Zum Zurückholen den Text unten einfügen und „Sicherung übernehmen“ klicken. Das ersetzt den aktuellen Stand komplett, Rosetta merkt sich vorher automatisch den alten Stand.": "“Copy backup” puts the text on the clipboard. Paste it into a text file and keep it. To bring it back, paste the text below and click “Apply backup”. This replaces the current state completely, Rosetta remembers the old state automatically first.",
 "„{}“ angehängt": "“{}” attached",
 "„{}“ braucht {}.": "“{}” needs {}.",
+"„{}“ darf höchstens {} sein.": "“{}” must not be more than {}.",
 "„{}“ entfernen?": "Remove “{}”?",
 "„{}“ entsteht erst in Schritt {} und kann hier noch nicht verwendet werden.": "“{}” is only created in step {} and cannot be used here yet.",
+"„{}“ hat das Format {}": "“{}” has the format {}",
 "„{}“ ist Pflicht.": "“{}” is required.",
+"„{}“ ist ausgefüllt": "“{}” is filled in",
+"„{}“ ist einer von: {}": "“{}” is one of: {}",
 "„{}“ ist für die KI wieder gesperrt": "“{}” is locked for the AI again",
 "„{}“ ist größer als 50 MB.": "“{}” is larger than 50 MB.",
+"„{}“ ist höchstens {}": "“{}” is at most {}",
+"„{}“ ist leer.": "“{}” is empty.",
+"„{}“ ist mindestens {}": "“{}” is at least {}",
+"„{}“ ist mindestens {} und höchstens {}": "“{}” is at least {} and at most {}",
 "„{}“ ist pausiert. Einmal „Speicherung fortsetzen“ klicken.": "“{}” is paused. Click “Resume saving” once.",
 "„{}“ kopiert": "“{}” copied",
 "„{}“ lief mit Hinweisen: {}": "“{}” ran with notes: {}",
 "„{}“ lief nicht: {}": "“{}” did not run: {}",
 "„{}“ löschen?": "Delete “{}”?",
+"„{}“ muss eine Zahl sein.": "“{}” must be a number.",
+"„{}“ muss einer dieser Werte sein: {}.": "“{}” must be one of these values: {}.",
+"„{}“ muss mindestens {} sein.": "“{}” must be at least {}.",
 "„{}“ ohne Klick erledigt ({} Schritt{})": "“{}” done without a click ({} step{s})",
 "„{}“ sollte ohne Klick laufen, ist dafür aber nicht freigegeben. Bitte selbst prüfen und starten.": "“{}” should run without a click but is not approved for it. Please check and start it yourself.",
 "„{}“: Die KI darf den Inhalt lesen": "“{}”: the AI may read the content",
@@ -4783,7 +4839,59 @@ const FIELD_PATTERNS={
 const WEEK_SHIFT={diese:0,naechste:1,uebernaechste:2,in4:4};
 const WEEK_LABEL={diese:"diese Woche",naechste:"nächste Woche",uebernaechste:"übernächste Woche",in4:"in 4 Wochen"};
 const str=v=>v==null?"":String(v);
-function normRules(a){return Array.isArray(a)?a.filter(r=>r&&str(r.text).trim()).map(r=>({id:str(r.id)||uid(),text:str(r.text).replace(/\s*\n\s*/g," ").trim(),required:!!(r.required||r.pflicht)})):[];}
+/* ===== Prüfbare Regeln: eine Regel kann eine Prüfung tragen, die Rosetta selbst auswertet (deterministisch, lokal).
+   Ohne Prüfung bleibt die Regel Freitext und eine Person hakt sie ab. Kann Rosetta eine Prüfung in einem Ablauf nicht
+   auswerten (das Feld gibt es dort nicht, der Ablauf schreibt keine E-Mail), hakt ebenfalls eine Person ab.
+   Datei: "pruefung": {"art": "feld|format|auswahl|zahl|ohne|mit", "feld", "muster", "werte", "min", "max", "worte"} ===== */
+const RULE_CHECKS={feld:"Ein Feld ist ausgefüllt",format:"Ein Feld hat ein Format",auswahl:"Ein Feld hat einen erlaubten Wert",zahl:"Eine Zahl liegt im Bereich",ohne:"Kein Text enthält diese Wörter",mit:"Jede E-Mail enthält diese Wörter"};
+const RULE_FIELD_KINDS=["feld","format","auswahl","zahl"];
+function numDe(v){v=str(v).trim().replace(/\s|€|EUR/gi,"");if(!v)return NaN;if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,"").replace(",",".");else v=v.replace(",",".");return /^-?\d+(\.\d+)?$/.test(v)?Number(v):NaN;}
+function normCheck(c){
+  if(!c||typeof c!=="object")return null;
+  const kind=str(c.kind||c.art);if(!RULE_CHECKS[kind])return null;
+  const list=v=>(Array.isArray(v)?v:str(v).split(",")).map(x=>str(x).trim().slice(0,80)).filter(Boolean).slice(0,40),o={kind};
+  if(RULE_FIELD_KINDS.includes(kind)){o.field=str(c.field||c.feld).trim().slice(0,80);if(!o.field)return null;}
+  if(kind==="format"){o.pattern=str(c.pattern||c.muster).toLowerCase();if(!FIELD_PATTERNS[o.pattern])return null;}
+  if(kind==="auswahl"){o.values=list(c.values||c.werte);if(!o.values.length)return null;}
+  if(kind==="zahl"){const n=x=>x===""||x==null||isNaN(numDe(x))?null:numDe(x);o.min=n(c.min);o.max=n(c.max);if(o.min==null&&o.max==null)return null;}
+  if(kind==="ohne"||kind==="mit"){o.words=list(c.words||c.worte);if(!o.words.length)return null;}
+  return o;
+}
+const checkToJson=c=>Object.assign({art:c.kind},c.field?{feld:c.field}:{},c.pattern?{muster:c.pattern}:{},c.values?{werte:c.values}:{},c.min!=null?{min:c.min}:{},c.max!=null?{max:c.max}:{},c.words?{worte:c.words}:{});
+/* what Rosetta checks, in plain words */
+function checkText(c){
+  if(!c)return "";const f=`„${c.field}“`,num=n=>String(n).replace(".",",");
+  return c.kind==="feld"?`${f} ist ausgefüllt`:c.kind==="format"?`${f} hat das Format ${FIELD_PATTERNS[c.pattern].label}`:c.kind==="auswahl"?`${f} ist einer von: ${c.values.join(", ")}`
+    :c.kind==="zahl"?`${f} ist ${c.min!=null?"mindestens "+num(c.min):""}${c.min!=null&&c.max!=null?" und ":""}${c.max!=null?"höchstens "+num(c.max):""}`
+    :c.kind==="ohne"?`kein Text enthält: ${c.words.join(", ")}`:`jede E-Mail enthält: ${c.words.join(", ")}`;
+}
+/* steps whose text leaves Rosetta: these are the texts the word checks look at */
+const OUT_KINDS=new Set(["mail","kopieren","datei","ki"]);
+const actionOutText=a=>[a.to,a.subject,a.kind==="ki"?a.prompt:a.text,a.fileName].map(str).join("\n").toLowerCase();
+/* ctx: {fields:[{key,name}], vals:{key:value}, actions:[resolved actions]} -> {state:"ok"|"fail"|"mensch", why, key, i} */
+function ruleEval(c,ctx){
+  if(!c)return {state:"mensch"};
+  const fail=(why,extra)=>Object.assign({state:"fail",why},extra||{}),num=n=>String(n).replace(".",",");
+  if(RULE_FIELD_KINDS.includes(c.kind)){
+    const f=(ctx.fields||[]).find(x=>x.key===normKey(c.field));
+    if(!f)return {state:"mensch",why:`Das Feld „${c.field}“ gibt es in diesem Ablauf nicht.`};
+    const v=str((ctx.vals||{})[f.key]).trim(),k={key:f.key};
+    if(!v)return fail(`„${f.name}“ ist leer.`,k);
+    if(c.kind==="format"&&!patternOk(c.pattern,v))return fail(`„${f.name}“ braucht ${FIELD_PATTERNS[c.pattern].hint}.`,k);
+    if(c.kind==="auswahl"&&!c.values.some(x=>x.toLowerCase()===v.toLowerCase()))return fail(`„${f.name}“ muss einer dieser Werte sein: ${c.values.join(", ")}.`,k);
+    if(c.kind==="zahl"){const n=numDe(v);if(isNaN(n))return fail(`„${f.name}“ muss eine Zahl sein.`,k);
+      if(c.min!=null&&n<c.min)return fail(`„${f.name}“ muss mindestens ${num(c.min)} sein.`,k);if(c.max!=null&&n>c.max)return fail(`„${f.name}“ darf höchstens ${num(c.max)} sein.`,k);}
+    return {state:"ok"};
+  }
+  const outs=(ctx.actions||[]).filter(a=>OUT_KINDS.has(a.kind)&&(c.kind!=="mit"||a.kind==="mail"));
+  if(!outs.length)return {state:"mensch"};
+  for(const a of outs){const hay=actionOutText(a);
+    for(const w of c.words){const hit=hay.includes(w.toLowerCase());
+      if(c.kind==="ohne"&&hit)return fail(`Schritt „${a.title}“ enthält „${w}“.`,{i:a.i});
+      if(c.kind==="mit"&&!hit)return fail(`Die E-Mail „${a.title}“ enthält nicht „${w}“.`,{i:a.i});}}
+  return {state:"ok"};
+}
+function normRules(a){return Array.isArray(a)?a.filter(r=>r&&str(r.text).trim()).map(r=>({id:str(r.id)||uid(),text:str(r.text).replace(/\s*\n\s*/g," ").trim(),required:!!(r.required||r.pflicht),check:normCheck(r.check||r.pruefung)})):[];}
 function normKeywords(a){return (Array.isArray(a)?a:str(a).split(",")).map(x=>str(x).trim()).filter(Boolean).filter((x,i,l)=>l.findIndex(y=>normKey(y)===normKey(x))===i);}
 function normPatternName(p){p=str(p).trim();if(!p)return "";if(FIELD_PATTERNS[p.toLowerCase()])return p.toLowerCase();try{new RegExp(p);return p;}catch(e){return "";}}
 function normFlowField(f){
@@ -4848,7 +4956,7 @@ function flowToJson(f){
 const orderToJson=o=>JSON.stringify(Object.assign({id:o.id,ablauf_id:o.flowId,werte:o.vals,erstellt:o.created,von:o.from,hinweis:o.note},o.auto?{modus:"ohne_klick"}:{}),null,2)+"\n";
 function toolExtraToJson(t){
   const o={};if(t.purpose)o.zweck=t.purpose;if(t.owner)o.zustaendig=t.owner;if((t.keywords||[]).length)o.stichworte=t.keywords;
-  if((t.rules||[]).length)o.regeln=t.rules.map(r=>({id:r.id,text:r.text,pflicht:r.required}));return o;
+  if((t.rules||[]).length)o.regeln=t.rules.map(r=>Object.assign({id:r.id,text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}));return o;
 }
 
 /* ---- which fields a flow asks for: once at the start, declared ones first ---- */
@@ -4930,7 +5038,7 @@ function resolveFlow(st,f,vals,now,answers){
     else if(s.kind==="mail"){a.to=fillPlain(s.to,ctx).replace(/[^\w.@+\-,; ]/g,"").replace(/\s+/g,"");a.subject=fillPlain(s.subject,ctx);a.text=fillPlain(s.text,ctx);
       const enc=x=>encodeURIComponent(str(x).replace(/\r\n/g,"\n")).replace(/%0A/g,"%0D%0A");a.url=`mailto:${a.to}?subject=${enc(a.subject)}&body=${enc(a.text)}`;}
     else if(s.kind==="datei"){const raw=fillPlain(s.fileName,ctx),m=/\.([A-Za-z0-9]{1,5})$/.exec(raw);const base=m?raw.slice(0,-m[0].length):raw;a.fileName=(cleanFilename(base)||"datei")+(m?"."+m[1].toLowerCase():".txt");a.text=fillPlain(s.text,ctx);}
-    else if(s.kind==="pruefen"){const t=s.toolRules?tool(s.toolRules):null;a.items=s.items.map(x=>({text:fillPlain(x,ctx),rule:false})).concat(t?(t.rules||[]).filter(r=>r.required).map(r=>({text:r.text,rule:true,tool:t.name})):[]);}
+    else if(s.kind==="pruefen"){const t=s.toolRules?tool(s.toolRules):null;a.items=s.items.map(x=>({text:fillPlain(x,ctx),rule:false})).concat(t?(t.rules||[]).filter(r=>r.required).map(r=>({text:r.text,rule:true,tool:t.name,check:r.check||null})):[]);}
     else if(s.kind==="aufgabe"){a.text=fillPlain(s.text,ctx).replace(/\s*\n\s*/g," ").trim();a.week=weekShift(now,WEEK_SHIFT[s.week]||0);a.weekLabel=WEEK_LABEL[s.week];a.flowId=f.id;}
     else if(s.kind==="protokoll"){const p=s.tplId?(st.templates||[]).find(x=>x.id===s.tplId):null;let body="";
       if(p){const v={};tplFields(p).forEach(ph=>{v[ph.key]=ctx[ph.key]||autoVal(st,ph);});body=tplOutput(st,p,v).text;a.tplTitle=p.title;}
@@ -5037,20 +5145,31 @@ const STD_HINT={prozess:"Wie ein Vorgang immer abläuft, egal mit welchem Tool. 
 function normStandards(a){
   return (Array.isArray(a)?a:[]).filter(s=>s&&str(s.title||s.titel).trim()).map(s=>{
     const kind=STD_KINDS[str(s.kind||s.art)]?str(s.kind||s.art):"prozess";
-    const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false))}).filter(r=>r.text);
+    const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true,check:null}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false)),check:normCheck(r&&(r.check||r.pruefung))}).filter(r=>r.text);
     return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim().slice(0,120),when:str(s.when||s.wann).trim().slice(0,600),
       toolId:str(s.toolId||s.tool),flowId:str(s.flowId||s.ablauf),keywords:(Array.isArray(s.keywords)?s.keywords:Array.isArray(s.stichworte)?s.stichworte:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
       rules,updatedAt:Number(s.updatedAt||0)||0};});
 }
 const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
-  s.keywords.length?{stichworte:s.keywords}:{},{regeln:s.rules.map(r=>({text:r.text,pflicht:r.required}))})),
+  s.keywords.length?{stichworte:s.keywords}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
   hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
 /* all standards that apply, including the rules stored at the tools */
 function allStandards(st){
   const own=(st.standards||[]).slice();
-  (st.tools||[]).forEach(t=>{if((t.rules||[]).length)own.push({id:"tool:"+t.id,kind:"tool",title:t.name,when:"Immer bei "+t.name,toolId:t.id,flowId:"",keywords:[],rules:t.rules.map(r=>({text:r.text,required:!!r.required})),fromTool:true});});
+  (st.tools||[]).forEach(t=>{if((t.rules||[]).length)own.push({id:"tool:"+t.id,kind:"tool",title:t.name,when:"Immer bei "+t.name,toolId:t.id,flowId:"",keywords:[],rules:t.rules.map(r=>({text:r.text,required:!!r.required,check:r.check||null})),fromTool:true});});
   return own;
 }
+/* the mandatory rules of a flow: from standards assigned to the flow and, in a guided run (tools=true), from every
+   tool the flow opens or checks. Deterministic: only explicit assignments count, never a guess by words. */
+function flowRules(st,f,tools){
+  const ids=new Set();if(tools)f.steps.forEach(s=>{[s.kind==="oeffnen"?s.toolId:"",s.kind==="pruefen"?s.toolRules:""].forEach(id=>{const t=id&&(st.tools||[]).find(x=>x.id===id||normKey(x.name)===normKey(id));if(t)ids.add(t.id);});});
+  const seen=new Set(),out=[];
+  allStandards(st).forEach(s=>{if(!((s.flowId&&s.flowId===f.id)||(s.toolId&&ids.has(s.toolId))))return;
+    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null});});});
+  return out;
+}
+/* short fingerprint of a set of rules: the approval log notes which state of the rules a run was checked against */
+const ruleStamp=rules=>rules.length?sha256hex(JSON.stringify(rules.map(r=>[r.text,r.required!==false,r.check||null]))).slice(0,12):"";
 /* which standards matter for an action: by tool, by flow, by words of the task */
 function standardsFor(st,ctx){
   ctx=ctx||{};const text=normKey(ctx.text||""),ids=new Set(ctx.ids||[]);
@@ -8810,7 +8929,10 @@ $("#oSave").addEventListener("click",()=>{
     if(isBlockedUrl(pu)||!safeUrl(pu)){toast(`Die Adresse von „${pn}“ ist ungültig oder aus Sicherheitsgründen gesperrt.`);row.querySelector("[data-pu]").focus();return;}
     pages.push({id:row.dataset.pid||uid(),name:pn,url:safeUrl(pu)});
   }
+  {const bad=readRuleRows("#oRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
   const data=Object.assign({name,color:safeColor(toolColor),web:safeUrl($("#oWeb").value),app:safeUrl($("#oApp").value),note:$("#oNote").value.trim(),pages},readToolStd());
+  {const was=editingTool?toolById(editingTool):null,a=ruleStamp(was?was.rules||[]:[]),b=ruleStamp(data.rules);
+    if(a!==b)audit("regeln-geaendert",name,rulesAuditText(data.rules),{tool:editingTool||"",regelstand:b,vorher:a});}
   let t;
   if(editingTool){t=toolById(editingTool);Object.assign(t,data);state.tools.splice(state.tools.indexOf(t),1);}
   else{const base=normKey(name)||"tool";let id=base,k=2;while(toolById(id))id=base+"-"+k++;t=Object.assign({id},data);}
@@ -9428,10 +9550,45 @@ function openRun(flowOrId,opts){
   if(!$("#runDlg").open)$("#runDlg").showModal();
   const first=$("#runBody").querySelector("[data-rv]");if(first)first.focus();
 }
+/* ---------- mandatory rules in every guided run ----------
+   Rules that apply (flowRules) and are not yet part of a checklist of the flow become one last step.
+   Rules with a check are evaluated by Rosetta: field checks before the run starts, word checks before a text leaves. */
+const RULE_SWITCH=true;   // PACE "Alternative": false = runs behave as before 2026-12-03
+function runRuleItems(){
+  if(!RULE_SWITCH||!run||run.dry)return [];
+  return flowRules(state,run.flow,true).map(r=>({text:r.text,rule:true,tool:r.source,check:r.check}));
+}
+function runResolve(){
+  const acts=resolveFlow(state,run.flow,run.vals,run.now,run.answers);
+  const have=new Set();acts.forEach(a=>{if(a.kind==="pruefen")a.items.forEach(it=>{if(it.rule)have.add(normKey(it.text));});});
+  const rest=runRuleItems().filter(it=>!have.has(normKey(it.text)));
+  if(rest.length)acts.push({i:acts.length,id:"pflicht-regeln",kind:"pruefen",title:"Pflicht-Regeln bestätigen",auto:false,items:rest,added:true});
+  return acts;
+}
+const runCtx=only=>({fields:run.fields,vals:run.vals,actions:only||run.actions.filter((a,i)=>!run.skipped.has(i))});
+const itemEval=it=>it.check&&RULE_SWITCH?ruleEval(it.check,runCtx()):{state:"mensch"};
+/* a checklist is open while a rule Rosetta checks fails or a point for a person is not ticked */
+function checksOpen(i){const a=run.actions[i],c=checksOf(i);return a.items.some((it,k)=>{const ev=itemEval(it);return ev.state==="fail"||(ev.state==="mensch"&&!c.has(k));});}
+/* field rules: problems are shown at the field before anything runs */
+function runRuleIssues(){
+  const seen=new Set(),out=[];
+  runRuleItems().forEach(it=>{if(!it.check||!RULE_FIELD_KINDS.includes(it.check.kind))return;const ev=ruleEval(it.check,{fields:run.fields,vals:run.vals});
+    if(ev.state==="fail"&&!seen.has(ev.key)){seen.add(ev.key);out.push({key:ev.key,text:ev.why,rule:it.text});}});
+  return out;
+}
+/* word rules: the reason why this step must not go out as it is, or "" */
+function actionRuleBlock(a){
+  if(!a||!OUT_KINDS.has(a.kind))return "";
+  for(const it of runRuleItems()){if(!it.check||RULE_FIELD_KINDS.includes(it.check.kind))continue;const ev=ruleEval(it.check,runCtx([a]));if(ev.state==="fail")return {why:ev.why,rule:it.text};}
+  return null;
+}
+/* the rule a message refers to: the person's own words, shown as written (not translated) */
+const ruleRefHtml=text=>` <small class="rule-src">Regel: <span data-no-i18n>${esc(text)}</span></small>`;
 function startRun(){
   run.issues=run.dry?[]:flowValueIssues(state,run.flow,run.vals);
+  if(!run.issues.length)run.issues=runRuleIssues();
   if(run.issues.length){renderRun();const k=run.issues[0].key,el=$("#runBody").querySelector(`[data-rv="${CSS.escape(k)}"]`);if(el)el.focus();return;}
-  run.now=new Date();run.actions=resolveFlow(state,run.flow,run.vals,run.now,run.answers);run.phase="run";run.cur=0;advance();
+  run.now=new Date();run.actions=runResolve();run.phase="run";run.cur=0;advance();
 }
 /* automatic steps run on their own; the flow stops at the next step that needs a click or a tick */
 function advance(){
@@ -9448,8 +9605,10 @@ function advance(){
 }
 function finishRun(){
   run.phase="done";
-  {const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0),rules=run.actions.reduce((a,x,i)=>a+(x.kind==="pruefen"?x.items.filter((it,j)=>it.rule&&checksOf(i).has(j)).length:0),0);
-    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}.`),{ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules});}
+  {const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
+    run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
+    const stamp=ruleStamp(all);
+    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`),Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{}));}
   const f=flowById(run.flow.id);if(f)f.usedAt=Date.now();
   if(run.orderId)state.orders=state.orders.filter(o=>o.id!==run.orderId);
   commit();renderRun();
@@ -9470,7 +9629,10 @@ function actionPreview(a,full){
 }
 function checklistHtml(a,i,active){
   const c=checksOf(i);
-  return `<div class="run-checks">${a.items.map((it,k)=>`<label class="inline-check${it.rule?" rule":""}"><input type="checkbox" data-chk="${i}:${k}"${c.has(k)?" checked":""}${active?"":" disabled"}> <span>${esc(it.text)}${it.rule?` <small>Regel ${esc(it.tool)}</small>`:""}</span></label>`).join("")}</div>`;
+  return `<div class="run-checks">${a.items.map((it,k)=>{const ev=itemEval(it),src=it.rule?` <small>Regel ${esc(it.tool)}</small>`:"";
+    if(ev.state==="ok")return `<label class="inline-check rule auto"><input type="checkbox" checked disabled> <span>${esc(it.text)}${src} <small class="rule-ok">Von Rosetta geprüft: <span>${esc(checkText(it.check))}</span></small></span></label>`;
+    if(ev.state==="fail")return `<label class="inline-check rule fail"><input type="checkbox" disabled> <span>${esc(it.text)}${src} <small class="rule-bad"><span>${esc(ev.why)}</span></small></span></label>`;
+    return `<label class="inline-check${it.rule?" rule":""}"><input type="checkbox" data-chk="${i}:${k}"${c.has(k)?" checked":""}${active?"":" disabled"}> <span>${esc(it.text)}${src}</span></label>`;}).join("")}</div>`;
 }
 const ACTION_BTN={ki:"An KI senden",kopieren:"Kopieren",oeffnen:"Öffnen",mail:"E-Mail öffnen",datei:"Datei speichern",pruefen:"Alles erledigt, weiter"};
 function runDocsHtml(f){
@@ -9482,13 +9644,13 @@ function renderRun(){
   const f=run.flow,body=$("#runBody"),foot=$("#runFoot");
   $("#runSub").textContent=run.phase==="form"?`${run.fields.length} Feld${run.fields.length===1?"":"er"} · ${f.steps.length} Schritte`:run.phase==="done"?"Fertig":run.dry?"Nichts wird ausgeführt":`Schritt ${Math.min(run.cur+1,run.actions.length)} von ${run.actions.length}`;
   if(run.phase==="form"){
-    const bad=new Map(run.issues.map(x=>[x.key,x.text]));
+    const bad=new Map(run.issues.map(x=>[x.key,x.text])),badRule=new Map(run.issues.filter(x=>x.rule).map(x=>[x.key,x.rule]));
     body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+
       `<div class="ph-grid run-form">${run.fields.map(x=>{let h=fieldHtml(x,run.vals[x.key]||"","field","data-rv");
         const tag=(x.required?" *":"")+(x.pattern&&FIELD_PATTERNS[x.pattern]?` <small>${esc(FIELD_PATTERNS[x.pattern].label)}</small>`:"")+(x.hint?` <small>${esc(x.hint)}</small>`:"");
         h=h.replace(`>${esc(x.name)}<`,`>${esc(x.name)}${tag}<`);
         if(run.filled.has(x.key))h=h.replace('class="f','class="f ai-filled').replace("</label>",`<span class="hint ai-tag">aus der Datei, bitte prüfen</span></label>`);
-        return bad.has(x.key)?h.replace('class="f','class="f bad').replace("</label>",`<span class="err">${esc(bad.get(x.key))}</span></label>`):h;}).join("")}</div>`+
+        return bad.has(x.key)?h.replace('class="f','class="f bad').replace("</label>",`<span class="err"><span>${esc(bad.get(x.key))}</span>${badRule.has(x.key)?ruleRefHtml(badRule.get(x.key)):""}</span></label>`):h;}).join("")}</div>`+
       `<ol class="run-steps preview-list">${f.steps.map(s=>`<li><span class="step-ico">${STEP_KINDS[s.kind]?STEP_KINDS[s.kind].icon:"?"}</span>${esc(s.title||(STEP_KINDS[s.kind]||{label:s.kind}).label)}</li>`).join("")}</ol>`;
     const fillBtn=!run.dry&&run.fields.length&&aiCanRun()?`<button class="btn" type="button" id="runFill"${run.filling?" disabled":""} title="Ein Foto oder PDF wählen, die KI schlägt die Werte vor">${run.filling?"Liest die Datei …":"Aus Foto oder PDF ausfüllen"}</button>`:"";
     foot.innerHTML=`${fillBtn}<span class="spacer"></span><button class="btn" type="button" data-close>Abbrechen</button><button class="btn go" type="button" id="runGo">${run.dry?"Ergebnis zeigen":"Los geht's"}</button>`;
@@ -9504,21 +9666,22 @@ function renderRun(){
   body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:runDocsHtml(f))+
     `<ol class="run-steps">${run.actions.map((a,i)=>{const st=run.skipped.has(i)?"skip":run.done.has(i)?"done":i===run.cur?"cur":"open";
       return `<li class="rs ${st}"><div class="rs-head"><span class="rs-state" aria-hidden="true">${st==="done"?"✓":st==="skip"?"–":i+1}</span><b>${esc(a.title)}</b><span class="badge-kind">${esc(STEP_KINDS[a.kind].label)}</span>${(a.result&&(a.kind!=="ki"||a.answered))||a.kind==="kopieren"?`<button class="link-btn rs-copy" type="button" data-copy-act="${i}">kopieren</button>`:""}</div>
-        <div class="rs-body">${actionPreview(a,run.dry||st==="cur")}${a.kind==="pruefen"?checklistHtml(a,i,st==="cur"):""}</div></li>`;}).join("")}</ol>`;
+        <div class="rs-body">${actionPreview(a,run.dry||st==="cur")}${a.kind==="pruefen"?checklistHtml(a,i,st==="cur"):""}${(()=>{const b=st==="cur"&&!run.dry?actionRuleBlock(a):null;return b?`<p class="rule-stop"><b>Geht so nicht raus.</b> <span>${esc(b.why)}</span>${ruleRefHtml(b.rule)}</p>`:"";})()}</div></li>`;}).join("")}</ol>`;
   if(run.dry){foot.innerHTML=`<span class="spacer"></span><button class="btn primary" type="button" data-close>Schließen</button>`;return;}
-  const a=run.actions[run.cur],need=(a.kind==="pruefen"&&checksOf(run.cur).size<a.items.length)||run.aiWait!=null;
+  const a=run.actions[run.cur],need=(a.kind==="pruefen"&&checksOpen(run.cur))||run.aiWait!=null||!!actionRuleBlock(a);
   const label=a.kind==="oeffnen"&&a.toolName?`${a.toolName} öffnen`:ACTION_BTN[a.kind]||"Weiter";
   foot.innerHTML=`<button class="btn" type="button" id="runSkip"${a.kind==="pruefen"?` disabled title="Checklisten sichern den Standard und lassen sich nicht überspringen"`:""}>Überspringen</button><span class="spacer"></span><button class="btn" type="button" data-close>Später weiter</button><button class="btn primary" type="button" id="runNext"${need?" disabled":""}>${esc(label)}</button>`;
   const cur=body.querySelector(".rs.cur");if(cur)cur.scrollIntoView({block:"nearest"});
 }
 async function doAction(){
   const a=run.actions[run.cur];if(!a)return;
+  {const b=actionRuleBlock(a);if(b){toast(b.why);return;}}
   if(a.kind==="ki"){aiSend(a);return;}
   if(a.kind==="kopieren"){await copyText(a.text);toast("Kopiert. Im nächsten Tool einfügen.");run.log.push(`Kopiert: ${a.title}`);}
   else if(a.kind==="oeffnen"){if(!a.url){toast("Keine gültige Adresse hinterlegt");return;}openUrl(a.url,a.toolName);run.log.push(`Geöffnet: ${a.toolName||a.url}`);}
   else if(a.kind==="mail"){if(APP)appPost({type:"open",url:a.url});else location.href=a.url;run.log.push(`E-Mail vorbereitet an ${a.to||"(offen)"}`);}
   else if(a.kind==="datei"){await downloadFile(a.fileName,a.text,"text/plain;charset=utf-8");run.log.push(`Datei gespeichert: ${a.fileName}`);}
-  else if(a.kind==="pruefen"){if(checksOf(run.cur).size<a.items.length)return;run.log.push(`Geprüft: ${a.items.map(x=>x.text).join("; ")}`);}
+  else if(a.kind==="pruefen"){if(checksOpen(run.cur))return;run.log.push(`Geprüft: ${a.items.map(x=>x.text+(itemEval(x).state==="ok"?" (von Rosetta geprüft)":"")).join("; ")}`);}
   run.done.add(run.cur);run.cur++;advance();
 }
 /* Stufe C: start form from a photo or PDF. Cloud only if the flow is released for it, otherwise the local model. */
@@ -9565,7 +9728,7 @@ window.__appAi=(rid,res)=>{
     renderRun();toast(keys.length?`${keys.length} Feld${keys.length===1?"":"er"} aus der Datei vorausgefüllt. Bitte prüfen.`:"In der Datei war nichts Passendes zu finden.");return;}
   res=res||{};if(res.error||typeof res.text!=="string"){toast(`KI: ${res.error||"keine Antwort"}`);renderRun();return;}
   if(p.P)res.text=p.P.unmask(res.text);
-  run.answers[p.step]=res.text;run.actions=resolveFlow(state,run.flow,run.vals,run.now,run.answers);
+  run.answers[p.step]=res.text;run.actions=runResolve();
   run.log.push(`KI-Antwort erhalten (${res.text.length} Zeichen, ${res.via||"Modell"})`);
   if(run.cur===p.i){run.done.add(run.cur);run.cur++;advance();}else renderRun();
 };
@@ -9590,7 +9753,7 @@ $("#runDlg").addEventListener("input",e=>{const k=e.target.dataset.rv;if(k!==und
 $("#runDlg").addEventListener("change",e=>{
   const k=e.target.dataset.rv;if(k!==undefined){run.vals[k]=readField(e.target);return;}
   const c=e.target.dataset.chk;if(c){const [i,n]=c.split(":").map(Number),s=checksOf(i);e.target.checked?s.add(n):s.delete(n);
-    const a=run.actions[i];$("#runNext").disabled=s.size<a.items.length;}
+    $("#runNext").disabled=checksOpen(i);}
 });
 $("#runDlg").addEventListener("keydown",e=>{if(e.key==="Enter"&&run&&run.phase==="form"&&e.target.tagName==="INPUT"){e.preventDefault();startRun();}});
 $("#runEdit").addEventListener("click",()=>{const id=run&&run.flow.id;$("#runDlg").close();if(id)openFlowDlg(id);});
@@ -9722,18 +9885,49 @@ $("#flowDlg").addEventListener("click",async e=>{
 });
 
 /* ---------- Tool standards: purpose, owner, keywords, rules ---------- */
-function ruleRow(r){return `<div class="rule-row" data-rid="${esc(r.id||"")}"><input class="field" data-rt value="${esc(r.text||"")}" placeholder="z. B. Jeder Deal hat einen Betrag" aria-label="Regel"><label class="inline-check" style="font-weight:400"><input type="checkbox" data-rr${r.required?" checked":""}> Pflicht</label><button type="button" data-rdel aria-label="Regel entfernen">✕</button></div>`;}
+/* one rule: text, mandatory or not, and optionally what Rosetta checks itself (used for tools and for standards) */
+function ruleCheckParams(kind,c){
+  c=c||{};const fld=`<input class="field" data-rcf value="${esc(c.field||"")}" placeholder="Name des Feldes, z. B. Betrag" aria-label="Name des Feldes">`,num=n=>n==null?"":String(n).replace(".",",");
+  if(kind==="feld")return fld;
+  if(kind==="format")return fld+`<select class="field" data-rcm aria-label="Format">${Object.keys(FIELD_PATTERNS).map(k=>`<option value="${k}"${c.pattern===k?" selected":""}>${esc(FIELD_PATTERNS[k].label)}</option>`).join("")}</select>`;
+  if(kind==="auswahl")return fld+`<input class="field" data-rcv value="${esc((c.values||[]).join(", "))}" placeholder="Erlaubte Werte, mit Komma" aria-label="Erlaubte Werte">`;
+  if(kind==="zahl")return fld+`<input class="field" data-rcmin value="${esc(num(c.min))}" placeholder="mindestens" inputmode="decimal" aria-label="mindestens"><input class="field" data-rcmax value="${esc(num(c.max))}" placeholder="höchstens" inputmode="decimal" aria-label="höchstens">`;
+  if(kind==="ohne")return `<input class="field" data-rcw value="${esc((c.words||[]).join(", "))}" placeholder="Verbotene Wörter, mit Komma" aria-label="Verbotene Wörter">`;
+  if(kind==="mit")return `<input class="field" data-rcw value="${esc((c.words||[]).join(", "))}" placeholder="Wörter, die in jeder E-Mail stehen müssen, mit Komma" aria-label="Wörter, die in jeder E-Mail stehen müssen">`;
+  return "";
+}
+function ruleRow(r){const c=r.check||null,kind=c?c.kind:"";
+  return `<div class="rule-row" data-rid="${esc(r.id||"")}"><input class="field" data-rt value="${esc(r.text||"")}" placeholder="z. B. Jeder Deal hat einen Betrag" aria-label="Regel"><label class="inline-check" style="font-weight:400"><input type="checkbox" data-rr${r.required?" checked":""}> Pflicht</label><button type="button" data-rdel aria-label="Regel entfernen">✕</button>
+    <div class="rule-check"><label class="rule-check-l">Rosetta prüft selbst<select class="field" data-rc><option value="">Nein, eine Person hakt ab</option>${Object.keys(RULE_CHECKS).map(k=>`<option value="${k}"${kind===k?" selected":""}>${esc(RULE_CHECKS[k])}</option>`).join("")}</select></label><span class="rule-check-p" data-rcp>${ruleCheckParams(kind,c)}</span></div></div>`;}
+/* reads the rows of one list. incomplete = a check was chosen but not filled in (nothing is saved then) */
+function readRuleRows(sel){
+  let incomplete=null;
+  const rules=[...document.querySelectorAll(sel+" .rule-row")].map(r=>{
+    const v=q=>{const el=r.querySelector(q);return el?el.value.trim():"";},kind=v("[data-rc]");
+    const check=kind?normCheck({kind,field:v("[data-rcf]"),pattern:v("[data-rcm]"),values:v("[data-rcv]"),min:v("[data-rcmin]"),max:v("[data-rcmax]"),words:v("[data-rcw]")}):null;
+    const text=v("[data-rt]");if(text&&kind&&!check&&!incomplete)incomplete=r;
+    return {id:r.dataset.rid||uid(),text,required:r.querySelector("[data-rr]").checked,check};}).filter(r=>r.text);
+  return {rules,incomplete};
+}
+function ruleRowsWire(sel,addBtn){
+  $(addBtn).addEventListener("click",()=>{$(sel).insertAdjacentHTML("beforeend",ruleRow({required:true}));$(sel+" .rule-row:last-child [data-rt]").focus();});
+  $(sel).addEventListener("click",e=>{if(e.target.closest("[data-rdel]"))e.target.closest(".rule-row").remove();});
+  $(sel).addEventListener("change",e=>{if(e.target.matches("[data-rc]")){const row=e.target.closest(".rule-row"),old=row.querySelector("[data-rcf]");row.querySelector("[data-rcp]").innerHTML=ruleCheckParams(e.target.value,{field:old?old.value:""});const f=row.querySelector("[data-rcp] input");if(f)f.focus();}});
+}
+const RULE_INCOMPLETE="Bitte die Prüfung vervollständigen oder auf „Nein, eine Person hakt ab“ stellen.";
 function fillToolStd(t){$("#oPurpose").value=t?t.purpose||"":"";$("#oOwner").value=t?t.owner||"":"";$("#oKeywords").value=t?(t.keywords||[]).join(", "):"";$("#oRules").innerHTML=(t?t.rules||[]:[]).map(ruleRow).join("");}
 function readToolStd(){
-  const rules=[...document.querySelectorAll("#oRules .rule-row")].map(r=>({id:r.dataset.rid||uid(),text:r.querySelector("[data-rt]").value.trim(),required:r.querySelector("[data-rr]").checked})).filter(r=>r.text);
-  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(rules)};
+  const r=readRuleRows("#oRules");
+  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(r.rules)};
 }
-$("#oRuleAdd").addEventListener("click",()=>{$("#oRules").insertAdjacentHTML("beforeend",ruleRow({required:true}));$("#oRules .rule-row:last-child [data-rt]").focus();});
-$("#oRules").addEventListener("click",e=>{if(e.target.closest("[data-rdel]"))e.target.closest(".rule-row").remove();});
+/* what changed in a list of rules, for the approval log (no rule text beyond the count: texts stay in the standard) */
+function rulesAuditText(rules){const must=rules.filter(r=>r.required).length,auto=rules.filter(r=>r.check).length;
+  return L(`${must} Pflicht-Regeln, ${rules.length-must} Empfehlungen${auto?`, ${auto} davon prüft Rosetta selbst`:""}, Regelstand ${ruleStamp(rules)||"leer"}.`,`${must} mandatory rules, ${rules.length-must} recommendations${auto?`, ${auto} of them checked by Rosetta`:""}, rule state ${ruleStamp(rules)||"empty"}.`);}
+ruleRowsWire("#oRules","#oRuleAdd");
 function toolStdHtml(t){
   const flows=(state.flows||[]).filter(f=>f.status!=="entwurf"&&flowTools(state,f).includes(t.id)),rules=t.rules||[];
   return (t.purpose||t.owner?`<div class="tool-std">${t.purpose?`<p><b>Wofür:</b> ${esc(t.purpose)}</p>`:""}${t.owner?`<p><b>Zuständig:</b> ${esc(t.owner)}</p>`:""}</div>`:`<p class="hint">Noch kein Zweck hinterlegt. <button class="link-btn" type="button" data-edit-tool="${esc(t.id)}">Standards ergänzen</button></p>`)+
-    (rules.length?`<div class="tool-std"><b>Regeln</b><ul class="rule-list">${rules.map(r=>`<li class="${r.required?"req":""}">${esc(r.text)}${r.required?" <small>Pflicht</small>":""}</li>`).join("")}</ul></div>`:"")+
+    (rules.length?`<div class="tool-std"><b>Regeln</b><ul class="rule-list">${rules.map(r=>`<li class="${r.required?"req":""}">${esc(r.text)}${r.required?" <small>Pflicht</small>":""}${r.check?` <small class="rule-ok">Rosetta prüft: <span>${esc(checkText(r.check))}</span></small>`:""}</li>`).join("")}</ul></div>`:"")+
     (flows.length?`<div class="tool-std"><b>Abläufe mit ${esc(t.name)}</b><div class="tool-pages">${flows.map(f=>`<button class="btn small" type="button" data-flow-run="${esc(f.id)}">${ICON_PLAY}${esc(f.title)}</button>`).join("")}</div></div>`:"");
 }
 
@@ -9763,8 +9957,12 @@ function runHeadless(f,vals,from,orderId){
   const bl=headlessBlockers(f);
   const vmap={};flowFields(state,f).forEach(x=>{const k=Object.keys(vals||{}).find(k=>normKey(k)===x.key);if(k!==undefined)vmap[x.key]=String(vals[k]);});
   const issues=f.status==="entwurf"?["Der Ablauf ist noch ein Entwurf."]:!f.ohneKlick?["Der Ablauf ist nicht für „ohne Klick“ freigegeben."]:bl.length?[`Schritte brauchen eine Person: ${bl.join(", ")}`]:flowValueIssues(state,f,vmap).map(x=>x.text);
+  const acts=issues.length?[]:resolveFlow(state,f,vmap,new Date()),files=[];
+  /* mandatory rules assigned to this flow: without a person only rules Rosetta can check itself may apply */
+  const hrules=RULE_SWITCH&&!issues.length?flowRules(state,f,false):[];let hauto=0;
+  hrules.forEach(r=>{const ev=ruleEval(r.check,{fields:flowFields(state,f),vals:vmap,actions:acts});
+    if(ev.state==="ok")hauto++;else issues.push(ev.state==="fail"?ev.why:`Diese Pflicht-Regel braucht eine Person: ${r.text}`);});
   if(issues.length){logRun(Object.assign(base,{result:"fehler",errors:issues}));commit();toast(`„${f.title}“ lief nicht: ${issues[0]}`);return false;}
-  const acts=resolveFlow(state,f,vmap,new Date()),files=[];
   acts.forEach(a=>{
     if(a.error)base.errors.push(`${a.title}: ${a.error}`);
     if(a.kind==="text"||a.kind==="vorlage")base.lines.push(`${a.title}: ${(a.text||"").length} Zeichen`);
@@ -9776,7 +9974,7 @@ function runHeadless(f,vals,from,orderId){
   base.result=base.errors.length?"fehler":"ok";
   const live=flowById(f.id);if(live)live.usedAt=Date.now();
   logRun(base);commit();
-  audit("lauf-ohne-klick",f.title,L(`${base.steps} Schritte, ${base.result==="ok"?"ohne Fehler":`${base.errors.length} Hinweise`}, ausgelöst ${base.from==="hand"?"von Hand":base.from==="mcp"?"über Claude Desktop":"durch "+base.from}.`,`${base.steps} steps, ${base.result==="ok"?"no errors":`${base.errors.length} notes`}, started ${base.from==="hand"?"by hand":base.from==="mcp"?"via Claude Desktop":"by "+base.from}.`),{ablauf:f.id,schritte:base.steps,erledigt:base.result==="ok"?base.steps:base.steps-base.errors.length,fehler:base.errors.length});
+  audit("lauf-ohne-klick",f.title,L(`${base.steps} Schritte, ${base.result==="ok"?"ohne Fehler":`${base.errors.length} Hinweise`}, ausgelöst ${base.from==="hand"?"von Hand":base.from==="mcp"?"über Claude Desktop":"durch "+base.from}${hauto?`, ${hauto} Pflicht-Regeln von Rosetta geprüft`:""}.`,`${base.steps} steps, ${base.result==="ok"?"no errors":`${base.errors.length} notes`}, started ${base.from==="hand"?"by hand":base.from==="mcp"?"via Claude Desktop":"by "+base.from}${hauto?`, ${hauto} mandatory rules checked by Rosetta`:""}.`),Object.assign({ablauf:f.id,schritte:base.steps,erledigt:base.result==="ok"?base.steps:base.steps-base.errors.length,fehler:base.errors.length},hauto?{geprueft:hauto,regelstand:ruleStamp(hrules)}:{}));
   if(files.length)attFiles("ablauf:"+f.id,files);
   toast(base.result==="ok"?`„${f.title}“ ohne Klick erledigt (${base.steps} Schritt${base.steps===1?"":"e"})`:`„${f.title}“ lief mit Hinweisen: ${base.errors[0]}`);
   if(base.result==="ok"&&window.RosettaFx)RosettaFx.burstAt(document.querySelector(".runs")||document.querySelector("#syncPill"),16);
@@ -9950,7 +10148,7 @@ function acceptProposal(id){
     if(n)state.notes.push(n);commit();toast("Protokoll übernommen. Prüfe den Text.");if(n)openNoteDlg(n.id);return;}
   if(o.kind==="standard"){
     const sd=normStandards([{id:uid(),art:d.art,titel:d.titel,wann:d.wann,tool:toolRef(d.tool),stichworte:d.stichworte,regeln:d.regeln,updatedAt:Date.now()}])[0];
-    if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}
+    if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Vorschlag der KI übernommen. ","AI proposal accepted. ")+rulesAuditText(sd.rules),{standard:sd.id,regelstand:ruleStamp(sd.rules)});commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}
     else{commit();toast("Der Standard war leer");}return;}
   commit();
 }
@@ -11002,7 +11200,7 @@ function mgmtData(days){
   const D=e=>e.daten||{};
   const runs=ev.filter(e=>e.art==="lauf"||e.art==="lauf-ohne-klick");
   const complete=runs.filter(e=>D(e).schritte!=null&&D(e).erledigt>=D(e).schritte).length;
-  const rules=runs.reduce((a,e)=>a+(Number(D(e).regeln)||0),0);
+  const rules=runs.reduce((a,e)=>a+(Number(D(e).regeln)||0),0),rulesAuto=runs.reduce((a,e)=>a+(Number(D(e).geprueft)||0),0);
   const cloud=ev.filter(e=>e.art==="ki-cloud"||e.art==="ki-cloud-datei"||e.art==="chat-cloud"),pseudo=cloud.filter(e=>D(e).pseudonym===true).length;
   const chatOk=ev.filter(e=>e.art==="chat-erlaubt").length,chatNo=ev.filter(e=>e.art==="chat-abgelehnt").length;
   const okChains=chains.filter(c=>c.ok).length;
@@ -11025,7 +11223,7 @@ function mgmtData(days){
   const old=people.filter(p=>current&&p.version&&p.version<current);if(old.length)hints.push(L(`${old.length} ${old.length===1?"Person nutzt":"Personen nutzen"} eine ältere Version des Team-Standards.`,`${old.length} ${old.length===1?"person uses":"people use"} an older version of the team standard.`));
   const unused=flows.filter(f=>f.known&&!f.runs);if(unused.length&&flows.length)hints.push(L(`${unused.length} freigegebene ${unused.length===1?"Ablauf wurde":"Abläufe wurden"} im Zeitraum nicht genutzt.`,`${unused.length} approved ${unused.length===1?"workflow was":"workflows were"} not used in the period.`));
   if(t.role==="gestalten"&&!state.prefs.teamCollect)hints.push(L("Die Protokolle des Teams werden nicht gesammelt. Diese Übersicht zeigt nur dein eigenes Protokoll. Einschalten im Freigabe-Protokoll.","Team logs are not collected. This overview shows only your own log. Switch it on in the approval log."));
-  return {teamSrc,chains,okChains,runs:runs.length,complete,rules,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
+  return {teamSrc,chains,okChains,runs:runs.length,complete,rules,rulesAuto,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
 }
 const pct=(a,b)=>b?Math.round(a*100/b)+" %":"–";
 function renderMgmt(){
@@ -11036,7 +11234,7 @@ function renderMgmt(){
       <span class="hint" style="margin:0">${esc(d.teamSrc?L(`Quelle: Protokolle von ${d.chains.length} Personen im Team-Ordner`,`Source: logs of ${d.chains.length} people in the team folder`):L("Quelle: dein eigenes Freigabe-Protokoll","Source: your own approval log"))}</span></div>
     <div class="kpis">
       ${tile(d.runs,L("Abläufe durchgeführt","Workflows run"),d.runs?L(`${pct(d.complete,d.runs)} vollständig`,`${pct(d.complete,d.runs)} complete`):"",d.runs&&d.complete<d.runs)}
-      ${tile(d.rules,L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),"")}
+      ${tile(d.rules,L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rulesAuto?L(`dazu ${d.rulesAuto} von Rosetta geprüft`,`plus ${d.rulesAuto} checked by Rosetta`):"")}
       ${tile(d.cloud,L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?L(`${pct(d.pseudo,d.cloud)} pseudonymisiert`,`${pct(d.pseudo,d.cloud)} pseudonymized`):"",d.cloud>d.pseudo)}
       ${tile(`${d.chatOk} / ${d.chatNo}`,L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),"")}
       ${tile(d.changes,L("Abläufe freigegeben oder geändert","Workflows approved or changed"),"")}
@@ -11060,7 +11258,7 @@ function mgmtPdf(){
   line(L("Übersicht Einhaltung","Compliance overview")+(d.teamSrc?` · ${team().name||"Team"}`:""),"F2",15,4);
   line(`${L("Zeitraum","Period")}: ${L(`letzte ${mgmtDays} Tage`,`last ${mgmtDays} days`)} · ${L("Stand","As of")} ${fmtDate.format(new Date())} ${fmtTime.format(new Date())} · Rosetta ${COCKPIT_VERSION}`,"F1",9,12);
   line(L("Kennzahlen","Key figures"),"F2",11,2);
-  [[L("Abläufe durchgeführt","Workflows run"),d.runs?`${d.runs} (${pct(d.complete,d.runs)} ${L("vollständig","complete")})`:"0"],[L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rules],[L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?`${d.cloud} (${pct(d.pseudo,d.cloud)} ${L("pseudonymisiert","pseudonymized")})`:"0"],[L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),`${d.chatOk} / ${d.chatNo}`],[L("Abläufe freigegeben oder geändert","Workflows approved or changed"),d.changes],[L("Protokolle unverändert","Logs unchanged"),`${d.okChains} / ${d.chains.length}`]]
+  [[L("Abläufe durchgeführt","Workflows run"),d.runs?`${d.runs} (${pct(d.complete,d.runs)} ${L("vollständig","complete")})`:"0"],[L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rulesAuto?`${d.rules} (${L(`dazu ${d.rulesAuto} von Rosetta geprüft`,`plus ${d.rulesAuto} checked by Rosetta`)})`:d.rules],[L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?`${d.cloud} (${pct(d.pseudo,d.cloud)} ${L("pseudonymisiert","pseudonymized")})`:"0"],[L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),`${d.chatOk} / ${d.chatNo}`],[L("Abläufe freigegeben oder geändert","Workflows approved or changed"),d.changes],[L("Protokolle unverändert","Logs unchanged"),`${d.okChains} / ${d.chains.length}`]]
     .forEach(([k,v])=>line(`${k}: ${v}`,"F1",10));
   y+=8;line(L("Handlungsbedarf","Action needed"),"F2",11,2);
   (d.hints.length?d.hints:[L("Alles in Ordnung.","All good.")]).forEach(h=>line("• "+h,"F1",10));
@@ -11098,7 +11296,7 @@ function renderStandards(){
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
       ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}
-      <ul class="std-rules">${s.rules.map(r=>`<li class="${r.required?"must":""}">${r.required?"<b>Pflicht:</b> ":""}${esc(r.text)}</li>`).join("")}</ul></article>`).join("")+`</div>`
+      <ul class="std-rules">${s.rules.map(r=>`<li class="${r.required?"must":""}">${r.required?"<b>Pflicht:</b> ":""}${esc(r.text)}${r.check?` <small class="rule-ok">Rosetta prüft: <span>${esc(checkText(r.check))}</span></small>`:""}</li>`).join("")}</ul></article>`).join("")+`</div>`
     :`<div class="empty-big"><strong>Noch keine Standards${stdKind?" dieser Art":""}</strong>Lege mit „Neuer Standard“ den ersten an, oder bitte den Chat: „Erstelle einen Prozess-Standard für Angebote“.</div>`);
 }
 $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
@@ -11113,20 +11311,26 @@ function openStdDlg(id,preset){
   $("#sKind").value=p.kind;$("#sTitle").value=p.title;$("#sWhen").value=p.when;$("#sKeys").value=(p.keywords||[]).join(", ");
   $("#sTool").innerHTML=`<option value="">Kein bestimmtes Tool</option>`+state.tools.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");$("#sTool").value=p.toolId||"";
   $("#sFlow").innerHTML=`<option value="">Kein bestimmter Ablauf</option>`+(state.flows||[]).map(f=>`<option value="${esc(f.id)}">${esc(f.title)}</option>`).join("");$("#sFlow").value=p.flowId||"";
-  $("#sMust").value=p.rules.filter(r=>r.required).map(r=>r.text).join("\n");$("#sNice").value=p.rules.filter(r=>!r.required).map(r=>r.text).join("\n");
+  $("#sRules").innerHTML=p.rules.map(ruleRow).join("")||ruleRow({required:true});
   $("#sDelete").hidden=!s;stdHint();$("#stdDlg").showModal();
 }
 function stdHint(){$("#sKindHint").textContent=STD_HINT[$("#sKind").value]||"";}
 function stdFromDlg(){
-  const lines=v=>v.split("\n").map(x=>x.replace(/^\s*[-•*]\s*/,"").trim()).filter(Boolean);
   return normStandards([{id:editingStd||uid(),kind:$("#sKind").value,title:$("#sTitle").value,when:$("#sWhen").value,toolId:$("#sTool").value,flowId:$("#sFlow").value,
-    keywords:$("#sKeys").value.split(",").map(x=>x.trim()).filter(Boolean),rules:lines($("#sMust").value).map(t=>({text:t,required:true})).concat(lines($("#sNice").value).map(t=>({text:t,required:false}))),updatedAt:Date.now()}])[0];
+    keywords:$("#sKeys").value.split(",").map(x=>x.trim()).filter(Boolean),rules:readRuleRows("#sRules").rules,updatedAt:Date.now()}])[0];
 }
 if($("#stdDlg")){
   $("#sKind").addEventListener("change",stdHint);
+  ruleRowsWire("#sRules","#sRuleAdd");
   $("#sSave").addEventListener("click",()=>{const s=stdFromDlg();if(!s){toast("Bitte einen Titel eingeben");return;}if(!s.rules.length){toast("Bitte mindestens eine Regel eintragen");return;}
-    state.standards=state.standards||[];const i=state.standards.findIndex(x=>x.id===s.id);if(i>=0)state.standards[i]=s;else state.standards.push(s);commit();$("#stdDlg").close();toast("Standard gespeichert");});
-  $("#sDelete").addEventListener("click",async()=>{if(!editingStd||!(await askConfirm("Diesen Standard löschen?","","Löschen")))return;state.standards=state.standards.filter(x=>x.id!==editingStd);commit();$("#stdDlg").close();});
+    {const bad=readRuleRows("#sRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
+    state.standards=state.standards||[];const i=state.standards.findIndex(x=>x.id===s.id),was=i>=0?state.standards[i]:null;if(i>=0)state.standards[i]=s;else state.standards.push(s);
+    /* who changed which standard when belongs in the approval log; the rule texts themselves stay in the standard */
+    if(!was||ruleStamp(was.rules)!==ruleStamp(s.rules)||was.title!==s.title||was.flowId!==s.flowId||was.toolId!==s.toolId)
+      audit("standard-geaendert",s.title,(was?"":L("Neu angelegt. ","Newly created. "))+rulesAuditText(s.rules),{standard:s.id,regelstand:ruleStamp(s.rules),vorher:was?ruleStamp(was.rules):""});
+    commit();$("#stdDlg").close();toast("Standard gespeichert");});
+  $("#sDelete").addEventListener("click",async()=>{if(!editingStd||!(await askConfirm("Diesen Standard löschen?","","Löschen")))return;const was=state.standards.find(x=>x.id===editingStd);state.standards=state.standards.filter(x=>x.id!==editingStd);
+    if(was)audit("standard-geloescht",was.title,rulesAuditText(was.rules),{standard:was.id,regelstand:ruleStamp(was.rules)});commit();$("#stdDlg").close();});
   $("#sCancel").addEventListener("click",()=>$("#stdDlg").close());
 }
 
@@ -11301,7 +11505,7 @@ async function runTool(name,a){
         rules:(Array.isArray(a.pflicht)?a.pflicht:[]).map(t=>({text:str(t),required:true})).concat((Array.isArray(a.empfehlungen)?a.empfehlungen:[]).map(t=>({text:str(t),required:false}))),updatedAt:Date.now()}])[0];
       if(!sd||!sd.rules.length)return "Titel und mindestens eine Regel fehlen.";
       const ok=await approve(`${STD_KINDS[sd.kind]} „${sd.title}“ erstellen`,(sd.when?"Gilt: "+sd.when+"\n\n":"")+sd.rules.map(r=>(r.required?"Pflicht: ":"Empfehlung: ")+r.text).join("\n"));if(!ok)return "Die Person hat abgelehnt.";
-      state.standards=state.standards||[];state.standards.push(sd);commit();return "Standard erstellt. Er gilt ab sofort.";}
+      state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Im Chat erstellt und von der Person erlaubt. ","Created in the chat and allowed by the person. ")+rulesAuditText(sd.rules),{standard:sd.id,regelstand:ruleStamp(sd.rules)});commit();return "Standard erstellt. Er gilt ab sofort.";}
     case "text_kopieren":{appPost({type:"copy",text:str(a.text)});activity("Text in die Zwischenablage gelegt");return "Kopiert.";}
     case "tabs_auflisten":{const r=await host({type:"tabs"});return JSON.stringify(r.tabs||[]);}
     case "tab_oeffnen":{const u=safeUrl(a.adresse);if(!u||!/^https?:/i.test(u))return "Nur https-Adressen.";activity(`Öffnet ${siteOf(u)||u}`);

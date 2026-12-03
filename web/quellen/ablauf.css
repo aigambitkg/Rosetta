@@ -36,6 +36,16 @@
 fieldset.std-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 12px 12px;display:grid;gap:12px;margin:0}
 fieldset.std-box legend{font-weight:800;padding:0 6px}
 .rule-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.rule-check{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 0 8px 12px;margin-bottom:4px;border-left:3px solid var(--line)}
+.rule-check-l{display:flex;gap:8px;align-items:center;font-size:.84rem;color:var(--muted)}
+.rule-check .field{width:auto;min-width:150px;padding:5px 8px;font-size:.86rem}
+.rule-check-p{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.rule-check-p .field{flex:1}
+.rule-ok{color:#2f8f5b;display:block}
+.rule-src{display:block;color:var(--muted);font-weight:400}
+.rule-bad{color:var(--alert);display:block;font-weight:600}
+.rule-stop{margin:6px 0 0;padding:8px 12px;border-left:4px solid var(--alert);background:color-mix(in srgb,var(--alert) 8%,transparent);font-size:.9rem}
+.run-checks .rule.auto input{accent-color:#2f8f5b}
 .rule-row button{border:1px solid var(--line);background:var(--panel-2);border-radius:var(--r);padding:4px 9px;cursor:pointer;color:var(--alert)}
 
 /* run dialog */

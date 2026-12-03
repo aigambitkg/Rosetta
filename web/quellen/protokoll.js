@@ -612,7 +612,7 @@ function mgmtData(days){
   const D=e=>e.daten||{};
   const runs=ev.filter(e=>e.art==="lauf"||e.art==="lauf-ohne-klick");
   const complete=runs.filter(e=>D(e).schritte!=null&&D(e).erledigt>=D(e).schritte).length;
-  const rules=runs.reduce((a,e)=>a+(Number(D(e).regeln)||0),0);
+  const rules=runs.reduce((a,e)=>a+(Number(D(e).regeln)||0),0),rulesAuto=runs.reduce((a,e)=>a+(Number(D(e).geprueft)||0),0);
   const cloud=ev.filter(e=>e.art==="ki-cloud"||e.art==="ki-cloud-datei"||e.art==="chat-cloud"),pseudo=cloud.filter(e=>D(e).pseudonym===true).length;
   const chatOk=ev.filter(e=>e.art==="chat-erlaubt").length,chatNo=ev.filter(e=>e.art==="chat-abgelehnt").length;
   const okChains=chains.filter(c=>c.ok).length;
@@ -635,7 +635,7 @@ function mgmtData(days){
   const old=people.filter(p=>current&&p.version&&p.version<current);if(old.length)hints.push(L(`${old.length} ${old.length===1?"Person nutzt":"Personen nutzen"} eine ältere Version des Team-Standards.`,`${old.length} ${old.length===1?"person uses":"people use"} an older version of the team standard.`));
   const unused=flows.filter(f=>f.known&&!f.runs);if(unused.length&&flows.length)hints.push(L(`${unused.length} freigegebene ${unused.length===1?"Ablauf wurde":"Abläufe wurden"} im Zeitraum nicht genutzt.`,`${unused.length} approved ${unused.length===1?"workflow was":"workflows were"} not used in the period.`));
   if(t.role==="gestalten"&&!state.prefs.teamCollect)hints.push(L("Die Protokolle des Teams werden nicht gesammelt. Diese Übersicht zeigt nur dein eigenes Protokoll. Einschalten im Freigabe-Protokoll.","Team logs are not collected. This overview shows only your own log. Switch it on in the approval log."));
-  return {teamSrc,chains,okChains,runs:runs.length,complete,rules,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
+  return {teamSrc,chains,okChains,runs:runs.length,complete,rules,rulesAuto,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
 }
 const pct=(a,b)=>b?Math.round(a*100/b)+" %":"–";
 function renderMgmt(){
@@ -646,7 +646,7 @@ function renderMgmt(){
       <span class="hint" style="margin:0">${esc(d.teamSrc?L(`Quelle: Protokolle von ${d.chains.length} Personen im Team-Ordner`,`Source: logs of ${d.chains.length} people in the team folder`):L("Quelle: dein eigenes Freigabe-Protokoll","Source: your own approval log"))}</span></div>
     <div class="kpis">
       ${tile(d.runs,L("Abläufe durchgeführt","Workflows run"),d.runs?L(`${pct(d.complete,d.runs)} vollständig`,`${pct(d.complete,d.runs)} complete`):"",d.runs&&d.complete<d.runs)}
-      ${tile(d.rules,L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),"")}
+      ${tile(d.rules,L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rulesAuto?L(`dazu ${d.rulesAuto} von Rosetta geprüft`,`plus ${d.rulesAuto} checked by Rosetta`):"")}
       ${tile(d.cloud,L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?L(`${pct(d.pseudo,d.cloud)} pseudonymisiert`,`${pct(d.pseudo,d.cloud)} pseudonymized`):"",d.cloud>d.pseudo)}
       ${tile(`${d.chatOk} / ${d.chatNo}`,L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),"")}
       ${tile(d.changes,L("Abläufe freigegeben oder geändert","Workflows approved or changed"),"")}
@@ -670,7 +670,7 @@ function mgmtPdf(){
   line(L("Übersicht Einhaltung","Compliance overview")+(d.teamSrc?` · ${team().name||"Team"}`:""),"F2",15,4);
   line(`${L("Zeitraum","Period")}: ${L(`letzte ${mgmtDays} Tage`,`last ${mgmtDays} days`)} · ${L("Stand","As of")} ${fmtDate.format(new Date())} ${fmtTime.format(new Date())} · Rosetta ${COCKPIT_VERSION}`,"F1",9,12);
   line(L("Kennzahlen","Key figures"),"F2",11,2);
-  [[L("Abläufe durchgeführt","Workflows run"),d.runs?`${d.runs} (${pct(d.complete,d.runs)} ${L("vollständig","complete")})`:"0"],[L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rules],[L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?`${d.cloud} (${pct(d.pseudo,d.cloud)} ${L("pseudonymisiert","pseudonymized")})`:"0"],[L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),`${d.chatOk} / ${d.chatNo}`],[L("Abläufe freigegeben oder geändert","Workflows approved or changed"),d.changes],[L("Protokolle unverändert","Logs unchanged"),`${d.okChains} / ${d.chains.length}`]]
+  [[L("Abläufe durchgeführt","Workflows run"),d.runs?`${d.runs} (${pct(d.complete,d.runs)} ${L("vollständig","complete")})`:"0"],[L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rulesAuto?`${d.rules} (${L(`dazu ${d.rulesAuto} von Rosetta geprüft`,`plus ${d.rulesAuto} checked by Rosetta`)})`:d.rules],[L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?`${d.cloud} (${pct(d.pseudo,d.cloud)} ${L("pseudonymisiert","pseudonymized")})`:"0"],[L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),`${d.chatOk} / ${d.chatNo}`],[L("Abläufe freigegeben oder geändert","Workflows approved or changed"),d.changes],[L("Protokolle unverändert","Logs unchanged"),`${d.okChains} / ${d.chains.length}`]]
     .forEach(([k,v])=>line(`${k}: ${v}`,"F1",10));
   y+=8;line(L("Handlungsbedarf","Action needed"),"F2",11,2);
   (d.hints.length?d.hints:[L("Alles in Ordnung.","All good.")]).forEach(h=>line("• "+h,"F1",10));
