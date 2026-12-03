@@ -67,8 +67,10 @@ Die Prüfliste steht in der Vorlage für Pull Requests (`.github/pull_request_te
   der Oberfläche, KI-Rechte nicht erweitert, Flags wie `ohne_klick` und `cloud_erlaubt` weiterhin nur durch Menschen setzbar.
 - **Nachweis:** Neue freigabepflichtige Aktionen erzeugen einen Eintrag im Freigabe-Protokoll.
 - **Rückweg getestet** bei mittel und hoch: Daten der neuen Version mit der Vorversion öffnen.
-- Bekannte Lücke: Es gibt noch keine automatischen Tests. Bis dahin prüft die Person, die den Pull Request
-  erstellt, von Hand und schreibt das Ergebnis in den Pull Request.
+- **Automatische Prüfungen:** `tests/bauen-und-pruefen.sh` baut und prüft Freigabe-Protokoll und Regeln im
+  echten Browser (Playwright). Alle Prüfungen müssen bestehen; neue Funktionen in diesen Bereichen bringen ihre
+  Prüfung mit. Alles andere prüft weiter die Person, die den Pull Request erstellt, von Hand und schreibt das
+  Ergebnis in den Pull Request.
 
 ## 4. Act: Handeln
 
@@ -138,7 +140,8 @@ Never commit keys, certificates, customer data or personal files.
 **Check.** Builds pass (`web/quellen/build.py`, `pakete/bauen.py`, `app/paket.sh`, `landing/bauen.py` as relevant);
 acceptance criteria shown in both languages; CSP not loosened, no new network access from the UI, AI permissions not widened;
 new approvals appear in the approval log; for medium and high risk, data from the new version opens in the previous version.
-There are no automated tests yet, so the author checks by hand and records the result in the pull request.
+`tests/bauen-und-pruefen.sh` builds and runs the automated checks for the approval log and rules (Playwright); all must pass.
+Everything else is still checked by hand and recorded in the pull request.
 
 **Act.** Kev merges, releases and approves every push. A release bumps `COCKPIT_VERSION`, builds packages and checksums,
 adds release notes, turns "Unreleased" in the changelog into the version, updates the README badge and both roadmaps.

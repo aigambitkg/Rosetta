@@ -15,4 +15,7 @@ Bauen: `python3 build.py` erzeugt `rosetta.html` (Online-Variante) und `rosetta-
 (lokale Variante mit Netzwerksperre). Für das Repo und die Pakete wird `rosetta-offline.html`
 als `web/rosetta.html` verwendet.
 
+Prüfen: `tests/bauen-und-pruefen.sh` (im Repo-Hauptordner) baut und lässt die automatischen Prüfungen für
+Freigabe-Protokoll und Regeln im Browser laufen (Playwright, Chromium).
+
 Der Auflöser existiert gleich in Python (`mcp/rosetta_mcp.py`); Änderungen an `ablauf-kern.js` dort nachziehen.

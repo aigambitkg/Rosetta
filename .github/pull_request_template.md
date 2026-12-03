@@ -27,6 +27,7 @@ Was wurde geändert? / What changed?
 ## Check
 
 - [ ] Baut ohne Fehler / builds pass (`web/quellen/build.py`, ggf. `pakete/bauen.py`, `app/paket.sh`, `landing/bauen.py`)
+- [ ] Automatische Prüfungen bestanden / automated checks pass (`tests/bauen-und-pruefen.sh`)
 - [ ] Abnahmekriterien vorgeführt, Deutsch und Englisch / acceptance criteria shown in DE and EN
 - [ ] CSP nicht gelockert, kein neuer Netzwerkzugriff der Oberfläche / CSP not loosened, no new network access
 - [ ] KI-Rechte nicht erweitert, `ohne_klick` und `cloud_erlaubt` nur durch Menschen / AI permissions unchanged

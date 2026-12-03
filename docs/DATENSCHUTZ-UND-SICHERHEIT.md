@@ -24,6 +24,8 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 |---|---|---|---|
 | H1 | Links mit gefährlichen Adressarten (`file:`, `ms-msdt:`, `search-ms:` u. a.) waren möglich; in einem importierten Vorlagenpaket hätten sie Programme starten können. Die Mac-App öffnete solche Links ohne Rückfrage. | hoch | **behoben**: gefährliche Adressarten werden beim Anlegen, Importieren und Öffnen gesperrt; die Mac-App öffnet Web- und Mail-Links direkt, andere Programme nur nach Rückfrage, lokale Dateien nie. |
 | H2 | Beim Löschen einer Vorlage landete ihre Tabelle (oft mit Personendaten) im Ordner `archiv/`, der von Git erfasst wurde. | hoch | **behoben**: `daten/archiv/*_tabelle.*` ist in `.gitignore`. |
+| H3 | Das Freigabe-Protokoll war nur verkettet: Wer die Datei ändern konnte, konnte die Kette neu berechnen. Der Name im Eintrag stammte aus „Meine Angaben“. Abgeschnittene oder gelöschte Protokolle fielen nicht auf. | hoch | **gemindert**: persönliche Signatur je Eintrag (ECDSA P-256), bestätigte Schlüssel-Codes im Team, Wasserstand, gegenseitige Gegenzeichnung. **Restrisiko:** Der Schlüssel liegt als Datei im Datenordner; wer als diese Person angemeldet ist oder ihren Ordner lesen kann, kann in ihrem Namen signieren. Schlüsselbund des Betriebssystems und Firmenanmeldung (SSO) sind geplant. |
+| H4 | Pflicht-Regeln aus Standards und Tools griffen in einem Lauf nur, wenn der Ablauf einen Checklisten-Schritt hatte; Regeln waren reiner Text; Änderungen an Regeln standen nicht im Protokoll. | hoch | **behoben**: Pflicht-Regeln kommen in jeden Lauf, Regeln können eine Prüfung tragen, die Rosetta selbst ausführt, Regeländerungen werden protokolliert. |
 | M1 | Speicherbegrenzung (Art. 5 Abs. 1 e) und Löschung (Art. 17): Das Archiv wuchs unbegrenzt; online blieben bis zu 30 Versionen inklusive Tabellen erhalten. | mittel | **behoben**: Aufbewahrungsfrist für das Archiv (unbegrenzt, 30, 90 Tage, 1 Jahr), „Archiv jetzt leeren“, „Alle Versionen löschen“, „Alle Cockpit-Daten aus diesem Browser entfernen“. |
 | M2 | Farbwerte aus importierten Dateien wurden ungeprüft in die Darstellung übernommen (mögliche CSS-Einschleusung). | mittel | **behoben**: nur Farbcodes im Format `#RRGGBB` werden akzeptiert. |
 | M3 | Der vollständige Lizenztext der eingebetteten QR-Bibliothek (MIT) fehlte. | mittel | **behoben**: `LICENSES/THIRD-PARTY.md`. |
@@ -73,7 +75,9 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 | KI-Modelle: Einstellungen (an/aus, Modell, lokale Adresse) | keiner | `einstellungen/ki-modelle.json` |
 | KI-Protokoll (Zeit, Anbieter, Modell, Ablauf, Zeichenzahl, Ergebnis; keine Inhalte) | gering | `einstellungen/ki-protokoll.jsonl` |
 | KI-Freigaben je Bereich und je Anhang | keiner | `einstellungen/ki-zugriff.json`, `einstellungen/anhaenge.json` |
-| Freigabe-Protokoll (Nummer, Zeit, Name aus „Meine Angaben“, Benutzerkonto, Art der Freigabe, Ablauf; keine Inhalte) | ja, Beschäftigtendaten | `freigaben/<Jahr>.jsonl`, Aufbewahrung Standard 6 Jahre |
+| Freigabe-Protokoll (Nummer, Zeit, Name aus „Meine Angaben“, Benutzerkonto, Art der Freigabe, Ablauf, Schlüssel-Code, Signatur; keine Inhalte) | ja, Beschäftigtendaten | `freigaben/<Jahr>.jsonl`, Aufbewahrung Standard 6 Jahre |
+| Persönlicher Protokoll-Schlüssel (privater Schlüssel, verlässt das Gerät nie; nicht weitergeben, nicht in Sicherungen für Dritte) | Kennung | `einstellungen/protokoll-schluessel.json` |
+| Bestätigte Mitglieder (Name, Konto, Schlüssel-Code) im Team-Standard | ja, Beschäftigtendaten | `einstellungen/team.json`, `team-vorgaben.json` im Team-Ordner |
 | Standards (Prozess, Tool, Szenario) | in der Regel keiner | `einstellungen/standards.json` |
 | Team-Standard im geteilten Firmenordner (Tools, Abläufe, Vorlagen, Standards, Signatur) | in der Regel keiner | `rosetta-team.json`, `standard/…` im Team-Ordner |
 | Freigabe-Protokoll im Team-Ordner (nur wenn das Team es festlegt) | ja, Beschäftigtendaten | `freigaben/<Konto>-<Jahr>.jsonl` im Team-Ordner |
@@ -127,7 +131,8 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 - Vertraulichkeit: Verarbeitung ausschließlich lokal; keine Übertragung; Netzwerksperre in Oberfläche
   und App; Daten nur im Benutzerprofil; keine Weitergabe in Paketen.
 - Integrität: Pfadprüfungen, Maskierung aller Eingaben, gesperrte Adressarten, Formel-Schutz in CSV;
-  Freigabe-Protokoll mit SHA-256-Kette (Änderungen fallen auf); Team-Standard mit ECDSA-Signatur (P-256).
+  Freigabe-Protokoll mit SHA-256-Kette, persönlicher Signatur je Eintrag, Wasserstand und Gegenzeichnung im Team
+  (Änderungen, abgeschnittene und gelöschte Protokolle fallen auf); Team-Standard mit ECDSA-Signatur (P-256).
 - Nachweisbarkeit (Art. 5 Abs. 2): Freigabe-Protokoll mit Export als PDF und CSV und fertiger Beschreibung für Datenschutzbeauftragte.
 - Verfügbarkeit: jede Änderung sofort als Datei; Archiv für gelöschte Vorlagen; Versionen (online);
   Sicherung als Datei jederzeit.

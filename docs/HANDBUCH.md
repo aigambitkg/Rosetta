@@ -13,7 +13,9 @@ Konzept: [`docs/ROSETTA-KONZEPT.md`](ROSETTA-KONZEPT.md) · KI-Anbindung: [`docs
 ## Die drei Bausteine
 
 1. **Tools mit Standards:** Je Tool stehen Zweck, Zuständigkeit, Stichworte und Regeln (Pflicht oder Hinweis).
-   Pflicht-Regeln erscheinen in Abläufen als Haken, die man nicht überspringen kann.
+   Pflicht-Regeln kommen in jeden Ablauf, der das Tool öffnet. Eine Regel kann eine **Prüfung** tragen
+   (Feld ausgefüllt, Format, erlaubter Wert, Zahlenbereich, verbotene oder geforderte Wörter): Dann prüft Rosetta
+   selbst und sperrt den Start oder den Schritt. Regeln ohne Prüfung erscheinen als Haken, die man nicht überspringen kann.
 2. **Abläufe (Ketten):** Felder einmal ausfüllen, dann Schritte der Reihe nach: Text oder Vorlage erzeugen,
    kopieren, Tool öffnen, E-Mail vorbereiten, Dateinamen bilden, Checkliste, Aufgabe anlegen, Protokoll speichern.
    Deterministisch: gleiche Eingaben ergeben immer dieselben Ergebnisse. Feldregeln (Pflicht, E-Mail, Datum,
@@ -46,7 +48,9 @@ Wichtig im Überblick:
 - **Team-Standard:** Eine Person gestaltet und veröffentlicht in einen Ordner, den die Firma schon teilt (OneDrive,
   SharePoint, Google Drive, Netzlaufwerk). Alle anderen treten per Code bei und sehen eine einfache Ansicht.
   Jede Version ist unterschrieben (ECDSA); persönliche Daten bleiben lokal. Ohne geteilten Ordner geht es per Team-Datei.
-- **Freigabe-Protokoll** (Ordner `freigaben/`, SHA-256-verkettet, Export als PDF und CSV, Aufbewahrung einstellbar)
+- **Freigabe-Protokoll** (Ordner `freigaben/`, SHA-256-verkettet, je Eintrag mit dem persönlichen Schlüssel signiert,
+  Export als PDF und CSV, Aufbewahrung einstellbar). Im Team bestätigt die gestaltende Person je Mitglied einmal den
+  Schlüssel-Code (am besten am Telefon oder persönlich vergleichen); Rosetta meldet fehlende Einträge am Ende
   und **Übersicht für die Leitung** ohne Zahlen je Person.
 - **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux
   (noch nicht auf echter Windows-Hardware getestet).

@@ -24,7 +24,7 @@ DOCS = [("docs/DATENSCHUTZ-UND-SICHERHEIT.md", "DATENSCHUTZ-UND-SICHERHEIT.md"),
         ("LICENSE", "LIZENZ-Apache-2.0.txt"), ("LICENSES/THIRD-PARTY.md", "DRITTSOFTWARE-LIZENZEN.md")]
 SEED = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "ablaeufe"]
 # personal or machine-specific files never go into a package
-NEVER = {"meine-angaben.json", "nutzung.json", "mcp-protokoll.jsonl", "start.json", "team.json", "team-schluessel.json",
+NEVER = {"meine-angaben.json", "nutzung.json", "mcp-protokoll.jsonl", "start.json", "team.json", "team-schluessel.json", "protokoll-schluessel.json",
          "team-stand.json", "ki.json", "ki-protokoll.jsonl"}
 WEBVIEW2 = ("microsoft.web.webview2", "1.0.3240.44")
 

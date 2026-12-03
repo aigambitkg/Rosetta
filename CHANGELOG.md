@@ -8,6 +8,33 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Produktionsreife: Nachweis und Regeln
+- **Freigabe-Protokoll, persönliche Signatur.** Jede Person bekommt beim ersten Start einen eigenen Schlüssel
+  (ECDSA P-256). Jeder neue Eintrag ist damit signiert; das Protokoll zeigt je Eintrag den Schlüssel-Code.
+  Wer nur die Datei ändern kann, kann die Kette neu berechnen, aber keine gültige Signatur erzeugen.
+- **Bestätigte Personen im Team.** Wer das Team gestaltet, bestätigt je Mitglied einmal den Schlüssel-Code.
+  Die Übersicht zeigt je Protokoll: bestätigt, offen, Schlüssel gewechselt oder nicht signiert.
+- **Wasserstand und Gegenzeichnung.** Rosetta merkt sich den letzten Eintrag außerhalb des Protokolls und meldet,
+  wenn Einträge am Ende fehlen oder das Protokoll gelöscht wurde. Im Team zeichnen Gestaltende und Mitglieder
+  gegenseitig den Stand gegen (höchstens einmal in 20 Stunden), ohne Server.
+- **Sammlung im Team-Ordner ohne Dauerlücken.** War der Ordner nicht erreichbar, werden fehlende Zeilen nachgereicht.
+- **Prüfbare Regeln.** Eine Regel kann eine Prüfung tragen: Feld ausgefüllt, Format, erlaubter Wert, Zahlenbereich,
+  verbotene oder geforderte Wörter. Rosetta prüft selbst, sperrt den Start oder den ausgehenden Schritt und
+  schreibt „Regelstand“ und Zahl der geprüften Regeln ins Protokoll. Regeln ohne Prüfung hakt weiter eine Person ab.
+- **Pflicht-Regeln greifen immer.** Regeln aus Standards und Tools kommen in jeden Lauf, auch wenn der Ablauf
+  keinen eigenen Checklisten-Schritt hat. Läufe ohne Klick starten nicht, wenn eine Pflicht-Regel eine Person
+  braucht oder verletzt ist.
+- **Regeländerungen im Protokoll.** Anlegen, Ändern und Löschen von Standards und Tool-Regeln wird protokolliert.
+- **Ehrlicher Text für Datenschutzbeauftragte:** beschreibt, was die Sicherung leistet und was nicht.
+- **Erste automatische Prüfungen:** `tests/bauen-und-pruefen.sh` (31 Prüfungen, Playwright).
+- Datenformat nur erweitert: ältere Versionen lesen Protokoll, Standards und Tools weiter. Schalter zum Abschalten:
+  `AUDIT_SWITCH`, `RULE_SWITCH`. Bekannte Grenze: Der Schlüssel liegt als Datei im Datenordner
+  (Betriebssystem-Schlüsselbund folgt mit den Apps).
+
+*EN: Approval log entries are signed with a personal key and members are confirmed by the team designer; a high-water
+mark and mutual countersigning reveal truncated or deleted logs. Rules can carry a check that Rosetta runs itself;
+mandatory rules from standards and tools now apply to every run and rule changes are logged. First automated tests.*
+
 ### Dokumentation
 - Neu: `CHANGELOG.md` (diese Datei) und [`docs/ENTWICKLUNGSPROZESS.md`](docs/ENTWICKLUNGSPROZESS.md):
   jede Änderung nach PDCA (Planen, Umsetzen, Prüfen, Handeln) mit PACE-Plan (Primär, Alternative, Notfallplan, Not-Aus).
