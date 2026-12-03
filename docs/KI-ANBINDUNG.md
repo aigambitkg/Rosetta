@@ -32,7 +32,7 @@ Werkzeuge: `rosetta_anleitung`, `wegweiser`, `tools_auflisten`, `vorlagen_auflis
 `ablaeufe_auflisten`, `ablauf_lesen`, `ablauf_pruefen`, `ablauf_entwurf_anlegen`, `ablauf_probelauf`,
 `ablauf_vorbereiten`, `ki_zugriff`, `aufgaben_lesen`, `protokolle_auflisten`, `protokoll_lesen`,
 `anhaenge_auflisten`, `anhang_lesen`, `vorlage_vorschlagen`, `tool_vorschlagen`, `aufgabe_vorschlagen`,
-`protokoll_vorschlagen`, `ablauf_ausfuehren`, `laeufe_lesen`.
+`protokoll_vorschlagen`, `ablauf_ausfuehren`, `laeufe_lesen`, `standards_lesen`, `standard_vorschlagen` (25 Werkzeuge).
 
 **KI-Modelle in Abläufen (Stufe D):** Es gibt zwei Wege, ein Modell zu nutzen.
 1. *Über dein Abo (MCP):* Claude Desktop, ChatGPT oder ein anderes MCP-Programm nutzt Rosetta über diesen Server
@@ -41,10 +41,10 @@ Werkzeuge: `rosetta_anleitung`, `wegweiser`, `tools_auflisten`, `vorlagen_auflis
    („Bleibt auf diesem Gerät“ oder „Geht an: Anthropic, Cloud“) und schickt ihn erst auf Klick ab. Die Antwort ist danach
    als Feld nutzbar, z. B. `{{Kurzfassung}}`. Voraussetzungen: Einstellungen > *KI-Modelle* > *KI-Schritte erlauben*
    (Standard aus). Lokal: Ollama auf diesem Gerät, Modellname eintragen. Anthropic: Schlüssel unter *Anthropic-Schlüssel*
-   sichern (liegt im Schlüsselbund von macOS bzw. im Secret Service unter Linux, nie im Datenordner) **und** im Ablauf
+   sichern (liegt im Schlüsselbund von macOS, im Secret Service unter Linux bzw. in der Windows-Anmeldeinformationsverwaltung, nie im Datenordner) **und** im Ablauf
    *Senden an Anthropic erlauben* einschalten. Standardmodell ist Claude Opus 5.5; bei Opus und Sonnet springt bei einer
    Ablehnung automatisch ein Ausweichmodell ein. Jede Anfrage steht ohne Inhalte in `einstellungen/ki-protokoll.jsonl`.
-   Nur in der Mac- und Linux-App; die Browser-Version sendet nie etwas. KI-Schritte laufen nie „ohne Klick“.
+   Nur in den Apps für Mac, Linux und Windows; die Browser-Version ohne App sendet nie etwas. KI-Schritte laufen nie „ohne Klick“.
    Die MCP-KI kann Abläufe mit KI-Schritten entwerfen, aber weder die Cloud-Freigabe setzen noch selbst senden.
 
 **Rosetta-Chat (ab 2026-12-01.2):** Oben rechts *✦ Chat*. Du schreibst eine Aufgabe, die KI plant und erledigt sie mit

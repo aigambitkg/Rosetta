@@ -1,6 +1,9 @@
 # Rosetta – Konzept
 
-**Stand:** 30.11.2026 · Grundlage: Cockpit (Version 2026-11-04.1)
+**Stand:** 03.12.2026 · aktuelle Version 2026.12.01.9 (veröffentlicht) · Grundlage: Cockpit (Version 2026-11-04.1)
+
+Was sich je Version geändert hat: [`CHANGELOG.md`](../CHANGELOG.md). Wie Änderungen ab jetzt geplant und geprüft werden:
+[`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
 
 ## Hauptziel
 
@@ -148,8 +151,8 @@ Sicherheitsregeln (zusätzlich zu `MCP-Konzept.md`):
   „Was möchtest du tun?“ (Taste `/`), Starten immer als goldener Knopf.
 - **Tools als Tabs:** Auf Mac (echte macOS-Tabs) und Linux öffnen Tools und Websites als Tab in Rosetta.
   Eine Website bekommt genau einen Tab, Anmeldungen bleiben erhalten. Rosetta selbst bleibt ohne Netz;
-  die Tabs sind getrennte Ansichten ohne Zugriff auf Rosetta-Daten. Windows (Browser-Version) öffnet je Tool
-  ein festes Browserfenster. Einstellbar unter „Tools und Websites öffnen“.
+  die Tabs sind getrennte Ansichten ohne Zugriff auf Rosetta-Daten. Seit 2026.12.01.5 kann das auch die Windows-App;
+  nur die Browser-Version ohne App öffnet je Tool ein festes Browserfenster. Einstellbar unter „Tools und Websites öffnen“.
 - **Verknüpfungen:** Aufgaben und Protokolle merken sich ihren Ablauf (Knopf „▶ Ablauf“). Der Schritt
   „Protokoll“ kann eine Protokoll-Vorlage nutzen; deren Felder werden beim Start abgefragt.
   Vorlagen zeigen, in welchen Abläufen sie stecken.
@@ -158,7 +161,7 @@ Sicherheitsregeln (zusätzlich zu `MCP-Konzept.md`):
   Ablaufs erscheinen die Unterlagen des Ablaufs, seiner Tools und Vorlagen. Ausführbare Dateien werden
   nie direkt geöffnet, nur im Ordner gezeigt. Die MCP-Schnittstelle sieht die Dateinamen und den Text nur von Anhängen mit Freigabe **KI**.
 
-## Horizont: KI arbeitet vollständig mit Rosetta (geplant)
+## Horizont: KI arbeitet vollständig mit Rosetta (Stufen A bis E umgesetzt)
 
 Hauptziel bleibt: Standards so einfach wie möglich befolgen. Die KI ist ein **optionaler Mitarbeiter**,
 der dieselben Bausteine nutzt wie ein Mensch, nie mehr Rechte hat und jede Wirkung nach außen freigeben lässt.
@@ -208,16 +211,26 @@ der dieselben Bausteine nutzt wie ein Mensch, nie mehr Rechte hat und jede Wirku
 - Entscheidung (Kev, 2026-11-30): Rosetta darf selbst an Cloud-Anbieter senden, aber nur nach Freigabe
   **je Ablauf**. Ohne Freigabe bleibt alles lokal.
 
-**Stufe E – Windows mit echten Tabs** (zurückgestellt, braucht einen Windows-Rechner zum Bauen und Testen)
-- Eigene Windows-App mit WebView2 (wie Mac/Linux): Tabs, Anhänge mit Doppelklick, gleicher Datenordner.
+**Stufe E – Windows mit echten Tabs** ✓ gebaut in 2026.12.01.5, **noch nicht auf echter Windows-Hardware getestet**
+- Eigene Windows-App mit WebView2 (wie Mac/Linux): Tabs, Anhänge, KI und Chat, gleicher Datenordner, Setup ohne Administratorrechte.
+- Schlüssel für Anthropic in der Windows-Anmeldeinformationsverwaltung. Test auf echter Hardware gehört zum Pilot.
 
 Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist einzeln nutzbar und abschaltbar.
+
+## Stand nach dem ersten Release (03.12.2026)
+
+- **Veröffentlicht:** GitHub-Release `v2026.12.01.9` (Windows `.exe`, macOS `.dmg`, Linux `.deb`, Prüfsummen),
+  Landingpage live auf rosetta-aigambit.netlify.app mit direktem Download, öffentlicher Roadmap und FAQ.
+- **Fertig seit dem Konzept:** Onboarding mit Startpaketen, Team-Standard über den geteilten Firmenordner (signiert),
+  Freigabe-Protokoll mit Export und Aufbewahrung, Übersicht für die Leitung, Deutsch und Englisch, eigene Windows-App.
+- **Offen (Reihenfolge laut Roadmap):** signierte Installer und Updates nach Zustimmung (Kosten vorher Kev vorlegen),
+  Pilot mit ersten Teams inklusive Test auf echter Windows-Hardware, SSO und MDM-Verteilung, eigene Domain.
+- **Arbeitsweise:** jede weitere Änderung nach [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md).
 
 ## Weitere Ideen (bewusst noch nicht geplant)
 
 1. **API-Modul (opt-in):** Schrittart `senden` für ausgewählte Tools (Slack-Webhook, HubSpot, Notion) mit
    Token im System-Schlüsselbund, Freigabe je Tool, Protokoll je Sendung. Eigenes Datenschutzkonzept nötig.
-2. **Team-Standards verteilen:** Abläufe und Regeln als Paket (wie Vorlagenpakete) mit Versionsnummer;
-   „Standard von IT“ schreibgeschützt markieren.
+2. ~~**Team-Standards verteilen**~~ ✓ umgesetzt in 2026.12.01.5 als signierter Team-Standard im geteilten Ordner (Rollen Gestalten und Nutzen).
 3. **Auslöser:** Abläufe zu festen Zeiten vorschlagen („Jeden Freitag: Wochenabschluss“), weiterhin mit Start per Klick.
 4. **Bedingungen:** einfache Verzweigung „wenn Feld X = Y, Schritt überspringen“.

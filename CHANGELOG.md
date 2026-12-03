@@ -1,0 +1,117 @@
+# Changelog
+
+Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `JJJJ.MM.TT.N`
+(Tag der Fertigstellung, laufende Nummer). Jede Änderung durchläuft den Ablauf in
+[`docs/ENTWICKLUNGSPROZESS.md`](docs/ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
+
+*All notable changes to Rosetta, newest first. Versions are `YYYY.MM.DD.N`. Every entry has a short English line.*
+
+## [Unveröffentlicht / Unreleased]
+
+### Dokumentation
+- Neu: `CHANGELOG.md` (diese Datei) und [`docs/ENTWICKLUNGSPROZESS.md`](docs/ENTWICKLUNGSPROZESS.md):
+  jede Änderung nach PDCA (Planen, Umsetzen, Prüfen, Handeln) mit PACE-Plan (Primär, Alternative, Notfallplan, Not-Aus).
+- Neu: Vorlage für Pull Requests mit PDCA- und PACE-Abfrage (`.github/pull_request_template.md`).
+- Aktualisiert auf den Stand nach dem Release 2026.12.01.9: Konzept, Handbuch, KI-Anbindung, MCP-Konzept,
+  Datenschutz und Sicherheit, README (Windows-App mit Tabs und KI, Freigabe-Protokoll, Team-Ordner).
+
+*EN: Added changelog, development process (PDCA with PACE plan) and PR template; docs brought up to date after release 2026.12.01.9.*
+
+## Landingpage, 03.12.2026 (Pull Request #1)
+
+Live auf <https://rosetta-aigambit.netlify.app>, gebaut von Netlify aus `main` (`python3 landing/bauen.py`).
+
+- **Direkter Download:** Die Knöpfe starten die Datei für das erkannte System (Windows `.exe`, Mac `.dmg`, Linux `.deb`)
+  aus dem GitHub-Release. Behoben: Ein Fehler der GitHub-API beim Bauen hat alle Download-Links durch „Download folgt in Kürze“
+  ersetzt. Links werden jetzt nur noch ausgeblendet, wenn GitHub sicher antwortet, dass die Datei fehlt.
+- **Neue Bereiche:** Was ist Rosetta, Nutzen mit Status (Verfügbar / In Arbeit), echte Bildschirmfotos, Open Source,
+  öffentliche Roadmap ohne Termine (Schon da, Jetzt, Als Nächstes, Später), FAQ.
+- **Live-Demo** des mitgelieferten Ablaufs „Datei nach Standard ablegen“ mit echter SHA-256-Kette,
+  Team-Geschichte mit fixiertem Bild, Tool-Laufband, Zähler, Scroll-Fortschritt; reduzierte Bewegung wird respektiert.
+- **Auffindbarkeit:** FAQPage und JSON-LD (Organization, WebSite, SoftwareApplication, SoftwareSourceCode), canonical,
+  hreflang, `llms.txt`, `robots.txt`, Sitemap. Kein automatischer Sprachsprung mehr, nur ein Hinweis.
+- Alle Texte zweisprachig in `landing/seite.html` (`⟦Deutsch¦English⟧`), FAQ und Fakten in `landing/inhalt.py`.
+
+*EN: Landing page live on Netlify: direct downloads from the GitHub release (fixed the "download coming soon" fallback), new sections, public roadmap, live demo, FAQ and structured data.*
+
+## [2026.12.01.9] – Release veröffentlicht am 03.12.2026
+
+GitHub-Release `v2026.12.01.9` mit `Rosetta-Setup.exe`, `Rosetta.dmg`, `rosetta_2026.12.01.9_all.deb` und `SHA256SUMS.txt`.
+Release Notes: [`docs/releases/2026.12.01.9.md`](docs/releases/2026.12.01.9.md).
+
+- Neues Logo (Stein mit drei Schriftbändern) in App, Installern und Landingpage; alle Icons aus einer Quelle (`icons/erzeugen.py`).
+- README nach GitHub-Standard (Deutsch und Englisch, FAQ); Detail-Doku in [`docs/HANDBUCH.md`](docs/HANDBUCH.md).
+- Landingpage für Netlify vorbereitet: `netlify.toml`, Downloads über GitHub Releases, Sicherheits-Header,
+  Impressum und Datenschutz von ai-gambit.com.
+- Pakete enthalten die Apache-2.0-Lizenz.
+- Bekannt: Installer noch nicht signiert; Windows-App noch nicht auf echter Windows-Hardware getestet.
+
+*EN: New logo, GitHub-standard README and handbook, landing page ready for Netlify, licence in packages. Known: unsigned installers, Windows app not yet tested on real hardware.*
+
+## [2026.12.01.8] – 01.12.2026
+
+- Erste Veröffentlichung der Quellen auf GitHub (`aigambitkg/Rosetta`, Apache 2.0): App, Apps für Windows, Linux und macOS,
+  Landingpage, Dokumentation.
+
+*EN: First public source release on GitHub under Apache 2.0.*
+
+## [2026.12.01.7] – 01.12.2026
+
+- **Deutsch und Englisch** in der ganzen App und auf der Landingpage, beim ersten Start und in den Einstellungen wählbar.
+- **Freigabe-Protokoll:** wer hat wann was freigegeben, eine Datei je Jahr (`freigaben/<Jahr>.jsonl`), SHA-256-verkettet,
+  Export als PDF und CSV, Aufbewahrung 1, 3, 6 (Standard) oder 10 Jahre, fertige Beschreibung für Datenschutzbeauftragte.
+  Im Team optional zusätzlich im Team-Ordner gesammelt (`einstellungen/team-vorgaben.json`).
+- **Übersicht für die Leitung:** Kennzahlen zur Einhaltung der Standards, bewusst ohne Zahlen je Person.
+
+*EN: Full English UI, tamper-evident approval log with export and retention, management overview without per-person figures.*
+
+## [2026.12.01.5 – .6] – 01.12.2026
+
+- **Start-Seite** mit „Was möchtest du tun?“, Einrichtung mit fünf Fragen und **Startpakete** je Bereich
+  (Vertrieb, Marketing, Personal, Buchhaltung, Projekte, Service, Leitung, „KI sicher nutzen“).
+- **Team-Standard** über einen geteilten Firmenordner (OneDrive, SharePoint, Google Drive, Netzlaufwerk): Rollen
+  „Gestalten“ und „Nutzen“, Beitritt per Code, jede Version signiert (ECDSA P-256), Erste-Woche-Pfad für Neue.
+- **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat; Setup per NSIS ohne Administratorrechte.
+- **Installer:** `.exe` (Windows), `.deb` (Linux), `.dmg` (macOS); Signieren per Umgebungsvariablen vorbereitet.
+
+*EN: Start page, onboarding and starter packs, signed team standard via shared folder, native Windows app, installers for all three systems.*
+
+## [2026.12.01.4] – 01.12.2026
+
+- Pseudonymisierung je Kategorie und je eigener Vorlagen-Variable, gleiche Regeln in Oberfläche und MCP-Server.
+- Chat legt auf Auftrag Tools an (`tool_erstellen`); Inhalt rückt bei offenem Chat neben den Chat.
+
+*EN: Pseudonymization per category and template variable; chat can create tools; layout with open chat.*
+
+## [2026.12.01.3] – 01.12.2026
+
+- Tab **Standards** (Prozess, Tool, Szenario) mit Pflicht-Regeln zum Abhaken bei jeder Freigabe.
+- Chat erstellt Vorlagen, Abläufe, Standards und Protokolle nach Freigabe.
+- **Pseudonymisierung** vor jedem Cloud-Versand (Chat, KI-Schritt, MCP), Standard an, je Chat und Ablauf abschaltbar.
+- MCP-Server mit 25 Werkzeugen (u. a. `standards_lesen`, `standard_vorschlagen`); Anleitung für Claude Desktop mit Abo.
+
+*EN: Standards tab, chat creates content after approval, pseudonymization before every cloud request, 25 MCP tools.*
+
+## [2026.12.01.1 – .2] – 01.12.2026
+
+- **Rosetta-Chat:** Aufgabe in Worten, die KI nutzt Abläufe, Vorlagen, Aufgaben und Notizen und bedient Websites in Tabs.
+  Modell je Chat (lokal oder Anthropic mit eigener Freigabe). Absenden, Speichern, Löschen, Bezahlen nur nach Klick der Person.
+
+*EN: Rosetta chat with local or Anthropic model; actions with external effect only after the person clicks.*
+
+## [2026.11.30.5 – .8] – 30.11.2026
+
+- **Stufe A (.5):** MCP liest Aufgaben, Protokolle und Anhänge nur mit Freigabe (Standard aus); KI schlägt vor, Mensch übernimmt.
+- **Stufe B (.6):** Abläufe mit nur lokalen Schritten dürfen „ohne Klick“ laufen; nur ein Mensch setzt das; Laufprotokoll.
+- **Stufe D (.7):** Schritt „KI fragen“ (lokal über Ollama oder Anthropic nur mit Freigabe je Ablauf), Schlüssel im System-Schlüsselbund.
+- **Stufe C (.8):** „Aus Foto oder PDF ausfüllen“; erkannte Werte füllen nur leere Felder und sind markiert.
+
+*EN: AI stages A–D: approved MCP access, headless local runs, AI step (local or Anthropic per workflow), fill from photo or PDF.*
+
+## [2026.11.30.1 – .4] – 30.11.2026
+
+- Aus „Cockpit“ wird **Rosetta**: Tools mit Zweck, Zuständigkeit und Regeln, **Abläufe** als deterministische Ketten,
+  Wegweiser „Was möchtest du tun?“, MCP-Server für Entwürfe.
+- Design in den AI-Gambit-Farben, Tools als Tabs (Mac, Linux), Anhänge, Verknüpfungen zwischen Abläufen, Aufgaben und Protokollen.
+
+*EN: Cockpit becomes Rosetta: tools with rules, deterministic workflows, guide, MCP server, tabs and attachments.*

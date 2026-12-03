@@ -1,10 +1,11 @@
 # MCP-Anbindung: Konzept und Sicherheitsvorgaben
 
-**Status (30.11.2026):** Mit Rosetta umgesetzt in `mcp/rosetta_mcp.py`, abgestimmt auf Abläufe:
+**Status (03.12.2026, Version 2026.12.01.9):** Mit Rosetta umgesetzt in `mcp/rosetta_mcp.py`, abgestimmt auf Abläufe:
 lesen (Tools, Vorlagen, Abläufe, Wegweiser), prüfen und probelaufen, Ablauf-**Entwürfe** anlegen
 (`daten/ablaeufe/`, Status „entwurf“, erst nach Freigabe durch einen Menschen nutzbar) und Starts
-vorbereiten (`daten/auftraege/`, ausgeführt nur vom Menschen in Rosetta). Tabellen, Protokolle,
-Aufgaben und Meine Angaben liest der Server nicht. Phase 3 ist nicht umgesetzt.
+vorbereiten (`daten/auftraege/`, ausgeführt nur vom Menschen in Rosetta). Tabellen und Meine Angaben liest der Server nie;
+Aufgaben, Protokolle und Anhang-Texte nur nach Freigabe in Rosetta (Stufe A, Standard aus). Phase 3 ist nicht umgesetzt.
+Inzwischen 25 Werkzeuge, Pseudonymisierung jeder Ausgabe (Standard an); Details in den Abschnitten unten.
 Werkzeuge und Einrichtung: `docs/KI-ANBINDUNG.md`. Der Text unten ist das ursprüngliche Konzept.
 **Stand:** Oktober 2026. Die Angaben zu fremden Programmen vor der Umsetzung erneut prüfen.
 
@@ -100,7 +101,7 @@ Auflagen für Cloud-Modelle (Claude, Gemini):
 
 **Umgesetzt (Stufe D, Version 2026-11-30.7): Modelle anschließen**
 - Abo: Rosetta bleibt MCP-Server (stdio), das MCP-Programm nutzt sein eigenes Abo.
-- API: Schritt `ki` (`text`, `ergebnis`, `anbieter`: `lokal` oder `anthropic`). Der Host (Mac/Linux) sendet, nie die Seite.
+- API: Schritt `ki` (`text`, `ergebnis`, `anbieter`: `lokal` oder `anthropic`). Der Host (App für Mac, Linux oder Windows) sendet, nie die Seite.
   Prüft vor jedem Senden erneut: KI an (`einstellungen/ki-modelle.json`), bei Anthropic `cloud_erlaubt` im Ablauf und Schlüssel
   im System-Schlüsselbund; lokale Adressen nur localhost. Protokoll `einstellungen/ki-protokoll.jsonl` ohne Inhalte.
 - Entwürfe der KI bekommen nie `cloud_erlaubt` oder `ohne_klick`; der Probelauf zeigt nur den Text, keine Antwort.
