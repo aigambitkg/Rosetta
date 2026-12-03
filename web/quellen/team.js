@@ -13,7 +13,10 @@ const APP_TEAM=APP&&APP_FEATURES.includes("team");
 function normTeam(t){t=t&&typeof t==="object"?t:{};
   return {role:["gestalten","nutzen"].includes(t.role)?t.role:"",name:str(t.name).slice(0,80),fp:str(t.fp).slice(0,20),joined:str(t.joined).slice(0,10),
     seen:Number(t.seen)||0,seenFiles:t.seenFiles&&typeof t.seenFiles==="object"?t.seenFiles:{},simple:t.simple===true,news:t.news&&typeof t.news==="object"?t.news:null};}
-function teamToJson(t,first){return JSON.stringify({rolle:t.role,name:t.name,code:t.fp,beigetreten:t.joined||undefined,gesehene_version:t.seen,gesehene_dateien:t.seenFiles,einfache_ansicht:t.simple||undefined,erste_woche_auswahl:first&&first.length?first:undefined,
+/* people whose key code the designing person compared and confirmed: {person (name of their log file), name, code, am} */
+function normMembers(a){const seen=new Set();return (Array.isArray(a)?a:[]).filter(m=>m&&/^[A-Za-z0-9._@-]{1,80}$/.test(str(m.person))&&/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(str(m.code))&&!seen.has(m.person)&&seen.add(m.person))
+  .map(m=>({person:str(m.person),name:str(m.name).slice(0,120),code:str(m.code),am:str(m.am).slice(0,10)})).slice(0,500);}
+function teamToJson(t,first,members){return JSON.stringify({rolle:t.role,name:t.name,code:t.fp,beigetreten:t.joined||undefined,gesehene_version:t.seen,gesehene_dateien:t.seenFiles,einfache_ansicht:t.simple||undefined,erste_woche_auswahl:first&&first.length?first:undefined,mitglieder:members&&members.length?members:undefined,
   hinweis:"Nur auf diesem Rechner. Der Ordner des Team-Standards steht in den Einstellungen der App, nicht hier."},null,2)+"\n";}
 function teamFromJson(o){return o?normTeam({role:o.rolle,name:o.name,fp:o.code,joined:o.beigetreten,seen:o.gesehene_version,seenFiles:o.gesehene_dateien,simple:o.einfache_ansicht===true}):null;}
 function team(){if(!state.prefs.team||typeof state.prefs.team!=="object")state.prefs.team=normTeam(null);return state.prefs.team;}
@@ -75,6 +78,8 @@ function teamStrip(st){
 async function teamReceive(live){
   teamLive=live&&live.dir?live:null;
   if(!teamLive){teamCheck=null;render();return;}
+  /* the team folder was read again: hand in own log lines it does not have yet, then countersign what was seen */
+  setTimeout(()=>{try{auditKeyReady.then(()=>{auditTeamFill();auditWitness();});}catch(e){}},0);
   const r=await verifyTeam(teamLive.files||[]);teamCheck=r;const t=team();
   if(!t.role){render();return;}            // waiting for the person to confirm the code
   if(t.role==="gestalten"&&teamPendingPublish){teamPendingPublish=false;await teamPublish();return;}
@@ -161,7 +166,8 @@ function teamPublishFiles(){
   const sub=Object.assign({},state,{flows:(state.flows||[]).filter(f=>f.status!=="entwurf"),orders:[],proposals:[],tasks:[],notes:[],absences:[],attachments:[],runs:[],templates:state.templates.map(p=>Object.assign({},p,{rows:[],usedAt:0}))});
   const all=stateToFiles(sub).filter(f=>TEAM_FOLDERS.includes(f.path.split("/")[0])||f.path==="einstellungen/standards.json");
   all.push({path:"einstellungen/erste-woche.json",content:JSON.stringify({ablaeufe:(state.prefs.teamFirstPick||[]).filter(id=>flowById(id)).slice(0,5),hinweis:"Abläufe, die neue Kolleginnen und Kollegen in der ersten Woche einmal geführt durchspielen."},null,2)+"\n"});
-  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,hinweis:"Vorgaben der gestaltenden Person für alle im Team. freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners."},null,2)+"\n"});
+  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,gestaltung:auditMe(),mitglieder:normMembers(state.prefs.teamMembers).map(m=>({person:m.person,name:m.name,code:m.code,am:m.am})),
+    hinweis:"Vorgaben der gestaltenden Person für alle im Team. freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners. gestaltung: Name des Protokolls der gestaltenden Person. mitglieder: Personen, deren Schlüssel-Code die gestaltende Person verglichen und bestätigt hat."},null,2)+"\n"});
   return all.map(f=>({path:"standard/"+f.path,content:f.content}));
 }
 async function teamBuild(){
@@ -210,7 +216,7 @@ async function teamCreate(){
   const t=team();t.role="gestalten";t.name=name.slice(0,80);const jwk=await teamKeys();t.fp=await fingerprint(jwk);commit();
   teamPendingPublish=true;appPost({type:"teamPick",mode:"publish"});toast("Wähle einen Ordner, den dein Team schon teilt (OneDrive, SharePoint, Drive …).");
 }
-function teamLeave(){const t=team();if(t.role)audit("team-verlassen",t.name,t.role==="gestalten"?L("Gestaltet den Team-Standard nicht mehr.","No longer designs the team standard."):L("Nutzt den Team-Standard nicht mehr.","No longer uses the team standard."));state.prefs.team=normTeam({simple:false});teamCache=null;state.prefs.teamCache=null;teamCheck=null;teamOverlayFresh();appPost({type:"teamLeave"});commit();if(t.role)toast("Team-Standard verlassen. Deine eigenen Daten bleiben.");}
+function teamLeave(){const t=team();state.prefs.teamMembers=[];if(t.role)audit("team-verlassen",t.name,t.role==="gestalten"?L("Gestaltet den Team-Standard nicht mehr.","No longer designs the team standard."):L("Nutzt den Team-Standard nicht mehr.","No longer uses the team standard."));state.prefs.team=normTeam({simple:false});teamCache=null;state.prefs.teamCache=null;teamCheck=null;teamOverlayFresh();appPost({type:"teamLeave"});commit();if(t.role)toast("Team-Standard verlassen. Deine eigenen Daten bleiben.");}
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-audit-open]")){openAudit();return;}
   const b=e.target.closest("[data-team]");if(!b)return;const a=b.dataset.team;
