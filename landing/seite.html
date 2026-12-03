@@ -1,13 +1,18 @@
 <!doctype html>
-<html lang="de">
+<html lang="/*@@LANG@@*/">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>/*@@TITLE@@*/</title>
-<meta name="description" content="Rosetta ist der Arbeitsplatz mit eingebautem Standard: Abläufe, Tools und Regeln an einem Ort. Läuft auf deinem Rechner, deine Daten bleiben bei dir.">
+<meta name="description" content="/*@@DESC@@*/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="AI-Gambit">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="/*@@SELFURL@@*/">
 <link rel="alternate" hreflang="de" href="/*@@DEURL@@*/">
 <link rel="alternate" hreflang="en" href="/*@@ENURL@@*/">
+<link rel="alternate" hreflang="x-default" href="/*@@DEURL@@*/">
+<link rel="alternate" type="text/plain" title="llms.txt" href="/*@@BASE@@*/llms.txt">
 <link rel="icon" href="/*@@BASE@@*/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="/*@@BASE@@*/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="/*@@BASE@@*/apple-touch-icon.png">
@@ -23,58 +28,100 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="/*@@OGALT@@*/">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="/*@@TITLE@@*/">
+<meta name="twitter:description" content="/*@@DESC@@*/">
 <meta name="twitter:image" content="/*@@OGIMG@@*/">
 <script type="application/ld+json">/*@@JSONLD@@*/</script>
+<script>document.documentElement.classList.add("js");</script>
 <style>
 /*@@SCHRIFT@@*/
 :root{
   --ink:#0b1a1f;--night:#0d2329;--deep:#10343a;--brand:#0f7a62;--brand-600:#0c6652;--brand-300:#5cc4a8;--brand-50:#eaf6f2;
   --gold:#d4af37;--gold-600:#b8941f;--sand:#f7f5ef;--line:#e3e0d6;--card:#fff;--muted:#4d5f63;
   --bg:var(--sand);--fg:var(--ink);--soft:var(--muted);--panel:var(--card);--edge:var(--line);
+  --ok-bg:var(--brand-50);--ok-fg:var(--brand-600);--wip-bg:#f8efcf;--wip-fg:#6b530a;
   --ease:cubic-bezier(.2,.9,.25,1.15);
   --display:"Rosetta Display","Montserrat",system-ui,sans-serif;--text:"Rosetta Text","Inter",system-ui,sans-serif;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:var(--ink);--fg:#eef2ef;--soft:#a9bab7;--panel:var(--night);--edge:#1f3c42}}
-:root[data-theme="dark"]{--bg:var(--ink);--fg:#eef2ef;--soft:#a9bab7;--panel:var(--night);--edge:#1f3c42}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:var(--ink);--fg:#eef2ef;--soft:#a9bab7;--panel:var(--night);--edge:#1f3c42;--ok-bg:#103a33;--ok-fg:#8fdcc5;--wip-bg:#3a3214;--wip-fg:#f0d77a}}
+:root[data-theme="dark"]{--bg:var(--ink);--fg:#eef2ef;--soft:#a9bab7;--panel:var(--night);--edge:#1f3c42;--ok-bg:#103a33;--ok-fg:#8fdcc5;--wip-bg:#3a3214;--wip-fg:#f0d77a}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--text);-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
+img{max-width:100%;height:auto}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 .cut{clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c,14px)),calc(100% - var(--c,14px)) 100%,0 100%)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--gold);color:var(--ink);padding:8px 12px;z-index:20}
+.skip:focus{left:8px}
+
+/* language hint */
+.langhint{display:none;background:var(--deep);color:#eef2ef;font-size:14px}
+.langhint.on{display:block}
+.langhint .wrap{display:flex;gap:12px;align-items:center;justify-content:center;padding:8px 16px;flex-wrap:wrap}
+.langhint a{font-weight:700;color:var(--gold)}
+.langhint button{background:none;border:0;color:#a9bab7;cursor:pointer;font:inherit}
 
 /* top */
-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
 .logo{display:flex;align-items:center;gap:10px;font:700 18px var(--display);letter-spacing:.01em;text-decoration:none}
-.cta-logo{display:block;margin:0 auto 14px;width:88px;height:88px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25))}
 .logo img{width:30px;height:30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
-header nav a{font-size:14px;text-decoration:none;color:var(--soft);margin-left:20px}
+header nav{display:flex;align-items:center;gap:18px}
+header nav a{font-size:14px;text-decoration:none;color:var(--soft)}
 header nav a:hover{color:var(--fg)}
+header nav a.gh{display:inline-flex;align-items:center;gap:6px;color:var(--fg);font-weight:600}
+header nav a.gh svg{width:18px;height:18px}
+header nav a.hdl{--c:8px;background:var(--gold);color:var(--ink);font:700 13px var(--display);padding:8px 14px;transition:background .2s}
+header nav a.hdl:hover{background:#e2bf4a}
 header nav a.lang{font:700 12px var(--display);letter-spacing:.08em;color:var(--fg);border:1px solid var(--edge);padding:4px 8px}
 
 /* hero */
-.hero{background:var(--night);color:#eef2ef;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:auto -10% -40% 45%;height:120%;background:linear-gradient(135deg,transparent 0 40%,rgba(15,122,98,.35) 40% 60%,transparent 60%);transform:skewX(-18deg)}
-.hero .wrap{position:relative;padding:72px 16px 80px;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.hero{background:var(--night);color:#eef2ef;position:relative;overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:auto -10% -40% 45%;height:120%;background:linear-gradient(135deg,transparent 0 40%,rgba(15,122,98,.32) 40% 60%,transparent 60%);transform:skewX(-18deg);z-index:-1}
+.hero .wrap{position:relative;padding:80px 16px 88px;display:grid;grid-template-columns:1.12fr .88fr;gap:48px;align-items:center}
 .kicker{display:inline-flex;align-items:center;gap:8px;font:600 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--brand-300)}
 .kicker::before{content:"";width:10px;height:10px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 55%,55% 100%,0 100%)}
-h1{font:800 clamp(34px,5.2vw,56px)/1.08 var(--display);margin:16px 0 18px;letter-spacing:-.01em}
-h1 em{font-style:normal;color:var(--gold)}
+h1{font:800 clamp(34px,5.2vw,58px)/1.06 var(--display);margin:16px 0 18px;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--gold);background:linear-gradient(90deg,var(--gold) 0%,#f3dc8a 45%,var(--gold) 55%,var(--gold) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sheen 6s ease-in-out 1.2s infinite}
+@keyframes sheen{0%,60%{background-position:100% 0}100%{background-position:-50% 0}}
 .lead{font-size:19px;color:#c9d6d3;max-width:34em;margin:0 0 30px}
 .dl{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-.btn-dl{--c:14px;display:inline-flex;align-items:center;gap:14px;background:var(--gold);color:var(--ink);text-decoration:none;font:700 18px var(--display);padding:18px 30px 18px 24px;border:0;cursor:pointer;transition:transform .35s var(--ease),background .2s}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+.btn-dl{--c:14px;display:inline-flex;align-items:center;gap:14px;background:var(--gold);color:var(--ink);text-decoration:none;font:700 18px var(--display);padding:18px 30px 18px 24px;border:0;cursor:pointer;position:relative;overflow:hidden;transition:transform .35s var(--ease),background .2s}
+.btn-dl::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:glint 5s ease-in-out 2s infinite}
+@keyframes glint{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
 .btn-dl:hover{background:#e2bf4a;transform:translateY(-2px)}
 .btn-dl:active{transform:translateY(1px) scale(.99)}
 .btn-dl svg{width:22px;height:22px;flex:none}
 .btn-dl small{display:block;font:500 12px var(--text);opacity:.75;margin-top:2px}
 .btn-dl.done{animation:stamp .6s var(--ease)}
 @keyframes stamp{0%{transform:scale(1)}35%{transform:scale(.96)}100%{transform:scale(1)}}
+.btn-sec{--c:14px;display:inline-flex;align-items:center;gap:10px;text-decoration:none;font:700 16px var(--display);padding:16px 22px;border:2px solid currentColor;color:#eef2ef;transition:background .2s,color .2s,transform .35s var(--ease)}
+.btn-sec:hover{background:#eef2ef;color:var(--ink);transform:translateY(-2px)}
+.btn-sec svg{width:20px;height:20px}
+.btn-sec.light{color:var(--fg)}
+.btn-sec.light:hover{background:var(--fg);color:var(--bg)}
 .other{font-size:14px;color:#a9bab7}
 .other a{color:#eef2ef;margin:0 4px}
 .facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:14px;color:#c9d6d3;padding:0;list-style:none}
 .facts li::before{content:"✓";color:var(--brand-300);font-weight:700;margin-right:6px}
+
+/* glowing script bands (three scripts, like the stone) */
+.script{position:absolute;inset:0;z-index:-1;pointer-events:none;display:flex;flex-direction:column;justify-content:space-around;padding:24px 0;
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.6) 40%,#000 70%);mask-image:linear-gradient(90deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.6) 40%,#000 70%)}
+.script.full{-webkit-mask-image:none;mask-image:none}
+.band{white-space:nowrap;overflow:hidden;position:relative}
+.band .track{display:inline-flex;align-items:center;gap:22px;animation:drift var(--dur,140s) linear infinite;will-change:transform}
+.band.rev .track{animation-direction:reverse}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.g{color:rgba(238,242,239,.075);transition:color 1.1s ease,text-shadow 1.1s ease,filter 1.1s ease;display:inline-block}
+.g svg{width:30px;height:30px;display:block}
+.band.greek .g{font:600 30px/1 var(--display);letter-spacing:.06em}
+.band.words .g{font:700 22px/1 var(--display);letter-spacing:.12em;text-transform:uppercase}
+.g.lit{color:var(--gold);text-shadow:0 0 14px rgba(212,175,55,.85),0 0 32px rgba(212,175,55,.45);filter:drop-shadow(0 0 8px rgba(212,175,55,.75))}
+.g.lit.t{color:var(--brand-300);text-shadow:0 0 14px rgba(92,196,168,.85),0 0 30px rgba(92,196,168,.4);filter:drop-shadow(0 0 8px rgba(92,196,168,.7))}
 
 /* mock window */
 .mock{background:var(--sand);color:var(--ink);--c:22px;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);transform:rotate(1.2deg);animation:rise .9s var(--ease) both .15s}
@@ -83,206 +130,602 @@ h1 em{font-style:normal;color:var(--gold)}
 .mock-bar span{width:28px;height:6px;background:#2c5059}
 .mock-bar span:first-child{background:var(--gold)}
 .mock-body{padding:18px}
-.mock-q{background:#fff;border:2px solid var(--brand);padding:10px 12px;font:600 14px var(--display);display:flex;justify-content:space-between}
-.mock-q b{color:var(--brand)}
+.mock-q{background:#fff;border:2px solid var(--brand);padding:10px 12px;font:600 14px var(--display);display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
+.mock-q b{color:var(--brand);white-space:nowrap}
+.mock-q b::after{content:"";display:inline-block;width:2px;height:1em;background:var(--brand);margin-left:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
 .mock-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.mock-card{background:#fff;border:1px solid var(--line);padding:10px;font-size:12px;--c:8px;opacity:0;animation:pop .5s var(--ease) forwards}
+.mock-card{background:#fff;border:1px solid var(--line);padding:10px;font-size:12px;--c:8px;opacity:0;animation:pop .5s var(--ease) forwards;transition:border-color .3s,box-shadow .3s,transform .35s var(--ease)}
 .mock-card:nth-child(1){animation-delay:.5s}.mock-card:nth-child(2){animation-delay:.62s}.mock-card:nth-child(3){animation-delay:.74s}.mock-card:nth-child(4){animation-delay:.86s}
+.mock-card.hit{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 8px 18px -10px rgba(184,148,31,.7);transform:translateY(-2px)}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .mock-card b{display:block;font:700 13px var(--display);margin-bottom:4px}
 .mock-card i{display:inline-block;font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;background:var(--brand-50);color:var(--brand-600);margin-right:4px}
-.mock-card i.g{background:#f8efcf;color:#7a5f0c}
+.mock-card i.gg{background:#f8efcf;color:#7a5f0c}
+.mock-steps{margin-top:12px;display:flex;gap:6px}
+.mock-steps span{flex:1;height:5px;background:#dcd8cb;position:relative;overflow:hidden}
+.mock-steps span::after{content:"";position:absolute;inset:0;background:var(--brand);transform:scaleX(0);transform-origin:left;animation:fill 4.8s ease-in-out infinite}
+.mock-steps span:nth-child(2)::after{animation-delay:.6s}.mock-steps span:nth-child(3)::after{animation-delay:1.2s}.mock-steps span:nth-child(4)::after{animation-delay:1.8s}
+@keyframes fill{0%{transform:scaleX(0)}25%,85%{transform:scaleX(1)}100%{transform:scaleX(0)}}
 
 /* sections */
-section.band{padding:80px 0}
+section.band-s{padding:88px 0;position:relative}
 .sh{display:flex;align-items:center;gap:10px;font:700 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
 .sh::before{content:"";width:10px;height:10px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 55%,55% 100%,0 100%)}
-h2{font:800 clamp(26px,3.4vw,38px)/1.15 var(--display);margin:10px 0 14px;max-width:22em}
-.sub{color:var(--soft);font-size:18px;max-width:40em;margin:0 0 36px}
+h2{font:800 clamp(26px,3.4vw,40px)/1.15 var(--display);margin:10px 0 14px;max-width:22em}
+.sub{color:var(--soft);font-size:18px;max-width:42em;margin:0 0 36px}
+
+/* what is */
+.what{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start}
+.what .def{font-size:19px;line-height:1.65;margin:0 0 16px}
+.what .def strong{color:var(--brand)}
+.fact{display:grid;grid-template-columns:auto 1fr;gap:0;margin:0;background:var(--panel);border:1px solid var(--edge);--c:18px}
+.fact dt,.fact dd{padding:11px 16px;border-bottom:1px solid var(--edge);margin:0;font-size:15px}
+.fact dt{font:700 13px var(--display);letter-spacing:.04em;color:var(--soft);text-transform:uppercase;padding-top:13px}
+.fact dd:last-of-type,.fact dt:last-of-type{border-bottom:0}
+
+/* benefits */
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:-16px 0 28px}
+.st{display:inline-flex;align-items:center;gap:6px;font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;--c:6px}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.st.wip{background:var(--wip-bg);color:var(--wip-fg)}
+.st.wip::before{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ben{background:var(--panel);border:1px solid var(--edge);padding:22px 22px 20px;--c:16px;position:relative;transition:transform .35s var(--ease),border-color .25s}
+.ben:hover{transform:translateY(-3px);border-color:var(--brand)}
+.ben.wipc{border-style:dashed}
+.ben .ic{width:40px;height:40px;display:grid;place-items:center;background:var(--brand);color:#fff;margin-bottom:14px;clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
+.ben.wipc .ic{background:var(--gold);color:var(--ink)}
+.ben .ic svg{width:22px;height:22px}
+.ben h3{font:700 18px/1.3 var(--display);margin:10px 0 8px}
+.ben p{margin:0;color:var(--soft);font-size:15px}
+.ben .how{display:block;margin-top:10px;font-size:13px;color:var(--soft);border-top:1px solid var(--edge);padding-top:10px}
+.ben .how b{color:var(--fg);font-weight:600}
+
+/* product tour */
+.tour{display:grid;grid-template-columns:.85fr 1.15fr;gap:36px;align-items:center}
+.tabs{display:flex;flex-direction:column;gap:10px}
+.tab{all:unset;cursor:pointer;display:block;background:var(--panel);border:1px solid var(--edge);border-left:4px solid var(--edge);padding:16px 18px;transition:border-color .25s,transform .35s var(--ease)}
+.tab b{display:block;font:700 17px var(--display);margin-bottom:4px}
+.tab span{color:var(--soft);font-size:15px}
+.tab[aria-selected="true"]{border-left-color:var(--gold);transform:translateX(4px)}
+.tab:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tab .bar{display:block;height:3px;background:var(--edge);margin-top:12px;overflow:hidden}
+.tab .bar i{display:block;height:100%;width:0;background:var(--gold)}
+.tab[aria-selected="true"].run .bar i{animation:bar 7s linear forwards}
+@keyframes bar{to{width:100%}}
+.shot{background:var(--deep);padding:10px;--c:22px;box-shadow:0 30px 60px -34px rgba(0,0,0,.55)}
+.shot .frame{background:#fff;position:relative;aspect-ratio:1360/860;overflow:hidden}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:top center;opacity:0;transform:scale(1.02);transition:opacity .6s ease,transform .9s var(--ease)}
+.shot img.on{opacity:1;transform:none}
+
+/* steps */
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s;padding:0;list-style:none;margin:0}
 .steps li{background:var(--panel);border:1px solid var(--edge);padding:26px 22px 24px;--c:16px;position:relative;counter-increment:s;transition:transform .35s var(--ease),border-color .2s}
 .steps li:hover{transform:translateY(-3px);border-color:var(--brand)}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;background:var(--brand);color:#fff;font:800 18px var(--display);margin-bottom:16px;clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
 .steps b{display:block;font:700 18px var(--display);margin-bottom:6px}
 .steps p{margin:0;color:var(--soft);font-size:15px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.val{border-top:4px solid var(--brand);background:var(--panel);padding:24px 22px;--c:16px}
-.val:nth-child(2){border-color:var(--gold)}
-.val:nth-child(3){border-color:var(--deep)}
-.val h3{font:700 19px/1.3 var(--display);margin:0 0 8px}
-.val p{margin:0 0 10px;color:var(--soft);font-size:15px}
-.val ul{margin:0;padding-left:18px;font-size:14px;color:var(--soft)}
-.promise{background:var(--deep);color:#eef2ef}
+
+/* promise */
+.promise{background:var(--deep);color:#eef2ef;overflow:hidden;isolation:isolate}
 .promise .sh{color:var(--brand-300)}
 .promise .sub{color:#c9d6d3}
+.promise .script{opacity:.9}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#1f4a52;border:1px solid #1f4a52}
-.pgrid div{background:var(--deep);padding:22px 20px}
+.pgrid div{background:color-mix(in srgb,var(--deep) 92%,transparent);padding:22px 20px}
 .pgrid b{display:block;font:700 17px var(--display);margin-bottom:6px;color:#fff}
 .pgrid span{font-size:14px;color:#c9d6d3}
+
+/* open source */
+.oss{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;background:var(--panel);border:1px solid var(--edge);padding:34px;--c:24px}
+.oss h2{margin-top:6px}
+.oss p{color:var(--soft);margin:0 0 14px;max-width:40em}
+.oss code{display:inline-block;background:var(--bg);border:1px solid var(--edge);padding:6px 10px;font-size:13px;overflow-wrap:anywhere}
+.oss .btns{flex-direction:column}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.chips li{font:700 12px var(--display);letter-spacing:.04em;padding:5px 10px;background:var(--bg);border:1px solid var(--edge)}
+
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;position:relative}
+.road::before{content:"";position:absolute;left:0;right:0;top:19px;height:2px;background:linear-gradient(90deg,var(--brand) 0 25%,var(--gold) 25% 50%,var(--edge) 50%)}
+.col{position:relative}
+.col h3{display:flex;align-items:center;gap:10px;font:800 17px var(--display);margin:0 0 16px}
+.col h3 .dot{width:40px;height:40px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--edge);font-size:16px;flex:none;position:relative;z-index:1;clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
+.col.done h3 .dot{background:var(--brand);border-color:var(--brand);color:#fff}
+.col.now h3 .dot{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.col.next h3 .dot{border-color:var(--brand-300)}
+.col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.col li{background:var(--panel);border:1px solid var(--edge);padding:12px 14px;font-size:14.5px;--c:10px}
+.col li b{display:block;font:700 15px var(--display);margin-bottom:2px}
+.col li span{color:var(--soft)}
+.col.now li{border-color:color-mix(in srgb,var(--gold) 55%,var(--edge))}
+.col.later li{border-style:dashed;background:transparent}
+.road-note{margin-top:22px;font-size:14px;color:var(--soft)}
+
+/* help + faq */
 .help{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.help details{background:var(--panel);border:1px solid var(--edge);padding:16px 18px;--c:12px}
-.help summary{cursor:pointer;font:700 16px var(--display);list-style:none;display:flex;justify-content:space-between;gap:10px}
-.help summary::after{content:"+";color:var(--brand);font-weight:800;transition:transform .3s var(--ease)}
-.help details[open] summary::after{transform:rotate(45deg)}
+.help details,.faq details{background:var(--panel);border:1px solid var(--edge);padding:16px 18px;--c:12px}
+.help summary,.faq summary{cursor:pointer;font:700 16px var(--display);list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.help summary::-webkit-details-marker,.faq summary::-webkit-details-marker{display:none}
+.help summary::after,.faq summary::after{content:"+";color:var(--brand);font-weight:800;font-size:20px;transition:transform .3s var(--ease);flex:none}
+.help details[open] summary::after,.faq details[open] summary::after{transform:rotate(45deg)}
 .help p,.help ol{color:var(--soft);font-size:15px;margin:10px 0 0}
 .help ol{padding-left:20px}
-.cta{text-align:center}
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;align-items:start}
+.faq h3{font:700 16px/1.35 var(--display);margin:0}
+.faq p{color:var(--soft);font-size:15px;margin:10px 0 0}
+
+.cta{text-align:center;overflow:hidden;isolation:isolate}
 .cta .dl{align-items:center}
-.cta .btn-dl{margin:0 auto}
+.cta .btns{justify-content:center}
 .cta .other a{color:var(--fg)}
+.cta-logo{display:block;margin:0 auto 14px;width:96px;height:96px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25));animation:float 6s ease-in-out infinite}
+.cta-halo{position:relative;display:inline-block}
+.cta-halo::before{content:"";position:absolute;inset:-18px;background:radial-gradient(circle,rgba(212,175,55,.35),transparent 65%);animation:halo 4s ease-in-out infinite;z-index:-1}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes halo{0%,100%{opacity:.4;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+.allfiles{font-size:14px;color:var(--soft);margin-top:6px}
 footer{border-top:1px solid var(--edge);padding:28px 0 40px;font-size:14px;color:var(--soft)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
-footer a{margin-right:16px}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
 
-@media (max-width:860px){
-  .hero .wrap{grid-template-columns:1fr;padding:48px 16px 56px;gap:36px}
-  .mock{transform:none}
-  .steps,.grid3,.help{grid-template-columns:1fr}
-  .pgrid{grid-template-columns:1fr 1fr}
-  header nav a:not(.lang):not([href="#download"]){display:none}
-  section.band{padding:56px 0}
+/* reveal on scroll */
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .8s var(--ease)}
+.js .rv.in{opacity:1;transform:none}
+
+@media (max-width:980px){
+  header nav a.hide-m{display:none}
+  .bgrid{grid-template-columns:1fr 1fr}
+  .road{grid-template-columns:1fr 1fr}
+  .road::before{display:none}
 }
-@media (max-width:480px){.pgrid{grid-template-columns:1fr}.btn-dl{width:100%;justify-content:center}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.mock-card{opacity:1}html{scroll-behavior:auto}}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;padding:52px 16px 60px;gap:36px}
+  .mock{transform:none}
+  .what,.tour,.oss{grid-template-columns:1fr}
+  .steps,.help,.faq{grid-template-columns:1fr}
+  .pgrid{grid-template-columns:1fr 1fr}
+  section.band-s{padding:60px 0}
+  .oss{padding:24px}
+}
+@media (max-width:560px){
+  header nav{gap:10px}
+  header nav a.gh span{display:none}
+  .bgrid,.road,.pgrid{grid-template-columns:1fr}
+  .btns{flex-direction:column;width:100%}
+  .btn-dl,.btn-sec{width:100%;justify-content:center}
+  .fact{grid-template-columns:1fr}.fact dt{border-bottom:0;padding-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .mock-card{opacity:1}
+  html{scroll-behavior:auto}
+  .js .rv{opacity:1;transform:none}
+  .mock-steps span::after{transform:scaleX(1)}
+}
 </style>
 </head>
 <body>
+<a class="skip" href="#inhalt">⟦Zum Inhalt springen¦Skip to content⟧</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="h0" viewBox="0 0 24 24"><path d="M2 12c4-6.5 16-6.5 20 0-4 6.5-16 6.5-20 0z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></symbol>
+    <symbol id="h1" viewBox="0 0 24 24"><path d="M12 11c-3.2-2-3.2-8 0-8s3.2 6 0 8zm0 0v11M6 13h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="h2" viewBox="0 0 24 24"><path d="M2 9l2.5-2.5L7 9l2.5-2.5L12 9l2.5-2.5L17 9l2.5-2.5L22 9M2 15l2.5-2.5L7 15l2.5-2.5L12 15l2.5-2.5L17 15l2.5-2.5L22 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="h3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></symbol>
+    <symbol id="h4" viewBox="0 0 24 24"><path d="M12 22V3m0 1c3.5 2 4.5 5.5 3 9M12 8c-3.5 2-4.5 4.5-3 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="h5" viewBox="0 0 24 24"><path d="M4 17c3 0 5-3 6-9 2 .5 3.5 2.5 2.5 5l7 1.5-4.5 2.5H4zM16 9.5h.01" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="h6" viewBox="0 0 24 24"><path d="M3 14h9l3-4.5h6M12 14l2.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="h7" viewBox="0 0 24 24"><path d="M4 20V4h16v16h-9v-9h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="h8" viewBox="0 0 24 24"><path d="M12 3.5L21 20H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="h9" viewBox="0 0 24 24"><path d="M12 2.5c4.2 4.2 4.2 12.6 0 19-4.2-6.4-4.2-14.8 0-19zM12 6v15.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="h10" viewBox="0 0 24 24"><path d="M6 21V10a6 6 0 0 1 12 0v11zM9.5 10.5h.01M14.5 10.5h.01M10.5 14l1.5 1.5 1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="h11" viewBox="0 0 24 24"><path d="M8 3h8a3.5 3.5 0 0 1 3.5 3.5v11A3.5 3.5 0 0 1 16 21H8a3.5 3.5 0 0 1-3.5-3.5v-11A3.5 3.5 0 0 1 8 3zM9 8h6M9 12h6M9 16h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="h12" viewBox="0 0 24 24"><path d="M2.5 17c3 0 3.5-4 6.5-4s3.5 4 6.5 4 3-6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="21" cy="10.5" r="1" fill="currentColor"/></symbol>
+    <symbol id="h13" viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="5" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 6.5V19.5M7 10L3 8M7 14H3M7 17.5l-3 2M17 10l4-2M17 14h4M17 17.5l3 2M10 5.5L9 3M14 5.5L15 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="gh" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  </defs>
+</svg>
+
+<div class="langhint" data-langhint role="note"><div class="wrap">
+  <span>⟦This page is also available in English.¦Diese Seite gibt es auch auf Deutsch.⟧</span>
+  <a href="/*@@OTHER@@*/" hreflang="/*@@OTHERCODE@@*/" data-lang="/*@@OTHERCODE@@*/">⟦Switch to English¦Auf Deutsch wechseln⟧</a>
+  <button type="button" data-langhint-close aria-label="⟦Hinweis schließen¦Close notice⟧">✕</button>
+</div></div>
+
 <header><div class="wrap">
   <a class="logo" href="#top"><img src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="" width="30" height="30">Rosetta</a>
-  <nav><a href="#so-gehts">So geht's</a><a href="#team">Für Teams</a><a href="#datenschutz">Datenschutz</a><a href="#download">Herunterladen</a><a class="lang" href="/*@@OTHER@@*/" hreflang="/*@@OTHERCODE@@*/" data-lang="/*@@OTHERCODE@@*/">/*@@OTHERNAME@@*/</a></nav>
+  <nav aria-label="⟦Hauptnavigation¦Main navigation⟧">
+    <a class="hide-m" href="#nutzen">⟦Nutzen¦Benefits⟧</a>
+    <a class="hide-m" href="#roadmap">Roadmap</a>
+    <a class="hide-m" href="#faq">FAQ</a>
+    <a class="gh" href="/*@@GITHUB@@*/" rel="noopener"><svg aria-hidden="true"><use href="#gh"/></svg><span>GitHub</span></a>
+    <a class="hdl cut" href="/*@@RELEASES@@*/" data-head-dl>⟦Herunterladen¦Download⟧</a>
+    <a class="lang" href="/*@@OTHER@@*/" hreflang="/*@@OTHERCODE@@*/" data-lang="/*@@OTHERCODE@@*/">/*@@OTHERNAME@@*/</a>
+  </nav>
 </div></header>
 
 <main id="top">
-<section class="hero"><div class="wrap">
+<section class="hero"><div class="script" data-script="hero" aria-hidden="true"></div><div class="wrap" id="inhalt">
   <div>
-    <span class="kicker">Für alle Abteilungen</span>
-    <h1>Dein Arbeitsplatz mit <em>eingebautem Standard</em>.</h1>
-    <p class="lead">Rosetta zeigt bei jeder Aufgabe, wie sie bei euch richtig geht: welches Tool, welche Regeln, welche Vorlage. Schritt für Schritt, ohne Handbuch. Läuft auf deinem Rechner, deine Daten bleiben bei dir.</p>
+    <span class="kicker">⟦Open Source · für alle Abteilungen¦Open source · for every department⟧</span>
+    <h1>⟦Dein Arbeitsplatz mit <em>eingebautem Standard</em>.¦Your workplace with the <em>standard built in</em>.⟧</h1>
+    <p class="lead">⟦Rosetta zeigt bei jeder Aufgabe, wie sie bei euch richtig geht: welches Tool, welche Regeln, welche Vorlage. Neue im Team sind vom ersten Tag an auf Stand, KI wird nach euren Regeln genutzt, und alles läuft auf eurem Rechner.¦For every task, Rosetta shows how your company does it right: which tool, which rules, which template. New people are up to speed from day one, AI is used by your rules, and everything runs on your own computer.⟧</p>
     <div class="dl" data-dl>
-      <a class="btn-dl cut" href="#download" data-main><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span><span data-label>Rosetta herunterladen</span><small data-meta>Kostenlos, ohne Konto</small></span></a>
+      <div class="btns">
+        <a class="btn-dl cut" href="/*@@RELEASES@@*/" data-main><svg aria-hidden="true"><use href="#dl"/></svg><span><span data-label>⟦Rosetta herunterladen¦Download Rosetta⟧</span><small data-meta>⟦Kostenlos, ohne Konto¦Free, no account⟧</small></span></a>
+        <a class="btn-sec cut" href="/*@@GITHUB@@*/" rel="noopener"><svg aria-hidden="true"><use href="#gh"/></svg>⟦Quellcode auf GitHub¦Source on GitHub⟧</a>
+      </div>
       <span class="other" data-other></span>
     </div>
-    <ul class="facts"><li>Kein Konto</li><li>Keine Administratorrechte</li><li>Startklar in 3 Minuten</li></ul>
+    <ul class="facts"><li>⟦Open Source (Apache 2.0)¦Open source (Apache 2.0)⟧</li><li>⟦Kein Konto¦No account⟧</li><li>⟦Keine Administratorrechte¦No admin rights⟧</li><li>Windows · macOS · Linux</li></ul>
   </div>
   <div class="mock cut" aria-hidden="true">
     <div class="mock-bar"><span></span><span></span><span></span></div>
     <div class="mock-body">
-      <div class="mock-q"><span>Was möchtest du tun?</span><b>Angebot schreiben</b></div>
+      <div class="mock-q"><span>⟦Was möchtest du tun?¦What do you want to do?⟧</span><b data-type>⟦Angebot schreiben¦Write a quote⟧</b></div>
       <div class="mock-cards">
-        <div class="mock-card cut"><b>Angebot erstellen</b><i>HubSpot</i><i class="g">Regel: 4-Augen</i></div>
-        <div class="mock-card cut"><b>Kunde nachfassen</b><i>Outlook</i><i>Vorlage</i></div>
-        <div class="mock-card cut"><b>KI sicher nutzen</b><i class="g">Team-Standard</i></div>
-        <div class="mock-card cut"><b>Urlaub beantragen</b><i>Personio</i></div>
+        <div class="mock-card cut hit"><b>⟦Angebot erstellen¦Create a quote⟧</b><i>HubSpot</i><i class="gg">⟦Regel: 4-Augen¦Rule: 4 eyes⟧</i></div>
+        <div class="mock-card cut"><b>⟦Kunde nachfassen¦Follow up with client⟧</b><i>Outlook</i><i>⟦Vorlage¦Template⟧</i></div>
+        <div class="mock-card cut"><b>⟦KI sicher nutzen¦Use AI safely⟧</b><i class="gg">⟦Team-Standard¦Team standard⟧</i></div>
+        <div class="mock-card cut"><b>⟦Erste Woche¦First week⟧</b><i>⟦5 Abläufe¦5 workflows⟧</i><i>⟦Neu im Team¦New hire⟧</i></div>
       </div>
+      <div class="mock-steps"><span></span><span></span><span></span><span></span></div>
     </div>
   </div>
 </div></section>
 
-<section class="band" id="so-gehts"><div class="wrap">
-  <span class="sh">So geht's</span>
-  <h2>In drei Schritten startklar.</h2>
-  <p class="sub">Keine Schulung, keine Einrichtung durch die IT. Rosetta fragt dich am Anfang, was du brauchst, und richtet sich passend ein.</p>
+<section class="band-s" id="was-ist"><div class="wrap what">
+  <div class="rv">
+    <span class="sh">⟦Was ist Rosetta?¦What is Rosetta?⟧</span>
+    <h2>⟦Kein weiteres Tool. Die Ordnung über euren Tools.¦Not another tool. The order above your tools.⟧</h2>
+    <p class="def">⟦<strong>Rosetta ist eine kostenlose Open-Source-App für Unternehmen</strong>, die den Firmenstandard direkt in die tägliche Arbeit einbaut: geführte Abläufe, feste Regeln je Tool, Vorlagen und Regeln für KI an einem Ort.¦<strong>Rosetta is a free, open-source app for companies</strong> that builds your company standard right into everyday work: guided workflows, fixed rules per tool, templates and AI policies in one place.⟧</p>
+    <p class="sub" style="margin:0">⟦Rosetta ersetzt nichts, was ihr schon nutzt. Es sorgt dafür, dass alle es gleich nutzen: wie ein Betriebshandbuch, das beim Arbeiten mitläuft, statt im Wiki zu verstauben.¦Rosetta replaces nothing you already use. It makes sure everyone uses it the same way: like an operations manual that runs alongside your work instead of gathering dust in a wiki.⟧</p>
+  </div>
+  <dl class="fact cut rv">
+    <dt>⟦Für¦For⟧</dt><dd>⟦Abteilungen in kleinen und mittleren Unternehmen¦Departments in small and mid-sized companies⟧</dd>
+    <dt>⟦Lizenz¦License⟧</dt><dd>⟦Apache 2.0, kostenlos¦Apache 2.0, free⟧</dd>
+    <dt>⟦Systeme¦Systems⟧</dt><dd>⟦Windows 10 und 11, macOS 13+, Linux¦Windows 10 and 11, macOS 13+, Linux⟧</dd>
+    <dt>⟦Sprachen¦Languages⟧</dt><dd>⟦Deutsch und Englisch¦English and German⟧</dd>
+    <dt>⟦Daten¦Data⟧</dt><dd>⟦Lokal als lesbare Dateien, kein Konto, kein Tracking¦Local, as readable files, no account, no tracking⟧</dd>
+    <dt>KI</dt><dd>⟦Optional: lokal oder Claude nach Freigabe, MCP-Server dabei¦Optional: local or Claude after approval, MCP server included⟧</dd>
+    <dt>⟦Stand¦Status⟧</dt><dd>⟦Vorabversion¦Pre-release⟧ /*@@VERSION@@*/</dd>
+  </dl>
+</div></section>
+
+<section class="band-s" id="nutzen" style="padding-top:0"><div class="wrap">
+  <span class="sh">⟦Was ihr davon habt¦What you get⟧</span>
+  <h2>⟦Weniger Nachfragen. Gleiche Qualität. Vom ersten Tag an.¦Fewer questions. Same quality. From day one.⟧</h2>
+  <p class="sub">⟦Ehrlich markiert: Was in der aktuellen Version schon drin ist, und woran wir gerade arbeiten.¦Honestly labelled: what is already in the current version, and what we are working on right now.⟧</p>
+  <div class="legend"><span class="st ok cut">⟦Verfügbar¦Available⟧</span><span class="st wip cut">⟦In Arbeit¦In progress⟧</span></div>
+  <div class="bgrid">
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Neue Mitarbeitende schneller startklar¦New employees productive faster⟧</h3>
+      <p>⟦Mit einem Team-Code hat die neue Kollegin sofort alle Abläufe, Regeln und Vorlagen ihres Bereichs. Kein Einarbeitungsordner, kein „Wie macht ihr das hier?“.¦With a team code, a new colleague instantly has every workflow, rule and template of their department. No onboarding binder, no “how do you do this here?”.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Pfad „Deine erste Woche“ mit den 5 wichtigsten Abläufen¦“Your first week” path with the 5 key workflows⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Standards, die wirklich gelten¦Standards that actually apply⟧</h3>
+      <p>⟦Für jedes Tool stehen Zweck, Zuständigkeit und Regeln fest. Pflicht-Regeln erscheinen im Ablauf als Haken, die niemand überspringen kann.¦Every tool has a set purpose, owner and rules. Mandatory rules show up in the workflow as checkboxes nobody can skip.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Regeln je Tool, Bereich „Standards“¦Rules per tool, “Standards” area⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Klare Regeln für die Arbeit mit KI¦Clear rules for working with AI⟧</h3>
+      <p>⟦Welche KI wofür erlaubt ist, steht im Standard. KI ist aus, bis ihr sie einschaltet. Cloud-KI nur nach Freigabe je Ablauf, Namen und Kontaktdaten werden vorher ersetzt.¦Which AI is allowed for what is part of the standard. AI stays off until you turn it on. Cloud AI only once approved per workflow, with names and contact details replaced first.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Startpaket „KI sicher nutzen“¦“Use AI safely” starter pack⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Wiederkehrende Vorlagen, fest definiert¦Recurring templates, defined once⟧</h3>
+      <p>⟦Angebote, Protokolle, Übergaben, Dateinamen: einmal festgelegt, mit Feldern zum Ausfüllen. Gleiche Eingaben ergeben immer dasselbe Ergebnis.¦Quotes, minutes, handovers, file names: defined once, with fields to fill in. The same input always gives the same result.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Vorlagen und Abläufe ohne Programmieren¦No-code templates and workflows⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Mehr Zeit für die eigentliche Arbeit¦More time for the actual work⟧</h3>
+      <p>⟦„Was möchtest du tun?“ eintippen, Rosetta findet den Ablauf, öffnet das richtige Tool und füllt vor, was schon bekannt ist. Kein Suchen, kein Nachfragen.¦Type “What do you want to do?”, and Rosetta finds the workflow, opens the right tool and pre-fills what is already known. No searching, no asking around.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Wegweiser auf der Startseite¦Guide on the start page⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/><circle cx="8" cy="7" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="10" cy="17" r="1.5" fill="currentColor"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Jede Abteilung gestaltet selbst¦Every department designs its own⟧</h3>
+      <p>⟦Eine Person je Bereich legt den Standard fest und teilt ihn über den Ordner, den ihr schon nutzt. Ohne IT-Projekt und ohne Abstimmungsrunde mit anderen Abteilungen.¦One person per department sets the standard and shares it through the folder you already use. No IT project and no alignment meetings with other departments.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Team-Standard über OneDrive, SharePoint, Google Drive, signiert¦Team standard via OneDrive, SharePoint, Google Drive, signed⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6l1 3h4v15H4V6h4z"/><path d="M8 12h8M8 16h5"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Nachweisbar für Datenschutz und Revision¦Auditable for privacy and compliance⟧</h3>
+      <p>⟦Wer hat wann was freigegeben: verkettet und manipulationssicher, Export als PDF und CSV, Aufbewahrung einstellbar.¦Who approved what and when: chained and tamper-evident, export as PDF and CSV, configurable retention.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Freigabe-Protokoll mit Beschreibung für Datenschutzbeauftragte¦Approval log with a description for data protection officers⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦Überblick für die Leitung¦Overview for management⟧</h3>
+      <p>⟦Kennzahlen zur Einhaltung der Standards auf einen Blick. Bewusst ohne Zahlen je Person.¦Key figures on how standards are followed, at a glance. Deliberately without per-person numbers.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Übersicht für die Leitung¦Management overview⟧</span></article>
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h3>⟦KI entwirft, der Mensch gibt frei¦AI drafts, people approve⟧</h3>
+      <p>⟦Über den eingebauten MCP-Server legt eine KI wie Claude Abläufe, Regeln und Vorlagen als Entwurf an. Freigeben und Ausführen macht immer ein Mensch.¦Through the built-in MCP server, an AI such as Claude creates workflows, rules and templates as drafts. Approving and running is always done by a person.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦KI-Chat und MCP für Claude Desktop¦AI chat and MCP for Claude Desktop⟧</span></article>
+    <article class="ben cut wipc rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></div><span class="st wip cut">⟦In Arbeit¦In progress⟧</span>
+      <h3>⟦Installation ohne Warnmeldung¦Install without warnings⟧</h3>
+      <p>⟦Signierte Installer für Windows und Mac, damit das System beim ersten Öffnen nicht mehr nachfragt.¦Signed installers for Windows and Mac, so your system no longer asks on first launch.⟧</p></article>
+    <article class="ben cut wipc rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></div><span class="st wip cut">⟦In Arbeit¦In progress⟧</span>
+      <h3>⟦Updates mit einem Klick¦One-click updates⟧</h3>
+      <p>⟦Rosetta meldet neue Versionen und aktualisiert sich nach eurer Zustimmung. Ohne Zustimmung fragt es nichts im Netz ab.¦Rosetta announces new versions and updates itself once you agree. Without your consent it checks nothing online.⟧</p></article>
+    <article class="ben cut wipc rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13"/><path d="M8 21h8M12 17v4"/></svg></div><span class="st wip cut">⟦In Arbeit¦In progress⟧</span>
+      <h3>⟦Praxistest auf Windows-Arbeitsplätzen¦Field test on Windows desks⟧</h3>
+      <p>⟦Die eigene Windows-App ist gebaut und wird mit ersten Teams auf echten Büro-Rechnern erprobt. Rückmeldungen gern auf GitHub.¦The native Windows app is built and is being tried out with first teams on real office PCs. Feedback is welcome on GitHub.⟧</p></article>
+  </div>
+</div></section>
+
+<section class="band-s" id="einblick" style="padding-top:0"><div class="wrap">
+  <span class="sh">⟦Einblick¦A look inside⟧</span>
+  <h2>⟦So sieht Rosetta aus.¦This is what Rosetta looks like.⟧</h2>
+  <p class="sub">⟦Echte Bildschirmfotos der aktuellen Version, keine Entwürfe.¦Real screenshots of the current version, not mock-ups.⟧</p>
+  <div class="tour rv" data-tour>
+    <div class="tabs" role="tablist" aria-label="⟦Bildschirmfotos¦Screenshots⟧">
+      <button class="tab" role="tab" aria-selected="true" aria-controls="shot" data-i="0"><b>⟦Startseite¦Start page⟧</b><span>⟦Eine Frage, alle Abläufe, die Tools des Teams.¦One question, all workflows, the team's tools.⟧</span><span class="bar"><i></i></span></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="shot" data-i="1"><b>⟦Ablauf gestalten¦Design a workflow⟧</b><span>⟦Schritte zusammenklicken, ohne Programmieren.¦Click steps together, no coding.⟧</span><span class="bar"><i></i></span></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="shot" data-i="2"><b>⟦Freigabe-Protokoll¦Approval log⟧</b><span>⟦Wer hat wann was freigegeben, exportierbar.¦Who approved what and when, exportable.⟧</span><span class="bar"><i></i></span></button>
+    </div>
+    <div class="shot cut" id="shot" role="tabpanel"><div class="frame">
+      <img class="on" src="/*@@BASE@@*/bilder/screenshot-start-/*@@LANG@@*/.png" alt="⟦Rosetta-Startseite: Was möchtest du tun? Darunter die Abläufe, rechts die Tools des Teams¦Rosetta start page: What do you want to do? Below it the workflows, on the right the team's tools⟧" width="1360" height="860" loading="lazy">
+      <img src="/*@@BASE@@*/bilder/screenshot-ablauf-/*@@LANG@@*/.png" alt="⟦Ablauf bearbeiten: Schritte wie Text vorbereiten, kopieren und Checkliste¦Editing a workflow: steps such as preparing text, copying and a checklist⟧" width="878" height="840" loading="lazy">
+      <img src="/*@@BASE@@*/bilder/screenshot-protokoll-/*@@LANG@@*/.png" alt="⟦Freigabe-Protokoll mit Zeit, Person, Aktion und Export als PDF oder CSV¦Approval log with time, person, action and export as PDF or CSV⟧" width="1100" height="574" loading="lazy">
+    </div></div>
+  </div>
+</div></section>
+
+<section class="band-s" id="so-gehts" style="padding-top:0"><div class="wrap">
+  <span class="sh">⟦So geht's¦How it works⟧</span>
+  <h2>⟦In drei Schritten startklar.¦Ready in three steps.⟧</h2>
+  <p class="sub">⟦Keine Schulung, keine Einrichtung durch die IT. Rosetta fragt am Anfang, was du brauchst, und richtet sich passend ein.¦No training, no IT setup. Rosetta asks what you need at the start and sets itself up to match.⟧</p>
   <ol class="steps">
-    <li class="cut"><b>Herunterladen</b><p>Ein Klick oben. Rosetta erkennt dein System und gibt dir die passende Datei.</p></li>
-    <li class="cut"><b>Fünf kurze Fragen</b><p>Bereich, Tools, wie du KI nutzen willst. Daraus wird dein Startpaket mit fertigen Abläufen und Regeln.</p></li>
-    <li class="cut"><b>Ersten Ablauf starten</b><p>Tipp ein, was du tun willst. Rosetta führt dich durch jeden Schritt und öffnet die richtigen Tools.</p></li>
+    <li class="cut rv"><b>⟦Herunterladen¦Download⟧</b><p>⟦Ein Klick. Die Seite erkennt dein System und lädt die passende Datei.¦One click. The page detects your system and downloads the right file.⟧</p></li>
+    <li class="cut rv"><b>⟦Fünf kurze Fragen¦Five quick questions⟧</b><p>⟦Bereich, Tools, wie du KI nutzen willst. Daraus wird dein Startpaket mit fertigen Abläufen und Regeln.¦Your department, your tools, how you want to use AI. That becomes your starter pack with ready-made workflows and rules.⟧</p></li>
+    <li class="cut rv"><b>⟦Ersten Ablauf starten¦Run your first workflow⟧</b><p>⟦Tipp ein, was du tun willst. Rosetta führt dich durch jeden Schritt und öffnet die richtigen Tools.¦Type what you want to do. Rosetta guides you through every step and opens the right tools.⟧</p></li>
   </ol>
 </div></section>
 
-<section class="band" id="team" style="padding-top:0"><div class="wrap">
-  <span class="sh">Was Rosetta anders macht</span>
-  <h2>Kein weiteres Tool. Die Ordnung über deinen Tools.</h2>
-  <p class="sub">Rosetta ersetzt nichts, was ihr schon nutzt. Es sorgt dafür, dass alle es gleich nutzen.</p>
-  <div class="grid3">
-    <div class="val cut"><h3>Ein Ort statt Tool-Chaos</h3><p>Abläufe, Tools, Vorlagen und Aufgaben an einer Stelle. Für jede wiederkehrende Aufgabe ein klarer Weg.</p><ul><li>Pflicht-Regeln als Haken, die man nicht überspringt</li><li>Startpakete für Vertrieb, Marketing, Personal, Buchhaltung und mehr</li></ul></div>
-    <div class="val cut"><h3>Ein Standard fürs ganze Team</h3><p>Eine Person gestaltet, alle anderen nutzen. Verteilt über den Ordner, den eure Firma schon teilt.</p><ul><li>OneDrive, SharePoint, Google Drive oder Netzlaufwerk</li><li>Kein eigener Server, jede Version unterschrieben</li></ul></div>
-    <div class="val cut"><h3>KI sicher nutzen</h3><p>KI ist aus, bis du sie einschaltest. Lokale Modelle gehen immer, Cloud-KI nur nach Freigabe je Ablauf.</p><ul><li>Namen, E-Mails und IBANs werden vorher ersetzt</li><li>Alles, was nach außen geht, gibt eine Person frei</li></ul></div>
+<section class="band-s promise" id="datenschutz"><div class="script full" data-script="promise" aria-hidden="true"></div><div class="wrap">
+  <span class="sh">⟦Unser Versprechen¦Our promise⟧</span>
+  <h2>⟦Eure Daten bleiben bei euch.¦Your data stays with you.⟧</h2>
+  <p class="sub">⟦Rosetta speichert alles als normale Dateien auf eurem Rechner. Wir sehen nichts davon.¦Rosetta stores everything as plain files on your computer. We never see any of it.⟧</p>
+  <div class="pgrid rv">
+    <div><b>⟦Kein Konto¦No account⟧</b><span>⟦Herunterladen, öffnen, loslegen.¦Download, open, get going.⟧</span></div>
+    <div><b>⟦Keine Cloud-Pflicht¦No cloud required⟧</b><span>⟦Läuft vollständig lokal, auch offline.¦Runs fully local, even offline.⟧</span></div>
+    <div><b>⟦Kein Tracking¦No tracking⟧</b><span>⟦Auch diese Seite lädt nichts von Dritten.¦Even this page loads nothing from third parties.⟧</span></div>
+    <div><b>⟦Eure Dateien¦Your files⟧</b><span>⟦Lesbar, kopierbar, jederzeit mitnehmbar.¦Readable, copyable, yours to take anywhere.⟧</span></div>
   </div>
 </div></section>
 
-<section class="band promise" id="datenschutz"><div class="wrap">
-  <span class="sh">Unser Versprechen</span>
-  <h2>Deine Daten bleiben bei dir.</h2>
-  <p class="sub">Rosetta speichert alles als normale Dateien auf deinem Rechner. Wir sehen nichts davon.</p>
-  <div class="pgrid">
-    <div><b>Kein Konto</b><span>Herunterladen, öffnen, loslegen.</span></div>
-    <div><b>Keine Cloud-Pflicht</b><span>Läuft vollständig lokal, auch offline.</span></div>
-    <div><b>Kein Tracking</b><span>Auch diese Seite lädt nichts von Dritten.</span></div>
-    <div><b>Deine Dateien</b><span>Lesbar, kopierbar, jederzeit mitnehmbar.</span></div>
+<section class="band-s" id="open-source"><div class="wrap">
+  <div class="oss cut rv">
+    <div>
+      <span class="sh">Open Source</span>
+      <h2>⟦Offen, prüfbar, ohne Bindung.¦Open, auditable, no lock-in.⟧</h2>
+      <p>⟦Der gesamte Quellcode liegt auf GitHub. Eure IT kann prüfen, was Rosetta tut, es selbst bauen und im Unternehmen verteilen. Fehler und Ideen gern als Issue.¦The full source code is on GitHub. Your IT can check what Rosetta does, build it themselves and roll it out internally. Bugs and ideas are welcome as issues.⟧</p>
+      <ul class="chips"><li>Apache 2.0</li><li>⟦Prüfsummen (SHA-256)¦Checksums (SHA-256)⟧</li><li>⟦Selbst baubar¦Build it yourself⟧</li><li>⟦Nur Python-Standardbibliothek für MCP¦MCP on Python standard library only⟧</li></ul>
+      <code>git clone /*@@GITHUB@@*/</code>
+    </div>
+    <div class="btns">
+      <a class="btn-sec light cut" href="/*@@GITHUB@@*/" rel="noopener"><svg aria-hidden="true"><use href="#gh"/></svg>⟦Repository ansehen¦View repository⟧</a>
+      <a class="btn-sec light cut" href="/*@@RELEASES@@*/" rel="noopener"><svg aria-hidden="true"><use href="#dl"/></svg>⟦Alle Downloads und Prüfsummen¦All downloads and checksums⟧</a>
+    </div>
   </div>
 </div></section>
 
-<section class="band" id="hilfe"><div class="wrap">
-  <span class="sh">Erster Start</span>
-  <h2>Falls dein System nachfragt.</h2>
-  <p class="sub">Rosetta ist noch neu und hat noch kein gekauftes Herausgeber-Zertifikat. Deshalb fragt dein System beim ersten Öffnen einmal nach.</p>
+<section class="band-s" id="roadmap" style="padding-top:0"><div class="wrap">
+  <span class="sh">Roadmap</span>
+  <h2>⟦Wohin Rosetta sich entwickelt.¦Where Rosetta is heading.⟧</h2>
+  <p class="sub">⟦Ohne Termine, mit klarer Reihenfolge. Jede Stufe erscheint, wenn sie fertig und getestet ist.¦No dates, a clear order. Each stage ships when it is done and tested.⟧</p>
+  <div class="road">
+    <div class="col done rv"><h3><span class="dot">✓</span>⟦Schon da¦Already there⟧</h3><ul>
+      <li><b>⟦Geführte Abläufe und Regeln je Tool¦Guided workflows and rules per tool⟧</b><span>⟦mit Startpaketen je Bereich¦with starter packs per department⟧</span></li>
+      <li><b>⟦Team-Standard und erste Woche¦Team standard and first week⟧</b><span>⟦über den geteilten Firmenordner¦via the shared company folder⟧</span></li>
+      <li><b>⟦Freigabe-Protokoll und Leitungsübersicht¦Approval log and management overview⟧</b><span>⟦mit Export als PDF und CSV¦with PDF and CSV export⟧</span></li>
+      <li><b>⟦KI nach Freigabe und MCP¦AI after approval and MCP⟧</b><span>⟦lokal oder Claude, pseudonymisiert¦local or Claude, pseudonymised⟧</span></li>
+    </ul></div>
+    <div class="col now rv"><h3><span class="dot">●</span>⟦Jetzt¦Now⟧</h3><ul>
+      <li><b>⟦Signierte Installer¦Signed installers⟧</b><span>⟦keine Warnmeldung mehr bei der Installation¦no more warnings when installing⟧</span></li>
+      <li><b>⟦Updates mit einem Klick¦One-click updates⟧</b><span>⟦nur nach eurer Zustimmung¦only with your consent⟧</span></li>
+      <li><b>⟦Pilot mit ersten Teams¦Pilot with first teams⟧</b><span>⟦Praxistest auch auf Windows¦field test, including Windows⟧</span></li>
+    </ul></div>
+    <div class="col next rv"><h3><span class="dot">→</span>⟦Als Nächstes¦Next⟧</h3><ul>
+      <li><b>⟦Anmeldung mit dem Firmenkonto¦Sign in with your company account⟧</b><span>⟦Single Sign-on (SSO)¦single sign-on (SSO)⟧</span></li>
+      <li><b>⟦Zentral verteilen¦Central rollout⟧</b><span>⟦über Intune und Jamf¦via Intune and Jamf⟧</span></li>
+      <li><b>⟦Mehr Startpakete¦More starter packs⟧</b><span>⟦je Abteilung und Branche¦per department and industry⟧</span></li>
+    </ul></div>
+    <div class="col later rv"><h3><span class="dot">…</span>⟦Später¦Later⟧</h3><ul>
+      <li><b>⟦Optionale Team-Cloud¦Optional team cloud⟧</b><span>⟦mit Hosting in der EU, der lokale Weg bleibt¦hosted in the EU, the local way stays⟧</span></li>
+      <li><b>⟦Paket-Bibliothek¦Package library⟧</b><span>⟦fertige Standards von Partnern¦ready-made standards from partners⟧</span></li>
+      <li><b>⟦Erinnerung zur Pflege¦Maintenance reminders⟧</b><span>⟦wenn eine Regel lange nicht geprüft wurde¦when a rule has not been reviewed for a while⟧</span></li>
+    </ul></div>
+  </div>
+  <p class="road-note">⟦Wünsche und Ideen? <a href="/*@@GITHUB@@*/issues">Schreibt uns auf GitHub</a>.¦Wishes and ideas? <a href="/*@@GITHUB@@*/issues">Tell us on GitHub</a>.⟧</p>
+</div></section>
+
+<section class="band-s" id="hilfe" style="padding-top:0"><div class="wrap">
+  <span class="sh">⟦Erster Start¦First launch⟧</span>
+  <h2>⟦Falls dein System nachfragt.¦If your system asks.⟧</h2>
+  <p class="sub">⟦Rosetta ist noch neu und hat noch kein gekauftes Herausgeber-Zertifikat. Deshalb fragt dein System beim ersten Öffnen einmal nach.¦Rosetta is new and does not have a paid publisher certificate yet. That is why your system asks once when you first open it.⟧</p>
   <div class="help">
-    <details class="cut" data-os="windows"><summary>Windows</summary><ol><li>„Rosetta-Setup.exe“ doppelklicken.</li><li>Erscheint „Der Computer wurde durch Windows geschützt“: auf <b>Weitere Informationen</b> klicken.</li><li>Dann <b>Trotzdem ausführen</b>. Fertig.</li></ol></details>
-    <details class="cut" data-os="mac"><summary>Mac</summary><ol><li>„Rosetta.dmg“ öffnen und Rosetta in „Programme“ ziehen.</li><li>Beim ersten Öffnen: Rechtsklick auf Rosetta, dann <b>Öffnen</b>.</li><li>Ab macOS 15: Systemeinstellungen, Datenschutz &amp; Sicherheit, <b>Dennoch öffnen</b>.</li></ol></details>
-    <details class="cut" data-os="linux"><summary>Linux</summary><ol><li>Die .deb-Datei doppelklicken, die Software-Verwaltung öffnet sich.</li><li><b>Installieren</b> klicken.</li><li>Rosetta im Anwendungsmenü starten.</li></ol><p>Für Ubuntu und Pop!_OS. Im Terminal: <code>sudo apt install ./rosetta_*.deb</code></p></details>
+    <details class="cut" data-os="windows"><summary>Windows</summary><ol>⟦<li>„Rosetta-Setup.exe“ doppelklicken.</li><li>Erscheint „Der Computer wurde durch Windows geschützt“: auf <b>Weitere Informationen</b> klicken.</li><li>Dann <b>Trotzdem ausführen</b>. Fertig.</li>¦<li>Double-click “Rosetta-Setup.exe”.</li><li>If “Windows protected your PC” appears, click <b>More info</b>.</li><li>Then <b>Run anyway</b>. Done.</li>⟧</ol></details>
+    <details class="cut" data-os="mac"><summary>Mac</summary><ol>⟦<li>„Rosetta.dmg“ öffnen und Rosetta in „Programme“ ziehen.</li><li>Beim ersten Öffnen: Rechtsklick auf Rosetta, dann <b>Öffnen</b>.</li><li>Ab macOS 15: Systemeinstellungen, Datenschutz &amp; Sicherheit, <b>Dennoch öffnen</b>.</li>¦<li>Open “Rosetta.dmg” and drag Rosetta into “Applications”.</li><li>First launch: right-click Rosetta, then <b>Open</b>.</li><li>On macOS 15 and later: System Settings, Privacy &amp; Security, <b>Open Anyway</b>.</li>⟧</ol></details>
+    <details class="cut" data-os="linux"><summary>Linux</summary><ol>⟦<li>Die .deb-Datei doppelklicken, die Software-Verwaltung öffnet sich.</li><li><b>Installieren</b> klicken.</li><li>Rosetta im Anwendungsmenü starten.</li></ol><p>Für Ubuntu und Pop!_OS. Im Terminal:¦<li>Double-click the .deb file, the software center opens.</li><li>Click <b>Install</b>.</li><li>Start Rosetta from the app menu.</li></ol><p>For Ubuntu and Pop!_OS. In the terminal:⟧ <code>sudo apt install ./rosetta_*.deb</code></p></details>
   </div>
 </div></section>
 
-<section class="band cta" id="download" style="padding-top:0"><div class="wrap">
-  <img class="cta-logo" src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="Rosetta-Logo" width="88" height="88">
-  <h2 style="margin:0 auto 10px">Bereit? Probier es aus.</h2>
-  <p class="sub" style="margin:0 auto 26px">Kostenlos ausprobieren, in drei Minuten startklar.</p>
+<section class="band-s" id="faq" style="padding-top:0"><div class="wrap">
+  <span class="sh">FAQ</span>
+  <h2>⟦Häufige Fragen.¦Frequently asked questions.⟧</h2>
+  <div class="faq">
+    /*@@FAQ@@*/
+  </div>
+</div></section>
+
+<section class="band-s cta" id="download" style="padding-top:0"><div class="wrap">
+  <span class="cta-halo"><img class="cta-logo" src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="⟦Rosetta-Logo¦Rosetta logo⟧" width="96" height="96"></span>
+  <h2 style="margin:0 auto 10px">⟦Bereit? Probier es aus.¦Ready? Give it a try.⟧</h2>
+  <p class="sub" style="margin:0 auto 26px">⟦Kostenlos ausprobieren, in drei Minuten startklar.¦Try it free, ready in three minutes.⟧</p>
   <div class="dl" data-dl>
-    <a class="btn-dl cut" href="#download" data-main><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg><span><span data-label>Rosetta herunterladen</span><small data-meta>Kostenlos, ohne Konto</small></span></a>
+    <div class="btns">
+      <a class="btn-dl cut" href="/*@@RELEASES@@*/" data-main><svg aria-hidden="true"><use href="#dl"/></svg><span><span data-label>⟦Rosetta herunterladen¦Download Rosetta⟧</span><small data-meta>⟦Kostenlos, ohne Konto¦Free, no account⟧</small></span></a>
+    </div>
     <span class="other" data-other style="color:var(--soft)"></span>
+    <span class="allfiles"><a href="/*@@RELEASES@@*/">⟦Alle Dateien, Release-Notizen und Prüfsummen auf GitHub¦All files, release notes and checksums on GitHub⟧</a></span>
   </div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  <span>Rosetta von AI-Gambit · Version <span data-version>/*@@VERSION@@*/</span></span>
-  <span><a href="https://github.com/aigambitkg/Rosetta">Quellcode auf GitHub</a><a href="/*@@IMPRESSUM@@*/">Impressum</a><a href="/*@@DATENSCHUTZ@@*/">Datenschutzerklärung</a></span>
+  <span>⟦Rosetta von¦Rosetta by⟧ <a href="https://ai-gambit.com" rel="noopener">AI-Gambit</a> · Version <span data-version>/*@@VERSION@@*/</span> · Apache 2.0</span>
+  <nav aria-label="⟦Weitere Links¦More links⟧"><a href="/*@@GITHUB@@*/">⟦Quellcode auf GitHub¦Source code on GitHub⟧</a><a href="/*@@GITHUB@@*/releases">⟦Release-Notizen¦Release notes⟧</a><a href="/*@@GITHUB@@*/blob/main/docs/HANDBUCH.md">⟦Handbuch¦Manual⟧</a><a href="/*@@IMPRESSUM@@*/">⟦Impressum¦Legal notice⟧</a><a href="/*@@DATENSCHUTZ@@*/">⟦Datenschutzerklärung¦Privacy policy⟧</a></nav>
 </div></footer>
 
 <script>
 (function(){
-  // download files: next to this page in download/ or on GitHub Releases (ROSETTA_DOWNLOAD_BASE); names come from the build
-  var FILES={windows:{href:"/*@@WINURL@@*/",label:"Für Windows herunterladen",meta:"Windows 10 und 11"},
-             mac:{href:"/*@@MACURL@@*/",label:"Für Mac herunterladen",meta:"macOS 13 oder neuer, Apple-Chip und Intel"},
-             linux:{href:"/*@@LINUXURL@@*/",label:"Für Linux herunterladen",meta:"Ubuntu und Pop!_OS (.deb)"}};
+  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var RELEASES="/*@@RELEASES@@*/";
+  // download files: on GitHub Releases (ROSETTA_DOWNLOAD_BASE) or next to this page; names come from the build
+  var FILES={windows:{href:"/*@@WINURL@@*/",label:"⟦Für Windows herunterladen¦Download for Windows⟧",meta:"⟦Windows 10 und 11¦Windows 10 and 11⟧"},
+             mac:{href:"/*@@MACURL@@*/",label:"⟦Für Mac herunterladen¦Download for Mac⟧",meta:"⟦macOS 13 oder neuer, Apple-Chip und Intel¦macOS 13 or later, Apple silicon and Intel⟧"},
+             linux:{href:"/*@@LINUXURL@@*/",label:"⟦Für Linux herunterladen¦Download for Linux⟧",meta:"⟦Ubuntu und Pop!_OS (.deb)¦Ubuntu and Pop!_OS (.deb)⟧"}};
   var NAMES={windows:"Windows",mac:"Mac",linux:"Linux"};
   function detect(){
     var p=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"")+" "+navigator.userAgent;
     if(/iPhone|iPad|Android/i.test(p))return "";
     if(/Win/i.test(p))return "windows";
     if(/Mac/i.test(p))return "mac";
-    if(/Linux|X11/i.test(p))return "linux";
+    if(/Linux|X11|CrOS/i.test(p))return "linux";
     return "";
   }
-  // first visit: people whose browser is not German get the English page; a click on DE/EN is remembered
+  // language: a click on DE/EN is remembered and respected on the next visit; otherwise only a hint, never an automatic jump
   var here=document.documentElement.lang,pick=null;
   try{pick=localStorage.getItem("rosetta-lang");}catch(e){}
-  var want=pick||(/^de\b/i.test(navigator.language||"")?"de":"en");
-  if(want!==here){var sw=document.querySelector("a.lang");if(sw){location.replace(sw.getAttribute("href"));return;}}
-  document.querySelectorAll("a.lang").forEach(function(a){a.addEventListener("click",function(){try{localStorage.setItem("rosetta-lang",a.dataset.lang);}catch(e){}});});
+  if(pick&&pick!==here){var sw=document.querySelector("a.lang");if(sw){location.replace(sw.getAttribute("href")+location.hash);return;}}
+  document.querySelectorAll("a[data-lang]").forEach(function(a){a.addEventListener("click",function(){try{localStorage.setItem("rosetta-lang",a.dataset.lang);}catch(e){}});});
+  var hint=document.querySelector("[data-langhint]"),browser=/^de\b/i.test(navigator.language||"")?"de":"en";
+  if(!pick&&browser!==here&&hint){hint.classList.add("on");
+    hint.querySelector("[data-langhint-close]").addEventListener("click",function(){hint.classList.remove("on");try{localStorage.setItem("rosetta-lang",here);}catch(e){}});}
+
+  // download buttons: start the right file directly
   var os=detect();
+  function wire(a,onDone){
+    a.href=FILES[os].href;a.setAttribute("download","");
+    a.addEventListener("click",function(){
+      if(onDone)onDone();
+      var h=document.querySelector('#hilfe details[data-os="'+os+'"]');if(h)h.open=true;
+    });
+  }
   document.querySelectorAll("[data-dl]").forEach(function(box){
     var main=box.querySelector("[data-main]"),other=box.querySelector("[data-other]");
     if(os&&!FILES[os].href){
-      main.querySelector("[data-label]").textContent="Download folgt in Kürze";
-      main.querySelector("[data-meta]").textContent="Die Version für "+NAMES[os]+" wird gerade bereitgestellt.";
+      main.querySelector("[data-label]").textContent="⟦Download folgt in Kürze¦Download coming soon⟧";
+      main.querySelector("[data-meta]").textContent="⟦Die Version für ¦The ⟧"+NAMES[os]+"⟦ wird gerade bereitgestellt. Alle Dateien auf GitHub.¦ version is being prepared. All files on GitHub.⟧";
+      main.href=RELEASES;
     }else if(os){
-      main.href=FILES[os].href;main.setAttribute("download","");
       main.querySelector("[data-label]").textContent=FILES[os].label;
-      main.querySelector("[data-meta]").textContent=FILES[os].meta+" · kostenlos, ohne Konto";
-      main.addEventListener("click",function(){
+      main.querySelector("[data-meta]").textContent=FILES[os].meta+"⟦ · kostenlos, ohne Konto¦ · free, no account⟧";
+      wire(main,function(){
         main.classList.remove("done");void main.offsetWidth;main.classList.add("done");
-        main.querySelector("[data-meta]").textContent="Download läuft. Danach die Datei öffnen.";
-        var h=document.querySelector('#hilfe details[data-os="'+os+'"]');if(h)h.open=true;
+        main.querySelector("[data-meta]").textContent="⟦Download läuft. Danach die Datei öffnen.¦Downloading. Open the file when it is done.⟧";
       });
     }else{
-      main.querySelector("[data-meta]").textContent="Für Windows, Mac und Linux. Bitte am Computer öffnen.";
+      main.querySelector("[data-meta]").textContent="⟦Für Windows, Mac und Linux. Alle Dateien auf GitHub.¦For Windows, Mac and Linux. All files on GitHub.⟧";
     }
     var rest=Object.keys(FILES).filter(function(k){return k!==os;});
-    other.innerHTML=(os?"Anderes System: ":"Direkt wählen: ")+rest.map(function(k){return FILES[k].href?'<a href="'+FILES[k].href+'" download>'+NAMES[k]+"</a>":NAMES[k]+" (bald)";}).join(" · ");
+    other.textContent=os?"⟦Anderes System: ¦Other system: ⟧":"⟦Direkt wählen: ¦Choose directly: ⟧";
+    rest.forEach(function(k,n){
+      if(n)other.appendChild(document.createTextNode(" · "));
+      var a=document.createElement("a");a.textContent=NAMES[k];
+      if(FILES[k].href){a.href=FILES[k].href;a.setAttribute("download","");}else{a.href=RELEASES;a.textContent+=" ⟦(GitHub)¦(GitHub)⟧";}
+      other.appendChild(a);
+    });
   });
-  var h=os&&document.querySelector('#hilfe details[data-os="'+os+'"]');
-  if(h)h.parentNode.insertBefore(h,h.parentNode.firstChild);
+  var head=document.querySelector("[data-head-dl]");
+  if(head&&os&&FILES[os].href)wire(head);
+  var help=os&&document.querySelector('#hilfe details[data-os="'+os+'"]');
+  if(help)help.parentNode.insertBefore(help,help.parentNode.firstChild);
+
+  // glowing script bands: hieroglyph-like signs, Greek (the stone's own opening words) and today's workplace words
+  var GREEK="ΒΑΣΙΛΕΥΟΝΤΟΣ ΤΟΥ ΝΕΟΥ ΚΑΙ ΠΑΡΑΛΑΒΟΝΤΟΣ ΤΗΝ ΒΑΣΙΛΕΙΑΝ ΠΑΡΑ ΤΟΥ ΠΑΤΡΟΣ ΚΥΡΙΟΥ ΒΑΣΙΛΕΙΩΝ ΜΕΓΑΛΟΔΟΞΟΥ";
+  var WORDS="⟦Standard·Freigabe·Vorlage·Regel·Ablauf·Onboarding·Checkliste·Protokoll·Team·KI-Regel·Übergabe·Angebot¦Standard·Approval·Template·Rule·Workflow·Onboarding·Checklist·Log·Team·AI policy·Handover·Quote⟧".split("·");
+  function band(cls,items,dur){
+    var b=document.createElement("div");b.className="band "+cls;b.style.setProperty("--dur",dur+"s");
+    var t=document.createElement("div");t.className="track";
+    for(var r=0;r<2;r++)items.forEach(function(make){t.appendChild(make());});
+    b.appendChild(t);return b;
+  }
+  function glyph(n){return function(){var s=document.createElement("span");s.className="g";s.innerHTML='<svg><use href="#h'+n+'"/></svg>';return s;};}
+  function txt(s){return function(){var e=document.createElement("span");e.className="g";e.textContent=s;return e;};}
+  function fill(box,rows){
+    var glyphs=[];for(var i=0;i<56;i++)glyphs.push(glyph((i*5+3)%14));
+    var greek=GREEK.replace(/ /g,"").split("").map(txt);
+    var words=[];for(var w=0;w<3;w++)WORDS.forEach(function(x){words.push(txt(x));});
+    var all=[band("",glyphs,150),band("greek rev",greek,170),band("words",words,190)];
+    (rows||all).forEach(function(b,i){box.appendChild(rows?b:all[i]);});
+  }
+  var boxes=[].slice.call(document.querySelectorAll("[data-script]"));
+  boxes.forEach(function(box){fill(box);});
+  function lightUp(box){
+    var gs=box.querySelectorAll(".g");if(!gs.length)return;
+    var g=gs[Math.floor(Math.random()*gs.length)];
+    g.classList.add("lit");if(Math.random()<.35)g.classList.add("t");
+    setTimeout(function(){g.classList.remove("lit","t");},1400+Math.random()*1600);
+  }
+  if(reduce){
+    boxes.forEach(function(box){var gs=box.querySelectorAll(".g");for(var i=0;i<6;i++)gs[(i*37)%gs.length].classList.add("lit");});
+  }else{
+    var visible=new Set();
+    var io=("IntersectionObserver" in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target);});}):null;
+    boxes.forEach(function(b){if(io)io.observe(b);else visible.add(b);});
+    setInterval(function(){if(document.hidden)return;visible.forEach(function(b){lightUp(b);if(Math.random()<.5)lightUp(b);});},260);
+  }
+
+  // mock window: type a task, the matching workflow lights up
+  var typed=document.querySelector("[data-type]"),cards=document.querySelectorAll(".mock-card");
+  var TASKS=[["⟦Angebot schreiben¦Write a quote⟧",0],["⟦Kunden nachfassen¦Follow up a client⟧",1],["⟦KI-Tool nutzen¦Use an AI tool⟧",2],["⟦Neu im Team¦New on the team⟧",3]];
+  if(typed&&!reduce){
+    var ti=0;
+    var cycle=function(){
+      var task=TASKS[ti%TASKS.length],s=task[0],n=0;
+      cards.forEach(function(c){c.classList.remove("hit");});
+      typed.textContent="";
+      var iv=setInterval(function(){
+        typed.textContent=s.slice(0,++n);
+        if(n>=s.length){clearInterval(iv);cards[task[1]].classList.add("hit");ti++;setTimeout(cycle,2600);}
+      },70);
+    };
+    setTimeout(cycle,2600);
+  }
+
+  // product tour: tabs with screenshots, advancing on their own until someone clicks
+  var tour=document.querySelector("[data-tour]");
+  if(tour){
+    var tabs=tour.querySelectorAll(".tab"),imgs=tour.querySelectorAll(".shot img"),cur=0,auto=!reduce,timer=null;
+    var show=function(i,user){
+      cur=i;
+      tabs.forEach(function(t,k){t.setAttribute("aria-selected",k===i?"true":"false");t.tabIndex=k===i?0:-1;t.classList.remove("run");});
+      imgs.forEach(function(im,k){im.classList.toggle("on",k===i);});
+      if(user){auto=false;clearTimeout(timer);}
+      if(auto){void tabs[i].offsetWidth;tabs[i].classList.add("run");clearTimeout(timer);timer=setTimeout(function(){show((cur+1)%tabs.length);},7000);}
+    };
+    tabs.forEach(function(t,k){
+      t.addEventListener("click",function(){show(k,true);});
+      t.addEventListener("keydown",function(e){
+        if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();show((k+1)%tabs.length,true);tabs[cur].focus();}
+        if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();show((k+tabs.length-1)%tabs.length,true);tabs[cur].focus();}
+      });
+    });
+    if("IntersectionObserver" in window){
+      var tio=new IntersectionObserver(function(es){if(es[0].isIntersecting&&auto&&!timer){show(cur);}});tio.observe(tour);
+    }
+  }
+
+  // reveal sections as they scroll into view
+  var rv=document.querySelectorAll(".rv");
+  if(reduce||!("IntersectionObserver" in window)){rv.forEach(function(e){e.classList.add("in");});}
+  else{
+    var rio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
+      var sib=[].slice.call(e.target.parentNode.children).filter(function(x){return x.classList.contains("rv");});
+      e.target.style.transitionDelay=Math.min(sib.indexOf(e.target),6)*70+"ms";
+      e.target.classList.add("in");rio.unobserve(e.target);}});},{rootMargin:"0px 0px -8% 0px"});
+    rv.forEach(function(e){rio.observe(e);});
+  }
 })();
 </script>
 </body>

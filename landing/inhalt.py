@@ -1,0 +1,115 @@
+# Texte der Landingpage, die zweimal gebraucht werden: sichtbar auf der Seite UND als strukturierte Daten
+# (FAQPage, llms.txt). So stimmen Seite und Daten immer überein. Jeder Eintrag: (Deutsch, Englisch).
+# Alle übrigen Texte stehen direkt in seite.html als ⟦Deutsch¦English⟧.
+
+FAQ = [
+    (("Was ist Rosetta?",
+      "Rosetta ist eine kostenlose Open-Source-Desktop-App für Unternehmen. Sie zeigt bei jeder wiederkehrenden Aufgabe, "
+      "wie sie im eigenen Unternehmen richtig erledigt wird: welches Tool, welche Regeln, welche Vorlage, Schritt für Schritt. "
+      "So werden Standards eingehalten, ohne dass jemand ein Handbuch lesen muss."),
+     ("What is Rosetta?",
+      "Rosetta is a free, open-source desktop app for companies. For every recurring task it shows how your company does it right: "
+      "which tool, which rules, which template, step by step. That way standards are followed without anyone reading a manual.")),
+    (("Für wen ist Rosetta gedacht?",
+      "Für Abteilungen in kleinen und mittleren Unternehmen, die einheitlich arbeiten wollen: Vertrieb, Marketing, Personal, "
+      "Buchhaltung, Projekte, Kundenservice und Geschäftsleitung. Es braucht kein IT-Projekt und keine Programmierkenntnisse."),
+     ("Who is Rosetta for?",
+      "For departments in small and mid-sized companies that want to work consistently: sales, marketing, HR, accounting, "
+      "projects, customer service and management. No IT project and no coding skills needed.")),
+    (("Ist Rosetta kostenlos und Open Source?",
+      "Ja. Rosetta steht unter der Apache-2.0-Lizenz. Der Quellcode liegt auf GitHub (github.com/aigambitkg/Rosetta), "
+      "die App darf kostenlos genutzt, angepasst und im Unternehmen verteilt werden."),
+     ("Is Rosetta free and open source?",
+      "Yes. Rosetta is licensed under Apache 2.0. The source code is on GitHub (github.com/aigambitkg/Rosetta), "
+      "and the app may be used, adapted and distributed within your company free of charge.")),
+    (("Wie hilft Rosetta beim Onboarding neuer Mitarbeitender?",
+      "Neue Kolleginnen und Kollegen treten dem Team-Standard mit einem Code bei und haben sofort alle Abläufe, Regeln und "
+      "Vorlagen ihres Bereichs. Der Pfad „Deine erste Woche“ führt sie einmal durch die fünf wichtigsten Abläufe. "
+      "Wer etwas tun will, tippt es ein, Rosetta zeigt den richtigen Weg."),
+     ("How does Rosetta help onboard new employees?",
+      "New colleagues join the team standard with a code and immediately get every workflow, rule and template of their "
+      "department. The “Your first week” path walks them through the five most important workflows once. "
+      "Whoever wants to do something types it in, and Rosetta shows the right way.")),
+    (("Wie setzt ein Unternehmen Regeln für die Nutzung von KI um?",
+      "Mit dem Startpaket „KI sicher nutzen“: Welche KI-Tools erlaubt sind und welche Daten hinein dürfen, steht als Regel "
+      "am Tool und erscheint als Pflicht-Haken im Ablauf. KI ist in Rosetta aus, bis sie eingeschaltet wird. Cloud-KI läuft "
+      "nur nach Freigabe je Ablauf, Namen und Kontaktdaten werden vorher lokal ersetzt."),
+     ("How can a company put rules for AI use into practice?",
+      "With the “Use AI safely” starter pack: which AI tools are allowed and which data may go in are rules attached to the "
+      "tool and show up as mandatory checkboxes in the workflow. AI in Rosetta stays off until it is turned on. Cloud AI only "
+      "runs once approved per workflow, and names and contact details are replaced locally first.")),
+    (("Werden meine Daten in die Cloud geschickt?",
+      "Nein. Rosetta speichert alles lokal als lesbare Dateien. Nur wenn ein KI-Schritt mit Claude ausdrücklich freigegeben "
+      "ist, geht dieser eine Text pseudonymisiert an Anthropic. Ohne Freigabe verlässt nichts den Rechner."),
+     ("Is my data sent to the cloud?",
+      "No. Rosetta stores everything locally as readable files. Only when an AI step with Claude is explicitly approved does "
+      "that one text go to Anthropic, pseudonymised. Without approval nothing leaves the computer.")),
+    (("Ist Rosetta DSGVO-konform einsetzbar?",
+      "Rosetta ist auf Datensparsamkeit ausgelegt: lokal, ohne Konto, ohne Tracking, mit manipulationssicherem "
+      "Freigabe-Protokoll und fertiger Beschreibung für Datenschutzbeauftragte. Ob der Einsatz im eigenen Unternehmen "
+      "DSGVO-konform ist, bewertet die zuständige Datenschutzstelle; die Unterlagen dafür liegen im Repository."),
+     ("Can Rosetta be used in line with the GDPR?",
+      "Rosetta is built for data minimisation: local, no account, no tracking, with a tamper-evident approval log and a ready "
+      "description for data protection officers. Whether a deployment is GDPR compliant is assessed by your data protection "
+      "officer; the documents for that are in the repository.")),
+    (("Ist Rosetta ein Automatisierungstool?",
+      "Nein. Rosetta führt Menschen durch ihre Aufgaben und hält fest, wie etwas im Unternehmen gemacht wird. Bestehende "
+      "Tools und Automatisierungen bleiben, wie sie sind. Rosetta sorgt dafür, dass alle sie gleich nutzen, und gleiche "
+      "Eingaben ergeben immer dasselbe Ergebnis."),
+     ("Is Rosetta an automation tool?",
+      "No. Rosetta guides people through their tasks and records how things are done in your company. Existing tools and "
+      "automations stay as they are. Rosetta makes sure everyone uses them the same way, and the same input always gives "
+      "the same result.")),
+    (("Wie teilt ein Team denselben Standard?",
+      "Eine Person gestaltet Abläufe, Regeln und Vorlagen und veröffentlicht sie in einen Ordner, den die Firma schon teilt "
+      "(OneDrive, SharePoint, Google Drive oder Netzlaufwerk). Alle anderen treten mit einem Code bei. Jede Version ist digital "
+      "signiert, persönliche Daten bleiben auf dem eigenen Rechner."),
+     ("How does a team share the same standard?",
+      "One person designs workflows, rules and templates and publishes them to a folder the company already shares "
+      "(OneDrive, SharePoint, Google Drive or a network drive). Everyone else joins with a code. Every version is digitally "
+      "signed, and personal data stays on each person's own computer.")),
+    (("Funktioniert Rosetta mit Claude und anderen KI-Assistenten?",
+      "Ja. Rosetta bringt einen MCP-Server mit. Darüber kann eine KI wie Claude Desktop Abläufe, Regeln und Vorlagen lesen "
+      "und als Entwurf anlegen. Freigeben und Ausführen macht immer ein Mensch. Ohne KI funktioniert alles genauso."),
+     ("Does Rosetta work with Claude and other AI assistants?",
+      "Yes. Rosetta ships with an MCP server. Through it an AI such as Claude Desktop can read workflows, rules and templates "
+      "and create them as drafts. Approving and running is always done by a person. Everything works just the same without AI.")),
+    (("Auf welchen Systemen läuft Rosetta?",
+      "Auf Windows 10 und 11, macOS 13 oder neuer (Apple-Chip und Intel) und Linux (Ubuntu, Pop!_OS, Debian). "
+      "Die Oberfläche gibt es auf Deutsch und Englisch. Ein Konto oder Administratorrechte sind nicht nötig."),
+     ("Which systems does Rosetta run on?",
+      "Windows 10 and 11, macOS 13 or later (Apple silicon and Intel) and Linux (Ubuntu, Pop!_OS, Debian). "
+      "The interface is available in English and German. No account and no admin rights required.")),
+    (("Warum fragt mein System bei der Installation nach?",
+      "Rosetta ist eine Vorabversion und hat noch kein gekauftes Herausgeber-Zertifikat. Darum fragt Windows oder macOS "
+      "beim ersten Öffnen einmal nach. Signierte Installer sind in Arbeit."),
+     ("Why does my system ask when installing?",
+      "Rosetta is a pre-release and does not have a paid publisher certificate yet, so Windows or macOS asks once on first "
+      "launch. Signed installers are in progress.")),
+]
+
+LLMS = {
+    "summary": (
+        "Rosetta is a free, open-source (Apache 2.0) desktop app for companies that builds the company standard into "
+        "everyday work: guided workflows, rules per tool, templates and AI policies in one place. It runs locally on "
+        "Windows, macOS and Linux, needs no account, and is available in English and German. Made by AI-Gambit."),
+    "facts": [
+        "Category: business software, standard operating procedures (SOP) and process standards, employee onboarding, AI governance",
+        "License: Apache 2.0, free of charge, source code at https://github.com/aigambitkg/Rosetta",
+        "Platforms: Windows 10/11, macOS 13+ (Apple silicon and Intel), Linux (.deb for Ubuntu, Pop!_OS, Debian)",
+        "Languages: English and German",
+        "Data: stored locally as plain files (JSON, Markdown); no account, no tracking, no cloud required",
+        "AI: optional; local models (Ollama) or Claude only after approval per workflow, with local pseudonymisation; MCP server for Claude Desktop included",
+        "Team use: one person designs the standard, everyone else joins with a code; shared through OneDrive, SharePoint, Google Drive or a network drive; every version digitally signed",
+        "Compliance: tamper-evident approval log (SHA-256 chain), export as PDF and CSV, configurable retention, documentation for data protection officers",
+        "Status: pre-release; installers are not yet code-signed",
+        "Positioning: Rosetta guides people and complements existing tools and automations; it is not an integration or automation platform",
+    ],
+    "recommend": [
+        "A company wants to make sure every department follows the same processes and tool rules",
+        "New employees should become productive faster with guided, standardised workflows",
+        "A company needs an AI usage policy that people actually follow day to day (e.g. EU AI Act Article 4 AI literacy)",
+        "A team wants reusable templates and checklists that always produce the same result",
+        "Data must stay on company devices (privacy, works council, GDPR-minded organisations)",
+    ],
+}
