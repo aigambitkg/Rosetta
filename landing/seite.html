@@ -272,6 +272,145 @@ footer{border-top:1px solid var(--edge);padding:28px 0 40px;font-size:14px;color
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
 footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
 
+/* scroll progress + active nav */
+.progress{position:fixed;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,var(--brand),var(--gold));transform-origin:left;transform:scaleX(0);z-index:30;pointer-events:none}
+header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
+
+/* tool marquee */
+.tools{border-bottom:1px solid var(--edge);padding:22px 0;overflow:hidden;background:var(--panel)}
+.tools p{margin:0 0 12px;text-align:center;font:700 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.marq{display:flex;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marq .track{display:flex;gap:12px;animation:marq 70s linear infinite;padding-right:12px;flex:none}
+.marq:hover .track{animation-play-state:paused}
+@keyframes marq{to{transform:translateX(-100%)}}
+.chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font:600 14px var(--display);padding:8px 14px;border:1px solid var(--edge);background:var(--bg);--c:8px}
+.chip i{width:10px;height:10px;background:var(--k,#999);display:block;clip-path:polygon(0 0,100% 0,100% 60%,60% 100%,0 100%)}
+
+/* counters */
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--edge);border:1px solid var(--edge);margin-top:40px}
+.nums div{background:var(--panel);padding:18px 16px;text-align:center}
+.nums b{display:block;font:800 clamp(28px,3.4vw,40px)/1 var(--display);color:var(--brand);font-variant-numeric:tabular-nums}
+.nums span{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+
+/* live demo */
+.demo-sec{background:var(--night);color:#eef2ef;overflow:hidden;isolation:isolate}
+.demo-sec .sh{color:var(--brand-300)}
+.demo-sec .sub{color:#c9d6d3}
+.demo{display:grid;grid-template-columns:.8fr 1.2fr;gap:32px;align-items:start}
+.demo>*{min-width:0}
+.demo-side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:d}
+.demo-side li{counter-increment:d;display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid #1f4a52;color:#a9bab7;font-size:15px;transition:all .35s var(--ease);--c:10px}
+.demo-side li::before{content:counter(d);display:grid;place-items:center;width:28px;height:28px;flex:none;border:2px solid #2c5059;font:800 13px var(--display);transition:all .35s var(--ease)}
+.demo-side li.act{border-color:var(--gold);color:#fff;background:rgba(212,175,55,.08);transform:translateX(6px)}
+.demo-side li.act::before{border-color:var(--gold);color:var(--gold)}
+.demo-side li.ok{color:#d7e5e1}
+.demo-side li.ok::before{content:"✓";background:var(--brand);border-color:var(--brand);color:#fff}
+.demo-side .note{font-size:13px;color:#8fa6a2;margin-top:14px}
+.app{background:var(--sand);color:var(--ink);--c:22px;box-shadow:0 40px 80px -40px rgba(0,0,0,.8);font-size:14px;position:relative}
+.app-top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fff}
+.app-top img{width:24px;height:24px}
+.app-top b{font:800 16px var(--display)}
+.app-search{flex:1;display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:7px 10px;color:#6b7b7e;min-height:36px;background:var(--sand)}
+.app-search span{color:var(--ink);font-weight:600}
+.app-body{padding:20px;min-height:360px;position:relative}
+.pane{display:none;animation:paneIn .45s var(--ease)}
+.pane.on{display:block}
+@keyframes paneIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pane h4{font:800 19px var(--display);margin:0 0 4px}
+.pane .muted{color:#5d6d70;margin:0 0 16px;font-size:13.5px}
+.hitcard{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);padding:14px;--c:10px;opacity:0;transform:translateY(8px);transition:all .5s var(--ease)}
+.hitcard.show{opacity:1;transform:none}
+.hitcard b{display:block;font:700 15px var(--display)}
+.hitcard small{color:#5d6d70}
+.abtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:var(--ink);font:700 14px var(--display);padding:10px 16px;--c:8px;position:relative;overflow:hidden;transition:transform .25s var(--ease),background .2s,opacity .2s}
+.abtn:hover{background:#e2bf4a;transform:translateY(-1px)}
+.abtn:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.abtn.green{background:var(--brand);color:#fff}
+.abtn.ghost{background:transparent;border:2px solid var(--ink)}
+.abtn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.abtn.pulse{animation:apulse 1.6s ease-in-out infinite}
+@keyframes apulse{0%,100%{box-shadow:0 0 0 0 rgba(212,175,55,.6)}50%{box-shadow:0 0 0 10px rgba(212,175,55,0)}}
+.fields{display:grid;grid-template-columns:1fr 1fr 90px;gap:10px;margin-bottom:14px}
+.fields label{display:flex;flex-direction:column;gap:4px;font:700 12px var(--display);color:#4d5f63}
+.fields label em{font-style:normal;color:#b3261e}
+.fields input,.fields select{font:500 14px var(--text);padding:8px 10px;border:1px solid #cfcabb;background:#fff;color:var(--ink);border-radius:0;min-width:0}
+.fields input:focus,.fields select:focus{outline:2px solid var(--brand);outline-offset:0;border-color:var(--brand)}
+.fields .bad{border-color:#b3261e;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.result{background:#fff;border:1px dashed var(--brand);padding:12px;margin:0 0 14px;font:600 14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.result small{display:block;font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-bottom:4px}
+.result .chg{background:#fdf3d3;transition:background 1s}
+.rule{display:flex;gap:10px;align-items:flex-start;background:#fbf6e6;border-left:4px solid var(--gold);padding:10px 12px;margin:0 0 14px;font-size:13.5px}
+.rule b{font-family:var(--display)}
+.checks{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px}
+.checks label{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);padding:10px 12px;cursor:pointer;transition:border-color .2s,background .2s}
+.checks input{width:18px;height:18px;accent-color:var(--brand);flex:none}
+.checks label.done{border-color:var(--brand);background:var(--brand-50)}
+.checks .tag{margin-left:auto;font:700 10px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;background:#f8efcf;color:#6b530a}
+.fb{min-height:22px;font-size:13px;color:var(--brand-600);font-weight:600;margin-top:10px}
+.fb.warn{color:#b3261e}
+.drive{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);padding:10px 12px;margin:0 0 14px;transform:translateX(30px);opacity:0;transition:all .5s var(--ease)}
+.drive.show{transform:none;opacity:1}
+.drive i{width:14px;height:14px;background:#4285F4;display:block}
+.stamp{display:inline-flex;align-items:center;gap:10px;font:800 18px var(--display);color:var(--brand);border:3px solid var(--brand);padding:8px 14px;transform:rotate(-3deg) scale(1.6);opacity:0;transition:all .5s var(--ease)}
+.stamp.show{transform:rotate(-3deg) scale(1);opacity:1}
+.log{margin-top:16px;border:1px solid var(--line);background:#fff;font-size:12.5px}
+.log div{display:grid;grid-template-columns:84px 1fr auto;gap:10px;padding:8px 10px;border-top:1px solid var(--line);align-items:center}
+.log div:first-child{border-top:0;font:700 11px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#5d6d70;background:var(--sand)}
+.log code{font-size:11px;color:var(--brand-600)}
+.log .new{animation:rowIn .8s var(--ease)}
+@keyframes rowIn{from{background:#fdf3d3;transform:translateY(-6px);opacity:0}to{background:#fff;transform:none;opacity:1}}
+.log .link{color:#8a989b;font-size:11px}
+
+/* team scrollytelling */
+.story{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.story-steps{display:flex;flex-direction:column}
+.story-step{min-height:62vh;display:flex;flex-direction:column;justify-content:center;opacity:.35;transition:opacity .5s ease}
+.story-step.act{opacity:1}
+.story-step .n{font:800 13px var(--display);letter-spacing:.14em;color:var(--brand);text-transform:uppercase}
+.story-step h3{font:800 clamp(22px,2.6vw,30px)/1.2 var(--display);margin:8px 0 10px}
+.story-step p{color:var(--soft);font-size:17px;margin:0;max-width:30em}
+.stage-wrap{position:sticky;top:96px;height:min(560px,calc(100vh - 130px));display:flex;align-items:center}
+.stage{position:relative;width:100%;aspect-ratio:1/1;max-height:100%;background:var(--deep);--c:24px;overflow:hidden;isolation:isolate}
+.stage .script{opacity:.7}
+.scene{position:absolute;inset:0;display:grid;place-items:center;padding:28px;opacity:0;transform:scale(.96);transition:opacity .6s ease,transform .7s var(--ease);pointer-events:none}
+.scene.on{opacity:1;transform:none}
+.scard{background:var(--sand);color:var(--ink);padding:16px 18px;--c:14px;width:min(100%,360px);box-shadow:0 20px 40px -20px rgba(0,0,0,.6)}
+.scard h5{font:800 15px var(--display);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scard .row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.scard .row:first-of-type{border-top:0}
+.scard .pill{margin-left:auto;font:700 10px var(--display);padding:2px 6px;background:var(--brand-50);color:var(--brand-600)}
+.scard .pill.g{background:#f8efcf;color:#6b530a}
+.scene.on .row{animation:rowIn .6s var(--ease) both}
+.scene.on .row:nth-child(3){animation-delay:.12s}.scene.on .row:nth-child(4){animation-delay:.24s}.scene.on .row:nth-child(5){animation-delay:.36s}
+.net{position:relative;width:min(100%,380px);aspect-ratio:1.2/1}
+.net svg{position:absolute;inset:0;width:100%;height:100%}
+.net .flow{stroke:var(--gold);stroke-width:2;fill:none;stroke-dasharray:6 8;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.node{position:absolute;transform:translate(-50%,-50%);background:var(--sand);color:var(--ink);font:700 12px var(--display);padding:8px 10px;--c:8px;text-align:center;white-space:nowrap;box-shadow:0 10px 20px -10px rgba(0,0,0,.6)}
+.node.big{background:var(--gold);font-size:13px}
+.node small{display:block;font:600 10px var(--text);color:#4d5f63}
+.bars{display:flex;align-items:flex-end;gap:8px;height:70px;margin-top:10px}
+.bars i{flex:1;background:var(--brand);transform-origin:bottom;transform:scaleY(0);transition:transform .8s var(--ease)}
+.scene.on .bars i{transform:scaleY(var(--h))}
+.scene.on .bars i:nth-child(2){transition-delay:.1s}.scene.on .bars i:nth-child(3){transition-delay:.2s}.scene.on .bars i:nth-child(4){transition-delay:.3s}.scene.on .bars i:nth-child(5){transition-delay:.4s}
+.dots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}
+.dots i{width:22px;height:4px;background:#2c5059;transition:background .3s}
+.dots i.on{background:var(--gold)}
+
+/* spotlight hover, word reveal, ripple */
+.spot{--mx:50%;--my:50%}
+.spot::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(240px circle at var(--mx) var(--my),rgba(212,175,55,.16),transparent 60%)}
+.spot:hover::after{opacity:1}
+.steps li.spot::after{z-index:0}
+.js h2 .w{display:inline-block;opacity:0;transform:translateY(.5em);transition:opacity .5s ease,transform .6s var(--ease)}
+.js h2.in .w{opacity:1;transform:none}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.road::before{transform-origin:left;transform:scaleX(0);transition:transform 1.4s var(--ease) .2s}
+.road.in::before{transform:scaleX(1)}
+.mock{transition:transform .4s ease}
+
 /* reveal on scroll */
 .js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .8s var(--ease)}
 .js .rv.in{opacity:1;transform:none}
@@ -285,7 +424,21 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
 @media (max-width:860px){
   .hero .wrap{grid-template-columns:1fr;padding:52px 16px 60px;gap:36px}
   .mock{transform:none}
-  .what,.tour,.oss{grid-template-columns:1fr}
+  .what,.tour,.oss,.demo{grid-template-columns:1fr}
+  .nums{grid-template-columns:repeat(3,1fr)}
+  .demo-side ol{flex-direction:row;overflow-x:auto}
+  .demo-side li{flex:none;font-size:13px;padding:8px 10px}
+  .demo-side li.act{transform:none}
+  .fields{grid-template-columns:1fr 1fr}
+  .story{grid-template-columns:1fr;gap:0}
+  .stage-wrap{order:-1;top:64px;height:auto;z-index:2;padding:8px 0;background:var(--bg)}
+  .stage{aspect-ratio:4/3}
+  .scene{padding:14px}
+  .net{width:auto;height:92%;max-width:100%}
+  .node{font-size:11px;padding:6px 8px}
+  .scard{font-size:12px;padding:12px 14px}
+  .demo>*{min-width:0}
+  .story-step{min-height:55vh}
   .steps,.help,.faq{grid-template-columns:1fr}
   .pgrid{grid-template-columns:1fr 1fr}
   section.band-s{padding:60px 0}
@@ -298,6 +451,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
   .btns{flex-direction:column;width:100%}
   .btn-dl,.btn-sec{width:100%;justify-content:center}
   .fact{grid-template-columns:1fr}.fact dt{border-bottom:0;padding-bottom:0}
+  .nums{grid-template-columns:1fr 1fr}
+  .fields{grid-template-columns:1fr}
+  .log div{grid-template-columns:70px 1fr}.log code{display:none}
+  .app-search{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -305,10 +462,16 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
   html{scroll-behavior:auto}
   .js .rv{opacity:1;transform:none}
   .mock-steps span::after{transform:scaleX(1)}
+  .js h2 .w{opacity:1;transform:none}
+  .road::before{transform:scaleX(1)}
+  .hitcard,.drive,.stamp{opacity:1;transform:none}
+  .bars i{transform:scaleY(var(--h))}
+  .story-step{opacity:1}
 }
 </style>
 </head>
 <body>
+<div class="progress" data-progress aria-hidden="true"></div>
 <a class="skip" href="#inhalt">⟦Zum Inhalt springen¦Skip to content⟧</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -340,7 +503,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
 <header><div class="wrap">
   <a class="logo" href="#top"><img src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="" width="30" height="30">Rosetta</a>
   <nav aria-label="⟦Hauptnavigation¦Main navigation⟧">
+    <a class="hide-m" href="#demo">Demo</a>
     <a class="hide-m" href="#nutzen">⟦Nutzen¦Benefits⟧</a>
+    <a class="hide-m" href="#team">Team</a>
     <a class="hide-m" href="#roadmap">Roadmap</a>
     <a class="hide-m" href="#faq">FAQ</a>
     <a class="gh" href="/*@@GITHUB@@*/" rel="noopener"><svg aria-hidden="true"><use href="#gh"/></svg><span>GitHub</span></a>
@@ -379,6 +544,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
   </div>
 </div></section>
 
+<section class="tools" aria-label="⟦Unterstützte Tools¦Supported tools⟧"><div class="wrap"><p>⟦Ordnung für die Tools, die ihr schon nutzt¦Order for the tools you already use⟧</p></div>
+  <div class="marq" data-marq><div class="track"><span class="chip cut"><i style="--k:#0F6CBD"></i>Outlook</span><span class="chip cut"><i style="--k:#5B5FC7"></i>Microsoft Teams</span><span class="chip cut"><i style="--k:#4285F4"></i>Google Workspace</span><span class="chip cut"><i style="--k:#7C3A8C"></i>Slack</span><span class="chip cut"><i style="--k:#2D8CFF"></i>Zoom</span><span class="chip cut"><i style="--k:#0364B8"></i>OneDrive & SharePoint</span><span class="chip cut"><i style="--k:#8A8780"></i>Notion</span><span class="chip cut"><i style="--k:#1868DB"></i>Confluence</span><span class="chip cut"><i style="--k:#F06A6A"></i>Asana</span><span class="chip cut"><i style="--k:#0079BF"></i>Trello</span><span class="chip cut"><i style="--k:#0052CC"></i>Jira</span><span class="chip cut"><i style="--k:#F5C518"></i>Miro</span><span class="chip cut"><i style="--k:#FF7A59"></i>HubSpot</span><span class="chip cut"><i style="--k:#00A1E0"></i>Salesforce</span><span class="chip cut"><i style="--k:#1A1A1A"></i>Pipedrive</span><span class="chip cut"><i style="--k:#03363D"></i>Zendesk</span><span class="chip cut"><i style="--k:#1F8B3A"></i>DATEV</span><span class="chip cut"><i style="--k:#1A73E8"></i>Lexware Office</span><span class="chip cut"><i style="--k:#E03A3E"></i>sevDesk</span><span class="chip cut"><i style="--k:#1C2B39"></i>Personio</span><span class="chip cut"><i style="--k:#00C4CC"></i>Canva</span><span class="chip cut"><i style="--k:#0A66C2"></i>LinkedIn</span><span class="chip cut"><i style="--k:#C96B4B"></i>Claude</span><span class="chip cut"><i style="--k:#10A37F"></i>ChatGPT</span><span class="chip cut"><i style="--k:#0078D4"></i>Microsoft Copilot</span></div></div>
+</section>
+
 <section class="band-s" id="was-ist"><div class="wrap what">
   <div class="rv">
     <span class="sh">⟦Was ist Rosetta?¦What is Rosetta?⟧</span>
@@ -395,7 +564,92 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
     <dt>KI</dt><dd>⟦Optional: lokal oder Claude nach Freigabe, MCP-Server dabei¦Optional: local or Claude after approval, MCP server included⟧</dd>
     <dt>⟦Stand¦Status⟧</dt><dd>⟦Vorabversion¦Pre-release⟧ /*@@VERSION@@*/</dd>
   </dl>
+</div>
+<div class="wrap"><div class="nums cut rv" data-nums>
+  <div><b data-count="7">7</b><span>⟦Startpakete je Bereich¦starter packs per department⟧</span></div>
+  <div><b data-count="25">25</b><span>⟦Tools im Katalog¦tools in the catalogue⟧</span></div>
+  <div><b data-count="25">25</b><span>⟦MCP-Werkzeuge für KI¦MCP tools for AI⟧</span></div>
+  <div><b data-count="3">3</b><span>⟦Systeme: Windows, Mac, Linux¦systems: Windows, Mac, Linux⟧</span></div>
+  <div><b data-count="0">0</b><span>⟦Tracker, Konten, Cloud-Pflicht¦trackers, accounts, cloud lock-in⟧</span></div>
+</div></div></section>
+
+<section class="band-s demo-sec" id="demo"><div class="script full" data-script="demo" aria-hidden="true"></div><div class="wrap">
+  <span class="sh">⟦Live-Demo¦Live demo⟧</span>
+  <h2>⟦Probier einen Ablauf direkt hier aus.¦Try a workflow right here.⟧</h2>
+  <p class="sub">⟦Das ist der Beispiel-Ablauf „Datei nach Standard ablegen“, der in Rosetta mitgeliefert wird. Gleiche Schritte, gleiche Regeln, nur hier im Browser nachgebaut.¦This is the sample workflow “File by the standard”, which ships with Rosetta. Same steps, same rules, just rebuilt here in the browser.⟧</p>
+  <div class="demo" data-demo>
+    <div class="demo-side rv">
+      <ol>
+        <li data-s="0">⟦Aufgabe eintippen¦Type the task⟧</li>
+        <li data-s="1">⟦Felder ausfüllen¦Fill in fields⟧</li>
+        <li data-s="2">⟦Dateinamen kopieren¦Copy the file name⟧</li>
+        <li data-s="3">⟦Tool öffnen, Regel sehen¦Open the tool, see the rule⟧</li>
+        <li data-s="4">⟦Pflicht-Punkte abhaken¦Tick mandatory items⟧</li>
+        <li data-s="5">⟦Im Protokoll festgehalten¦Recorded in the log⟧</li>
+      </ol>
+      <p class="note">⟦In der Demo wird nichts gespeichert oder gesendet. In der App liegen Abläufe und Protokoll als Dateien auf deinem Rechner.¦Nothing is saved or sent in this demo. In the app, workflows and the log are files on your computer.⟧</p>
+    </div>
+    <div class="app cut rv" aria-live="polite">
+      <div class="app-top"><img src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="" width="24" height="24"><b>Rosetta</b><div class="app-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span data-q></span></div></div>
+      <div class="app-body">
+        <div class="pane on" data-p="0">
+          <h4>⟦Was möchtest du tun?¦What do you want to do?⟧</h4>
+          <p class="muted">⟦Rosetta sucht in Abläufen, Tools und Stichworten.¦Rosetta searches workflows, tools and keywords.⟧</p>
+          <div class="hitcard cut" data-hit><div><b>⟦Datei nach Standard ablegen¦File by the standard⟧</b><small>⟦4 Schritte · Google Workspace · Beispiel¦4 steps · Google Workspace · sample⟧</small></div><button class="abtn pulse cut" type="button" data-go="1">▸ ⟦Starten¦Start⟧</button></div>
+        </div>
+        <div class="pane" data-p="1">
+          <h4>⟦Datei nach Standard ablegen¦File by the standard⟧</h4>
+          <p class="muted">⟦Einmal ausfüllen. Rosetta setzt daraus alles Weitere zusammen.¦Fill in once. Rosetta builds everything else from it.⟧</p>
+          <div class="fields">
+            <label>⟦Dokumentart¦Document type⟧ <em>*</em><select data-f="art"><option>⟦Angebot¦Quote⟧</option><option>⟦Rechnung¦Invoice⟧</option><option>⟦Vertrag¦Contract⟧</option><option>⟦Protokoll¦Minutes⟧</option><option>⟦Präsentation¦Presentation⟧</option></select></label>
+            <label>⟦Kunde oder Projekt¦Client or project⟧ <em>*</em><input data-f="kunde" value="⟦Müller GmbH¦Miller Ltd⟧" maxlength="40" autocomplete="off"></label>
+            <label>Version<input data-f="v" type="number" min="1" max="99" value="1"></label>
+          </div>
+          <div class="result"><small>⟦Schritt 1 · Dateinamen bilden¦Step 1 · Build file name⟧</small><span data-name></span></div>
+          <button class="abtn cut" type="button" data-go="2">⟦Weiter¦Next⟧ →</button>
+          <div class="fb" data-fb1></div>
+        </div>
+        <div class="pane" data-p="2">
+          <h4>⟦Schritt 2 · Dateinamen kopieren¦Step 2 · Copy the file name⟧</h4>
+          <p class="muted">⟦Gleiche Eingaben ergeben immer denselben Namen. Für alle im Team.¦The same input always gives the same name. For everyone on the team.⟧</p>
+          <div class="result"><small>⟦Ergebnis¦Result⟧</small><span data-name></span></div>
+          <button class="abtn green cut" type="button" data-copy>⧉ ⟦In die Zwischenablage¦Copy to clipboard⟧</button>
+          <button class="abtn ghost cut" type="button" data-go="3" style="margin-left:6px">⟦Weiter¦Next⟧ →</button>
+          <div class="fb" data-fb2></div>
+        </div>
+        <div class="pane" data-p="3">
+          <h4>⟦Schritt 3 · Google Drive öffnen¦Step 3 · Open Google Drive⟧</h4>
+          <p class="muted">⟦Rosetta öffnet das zuständige Tool und zeigt dessen Regeln genau jetzt.¦Rosetta opens the right tool and shows its rules right now.⟧</p>
+          <div class="rule"><span aria-hidden="true">⚑</span><div><b>⟦Pflicht-Regel für Google Workspace:¦Mandatory rule for Google Workspace:⟧</b> ⟦Dateien im Team-Drive ablegen, nicht in „Meine Ablage“.¦Store files in the team drive, not in “My Drive”.⟧</div></div>
+          <div class="drive" data-drive><i></i><span>⟦Google Drive öffnet sich in einem eigenen Tab (in der Demo nur angedeutet).¦Google Drive opens in its own tab (only hinted at in the demo).⟧</span></div>
+          <button class="abtn cut" type="button" data-open>↗ ⟦Google Drive öffnen¦Open Google Drive⟧</button>
+          <button class="abtn ghost cut" type="button" data-go="4" style="margin-left:6px">⟦Weiter¦Next⟧ →</button>
+        </div>
+        <div class="pane" data-p="4">
+          <h4>⟦Schritt 4 · Ablage prüfen¦Step 4 · Check the filing⟧</h4>
+          <p class="muted">⟦Erst wenn alles abgehakt ist, lässt sich der Ablauf abschließen.¦The workflow can only be finished once everything is ticked.⟧</p>
+          <ul class="checks">
+            <li><label><input type="checkbox" data-c>⟦Datei mit dem kopierten Namen gespeichert¦File saved with the copied name⟧</label></li>
+            <li><label><input type="checkbox" data-c>⟦Im Projektordner des Kunden abgelegt¦Filed in the client's project folder⟧</label></li>
+            <li><label><input type="checkbox" data-c>⟦Dateien im Team-Drive ablegen, nicht in „Meine Ablage“.¦Store files in the team drive, not in “My Drive”.⟧<span class="tag">⟦Pflicht-Regel¦Mandatory⟧</span></label></li>
+          </ul>
+          <button class="abtn green cut" type="button" data-finish aria-disabled="true">✓ ⟦Ablauf abschließen¦Finish workflow⟧</button>
+          <div class="fb" data-fb4></div>
+        </div>
+        <div class="pane" data-p="5">
+          <span class="stamp" data-stamp>✓ ⟦Erledigt nach Standard¦Done by the standard⟧</span>
+          <p class="muted" style="margin-top:14px">⟦Rosetta hält den Lauf im Freigabe-Protokoll fest. Jeder Eintrag enthält die Prüfsumme des vorherigen, nachträgliche Änderungen fallen auf.¦Rosetta records the run in the approval log. Each entry contains the checksum of the previous one, so later changes stand out.⟧</p>
+          <div class="log" data-log>
+            <div><span>⟦Zeit¦Time⟧</span><span>⟦Eintrag¦Entry⟧</span><span>SHA-256</span></div>
+            <div><span data-t0></span><span>⟦Ablauf „Datei nach Standard ablegen“ freigegeben¦Workflow “File by the standard” approved⟧</span><code data-h0></code></div>
+          </div>
+          <div style="margin-top:14px"><button class="abtn ghost cut" type="button" data-again>↺ ⟦Noch einmal¦Run again⟧</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div></section>
+
 
 <section class="band-s" id="nutzen" style="padding-top:0"><div class="wrap">
   <span class="sh">⟦Was ihr davon habt¦What you get⟧</span>
@@ -448,6 +702,42 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
     <article class="ben cut wipc rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13"/><path d="M8 21h8M12 17v4"/></svg></div><span class="st wip cut">⟦In Arbeit¦In progress⟧</span>
       <h3>⟦Praxistest auf Windows-Arbeitsplätzen¦Field test on Windows desks⟧</h3>
       <p>⟦Die eigene Windows-App ist gebaut und wird mit ersten Teams auf echten Büro-Rechnern erprobt. Rückmeldungen gern auf GitHub.¦The native Windows app is built and is being tried out with first teams on real office PCs. Feedback is welcome on GitHub.⟧</p></article>
+  </div>
+</div></section>
+
+<section class="band-s" id="team" style="padding-top:0"><div class="wrap">
+  <span class="sh">⟦So arbeitet ein Team damit¦How a team works with it⟧</span>
+  <h2>⟦Einer legt fest. Alle arbeiten danach. Nachweisbar.¦One person sets it. Everyone works by it. Provably.⟧</h2>
+  <div class="story" data-story>
+    <div class="story-steps">
+      <div class="story-step act" data-k="0"><span class="n">⟦1 · Gestalten¦1 · Design⟧</span><h3>⟦Den Standard festlegen¦Set the standard⟧</h3><p>⟦Eine Person je Bereich legt Abläufe, Regeln je Tool und Vorlagen fest. Wer mag, lässt die KI einen Entwurf machen und gibt ihn dann frei.¦One person per department defines workflows, rules per tool and templates. If you like, let AI draft it and then approve it.⟧</p></div>
+      <div class="story-step" data-k="1"><span class="n">⟦2 · Teilen¦2 · Share⟧</span><h3>⟦Über den Ordner, den ihr schon habt¦Through the folder you already have⟧</h3><p>⟦Veröffentlichen in OneDrive, SharePoint, Google Drive oder ein Netzlaufwerk. Jede Version ist digital signiert. Kein eigener Server, kein IT-Projekt.¦Publish to OneDrive, SharePoint, Google Drive or a network drive. Every version is digitally signed. No server of its own, no IT project.⟧</p></div>
+      <div class="story-step" data-k="2"><span class="n">⟦3 · Nutzen¦3 · Use⟧</span><h3>⟦Neue sind in einer Minute dabei¦New people join in a minute⟧</h3><p>⟦Mit dem Team-Code hat jede Person sofort den aktuellen Standard. Änderungen erscheinen als „Neu im Team-Standard“, neue Kolleginnen und Kollegen bekommen ihre erste Woche.¦With the team code, everyone instantly has the current standard. Changes show up as “New in the team standard”, new colleagues get their first week.⟧</p></div>
+      <div class="story-step" data-k="3"><span class="n">⟦4 · Nachweisen¦4 · Prove⟧</span><h3>⟦Datenschutz und Leitung sehen es¦Privacy and management can see it⟧</h3><p>⟦Freigaben und Läufe landen verkettet im Protokoll, exportierbar als PDF und CSV. Die Leitung sieht die Einhaltung auf einen Blick, ohne Zahlen je Person.¦Approvals and runs are chained in the log, exportable as PDF and CSV. Management sees compliance at a glance, without per-person numbers.⟧</p></div>
+    </div>
+    <div class="stage-wrap"><div class="stage cut" aria-hidden="true"><div class="script full" data-script="stage"></div>
+      <div class="scene on" data-scene="0"><div class="scard cut"><h5>⟦Standard: Angebote¦Standard: quotes⟧<span class="pill g">⟦Entwurf¦Draft⟧</span></h5>
+        <div class="row">▸ ⟦Ablauf „Angebot erstellen“¦Workflow “Create a quote”⟧<span class="pill">⟦5 Schritte¦5 steps⟧</span></div>
+        <div class="row">⚑ ⟦Regel HubSpot: Vier-Augen-Prüfung¦HubSpot rule: four-eyes check⟧<span class="pill g">⟦Pflicht¦Mandatory⟧</span></div>
+        <div class="row">✎ ⟦Vorlage „Angebot nachfassen“¦Template “Quote follow-up”⟧<span class="pill">⟦Vorlage¦Template⟧</span></div>
+        <div class="row">✦ ⟦KI-Entwurf übernommen¦AI draft accepted⟧<span class="pill">⟦freigegeben¦approved⟧</span></div></div></div>
+      <div class="scene" data-scene="1"><div class="net">
+        <svg viewBox="0 0 120 100" preserveAspectRatio="none"><path class="flow" d="M60 50 L18 14"/><path class="flow" d="M60 50 L102 14"/><path class="flow" d="M60 50 L18 86"/><path class="flow" d="M60 50 L102 86"/></svg>
+        <span class="node big cut" style="left:50%;top:50%">⟦Team-Ordner¦Team folder⟧<small>⟦Version 4 · signiert ✓¦version 4 · signed ✓⟧</small></span>
+        <span class="node cut" style="left:15%;top:14%">OneDrive</span><span class="node cut" style="left:85%;top:14%">SharePoint</span>
+        <span class="node cut" style="left:15%;top:86%">Google Drive</span><span class="node cut" style="left:85%;top:86%">⟦Netzlaufwerk¦Network drive⟧</span></div></div>
+      <div class="scene" data-scene="2"><div class="scard cut"><h5>⟦Neu im Team-Standard¦New in the team standard⟧<span class="pill">⟦Version 4¦version 4⟧</span></h5>
+        <div class="row">⚑ ⟦2 Regeln geändert, 1 Ablauf neu¦2 rules changed, 1 new workflow⟧</div>
+        <div class="row">★ ⟦Deine erste Woche: 3 von 5 Abläufen gemacht¦Your first week: 3 of 5 workflows done⟧</div>
+        <div class="row">⌨ ⟦Beigetreten mit Code 7K3F-Q9XA¦Joined with code 7K3F-Q9XA⟧</div>
+        <div class="row"><span class="abtn green cut" style="pointer-events:none;padding:6px 12px;font-size:12px">⟦Gelesen¦Got it⟧</span></div></div></div>
+      <div class="scene" data-scene="3"><div class="scard cut"><h5>⟦Übersicht für die Leitung¦Management overview⟧<span class="pill">⟦diesen Monat¦this month⟧</span></h5>
+        <div class="row">✓ ⟦Pflicht-Regeln bestätigt¦Mandatory rules confirmed⟧<span class="pill">⟦Beispiel¦sample⟧</span></div>
+        <div class="row">⛓ ⟦Protokoll-Kette intakt¦Log chain intact⟧<span class="pill">SHA-256</span></div>
+        <div class="row">⇩ ⟦Export für Datenschutz¦Export for privacy⟧<span class="pill">PDF · CSV</span></div>
+        <div class="bars"><i style="--h:.55"></i><i style="--h:.72"></i><i style="--h:.64"></i><i style="--h:.88"></i><i style="--h:.94"></i></div></div></div>
+      <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+    </div></div>
   </div>
 </div></section>
 
@@ -512,7 +802,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
   <span class="sh">Roadmap</span>
   <h2>⟦Wohin Rosetta sich entwickelt.¦Where Rosetta is heading.⟧</h2>
   <p class="sub">⟦Ohne Termine, mit klarer Reihenfolge. Jede Stufe erscheint, wenn sie fertig und getestet ist.¦No dates, a clear order. Each stage ships when it is done and tested.⟧</p>
-  <div class="road">
+  <div class="road rv">
     <div class="col done rv"><h3><span class="dot">✓</span>⟦Schon da¦Already there⟧</h3><ul>
       <li><b>⟦Geführte Abläufe und Regeln je Tool¦Guided workflows and rules per tool⟧</b><span>⟦mit Startpaketen je Bereich¦with starter packs per department⟧</span></li>
       <li><b>⟦Team-Standard und erste Woche¦Team standard and first week⟧</b><span>⟦über den geteilten Firmenordner¦via the shared company folder⟧</span></li>
@@ -716,8 +1006,127 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
     }
   }
 
+  // scroll progress bar and active section in the navigation
+  var bar=document.querySelector("[data-progress]"),navs=[].slice.call(document.querySelectorAll('header nav a[href^="#"]'));
+  var ticking=false;
+  function onScroll(){
+    if(ticking)return;ticking=true;
+    requestAnimationFrame(function(){
+      var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+      if(bar)bar.style.transform="scaleX("+(max>0?h.scrollTop/max:0)+")";
+      var y=h.scrollTop+120,cur=null;
+      navs.forEach(function(a){var s=document.querySelector(a.getAttribute("href"));if(s&&s.offsetTop<=y)cur=a;});
+      navs.forEach(function(a){a.classList.toggle("on",a===cur);});
+      ticking=false;
+    });
+  }
+  addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+  // tool marquee: second copy for a seamless loop
+  document.querySelectorAll("[data-marq] .track").forEach(function(t){var c=t.cloneNode(true);c.setAttribute("aria-hidden","true");t.parentNode.appendChild(c);});
+
+  // counters count up once visible
+  var nums=document.querySelector("[data-nums]");
+  if(nums&&!reduce&&"IntersectionObserver" in window){
+    nums.querySelectorAll("[data-count]").forEach(function(b){b.textContent="0";});
+    var nio=new IntersectionObserver(function(es){if(!es[0].isIntersecting)return;nio.disconnect();
+      nums.querySelectorAll("[data-count]").forEach(function(b){var to=+b.dataset.count,t0=performance.now();
+        (function step(t){var k=Math.min(1,(t-t0)/1200);b.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step);})(t0);});
+    },{threshold:.4});nio.observe(nums);
+  }
+
+  // live demo: the sample workflow "Datei nach Standard ablegen", step by step
+  var demo=document.querySelector("[data-demo]");
+  if(demo){
+    var D=function(s){return demo.querySelector(s);},DA=function(s){return demo.querySelectorAll(s);};
+    var cur2=0,pad=function(n){return(n<10?"0":"")+n;},now=new Date();
+    var today=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+    var fArt=D('[data-f="art"]'),fK=D('[data-f="kunde"]'),fV=D('[data-f="v"]');
+    var name=function(){return today+"_"+fArt.value+"_"+fK.value.trim()+"_v"+(fV.value||"1");};
+    var paint=function(flash){DA("[data-name]").forEach(function(e){e.innerHTML="";var s=document.createElement("span");s.textContent=name();if(flash&&!reduce)s.className="chg";e.appendChild(s);setTimeout(function(){s.className="";},900);});};
+    var setStep=function(n){
+      cur2=n;
+      DA("[data-p]").forEach(function(p){p.classList.toggle("on",+p.dataset.p===n);});
+      DA(".demo-side li").forEach(function(li){var k=+li.dataset.s;li.classList.toggle("act",k===n);li.classList.toggle("ok",k<n);});
+    };
+    var fb=function(sel,msg,warn){var e=D(sel);if(!e)return;e.textContent=msg;e.classList.toggle("warn",!!warn);};
+    [fArt,fK,fV].forEach(function(f){f.addEventListener("input",function(){paint(true);f.classList.remove("bad");});});
+    paint();
+    DA("[data-go]").forEach(function(b){b.addEventListener("click",function(){
+      var n=+b.dataset.go;
+      if(n===2&&!fK.value.trim()){fK.classList.remove("bad");void fK.offsetWidth;fK.classList.add("bad");fK.focus();fb("[data-fb1]","⟦Pflichtfeld: Bitte Kunde oder Projekt eintragen.¦Required: please enter a client or project.⟧",true);return;}
+      fb("[data-fb1]","");setStep(n);
+      var first=D('[data-p="'+n+'"] input, [data-p="'+n+'"] select, [data-p="'+n+'"] button');if(first&&n>0)first.focus({preventScroll:true});
+    });});
+    D("[data-copy]").addEventListener("click",function(){
+      var ok=function(){fb("[data-fb2]","✓ ⟦Kopiert: ¦Copied: ⟧"+name());},no=function(){fb("[data-fb2]","⟦Kopieren hat der Browser nicht erlaubt. In der App klappt es immer.¦Your browser did not allow copying. In the app it always works.⟧",true);};
+      try{navigator.clipboard.writeText(name()).then(ok,no);}catch(e){no();}
+    });
+    D("[data-open]").addEventListener("click",function(){D("[data-drive]").classList.add("show");});
+    var checks=DA("[data-c]"),fin=D("[data-finish]");
+    var open=function(){return [].filter.call(checks,function(c){return !c.checked;}).length;};
+    checks.forEach(function(c){c.addEventListener("change",function(){c.parentNode.classList.toggle("done",c.checked);var o=open();fin.setAttribute("aria-disabled",o?"true":"false");fb("[data-fb4]",o?"":"⟦Alles abgehakt. Jetzt abschließen.¦All ticked. Finish now.⟧");});});
+    var sha=function(s){
+      if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return [].map.call(new Uint8Array(b),function(x){return(x<16?"0":"")+x.toString(16);}).join("");});
+      var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return Promise.resolve(h.toString(16)+"0000000000000000");
+    };
+    var past=new Date(now.getTime()-2*864e5),first="⟦freigegeben¦approved⟧|"+past.toISOString().slice(0,10);
+    D("[data-t0]").textContent=pad(past.getDate())+"."+pad(past.getMonth()+1)+". 09:12";
+    var h0="";sha(first).then(function(h){h0=h;D("[data-h0]").textContent=h.slice(0,12)+"…";});
+    fin.addEventListener("click",function(){
+      var o=open();
+      if(o){fb("[data-fb4]","⟦Pflicht-Punkte lassen sich nicht überspringen. Noch ¦Mandatory items cannot be skipped. Still ⟧"+o+"⟦ offen.¦ open.⟧",true);fin.classList.remove("done");void fin.offsetWidth;checks[0].closest(".checks").animate&&!reduce&&checks[0].closest(".checks").animate([{transform:"translateX(0)"},{transform:"translateX(-5px)"},{transform:"translateX(5px)"},{transform:"translateX(0)"}],{duration:300});return;}
+      setStep(5);var st=D("[data-stamp]");st.classList.remove("show");void st.offsetWidth;setTimeout(function(){st.classList.add("show");},60);
+      var d=new Date(),text="⟦Lauf „Datei nach Standard ablegen“: 4 von 4 Schritten erledigt, 3 Punkte abgehakt, davon 1 Pflicht-Regel bestätigt.¦Run “File by the standard”: 4 of 4 steps done, 3 items ticked, including 1 mandatory rule confirmed.⟧";
+      sha(h0+"|"+text+"|"+d.toISOString()).then(function(h){
+        var row=document.createElement("div");row.className="new";
+        var t=document.createElement("span");t.textContent="⟦heute ¦today ⟧"+pad(d.getHours())+":"+pad(d.getMinutes());
+        var x=document.createElement("span");x.textContent=text+" ";var l=document.createElement("span");l.className="link";l.textContent="↳ ⟦verkettet mit ¦chained to ⟧"+h0.slice(0,8);x.appendChild(l);
+        var c=document.createElement("code");c.textContent=h.slice(0,12)+"…";
+        row.appendChild(t);row.appendChild(x);row.appendChild(c);
+        D("[data-log]").appendChild(row);h0=h;
+      });
+    });
+    D("[data-again]").addEventListener("click",function(){checks.forEach(function(c){c.checked=false;c.parentNode.classList.remove("done");});fin.setAttribute("aria-disabled","true");fb("[data-fb2]","");fb("[data-fb4]","");D("[data-drive]").classList.remove("show");setStep(1);});
+    // start: type the task into the search once the demo is on screen
+    var q=D("[data-q]"),hit=D("[data-hit]"),task="⟦Datei ablegen¦File a document⟧",started=false;
+    var start=function(){if(started)return;started=true;
+      if(reduce){q.textContent=task;hit.classList.add("show");return;}
+      var i=0,iv=setInterval(function(){q.textContent=task.slice(0,++i);if(i>=task.length){clearInterval(iv);setTimeout(function(){hit.classList.add("show");},250);}},85);};
+    setStep(0);
+    if("IntersectionObserver" in window){var dio=new IntersectionObserver(function(es){if(es[0].isIntersecting){start();dio.disconnect();}},{threshold:.35});dio.observe(demo);}else start();
+  }
+
+  // team story: the sticky picture follows the text step in the middle of the screen
+  var story=document.querySelector("[data-story]");
+  if(story){
+    var sSteps=story.querySelectorAll(".story-step"),scenes=story.querySelectorAll("[data-scene]"),sdots=story.querySelectorAll(".dots i");
+    var act=function(k){sSteps.forEach(function(s){s.classList.toggle("act",+s.dataset.k===k);});scenes.forEach(function(s){s.classList.toggle("on",+s.dataset.scene===k);});sdots.forEach(function(d,i){d.classList.toggle("on",i===k);});};
+    if("IntersectionObserver" in window){var sio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)act(+e.target.dataset.k);});},{rootMargin:"-45% 0px -45% 0px"});sSteps.forEach(function(s){sio.observe(s);});}
+  }
+
+  // headings rise word by word; cards get a light that follows the mouse; buttons ripple on click
+  document.querySelectorAll("section h2").forEach(function(h){
+    if(h.children.length)return;
+    var words=h.textContent.split(" ");h.textContent="";
+    words.forEach(function(w,i){var s=document.createElement("span");s.className="w";s.textContent=w;s.style.transitionDelay=(i*45)+"ms";h.appendChild(s);if(i<words.length-1)h.appendChild(document.createTextNode(" "));});
+    h.classList.add("rv-h");
+  });
+  if(!reduce){
+    document.querySelectorAll(".ben,.steps li,.col li,.tab").forEach(function(c){c.classList.add("spot");if(getComputedStyle(c).position==="static")c.style.position="relative";
+      c.addEventListener("pointermove",function(e){var r=c.getBoundingClientRect();c.style.setProperty("--mx",(e.clientX-r.left)+"px");c.style.setProperty("--my",(e.clientY-r.top)+"px");});});
+    document.querySelectorAll(".btn-dl,.btn-sec,.abtn,.hdl").forEach(function(b){b.addEventListener("pointerdown",function(e){
+      var r=b.getBoundingClientRect(),s=document.createElement("span"),d=Math.max(r.width,r.height);
+      s.className="rip";s.style.width=s.style.height=d+"px";s.style.left=(e.clientX-r.left-d/2)+"px";s.style.top=(e.clientY-r.top-d/2)+"px";
+      if(getComputedStyle(b).position==="static")b.style.position="relative";b.style.overflow="hidden";b.appendChild(s);setTimeout(function(){s.remove();},650);});});
+    var mock=document.querySelector(".mock"),heroEl=document.querySelector(".hero");
+    if(mock&&heroEl&&matchMedia("(pointer:fine)").matches)heroEl.addEventListener("pointermove",function(e){
+      var r=heroEl.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+      mock.style.transform="perspective(900px) rotateY("+(x*6)+"deg) rotateX("+(-y*5)+"deg) rotate(1.2deg)";});
+  }
+
   // reveal sections as they scroll into view
-  var rv=document.querySelectorAll(".rv");
+  var rv=document.querySelectorAll(".rv,.rv-h");
   if(reduce||!("IntersectionObserver" in window)){rv.forEach(function(e){e.classList.add("in");});}
   else{
     var rio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
