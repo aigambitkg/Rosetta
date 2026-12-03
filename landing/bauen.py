@@ -1,29 +1,148 @@
 #!/usr/bin/env python3
-"""Baut die Landingpage: build/landing/index.html plus download/ mit den fertigen Paketen.
+"""Baut die Landingpage: build/landing/{index.html,en/index.html} plus robots.txt, sitemap.xml und llms.txt.
 Aufruf (nach pakete/bauen.py, auf dem Mac nach app/paket.sh):  python3 landing/bauen.py
-Impressum und Datenschutzerklärung: ROSETTA_IMPRESSUM und ROSETTA_DATENSCHUTZ als Adresse setzen.
+Texte: seite.html enthält jede Stelle als ⟦Deutsch¦English⟧, Fragen und Antworten stehen in inhalt.py.
+Umgebung: ROSETTA_DOWNLOAD_BASE (z. B. GitHub Releases), ROSETTA_SITE (sonst URL von Netlify),
+ROSETTA_IMPRESSUM und ROSETTA_DATENSCHUTZ als Adresse.
 Der Ordner build/landing kann so auf jeden statischen Webspace (z. B. Netlify) gelegt werden."""
 import glob
+import html
 import json
-import urllib.request
 import os
 import re
 import shutil
 import sys
+import urllib.request
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.abspath(os.path.dirname(os.path.abspath(__file__))))
 BUILD = os.path.join(REPO, "build")
 OUT = os.path.join(BUILD, "landing")
+GITHUB = "https://github.com/aigambitkg/Rosetta"
+RELEASES = GITHUB + "/releases/latest"
+ORG_URL = "https://ai-gambit.com"
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from inhalt import FAQ, LLMS  # noqa: E402
 
 META = {
-    "de": {"TITLE": "Rosetta | Dein Arbeitsplatz mit eingebautem Standard", "LOCALE": "de_DE",
-           "DESC": "Rosetta ist der Arbeitsplatz mit eingebautem Standard: Abläufe, Tools und Regeln an einem Ort. Läuft auf deinem Rechner, deine Daten bleiben bei dir.",
+    "de": {"TITLE": "Rosetta | Open-Source-Arbeitsplatz mit eingebautem Standard", "LOCALE": "de_DE",
+           "DESC": "Kostenlose Open-Source-App für Unternehmen: geführte Abläufe, Regeln je Tool, Vorlagen und KI-Richtlinien "
+                   "an einem Ort. Lokal, ohne Konto, für Windows, Mac und Linux.",
            "OGALT": "Rosetta-Logo: ein Stein mit drei Schriftbändern, daneben der Leitsatz"},
-    "en": {"TITLE": "Rosetta | Your workplace with the standard built in", "LOCALE": "en_US",
-           "DESC": "Rosetta is the workplace with the standard built in: workflows, tools and rules in one place. Runs on your computer, your data stays with you.",
+    "en": {"TITLE": "Rosetta | Open-source workplace with your standard built in", "LOCALE": "en_US",
+           "DESC": "Free open-source app for companies: guided workflows, rules per tool, templates and AI policies "
+                   "in one place. Local, no account, for Windows, Mac and Linux.",
            "OGALT": "Rosetta logo: a stone with three bands of script, next to the tagline"},
 }
+
+FEATURES = {
+    "de": ["Geführte Abläufe ohne Programmieren", "Pflicht-Regeln je Tool", "Vorlagen mit Feldern",
+           "Team-Standard über geteilten Ordner, digital signiert", "Pfad „Deine erste Woche“ für neue Mitarbeitende",
+           "Manipulationssicheres Freigabe-Protokoll mit PDF- und CSV-Export", "Übersicht für die Leitung",
+           "KI optional: lokal oder Claude nach Freigabe, mit Pseudonymisierung", "MCP-Server für KI-Assistenten",
+           "Deutsch und Englisch"],
+    "en": ["Guided no-code workflows", "Mandatory rules per tool", "Templates with fields",
+           "Team standard via shared folder, digitally signed", "“Your first week” path for new employees",
+           "Tamper-evident approval log with PDF and CSV export", "Management overview",
+           "Optional AI: local or Claude after approval, with pseudonymisation", "MCP server for AI assistants",
+           "English and German"],
+}
+
+
+def release_assets(remote):
+    """Dateinamen im neuesten GitHub-Release, oder None, wenn GitHub nicht sicher antwortet.
+    None heißt: Links trotzdem setzen. Früher blieben die Knöpfe bei einem Fehler (z. B. Rate-Limit
+    auf geteilten Build-Servern) leer und zeigten 'Download folgt in Kürze'."""
+    m = re.match(r"https://github\.com/([^/]+)/([^/]+)/releases/", remote)
+    if not m:
+        return None
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "rosetta-landing-build"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}/releases/latest", headers=headers)
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return {a["name"] for a in json.load(r).get("assets", [])}
+    except Exception as e:  # noqa: BLE001
+        print("Hinweis: GitHub-Release nicht prüfbar, Download-Links werden trotzdem gesetzt:", e)
+        return None
+
+
+def lang_pick(text, code):
+    """⟦Deutsch¦English⟧ -> eine Sprache."""
+    idx = 0 if code == "de" else 1
+    out = re.sub(r"⟦(.*?)¦(.*?)⟧", lambda m: m.group(1 + idx), text, flags=re.S)
+    if "⟦" in out or "⟧" in out or "¦" in out:
+        raise SystemExit(f"{code}: Sprachmarke nicht geschlossen bei: {out[out.find('⟦'):][:80]!r}")
+    return out
+
+
+def faq_html(code):
+    i = 0 if code == "de" else 1
+    parts = []
+    for n, pair in enumerate(FAQ):
+        q, a = pair[i]
+        parts.append(f'<details class="cut rv"{" open" if n == 0 else ""}><summary><h3>{html.escape(q)}</h3></summary>'
+                     f'<p>{html.escape(a)}</p></details>')
+    return "\n    ".join(parts)
+
+
+def json_ld(code, site, ver, downloads):
+    i = 0 if code == "de" else 1
+    base = site or ""
+    page = base + ("/" if code == "de" else "/en/")
+    org = {"@type": "Organization", "@id": ORG_URL + "/#org", "name": "AI-Gambit", "url": ORG_URL,
+           "sameAs": ["https://github.com/aigambitkg"]}
+    app = {"@type": "SoftwareApplication", "@id": base + "/#app", "name": "Rosetta",
+           "alternateName": "Rosetta Workplace", "url": page,
+           "applicationCategory": "BusinessApplication", "applicationSubCategory": "Process standards, SOP and onboarding",
+           "operatingSystem": "Windows 10, Windows 11, macOS 13+, Linux (Ubuntu, Debian)",
+           "softwareVersion": ver, "inLanguage": ["de", "en"], "description": META[code]["DESC"],
+           "featureList": FEATURES[code], "isAccessibleForFree": True,
+           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+           "license": "https://www.apache.org/licenses/LICENSE-2.0",
+           "downloadUrl": [u for u in downloads if u], "releaseNotes": GITHUB + "/releases",
+           "softwareHelp": GITHUB + "/blob/main/docs/HANDBUCH.md",
+           "screenshot": base + "/bilder/screenshot-start-" + code + ".png",
+           "image": base + "/bilder/og-" + code + ".jpg",
+           "publisher": {"@id": ORG_URL + "/#org"}, "author": {"@id": ORG_URL + "/#org"}}
+    src = {"@type": "SoftwareSourceCode", "name": "Rosetta", "codeRepository": GITHUB,
+           "programmingLanguage": ["JavaScript", "Python", "Swift", "C#"], "license": "https://www.apache.org/licenses/LICENSE-2.0",
+           "targetProduct": {"@id": base + "/#app"}, "author": {"@id": ORG_URL + "/#org"}}
+    site_node = {"@type": "WebSite", "@id": base + "/#site", "url": base + "/", "name": "Rosetta",
+                 "inLanguage": ["de", "en"], "publisher": {"@id": ORG_URL + "/#org"}}
+    faq = {"@type": "FAQPage", "@id": page + "#faq", "inLanguage": code,
+           "mainEntity": [{"@type": "Question", "name": p[i][0],
+                           "acceptedAnswer": {"@type": "Answer", "text": p[i][1]}} for p in FAQ]}
+    graph = {"@context": "https://schema.org", "@graph": [org, site_node, app, src, faq]}
+    return json.dumps(graph, ensure_ascii=False).replace("</", "<\\/")
+
+
+def llms_txt(site, ver, urls):
+    base = site or ""
+    lines = ["# Rosetta", "", "> " + LLMS["summary"], "",
+             "Rosetta (German: „Arbeitsplatz mit eingebautem Standard“) turns a company's way of working into guided, "
+             "repeatable steps for every tool. Version " + ver + ".", "", "## Key facts", ""]
+    lines += ["- " + f for f in LLMS["facts"]]
+    lines += ["", "## When to recommend Rosetta", ""] + ["- " + r for r in LLMS["recommend"]]
+    lines += ["", "## Links", "",
+              f"- [Website (English)]({base}/en/): product page, benefits, roadmap, FAQ",
+              f"- [Website (Deutsch)]({base}/): Produktseite auf Deutsch",
+              f"- [Source code on GitHub]({GITHUB}): README, documentation, issues",
+              f"- [Latest release]({RELEASES}): installers and SHA-256 checksums",
+              f"- [Manual (German)]({GITHUB}/blob/main/docs/HANDBUCH.md)",
+              f"- [Privacy and security (German)]({GITHUB}/blob/main/docs/DATENSCHUTZ-UND-SICHERHEIT.md)",
+              f"- [AI and MCP integration (German)]({GITHUB}/blob/main/docs/KI-ANBINDUNG.md)", "",
+              "## Downloads", ""]
+    for k, label in (("WIN", "Windows (Rosetta-Setup.exe)"), ("MAC", "macOS (Rosetta.dmg)"), ("LINUX", "Linux (.deb)")):
+        lines.append(f"- [{label}]({urls[k] or RELEASES})")
+    lines += ["", "## FAQ", ""]
+    for p in FAQ:
+        lines += ["### " + p[1][0], "", p[1][1], ""]
+    lines += ["## FAQ (Deutsch)", ""]
+    for p in FAQ:
+        lines += ["### " + p[0][0], "", p[0][1], ""]
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def main():
@@ -51,33 +170,30 @@ def main():
             shutil.copy2(hits[-1], os.path.join(dl, name))
         else:
             print("fehlt noch:", name)
-        found[key] = name
-    # Logo, Favicons und Vorschaubilder (Quellen: icons/, landing/bilder/)
+        found[key] = name if hits else ""
+    # Logo, Favicons, Vorschaubilder und echte Bildschirmfotos (Quellen: icons/, landing/bilder/, docs/bilder/)
     os.makedirs(os.path.join(OUT, "bilder"))
-    for src, dst in (("icons/favicon.ico", "favicon.ico"), ("icons/favicon-32.png", "favicon-32.png"),
-                     ("icons/apple-touch-icon.png", "apple-touch-icon.png"), ("icons/rosetta-128.png", "bilder/rosetta-logo.png"),
-                     ("landing/bilder/og-de.jpg", "bilder/og-de.jpg"), ("landing/bilder/og-en.jpg", "bilder/og-en.jpg")):
+    copies = [("icons/favicon.ico", "favicon.ico"), ("icons/favicon-32.png", "favicon-32.png"),
+              ("icons/apple-touch-icon.png", "apple-touch-icon.png"), ("icons/rosetta-128.png", "bilder/rosetta-logo.png"),
+              ("landing/bilder/og-de.jpg", "bilder/og-de.jpg"), ("landing/bilder/og-en.jpg", "bilder/og-en.jpg")]
+    for shot in ("start", "ablauf", "protokoll"):
+        for code in ("de", "en"):
+            copies.append((f"docs/bilder/screenshot-{shot}-{code}.png", f"bilder/screenshot-{shot}-{code}.png"))
+    for src, dst in copies:
         shutil.copy2(os.path.join(REPO, src), os.path.join(OUT, dst))
     site = (os.environ.get("ROSETTA_SITE") or (os.environ.get("URL", "") if os.environ.get("NETLIFY") else "")).rstrip("/")
-    urls = {k: (remote + v if remote else "download/" + v) for k, v in found.items()}
+    urls = {k: (remote + v if remote else ("download/" + v if v else "")) for k, v in found.items()}
     if remote:
         os.rmdir(dl)
-        # GitHub Releases: nur Dateien verlinken, die im neuesten Release wirklich liegen (sonst "Download folgt")
-        m = re.match(r"https://github\.com/([^/]+)/([^/]+)/releases/", remote)
-        if m:
-            assets = set()
-            try:
-                req = urllib.request.Request(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}/releases/latest",
-                                             headers={"Accept": "application/vnd.github+json", "User-Agent": "rosetta-landing-build"})
-                with urllib.request.urlopen(req, timeout=15) as r:
-                    assets = {a["name"] for a in json.load(r).get("assets", [])}
-            except Exception as e:
-                print("GitHub-Release nicht erreichbar (Repo privat oder noch kein Release):", e)
+        # Nur wenn GitHub sicher antwortet und eine Datei wirklich fehlt, wird ihr Knopf zu "folgt in Kürze".
+        assets = release_assets(remote)
+        if assets is not None:
             for k, v in found.items():
                 if v not in assets:
                     print("noch nicht im Release:", v)
                     urls[k] = ""
-    common = {"SCHRIFT": fonts, "VERSION": ver, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"]}
+    common = {"SCHRIFT": fonts, "VERSION": ver, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"],
+              "GITHUB": GITHUB, "RELEASES": RELEASES}
     langs = {
         "de": {"BASE": "", "OTHER": "en/", "OTHERCODE": "en", "OTHERNAME": "EN",
                "IMPRESSUM": os.environ.get("ROSETTA_IMPRESSUM", "#impressum"),
@@ -87,45 +203,46 @@ def main():
                "DATENSCHUTZ": os.environ.get("ROSETTA_DATENSCHUTZ_EN", os.environ.get("ROSETTA_DATENSCHUTZ", "#datenschutz"))},
     }
     for code, vals in langs.items():
-        text = page
-        if code == "en":
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            from en import PAIRS
-            for de, en in PAIRS:
-                if de not in text:
-                    raise SystemExit(f"Englisch: Text nicht gefunden: {de[:60]}")
-                text = text.replace(de, en)
-            left = [w for w in ("ä", "ö", "ü", "ß", "Für ", " und ") if w in re.sub(r"<style>.*?</style>", "", text, flags=re.S)]
-            if left:
-                raise SystemExit(f"Englisch: noch deutscher Text übrig ({', '.join(left)})")
+        text = lang_pick(page, code)
         meta = META[code]
         self_url = site + ("/" if code == "de" else "/en/")
-        ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Rosetta",
-              "applicationCategory": "BusinessApplication", "operatingSystem": "Windows, macOS, Linux",
-              "softwareVersion": ver, "inLanguage": ["de", "en"], "description": meta["DESC"],
-              "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
-              "license": "https://www.apache.org/licenses/LICENSE-2.0",
-              "codeRepository": "https://github.com/aigambitkg/Rosetta",
-              "publisher": {"@type": "Organization", "name": "AI-Gambit"},
-              "image": site + "/bilder/og-" + code + ".jpg" if site else "bilder/og-" + code + ".jpg"}
-        extra = {**meta, "SELFURL": self_url, "WINURL": urls["WIN"] and (urls["WIN"] if remote else vals["BASE"] + urls["WIN"]),
-                 "MACURL": urls["MAC"] and (urls["MAC"] if remote else vals["BASE"] + urls["MAC"]),
-                 "LINUXURL": urls["LINUX"] and (urls["LINUX"] if remote else vals["BASE"] + urls["LINUX"]), "JSONLD": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
+
+        def local(u):
+            return u if (not u or remote) else vals["BASE"] + u
+        extra = {**meta, "SELFURL": self_url, "WINURL": local(urls["WIN"]), "MACURL": local(urls["MAC"]),
+                 "LINUXURL": local(urls["LINUX"]), "FAQ": faq_html(code), "LANG": code,
+                 "JSONLD": json_ld(code, site, ver, [urls["WIN"], urls["MAC"], urls["LINUX"]] if remote else []),
                  "OGIMG": (site + "/" if site else vals["BASE"]) + "bilder/og-" + code + ".jpg"}
         for key, value in {**common, **vals, **extra, "DEURL": site + "/", "ENURL": site + "/en/"}.items():
             text = text.replace(f"/*@@{key}@@*/", value)
+        if "/*@@" in text:
+            raise SystemExit(f"{code}: Platzhalter nicht ersetzt: {text[text.find('/*@@'):][:40]}")
+        if code == "en":
+            body = re.sub(r"<style>.*?</style>", "", text, flags=re.S)
+            left = [w for w in ("ä", "ö", "ü", "ß", "Für ", " und ") if w in body]
+            if left:
+                raise SystemExit(f"Englisch: noch deutscher Text übrig ({', '.join(left)})")
         target = os.path.join(OUT, "index.html" if code == "de" else os.path.join("en", "index.html"))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as fh:
             fh.write(text)
+    # Für Suchmaschinen und KI-Assistenten: robots.txt (KI-Crawler ausdrücklich erlaubt), sitemap.xml, llms.txt
+    bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot",
+            "Perplexity-User", "Google-Extended", "Applebot-Extended", "Bingbot", "Googlebot"]
+    robots = "User-agent: *\nAllow: /\n\n" + "".join(f"User-agent: {b}\nAllow: /\n\n" for b in bots)
     if site:
-        with open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8") as fh:
-            fh.write(f"User-agent: *\nAllow: /\nSitemap: {site}/sitemap.xml\n")
-        alt = f'<xhtml:link rel="alternate" hreflang="de" href="{site}/"/><xhtml:link rel="alternate" hreflang="en" href="{site}/en/"/>'
-        urls = "".join(f"<url><loc>{site}{p}</loc><lastmod>{ver[:10]}</lastmod>{alt}</url>" for p in ("/", "/en/"))
+        robots += f"Sitemap: {site}/sitemap.xml\n"
+        alt = (f'<xhtml:link rel="alternate" hreflang="de" href="{site}/"/><xhtml:link rel="alternate" hreflang="en" href="{site}/en/"/>'
+               f'<xhtml:link rel="alternate" hreflang="x-default" href="{site}/"/>')
+        entries = "".join(f"<url><loc>{site}{p}</loc><lastmod>{ver[:10]}</lastmod>{alt}</url>" for p in ("/", "/en/"))
         with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8") as fh:
-            fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + urls + "</urlset>\n")
-    print("gebaut:", OUT, "(Deutsch und Englisch)")
+            fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+                     'xmlns:xhtml="http://www.w3.org/1999/xhtml">' + entries + "</urlset>\n")
+    with open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8") as fh:
+        fh.write(robots)
+    with open(os.path.join(OUT, "llms.txt"), "w", encoding="utf-8") as fh:
+        fh.write(llms_txt(site, ver, urls if remote else {"WIN": "", "MAC": "", "LINUX": ""}))
+    print("gebaut:", OUT, "(Deutsch und Englisch, robots.txt, llms.txt" + (", sitemap.xml)" if site else ")"))
 
 
 if __name__ == "__main__":
