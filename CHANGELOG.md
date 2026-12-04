@@ -8,6 +8,13 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Aktuelle Bildschirmfotos
+- **Landingpage und README zeigen die Version 2026.12.04.1:** Startseite, Ablauf-Editor und Freigabe-Protokoll
+  (DE und EN) neu aufgenommen, mit Beispieldaten (Mia Beispiel, Beispiel AG). Die Vorschaubilder für soziale Netzwerke
+  zeigen nur das Logo und bleiben.
+
+*EN: Screenshots on the landing page and in the README now show version 2026.12.04.1 (sample data).*
+
 ### Eigene Domain rosetta.ing
 - **Website jetzt unter <https://rosetta.ing>.** canonical, hreflang, OG-Tags, sitemap.xml, robots.txt, llms.txt und
   strukturierte Daten (JSON-LD) nutzen fest `ROSETTA_SITE = "https://rosetta.ing"` aus `netlify.toml`, nicht mehr
