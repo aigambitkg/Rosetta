@@ -7,7 +7,7 @@
 <meta name="description" content="/*@@DESC@@*/">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="AI-Gambit">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; media-src 'self'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="/*@@SELFURL@@*/">
 <link rel="alternate" hreflang="de" href="/*@@DEURL@@*/">
 <link rel="alternate" hreflang="en" href="/*@@ENURL@@*/">
@@ -456,6 +456,57 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
   .log div{grid-template-columns:70px 1fr}.log code{display:none}
   .app-search{display:none}
 }
+
+/* explainer video: self-hosted, loads only on play, chapters and transcript */
+.vlink{display:inline-flex;align-items:center;gap:12px;margin-top:22px;color:#eef2ef;text-decoration:none;font:700 16px var(--display)}
+.vlink small{display:block;font:400 13px var(--text);color:#c9d6d3}
+.vlink:hover .pl{background:var(--gold);color:var(--ink);transform:scale(1.08)}
+.pl{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);color:var(--gold);display:grid;place-items:center;transition:background .2s,color .2s,transform .35s var(--ease)}
+.pl::before{content:"";width:0;height:0;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent currentColor;margin-left:3px}
+.film{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
+.screen{position:relative;background:var(--deep);padding:10px;--c:22px;box-shadow:0 30px 60px -34px rgba(0,0,0,.55)}
+.screen video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b1a1f}
+.play{all:unset;cursor:pointer;position:absolute;inset:10px;display:none;place-items:start;padding:16% 0 0 2.5%;background:linear-gradient(90deg,rgba(11,26,31,.38),rgba(11,26,31,.04) 55%)}
+.js .play{display:grid}
+.play .lab{--c:12px;display:inline-flex;align-items:center;gap:14px;background:var(--night);color:#eef2ef;padding:10px 24px 10px 10px;font:700 18px var(--display);text-align:left;box-shadow:0 16px 40px -18px rgba(0,0,0,.7)}
+.play .lab small{display:block;font:400 13px var(--text);color:#c9d6d3}
+.play .pl{width:52px;height:52px;background:var(--gold);color:var(--ink);border:0}
+.play:hover .pl,.play:focus-visible .pl{transform:scale(1.1)}
+.play:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.playing .play{display:none}
+.end{position:absolute;inset:10px;background:rgba(11,26,31,.88);color:#eef2ef;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:20px}
+.end[hidden]{display:none}
+.end b{font:800 clamp(20px,2.6vw,30px) var(--display)}
+.end div{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.end .btn-dl{font-size:16px;padding:14px 22px}
+.end .btn-sec{cursor:pointer;background:none;font-size:15px;padding:12px 18px}
+.chap-h{display:block;font:700 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin:2px 0 10px}
+.chap ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.chap button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:baseline;width:100%;padding:8px 12px;border-left:3px solid var(--edge);font-size:15px;line-height:1.35;color:var(--fg);transition:border-color .2s,background .2s,transform .3s var(--ease)}
+.chap button time{font:600 13px var(--text);color:var(--soft);font-variant-numeric:tabular-nums;min-width:2.6em}
+.chap button:hover{background:var(--panel)}
+.chap button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.chap button.on{border-left-color:var(--gold);background:var(--panel);font-weight:600;transform:translateX(3px)}
+.vfoot{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;margin-top:18px;align-items:start}
+.vtext{background:var(--panel);border:1px solid var(--edge);padding:0 18px;--c:12px}
+.vtext summary{cursor:pointer;padding:14px 0;font:700 16px var(--display)}
+.vtext p{margin:0 0 12px;color:var(--soft);font-size:15px}
+.vtext p b{color:var(--fg)}
+.vnote{margin:0;font-size:14px;color:var(--soft)}
+.vnote a{color:var(--brand);font-weight:600}
+@media (max-width:860px){
+  .film,.vfoot{grid-template-columns:minmax(0,1fr)}
+  .chap ol{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:6px;scroll-snap-type:x mandatory}
+  .chap li{flex:none;scroll-snap-align:start}
+  .chap button{border-left:0;border-top:3px solid var(--edge);background:var(--panel);flex-direction:column;gap:2px;width:auto;max-width:180px}
+  .chap button.on{border-top-color:var(--gold);transform:none}
+}
+@media (max-width:560px){
+  .play{place-items:center;padding:0}
+  .play .lab{font-size:16px;padding:8px 16px 8px 8px}
+  .play .pl{width:42px;height:42px}
+  .end .btn-sec{display:none}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .mock-card{opacity:1}
@@ -503,6 +554,7 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
 <header><div class="wrap">
   <a class="logo" href="#top"><img src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="" width="30" height="30">Rosetta</a>
   <nav aria-label="⟦Hauptnavigation¦Main navigation⟧">
+    <a class="hide-m" href="#video">Video</a>
     <a class="hide-m" href="#demo">Demo</a>
     <a class="hide-m" href="#nutzen">⟦Nutzen¦Benefits⟧</a>
     <a class="hide-m" href="#team">Team</a>
@@ -527,6 +579,7 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
       </div>
       <span class="other" data-other></span>
     </div>
+    <a class="vlink" href="#video" data-vlink><span class="pl" aria-hidden="true"></span><span>⟦Erklärvideo ansehen¦Watch the explainer⟧<small>/*@@VIDEODAUER@@*/ · ⟦mit Ton und Untertiteln¦with voice and subtitles⟧</small></span></a>
     <ul class="facts"><li>⟦Open Source (Apache 2.0)¦Open source (Apache 2.0)⟧</li><li>⟦Kein Konto¦No account⟧</li><li>⟦Keine Administratorrechte¦No admin rights⟧</li><li>Windows · macOS · Linux</li></ul>
   </div>
   <div class="mock cut" aria-hidden="true">
@@ -572,6 +625,38 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
   <div><b data-count="3">3</b><span>⟦Systeme: Windows, Mac, Linux¦systems: Windows, Mac, Linux⟧</span></div>
   <div><b data-count="0">0</b><span>⟦Tracker, Konten, Cloud-Pflicht¦trackers, accounts, cloud lock-in⟧</span></div>
 </div></div></section>
+
+<section class="band-s" id="video" style="padding-top:0"><div class="wrap">
+  <span class="sh">⟦Erklärvideo¦Explainer video⟧</span>
+  <h2>⟦Rosetta in 100 Sekunden.¦Rosetta in 100 seconds.⟧</h2>
+  <p class="sub">⟦Vom ersten Start bis zum Freigabe-Protokoll, gezeigt mit der echten App und Beispieldaten. Mit Stimme und Untertiteln, ohne YouTube und ohne Tracking.¦From the first start to the approval log, shown with the real app and sample data. With voice and subtitles, no YouTube, no tracking.⟧</p>
+  <div class="film rv" data-film>
+    <div class="screen cut">
+      <video controls preload="none" playsinline width="1920" height="1080" poster="/*@@BASE@@*/video//*@@VIDEODATEI@@*/.jpg" aria-label="⟦Erklärvideo: Rosetta in 100 Sekunden, mit Stimme und eingeblendeten Untertiteln¦Explainer video: Rosetta in 100 seconds, with voice and burned-in subtitles⟧">
+        <source src="/*@@BASE@@*/video//*@@VIDEODATEI@@*/.mp4" type="video/mp4">
+        <a href="/*@@BASE@@*/video//*@@VIDEODATEI@@*/.mp4">⟦Video herunterladen (MP4)¦Download the video (MP4)⟧</a>
+      </video>
+      <button type="button" class="play" data-play><span class="lab cut"><span class="pl" aria-hidden="true"></span><span>⟦Video abspielen¦Play video⟧<small>/*@@VIDEODAUER@@*/ · ⟦mit Ton¦with sound⟧</small></span></span></button>
+      <div class="end" data-end hidden>
+        <b>⟦Lust, es selbst zu probieren?¦Want to try it yourself?⟧</b>
+        <div><a class="btn-dl cut" href="#download"><svg aria-hidden="true"><use href="#dl"/></svg><span>⟦Rosetta herunterladen¦Download Rosetta⟧</span></a>
+        <button type="button" class="btn-sec cut" data-again>⟦Nochmal ansehen¦Watch again⟧</button></div>
+      </div>
+    </div>
+    <div class="chap">
+      <b class="chap-h">⟦Kapitel¦Chapters⟧</b>
+      <ol aria-label="⟦Kapitel des Videos¦Video chapters⟧">
+      /*@@KAPITEL@@*/
+      </ol>
+    </div>
+  </div>
+  <div class="vfoot">
+    <details class="vtext cut"><summary>⟦Gesprochenen Text lesen¦Read the transcript⟧</summary>
+      /*@@VIDEOTEXT@@*/
+    </details>
+    <p class="vnote">⟦Selbst gehostet auf rosetta.ing: Das Video lädt erst, wenn du auf Abspielen drückst. Keine Cookies, keine Drittanbieter.¦Self-hosted on rosetta.ing: the video only loads when you press play. No cookies, no third parties.⟧ <a href="/*@@BASE@@*/video//*@@VIDEODATEI@@*/.mp4" download>⟦MP4 herunterladen¦Download MP4⟧ (/*@@VIDEOMB@@*/)</a></p>
+  </div>
+</div></section>
 
 <section class="band-s demo-sec" id="demo"><div class="script full" data-script="demo" aria-hidden="true"></div><div class="wrap">
   <span class="sh">⟦Live-Demo¦Live demo⟧</span>
@@ -1125,6 +1210,44 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
       mock.style.transform="perspective(900px) rotateY("+(x*6)+"deg) rotateX("+(-y*5)+"deg) rotate(1.2deg)";});
   }
 
+
+  // explainer video: nothing loads until play (preload=none); chapters jump, the current one is highlighted
+  var film=document.querySelector("[data-film]");
+  if(film){
+    var vid=film.querySelector("video"),scr=film.querySelector(".screen"),endBox=film.querySelector("[data-end]");
+    var chaps=[].slice.call(film.querySelectorAll(".chap button"));
+    vid.removeAttribute("controls");
+    var go=function(t){
+      scr.classList.add("playing");vid.controls=true;endBox.hidden=true;
+      if(typeof t==="number"){try{vid.currentTime=t;}catch(e){}}
+      var p=vid.play();if(p&&p.catch)p.catch(function(){});
+    };
+    film.querySelector("[data-play]").addEventListener("click",function(){go();});
+    film.querySelector("[data-again]").addEventListener("click",function(){go(0);});
+    chaps.forEach(function(b){b.addEventListener("click",function(){
+      var t=parseFloat(b.dataset.t);
+      if(vid.readyState<1){vid.addEventListener("loadedmetadata",function(){vid.currentTime=t;},{once:true});go();}else go(t);
+      if(innerWidth<=860)scr.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
+    });});
+    vid.addEventListener("timeupdate",function(){
+      var t=vid.currentTime,k=0;chaps.forEach(function(b,i){if(t>=parseFloat(b.dataset.t)-.05)k=i;});
+      chaps.forEach(function(b,i){var on=i===k;if(b.classList.contains("on")!==on){b.classList.toggle("on",on);
+        if(on){b.setAttribute("aria-current","true");var ol=b.closest("ol");if(ol.scrollWidth>ol.clientWidth)ol.scrollTo({left:b.parentNode.offsetLeft-ol.offsetLeft,behavior:reduce?"auto":"smooth"});}
+        else b.removeAttribute("aria-current");}});
+    });
+    vid.addEventListener("play",function(){scr.classList.add("playing");endBox.hidden=true;});
+    vid.addEventListener("ended",function(){endBox.hidden=false;});
+    // pause when the video scrolls out of view, so nothing keeps talking in the background
+    if("IntersectionObserver" in window)new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting&&!vid.paused)vid.pause();});},{threshold:.2}).observe(vid);
+    // link to a chapter (e.g. rosetta.ing/#t=42 from search results): show the video there, start only on click
+    var ht=/^#t=(\d+)$/.exec(location.hash);
+    if(ht){var t0=+ht[1];document.getElementById("video").scrollIntoView();
+      vid.addEventListener("loadedmetadata",function(){if(vid.currentTime<1)vid.currentTime=t0;},{once:true});}
+    // hero link: jump to the video and start it (with sound, because the visitor asked for it)
+    var vl=document.querySelector("[data-vlink]");
+    if(vl)vl.addEventListener("click",function(ev){ev.preventDefault();
+      document.getElementById("video").scrollIntoView({behavior:reduce?"auto":"smooth"});history.replaceState(null,"","#video");go();});
+  }
   // reveal sections as they scroll into view
   var rv=document.querySelectorAll(".rv,.rv-h");
   if(reduce||!("IntersectionObserver" in window)){rv.forEach(function(e){e.classList.add("in");});}
