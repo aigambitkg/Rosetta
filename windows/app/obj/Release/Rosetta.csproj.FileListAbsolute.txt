@@ -16,3 +16,8 @@
 /tmp/claude-0/-home-user/b7a1bcfd-07d7-5b52-8eec-322a284de481/scratchpad/bt/win-app/Rosetta.exe.config
 /tmp/claude-0/-home-user/b7a1bcfd-07d7-5b52-8eec-322a284de481/scratchpad/bt/win-app/Rosetta.exe
 /tmp/claude-0/-home-user/b7a1bcfd-07d7-5b52-8eec-322a284de481/scratchpad/bt/win-app/Rosetta.pdb
+/home/user/aigambitkg/rosetta/windows/app/obj/Release/Rosetta.csproj.AssemblyReference.cache
+/home/user/aigambitkg/rosetta/windows/app/obj/Release/Rosetta.GeneratedMSBuildEditorConfig.editorconfig
+/home/user/aigambitkg/rosetta/windows/app/obj/Release/Rosetta.csproj.CoreCompileInputs.cache
+/home/user/aigambitkg/rosetta/windows/app/obj/Release/Rosetta.exe
+/home/user/aigambitkg/rosetta/windows/app/obj/Release/Rosetta.pdb

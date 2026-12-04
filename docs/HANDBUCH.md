@@ -39,7 +39,7 @@ python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 ## Was ist neu?
 
 Alle Änderungen je Version stehen im [Changelog](../CHANGELOG.md), die Hinweise zum aktuellen Release in
-[`docs/releases/`](releases/). Aktuell: **2026.12.01.9** (veröffentlicht am 03.12.2026).
+[`docs/releases/`](releases/). Aktuell: **2026.12.04.1** (veröffentlicht am 04.12.2026).
 
 Wichtig im Überblick:
 

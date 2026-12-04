@@ -420,14 +420,14 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/root/work/q/windows/app/Rosetta.csproj",
+      "projectUniqueName": "/home/user/aigambitkg/rosetta/windows/app/Rosetta.csproj",
       "projectName": "Rosetta",
-      "projectPath": "/root/work/q/windows/app/Rosetta.csproj",
+      "projectPath": "/home/user/aigambitkg/rosetta/windows/app/Rosetta.csproj",
       "packagesPath": "/root/.nuget/packages/",
-      "outputPath": "/root/work/q/windows/app/obj/",
+      "outputPath": "/home/user/aigambitkg/rosetta/windows/app/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "/root/work/q/windows/app/NuGet.config",
+        "/home/user/aigambitkg/rosetta/windows/app/NuGet.config",
         "/root/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [

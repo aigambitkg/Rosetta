@@ -8,6 +8,13 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+*Noch nichts. / Nothing yet.*
+
+## [2026.12.04.1] – Release veröffentlicht am 04.12.2026
+
+Enthält Pull Request #2 (Produktionsreife: Nachweis und Regeln) und #3 (Datenhoheit und Klarheit).
+Noch ungetestet: die Windows-App auf echter Hardware (Test am 04.12.2026).
+
 ### Datenhoheit und Klarheit
 - **Datenordner nicht mehr ungefragt in der Cloud.** Neue Installationen auf Mac und Windows legen die Daten unter
   `~/Rosetta/daten` bzw. `%USERPROFILE%\Rosetta\daten` ab, nicht mehr unter „Dokumente“, den OneDrive und iCloud
