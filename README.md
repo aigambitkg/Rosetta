@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>Deutsch</b> · <a href="#english">English</a> · <a href="../../releases">Download</a> · <a href="https://rosetta-aigambit.netlify.app">Website</a> · <a href="docs/HANDBUCH.md">Handbuch</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#faq">FAQ</a>
+  <b>Deutsch</b> · <a href="#english">English</a> · <a href="../../releases">Download</a> · <a href="https://rosetta.ing">Website</a> · <a href="docs/HANDBUCH.md">Handbuch</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#faq">FAQ</a>
 </p>
 
 # Rosetta
@@ -247,6 +247,6 @@ Rosetta guides people through tasks, keeps results consistent and documents appr
 Each version is digitally signed; personal data stays local.
 
 **Contributing:** issues welcome; no real customer or personal data. Every change follows the [development process](docs/ENTWICKLUNGSPROZESS.md#english)
-(PDCA with a PACE plan). What changed: [changelog](CHANGELOG.md). Website: <https://rosetta-aigambit.netlify.app>.
+(PDCA with a PACE plan). What changed: [changelog](CHANGELOG.md). Website: <https://rosetta.ing>.
 
 License: [Apache 2.0](LICENSE). A project by AI-Gambit.

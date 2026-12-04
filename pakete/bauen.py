@@ -157,6 +157,7 @@ def linux_deb(ver):
         fh.write(f"Package: rosetta\nVersion: {debver}\nSection: office\nPriority: optional\nArchitecture: all\n"
                  f"Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0\n"
                  f"Installed-Size: {size}\nMaintainer: AI-Gambit <rosetta@ai-gambit.com>\n"
+                 "Homepage: https://rosetta.ing\n"
                  "Description: Rosetta - Arbeitsplatz mit eingebautem Standard\n"
                  " Abläufe, Tools, Regeln und Vorlagen an einem Ort. Läuft lokal, Daten bleiben auf dem Rechner\n"
                  " (Dokumente/Rosetta/daten).\n")

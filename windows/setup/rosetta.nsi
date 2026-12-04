@@ -72,6 +72,7 @@ Section "Rosetta"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "Rosetta"
   WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNKEY}" "Publisher" "AI-Gambit"
+  WriteRegStr HKCU "${UNKEY}" "URLInfoAbout" "https://rosetta.ing"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\rosetta.ico"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Rosetta entfernen.exe"'
