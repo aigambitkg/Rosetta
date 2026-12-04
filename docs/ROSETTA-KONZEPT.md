@@ -220,7 +220,7 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 ## Stand nach dem ersten Release (03.12.2026)
 
 - **Veröffentlicht:** GitHub-Release `v2026.12.01.9` (Windows `.exe`, macOS `.dmg`, Linux `.deb`, Prüfsummen),
-  Landingpage live auf rosetta-aigambit.netlify.app mit direktem Download, öffentlicher Roadmap und FAQ.
+  Landingpage live auf https://rosetta.ing mit direktem Download, öffentlicher Roadmap und FAQ.
 - **Fertig seit dem Konzept:** Onboarding mit Startpaketen, Team-Standard über den geteilten Firmenordner (signiert),
   Freigabe-Protokoll mit Export und Aufbewahrung, Übersicht für die Leitung, Deutsch und Englisch, eigene Windows-App.
 - **Offen (Reihenfolge laut Roadmap):** signierte Installer und Updates nach Zustimmung (Kosten vorher Kev vorlegen),

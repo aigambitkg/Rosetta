@@ -8,7 +8,17 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
-*Noch nichts. / Nothing yet.*
+### Eigene Domain rosetta.ing
+- **Website jetzt unter <https://rosetta.ing>.** canonical, hreflang, OG-Tags, sitemap.xml, robots.txt, llms.txt und
+  strukturierte Daten (JSON-LD) nutzen fest `ROSETTA_SITE = "https://rosetta.ing"` aus `netlify.toml`, nicht mehr
+  die Adresse, die Netlify beim Bauen gerade meldet.
+- **Weiterleitung:** rosetta-aigambit.netlify.app und www.rosetta.ing leiten dauerhaft (301) auf rosetta.ing um,
+  der Pfad bleibt erhalten (z. B. `/en/`).
+- README, Handbuch und Konzept verweisen auf die neue Adresse. Linux-Paket mit `Homepage`, Windows-Setup mit
+  Link „Weitere Informationen“ (`URLInfoAbout`) in „Apps & Features“.
+
+*EN: Website moved to the own domain https://rosetta.ing (canonical, hreflang, OG, sitemap, robots, llms.txt, JSON-LD);
+old Netlify address and www redirect with 301; docs and package metadata updated.*
 
 ## [2026.12.04.1] – Release veröffentlicht am 04.12.2026
 
@@ -74,7 +84,7 @@ mandatory rules from standards and tools now apply to every run and rule changes
 
 ## Landingpage, 03.12.2026 (Pull Request #1)
 
-Live auf <https://rosetta-aigambit.netlify.app>, gebaut von Netlify aus `main` (`python3 landing/bauen.py`).
+Live auf <https://rosetta.ing> (bis 04.12.2026 unter rosetta-aigambit.netlify.app), gebaut von Netlify aus `main` (`python3 landing/bauen.py`).
 
 - **Direkter Download:** Die Knöpfe starten die Datei für das erkannte System (Windows `.exe`, Mac `.dmg`, Linux `.deb`)
   aus dem GitHub-Release. Behoben: Ein Fehler der GitHub-API beim Bauen hat alle Download-Links durch „Download folgt in Kürze“

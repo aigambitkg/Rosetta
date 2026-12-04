@@ -65,7 +65,7 @@ Wichtig im Überblick:
   Nur die Browser-Version ohne App öffnet je Tool ein eigenes Browserfenster. Umschalten unter Einstellungen.
 - **Anhänge** an Tools, Abläufen, Vorlagen, Prompts und Protokollen (Ordner `anhaenge/`); **Verknüpfungen** zwischen
   Abläufen, Aufgaben und Protokollen.
-- **Landingpage** in `landing/`, live auf rosetta-aigambit.netlify.app.
+- **Landingpage** in `landing/`, live auf https://rosetta.ing.
 - Ausblick: siehe `docs/ROSETTA-KONZEPT.md`. Wie Änderungen geplant und geprüft werden: [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md).
 
 ## Einrichten
