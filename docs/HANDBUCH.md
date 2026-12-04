@@ -13,7 +13,9 @@ Konzept: [`docs/ROSETTA-KONZEPT.md`](ROSETTA-KONZEPT.md) · KI-Anbindung: [`docs
 ## Die drei Bausteine
 
 1. **Tools mit Standards:** Je Tool stehen Zweck, Zuständigkeit, Stichworte und Regeln (Pflicht oder Hinweis).
-   Pflicht-Regeln erscheinen in Abläufen als Haken, die man nicht überspringen kann.
+   Pflicht-Regeln kommen in jeden Ablauf, der das Tool öffnet. Eine Regel kann eine **Prüfung** tragen
+   (Feld ausgefüllt, Format, erlaubter Wert, Zahlenbereich, verbotene oder geforderte Wörter): Dann prüft Rosetta
+   selbst und sperrt den Start oder den Schritt. Regeln ohne Prüfung erscheinen als Haken, die man nicht überspringen kann.
 2. **Abläufe (Ketten):** Felder einmal ausfüllen, dann Schritte der Reihe nach: Text oder Vorlage erzeugen,
    kopieren, Tool öffnen, E-Mail vorbereiten, Dateinamen bilden, Checkliste, Aufgabe anlegen, Protokoll speichern.
    Deterministisch: gleiche Eingaben ergeben immer dieselben Ergebnisse. Feldregeln (Pflicht, E-Mail, Datum,
@@ -34,24 +36,32 @@ erscheinen in Rosetta als Banner und werden dort vom Menschen ausgeführt. Meine
 python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 ```
 
-## Neu in dieser Version
+## Was ist neu?
+
+Alle Änderungen je Version stehen im [Changelog](../CHANGELOG.md), die Hinweise zum aktuellen Release in
+[`docs/releases/`](releases/). Aktuell: **2026.12.01.9** (veröffentlicht am 03.12.2026).
+
+Wichtig im Überblick:
 
 - **Start-Seite** mit einer Frage („Was möchtest du tun?“), Einrichtung mit fünf Fragen beim ersten Start und
   **Startpakete** je Bereich (Vertrieb, Marketing, Personal, Buchhaltung, Projekte, Service, Leitung, „KI sicher nutzen“).
 - **Team-Standard:** Eine Person gestaltet und veröffentlicht in einen Ordner, den die Firma schon teilt (OneDrive,
   SharePoint, Google Drive, Netzlaufwerk). Alle anderen treten per Code bei und sehen eine einfache Ansicht.
   Jede Version ist unterschrieben (ECDSA); persönliche Daten bleiben lokal. Ohne geteilten Ordner geht es per Team-Datei.
-- **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux.
+- **Freigabe-Protokoll** (Ordner `freigaben/`, SHA-256-verkettet, je Eintrag mit dem persönlichen Schlüssel signiert,
+  Export als PDF und CSV, Aufbewahrung einstellbar). Im Team bestätigt die gestaltende Person je Mitglied einmal den
+  Schlüssel-Code (am besten am Telefon oder persönlich vergleichen); Rosetta meldet fehlende Einträge am Ende
+  und **Übersicht für die Leitung** ohne Zahlen je Person.
+- **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux
+  (noch nicht auf echter Windows-Hardware getestet).
 - **Installer:** `Rosetta-Setup.exe` (Windows), `.deb` (Ubuntu, Pop!_OS), `Rosetta.dmg` (Mac). Noch ohne Signatur;
   Signieren ist vorbereitet (`ROSETTA_WIN_SIGN`, `ROSETTA_SIGN_ID`, `ROSETTA_NOTARY_PROFILE`).
-- **Landingpage** in `landing/` (Ein-Klick-Download mit Systemerkennung, ohne Fremd-Inhalte).
-
-- Tools und Websites öffnen auf Mac und Linux **als Tab in Rosetta** (eine Website, ein Tab; Anmeldungen bleiben).
-  Unter Windows öffnet jedes Tool sein eigenes Browserfenster. Umschalten unter Einstellungen.
-- **Anhänge:** PDFs und andere Dateien an Tools, Abläufen, Vorlagen, Prompts und Protokollen (Ordner `anhaenge/`).
-- **Verknüpfungen:** Aufgaben und Protokolle gehören zu einem Ablauf; Protokoll-Vorlagen als Ablauf-Schritt.
-- Neues Design in den AI-Gambit-Farben; Taste `/` öffnet „Was möchtest du tun?“.
-- Ausblick (KI, Multimodal, API oder Abo): siehe `docs/ROSETTA-KONZEPT.md`, Abschnitt „Horizont“.
+- Tools und Websites öffnen in den Apps **als Tab in Rosetta** (eine Website, ein Tab; Anmeldungen bleiben).
+  Nur die Browser-Version ohne App öffnet je Tool ein eigenes Browserfenster. Umschalten unter Einstellungen.
+- **Anhänge** an Tools, Abläufen, Vorlagen, Prompts und Protokollen (Ordner `anhaenge/`); **Verknüpfungen** zwischen
+  Abläufen, Aufgaben und Protokollen.
+- **Landingpage** in `landing/`, live auf rosetta-aigambit.netlify.app.
+- Ausblick: siehe `docs/ROSETTA-KONZEPT.md`. Wie Änderungen geplant und geprüft werden: [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md).
 
 ## Einrichten
 
@@ -60,7 +70,8 @@ python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 - **Mac:** `bash app/build.sh` (legt `~/Applications/Rosetta.app` an), `bash app/paket.sh` baut `build/Rosetta.dmg` zum Verteilen.
 - **Windows-App und Linux-Paket:** baut `pakete/bauen.py` mit, wenn `dotnet` (SDK 8) und `makensis` bzw. `dpkg-deb` da sind
   (geht auch unter Linux). Ergebnis: `build/Rosetta-Setup.exe`, `build/rosetta_<version>_all.deb`.
-- **Landingpage:** `python3 landing/bauen.py` legt `build/landing/` mit `index.html` und `download/` an (statischer Webspace genügt).
+- **Landingpage:** `python3 landing/bauen.py` legt `build/landing/` an (statischer Webspace genügt). Netlify baut sie bei jedem
+  Merge in `main` selbst (`netlify.toml`); die Download-Knöpfe zeigen auf das neueste GitHub-Release.
 
 ## Ordner
 

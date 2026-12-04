@@ -6,7 +6,10 @@ und eine Vorlage für das Verzeichnis von Verarbeitungstätigkeiten.
 
 ## 1. Prüfbericht
 
-**Stand:** Oktober 2026, Cockpit-Version 2026-10-26.5
+**Stand:** Prüfung Oktober 2026 (Cockpit-Version 2026-10-26.5), fortgeschrieben am 03.12.2026 für Rosetta 2026.12.01.9.
+Die Befunde H1 bis N4 stammen aus der Prüfung von Oktober 2026 und gelten in Rosetta unverändert als behoben.
+Neue Funktionen seitdem (KI, Team-Standard, Freigabe-Protokoll) sind in den Abschnitten 2, 4, 6 und 7 ergänzt.
+Änderungen mit neuem Datenfluss werden ab jetzt hier eingetragen, bevor sie umgesetzt werden ([`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md)).
 **Umfang:** gesamtes Repo (Oberfläche `web/cockpit.html`, Mac-App `app/`, Linux-App `linux/`, Startdaten `daten/`,
 Dokumentation) sowie das Windows- und das Linux-Paket (Installer, Deinstaller).
 **Methode:** Prüfung nach DSGVO (Art. 5, 15–17, 25, 28, 32, 44 ff.) und Enterprise-Sicherheitskriterien
@@ -21,6 +24,8 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 |---|---|---|---|
 | H1 | Links mit gefährlichen Adressarten (`file:`, `ms-msdt:`, `search-ms:` u. a.) waren möglich; in einem importierten Vorlagenpaket hätten sie Programme starten können. Die Mac-App öffnete solche Links ohne Rückfrage. | hoch | **behoben**: gefährliche Adressarten werden beim Anlegen, Importieren und Öffnen gesperrt; die Mac-App öffnet Web- und Mail-Links direkt, andere Programme nur nach Rückfrage, lokale Dateien nie. |
 | H2 | Beim Löschen einer Vorlage landete ihre Tabelle (oft mit Personendaten) im Ordner `archiv/`, der von Git erfasst wurde. | hoch | **behoben**: `daten/archiv/*_tabelle.*` ist in `.gitignore`. |
+| H3 | Das Freigabe-Protokoll war nur verkettet: Wer die Datei ändern konnte, konnte die Kette neu berechnen. Der Name im Eintrag stammte aus „Meine Angaben“. Abgeschnittene oder gelöschte Protokolle fielen nicht auf. | hoch | **gemindert**: persönliche Signatur je Eintrag (ECDSA P-256), bestätigte Schlüssel-Codes im Team, Wasserstand, gegenseitige Gegenzeichnung. **Restrisiko:** Der Schlüssel liegt als Datei im Datenordner; wer als diese Person angemeldet ist oder ihren Ordner lesen kann, kann in ihrem Namen signieren. Schlüsselbund des Betriebssystems und Firmenanmeldung (SSO) sind geplant. |
+| H4 | Pflicht-Regeln aus Standards und Tools griffen in einem Lauf nur, wenn der Ablauf einen Checklisten-Schritt hatte; Regeln waren reiner Text; Änderungen an Regeln standen nicht im Protokoll. | hoch | **behoben**: Pflicht-Regeln kommen in jeden Lauf, Regeln können eine Prüfung tragen, die Rosetta selbst ausführt, Regeländerungen werden protokolliert. |
 | M1 | Speicherbegrenzung (Art. 5 Abs. 1 e) und Löschung (Art. 17): Das Archiv wuchs unbegrenzt; online blieben bis zu 30 Versionen inklusive Tabellen erhalten. | mittel | **behoben**: Aufbewahrungsfrist für das Archiv (unbegrenzt, 30, 90 Tage, 1 Jahr), „Archiv jetzt leeren“, „Alle Versionen löschen“, „Alle Cockpit-Daten aus diesem Browser entfernen“. |
 | M2 | Farbwerte aus importierten Dateien wurden ungeprüft in die Darstellung übernommen (mögliche CSS-Einschleusung). | mittel | **behoben**: nur Farbcodes im Format `#RRGGBB` werden akzeptiert. |
 | M3 | Der vollständige Lizenztext der eingebetteten QR-Bibliothek (MIT) fehlte. | mittel | **behoben**: `LICENSES/THIRD-PARTY.md`. |
@@ -49,9 +54,11 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
   Abwesenheiten mit Vertretungen, Meine Angaben,
   Nutzung, künftige MCP-Zuordnung und -Protokoll, Exporte).
 - CSV-Exporte sind gegen Formel-Einschleusung abgesichert.
-- KI-Anbindung ist nicht umgesetzt; das Konzept (`docs/MCP-Konzept.md`) legt verbindliche Schutzregeln fest.
+- KI-Anbindung ist umgesetzt und standardmäßig aus. Die Oberfläche selbst bleibt ohne Netz; senden kann nur die App,
+  und nur nach Freigabe (lokales Modell auf dem Gerät, Anthropic nur mit Freigabe je Ablauf bzw. je Chat, pseudonymisiert).
+  Schutzregeln: `docs/MCP-Konzept.md`, Bedienung: `docs/KI-ANBINDUNG.md`.
 
-## 2. Welche Daten verarbeitet das Cockpit?
+## 2. Welche Daten verarbeitet Rosetta?
 
 | Daten | Personenbezug | Ort (lokale Varianten) |
 |---|---|---|
@@ -68,6 +75,12 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 | KI-Modelle: Einstellungen (an/aus, Modell, lokale Adresse) | keiner | `einstellungen/ki-modelle.json` |
 | KI-Protokoll (Zeit, Anbieter, Modell, Ablauf, Zeichenzahl, Ergebnis; keine Inhalte) | gering | `einstellungen/ki-protokoll.jsonl` |
 | KI-Freigaben je Bereich und je Anhang | keiner | `einstellungen/ki-zugriff.json`, `einstellungen/anhaenge.json` |
+| Freigabe-Protokoll (Nummer, Zeit, Name aus „Meine Angaben“, Benutzerkonto, Art der Freigabe, Ablauf, Schlüssel-Code, Signatur; keine Inhalte) | ja, Beschäftigtendaten | `freigaben/<Jahr>.jsonl`, Aufbewahrung Standard 6 Jahre |
+| Persönlicher Protokoll-Schlüssel (privater Schlüssel, verlässt das Gerät nie; nicht weitergeben, nicht in Sicherungen für Dritte) | Kennung | `einstellungen/protokoll-schluessel.json` |
+| Bestätigte Mitglieder (Name, Konto, Schlüssel-Code) im Team-Standard | ja, Beschäftigtendaten | `einstellungen/team.json`, `team-vorgaben.json` im Team-Ordner |
+| Standards (Prozess, Tool, Szenario) | in der Regel keiner | `einstellungen/standards.json` |
+| Team-Standard im geteilten Firmenordner (Tools, Abläufe, Vorlagen, Standards, Signatur) | in der Regel keiner | `rosetta-team.json`, `standard/…` im Team-Ordner |
+| Freigabe-Protokoll im Team-Ordner (nur wenn das Team es festlegt) | ja, Beschäftigtendaten | `freigaben/<Konto>-<Jahr>.jsonl` im Team-Ordner |
 
 Hinweis KI im Ablauf (Schritt „KI fragen“): Der Text geht nur auf Klick raus. Lokale Modelle (Ollama) bleiben auf dem Gerät.
 Anthropic (USA) nur mit Freigabe je Ablauf; dafür AVV/Unternehmensvertrag mit Anthropic prüfen und nur Felder ohne
@@ -117,12 +130,15 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 
 - Vertraulichkeit: Verarbeitung ausschließlich lokal; keine Übertragung; Netzwerksperre in Oberfläche
   und App; Daten nur im Benutzerprofil; keine Weitergabe in Paketen.
-- Integrität: Pfadprüfungen, Maskierung aller Eingaben, gesperrte Adressarten, Formel-Schutz in CSV.
+- Integrität: Pfadprüfungen, Maskierung aller Eingaben, gesperrte Adressarten, Formel-Schutz in CSV;
+  Freigabe-Protokoll mit SHA-256-Kette, persönlicher Signatur je Eintrag, Wasserstand und Gegenzeichnung im Team
+  (Änderungen, abgeschnittene und gelöschte Protokolle fallen auf); Team-Standard mit ECDSA-Signatur (P-256).
+- Nachweisbarkeit (Art. 5 Abs. 2): Freigabe-Protokoll mit Export als PDF und CSV und fertiger Beschreibung für Datenschutzbeauftragte.
 - Verfügbarkeit: jede Änderung sofort als Datei; Archiv für gelöschte Vorlagen; Versionen (online);
   Sicherung als Datei jederzeit.
 - Datenminimierung und Speicherbegrenzung: Tabellen standardmäßig nicht in Git; Aufbewahrungsfrist
   für das Archiv; Löschfunktionen.
-- Datenschutzfreundliche Voreinstellungen (Art. 25): keine KI, keine Cloud in den lokalen Varianten,
+- Datenschutzfreundliche Voreinstellungen (Art. 25): KI aus, Cloud nur nach Freigabe je Ablauf, Pseudonymisierung an,
   Tabellen nicht versioniert, Pakete ohne Personendaten.
 
 ## 5. Empfehlungen für den Betrieb im Unternehmen
@@ -150,18 +166,22 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 - [ ] Löschfunktionen geprüft (Zeile, Vorlage, Archiv, Browser-Kopie).
 - [ ] `git status` nach Arbeit mit Tabellen zeigt keine Tabellen- oder Archivtabellen-Dateien.
 - [ ] Verteilung mit Firmensignatur geklärt (siehe Abschnitt 5, Punkt 2).
+- [ ] Freigabe-Protokoll geöffnet: Kette ist in Ordnung, Export als PDF und CSV funktioniert, Aufbewahrungsfrist festgelegt.
+- [ ] Bei Team-Standard: Leserechte am Team-Ordner nur für Berechtigte; Schreibrechte nur für Gestaltende.
+- [ ] KI-Einstellungen geprüft: welche Abläufe dürfen an Anthropic senden, AVV mit Anthropic liegt vor (falls genutzt).
+- [ ] Betriebsrat informiert, falls das Freigabe-Protokoll im Team-Ordner gesammelt wird (§ 87 Abs. 1 Nr. 6 BetrVG).
 - [ ] Eintrag im Verzeichnis von Verarbeitungstätigkeiten (Vorlage unten).
 
 ## 7. Vorlage: Verzeichnis von Verarbeitungstätigkeiten (Art. 30)
 
 | Feld | Inhalt (anpassen) |
 |---|---|
-| Bezeichnung | Cockpit: Vorlagen und Tabellen für wiederkehrende administrative Aufgaben |
+| Bezeichnung | Rosetta: geführte Abläufe, Vorlagen und Tabellen für wiederkehrende Aufgaben, Freigabe-Protokoll |
 | Verantwortlicher | [Unternehmen, Anschrift] |
-| Zweck | Erstellung standardisierter Texte (E-Mails, Notizen, Dateinamen, Prompts) |
+| Zweck | Erstellung standardisierter Texte (E-Mails, Notizen, Dateinamen, Prompts), Einhaltung von Unternehmensstandards, Nachweis von Freigaben |
 | Kategorien betroffener Personen | [z. B. Teilnehmende, Kundinnen und Kunden, Beschäftigte] |
 | Kategorien von Daten | Namen, Termine, Gesprächsthemen, Kontaktdaten, Abwesenheitszeiträume, Vertretungen [anpassen] |
-| Empfänger | keine; Verarbeitung ausschließlich lokal auf dem Endgerät |
-| Drittlandübermittlung | keine (lokale Varianten) |
-| Löschfristen | Tabellenzeilen nach Zweckerfüllung; Archiv nach [90] Tagen |
+| Empfänger | keine; Verarbeitung lokal auf dem Endgerät. Optional: Anthropic als Auftragsverarbeiter, nur für freigegebene Abläufe bzw. Chats [streichen, wenn nicht genutzt]; Team-Ordner nur für Berechtigte |
+| Drittlandübermittlung | keine; nur bei freigegebener Nutzung von Anthropic (USA), dann Rechtsgrundlage und AVV prüfen [anpassen] |
+| Löschfristen | Tabellenzeilen nach Zweckerfüllung; Archiv nach [90] Tagen; Freigabe-Protokoll nach [6] Jahren ab Jahresende |
 | TOM | siehe Abschnitt 4 |

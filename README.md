@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>Deutsch</b> · <a href="#english">English</a> · <a href="../../releases">Download</a> · <a href="docs/HANDBUCH.md">Handbuch</a> · <a href="#faq">FAQ</a>
+  <b>Deutsch</b> · <a href="#english">English</a> · <a href="../../releases">Download</a> · <a href="https://rosetta-aigambit.netlify.app">Website</a> · <a href="docs/HANDBUCH.md">Handbuch</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#faq">FAQ</a>
 </p>
 
 # Rosetta
@@ -55,7 +55,7 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 | **Freigabe-Protokoll** | SHA-256-verkettet, nachträgliche Änderungen fallen auf. Export als PDF und CSV, einstellbare Aufbewahrung, fertige Beschreibung für Datenschutzbeauftragte. |
 | **Übersicht für die Leitung** | Kennzahlen zur Einhaltung der Standards, bewusst ohne Zahlen je Person. |
 | **Vorlagen, Aufgaben, Protokolle** | Textvorlagen mit Feldern, Aufgaben je Kalenderwoche, Meeting-Protokolle, Abwesenheiten mit Vertretung und Übergabe. |
-| **Tools als Tabs** | Auf Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. |
+| **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. |
 | **Zweisprachig** | Deutsch und Englisch, beim ersten Start wählbar. |
 
 <p align="center">
@@ -173,6 +173,8 @@ in klare Schritte für jedes Tool. Das Logo zeigt den Stein mit seinen drei Schr
 ## Mitmachen
 
 Fehler und Ideen gern als [Issue](../../issues). Bitte keine echten Kunden- oder Personendaten in Issues oder Pull Requests.
+Jede Änderung folgt dem [Entwicklungsprozess](docs/ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan); die Vorlage für Pull Requests fragt ihn ab.
+Was sich geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Lizenz
 
@@ -243,5 +245,8 @@ Rosetta guides people through tasks, keeps results consistent and documents appr
 
 **How does a team share one standard?** One person publishes to a shared folder, everyone else joins with a code.
 Each version is digitally signed; personal data stays local.
+
+**Contributing:** issues welcome; no real customer or personal data. Every change follows the [development process](docs/ENTWICKLUNGSPROZESS.md#english)
+(PDCA with a PACE plan). What changed: [changelog](CHANGELOG.md). Website: <https://rosetta-aigambit.netlify.app>.
 
 License: [Apache 2.0](LICENSE). A project by AI-Gambit.

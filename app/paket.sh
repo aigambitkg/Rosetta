@@ -44,7 +44,7 @@ for sub in tools vorlagen prompts schnellzugriffe einstellungen ablaeufe; do
   for f in "$REPO/daten/$sub"/*; do
     [ -f "$f" ] || continue
     case "$(basename "$f")" in
-      meine-angaben.json|nutzung.json|mcp-protokoll.jsonl|start.json|team.json|team-schluessel.json|team-stand.json|ki.json|ki-protokoll.jsonl) continue ;;
+      meine-angaben.json|nutzung.json|mcp-protokoll.jsonl|start.json|team.json|team-schluessel.json|protokoll-schluessel.json|team-stand.json|ki.json|ki-protokoll.jsonl) continue ;;
     esac
     cp "$f" "$APP/Contents/Resources/daten/$sub/"
   done

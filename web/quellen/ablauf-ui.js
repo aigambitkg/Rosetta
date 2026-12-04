@@ -67,10 +67,45 @@ function openRun(flowOrId,opts){
   if(!$("#runDlg").open)$("#runDlg").showModal();
   const first=$("#runBody").querySelector("[data-rv]");if(first)first.focus();
 }
+/* ---------- mandatory rules in every guided run ----------
+   Rules that apply (flowRules) and are not yet part of a checklist of the flow become one last step.
+   Rules with a check are evaluated by Rosetta: field checks before the run starts, word checks before a text leaves. */
+const RULE_SWITCH=true;   // PACE "Alternative": false = runs behave as before 2026-12-03
+function runRuleItems(){
+  if(!RULE_SWITCH||!run||run.dry)return [];
+  return flowRules(state,run.flow,true).map(r=>({text:r.text,rule:true,tool:r.source,check:r.check}));
+}
+function runResolve(){
+  const acts=resolveFlow(state,run.flow,run.vals,run.now,run.answers);
+  const have=new Set();acts.forEach(a=>{if(a.kind==="pruefen")a.items.forEach(it=>{if(it.rule)have.add(normKey(it.text));});});
+  const rest=runRuleItems().filter(it=>!have.has(normKey(it.text)));
+  if(rest.length)acts.push({i:acts.length,id:"pflicht-regeln",kind:"pruefen",title:"Pflicht-Regeln bestätigen",auto:false,items:rest,added:true});
+  return acts;
+}
+const runCtx=only=>({fields:run.fields,vals:run.vals,actions:only||run.actions.filter((a,i)=>!run.skipped.has(i))});
+const itemEval=it=>it.check&&RULE_SWITCH?ruleEval(it.check,runCtx()):{state:"mensch"};
+/* a checklist is open while a rule Rosetta checks fails or a point for a person is not ticked */
+function checksOpen(i){const a=run.actions[i],c=checksOf(i);return a.items.some((it,k)=>{const ev=itemEval(it);return ev.state==="fail"||(ev.state==="mensch"&&!c.has(k));});}
+/* field rules: problems are shown at the field before anything runs */
+function runRuleIssues(){
+  const seen=new Set(),out=[];
+  runRuleItems().forEach(it=>{if(!it.check||!RULE_FIELD_KINDS.includes(it.check.kind))return;const ev=ruleEval(it.check,{fields:run.fields,vals:run.vals});
+    if(ev.state==="fail"&&!seen.has(ev.key)){seen.add(ev.key);out.push({key:ev.key,text:ev.why,rule:it.text});}});
+  return out;
+}
+/* word rules: the reason why this step must not go out as it is, or "" */
+function actionRuleBlock(a){
+  if(!a||!OUT_KINDS.has(a.kind))return "";
+  for(const it of runRuleItems()){if(!it.check||RULE_FIELD_KINDS.includes(it.check.kind))continue;const ev=ruleEval(it.check,runCtx([a]));if(ev.state==="fail")return {why:ev.why,rule:it.text};}
+  return null;
+}
+/* the rule a message refers to: the person's own words, shown as written (not translated) */
+const ruleRefHtml=text=>` <small class="rule-src">Regel: <span data-no-i18n>${esc(text)}</span></small>`;
 function startRun(){
   run.issues=run.dry?[]:flowValueIssues(state,run.flow,run.vals);
+  if(!run.issues.length)run.issues=runRuleIssues();
   if(run.issues.length){renderRun();const k=run.issues[0].key,el=$("#runBody").querySelector(`[data-rv="${CSS.escape(k)}"]`);if(el)el.focus();return;}
-  run.now=new Date();run.actions=resolveFlow(state,run.flow,run.vals,run.now,run.answers);run.phase="run";run.cur=0;advance();
+  run.now=new Date();run.actions=runResolve();run.phase="run";run.cur=0;advance();
 }
 /* automatic steps run on their own; the flow stops at the next step that needs a click or a tick */
 function advance(){
@@ -87,8 +122,10 @@ function advance(){
 }
 function finishRun(){
   run.phase="done";
-  {const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0),rules=run.actions.reduce((a,x,i)=>a+(x.kind==="pruefen"?x.items.filter((it,j)=>it.rule&&checksOf(i).has(j)).length:0),0);
-    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}.`),{ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules});}
+  {const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
+    run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
+    const stamp=ruleStamp(all);
+    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`),Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{}));}
   const f=flowById(run.flow.id);if(f)f.usedAt=Date.now();
   if(run.orderId)state.orders=state.orders.filter(o=>o.id!==run.orderId);
   commit();renderRun();
@@ -109,7 +146,10 @@ function actionPreview(a,full){
 }
 function checklistHtml(a,i,active){
   const c=checksOf(i);
-  return `<div class="run-checks">${a.items.map((it,k)=>`<label class="inline-check${it.rule?" rule":""}"><input type="checkbox" data-chk="${i}:${k}"${c.has(k)?" checked":""}${active?"":" disabled"}> <span>${esc(it.text)}${it.rule?` <small>Regel ${esc(it.tool)}</small>`:""}</span></label>`).join("")}</div>`;
+  return `<div class="run-checks">${a.items.map((it,k)=>{const ev=itemEval(it),src=it.rule?` <small>Regel ${esc(it.tool)}</small>`:"";
+    if(ev.state==="ok")return `<label class="inline-check rule auto"><input type="checkbox" checked disabled> <span>${esc(it.text)}${src} <small class="rule-ok">Von Rosetta geprüft: <span>${esc(checkText(it.check))}</span></small></span></label>`;
+    if(ev.state==="fail")return `<label class="inline-check rule fail"><input type="checkbox" disabled> <span>${esc(it.text)}${src} <small class="rule-bad"><span>${esc(ev.why)}</span></small></span></label>`;
+    return `<label class="inline-check${it.rule?" rule":""}"><input type="checkbox" data-chk="${i}:${k}"${c.has(k)?" checked":""}${active?"":" disabled"}> <span>${esc(it.text)}${src}</span></label>`;}).join("")}</div>`;
 }
 const ACTION_BTN={ki:"An KI senden",kopieren:"Kopieren",oeffnen:"Öffnen",mail:"E-Mail öffnen",datei:"Datei speichern",pruefen:"Alles erledigt, weiter"};
 function runDocsHtml(f){
@@ -121,13 +161,13 @@ function renderRun(){
   const f=run.flow,body=$("#runBody"),foot=$("#runFoot");
   $("#runSub").textContent=run.phase==="form"?`${run.fields.length} Feld${run.fields.length===1?"":"er"} · ${f.steps.length} Schritte`:run.phase==="done"?"Fertig":run.dry?"Nichts wird ausgeführt":`Schritt ${Math.min(run.cur+1,run.actions.length)} von ${run.actions.length}`;
   if(run.phase==="form"){
-    const bad=new Map(run.issues.map(x=>[x.key,x.text]));
+    const bad=new Map(run.issues.map(x=>[x.key,x.text])),badRule=new Map(run.issues.filter(x=>x.rule).map(x=>[x.key,x.rule]));
     body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+
       `<div class="ph-grid run-form">${run.fields.map(x=>{let h=fieldHtml(x,run.vals[x.key]||"","field","data-rv");
         const tag=(x.required?" *":"")+(x.pattern&&FIELD_PATTERNS[x.pattern]?` <small>${esc(FIELD_PATTERNS[x.pattern].label)}</small>`:"")+(x.hint?` <small>${esc(x.hint)}</small>`:"");
         h=h.replace(`>${esc(x.name)}<`,`>${esc(x.name)}${tag}<`);
         if(run.filled.has(x.key))h=h.replace('class="f','class="f ai-filled').replace("</label>",`<span class="hint ai-tag">aus der Datei, bitte prüfen</span></label>`);
-        return bad.has(x.key)?h.replace('class="f','class="f bad').replace("</label>",`<span class="err">${esc(bad.get(x.key))}</span></label>`):h;}).join("")}</div>`+
+        return bad.has(x.key)?h.replace('class="f','class="f bad').replace("</label>",`<span class="err"><span>${esc(bad.get(x.key))}</span>${badRule.has(x.key)?ruleRefHtml(badRule.get(x.key)):""}</span></label>`):h;}).join("")}</div>`+
       `<ol class="run-steps preview-list">${f.steps.map(s=>`<li><span class="step-ico">${STEP_KINDS[s.kind]?STEP_KINDS[s.kind].icon:"?"}</span>${esc(s.title||(STEP_KINDS[s.kind]||{label:s.kind}).label)}</li>`).join("")}</ol>`;
     const fillBtn=!run.dry&&run.fields.length&&aiCanRun()?`<button class="btn" type="button" id="runFill"${run.filling?" disabled":""} title="Ein Foto oder PDF wählen, die KI schlägt die Werte vor">${run.filling?"Liest die Datei …":"Aus Foto oder PDF ausfüllen"}</button>`:"";
     foot.innerHTML=`${fillBtn}<span class="spacer"></span><button class="btn" type="button" data-close>Abbrechen</button><button class="btn go" type="button" id="runGo">${run.dry?"Ergebnis zeigen":"Los geht's"}</button>`;
@@ -143,21 +183,22 @@ function renderRun(){
   body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:runDocsHtml(f))+
     `<ol class="run-steps">${run.actions.map((a,i)=>{const st=run.skipped.has(i)?"skip":run.done.has(i)?"done":i===run.cur?"cur":"open";
       return `<li class="rs ${st}"><div class="rs-head"><span class="rs-state" aria-hidden="true">${st==="done"?"✓":st==="skip"?"–":i+1}</span><b>${esc(a.title)}</b><span class="badge-kind">${esc(STEP_KINDS[a.kind].label)}</span>${(a.result&&(a.kind!=="ki"||a.answered))||a.kind==="kopieren"?`<button class="link-btn rs-copy" type="button" data-copy-act="${i}">kopieren</button>`:""}</div>
-        <div class="rs-body">${actionPreview(a,run.dry||st==="cur")}${a.kind==="pruefen"?checklistHtml(a,i,st==="cur"):""}</div></li>`;}).join("")}</ol>`;
+        <div class="rs-body">${actionPreview(a,run.dry||st==="cur")}${a.kind==="pruefen"?checklistHtml(a,i,st==="cur"):""}${(()=>{const b=st==="cur"&&!run.dry?actionRuleBlock(a):null;return b?`<p class="rule-stop"><b>Geht so nicht raus.</b> <span>${esc(b.why)}</span>${ruleRefHtml(b.rule)}</p>`:"";})()}</div></li>`;}).join("")}</ol>`;
   if(run.dry){foot.innerHTML=`<span class="spacer"></span><button class="btn primary" type="button" data-close>Schließen</button>`;return;}
-  const a=run.actions[run.cur],need=(a.kind==="pruefen"&&checksOf(run.cur).size<a.items.length)||run.aiWait!=null;
+  const a=run.actions[run.cur],need=(a.kind==="pruefen"&&checksOpen(run.cur))||run.aiWait!=null||!!actionRuleBlock(a);
   const label=a.kind==="oeffnen"&&a.toolName?`${a.toolName} öffnen`:ACTION_BTN[a.kind]||"Weiter";
   foot.innerHTML=`<button class="btn" type="button" id="runSkip"${a.kind==="pruefen"?` disabled title="Checklisten sichern den Standard und lassen sich nicht überspringen"`:""}>Überspringen</button><span class="spacer"></span><button class="btn" type="button" data-close>Später weiter</button><button class="btn primary" type="button" id="runNext"${need?" disabled":""}>${esc(label)}</button>`;
   const cur=body.querySelector(".rs.cur");if(cur)cur.scrollIntoView({block:"nearest"});
 }
 async function doAction(){
   const a=run.actions[run.cur];if(!a)return;
+  {const b=actionRuleBlock(a);if(b){toast(b.why);return;}}
   if(a.kind==="ki"){aiSend(a);return;}
   if(a.kind==="kopieren"){await copyText(a.text);toast("Kopiert. Im nächsten Tool einfügen.");run.log.push(`Kopiert: ${a.title}`);}
   else if(a.kind==="oeffnen"){if(!a.url){toast("Keine gültige Adresse hinterlegt");return;}openUrl(a.url,a.toolName);run.log.push(`Geöffnet: ${a.toolName||a.url}`);}
   else if(a.kind==="mail"){if(APP)appPost({type:"open",url:a.url});else location.href=a.url;run.log.push(`E-Mail vorbereitet an ${a.to||"(offen)"}`);}
   else if(a.kind==="datei"){await downloadFile(a.fileName,a.text,"text/plain;charset=utf-8");run.log.push(`Datei gespeichert: ${a.fileName}`);}
-  else if(a.kind==="pruefen"){if(checksOf(run.cur).size<a.items.length)return;run.log.push(`Geprüft: ${a.items.map(x=>x.text).join("; ")}`);}
+  else if(a.kind==="pruefen"){if(checksOpen(run.cur))return;run.log.push(`Geprüft: ${a.items.map(x=>x.text+(itemEval(x).state==="ok"?" (von Rosetta geprüft)":"")).join("; ")}`);}
   run.done.add(run.cur);run.cur++;advance();
 }
 /* Stufe C: start form from a photo or PDF. Cloud only if the flow is released for it, otherwise the local model. */
@@ -204,7 +245,7 @@ window.__appAi=(rid,res)=>{
     renderRun();toast(keys.length?`${keys.length} Feld${keys.length===1?"":"er"} aus der Datei vorausgefüllt. Bitte prüfen.`:"In der Datei war nichts Passendes zu finden.");return;}
   res=res||{};if(res.error||typeof res.text!=="string"){toast(`KI: ${res.error||"keine Antwort"}`);renderRun();return;}
   if(p.P)res.text=p.P.unmask(res.text);
-  run.answers[p.step]=res.text;run.actions=resolveFlow(state,run.flow,run.vals,run.now,run.answers);
+  run.answers[p.step]=res.text;run.actions=runResolve();
   run.log.push(`KI-Antwort erhalten (${res.text.length} Zeichen, ${res.via||"Modell"})`);
   if(run.cur===p.i){run.done.add(run.cur);run.cur++;advance();}else renderRun();
 };
@@ -229,7 +270,7 @@ $("#runDlg").addEventListener("input",e=>{const k=e.target.dataset.rv;if(k!==und
 $("#runDlg").addEventListener("change",e=>{
   const k=e.target.dataset.rv;if(k!==undefined){run.vals[k]=readField(e.target);return;}
   const c=e.target.dataset.chk;if(c){const [i,n]=c.split(":").map(Number),s=checksOf(i);e.target.checked?s.add(n):s.delete(n);
-    const a=run.actions[i];$("#runNext").disabled=s.size<a.items.length;}
+    $("#runNext").disabled=checksOpen(i);}
 });
 $("#runDlg").addEventListener("keydown",e=>{if(e.key==="Enter"&&run&&run.phase==="form"&&e.target.tagName==="INPUT"){e.preventDefault();startRun();}});
 $("#runEdit").addEventListener("click",()=>{const id=run&&run.flow.id;$("#runDlg").close();if(id)openFlowDlg(id);});
@@ -361,18 +402,49 @@ $("#flowDlg").addEventListener("click",async e=>{
 });
 
 /* ---------- Tool standards: purpose, owner, keywords, rules ---------- */
-function ruleRow(r){return `<div class="rule-row" data-rid="${esc(r.id||"")}"><input class="field" data-rt value="${esc(r.text||"")}" placeholder="z. B. Jeder Deal hat einen Betrag" aria-label="Regel"><label class="inline-check" style="font-weight:400"><input type="checkbox" data-rr${r.required?" checked":""}> Pflicht</label><button type="button" data-rdel aria-label="Regel entfernen">✕</button></div>`;}
+/* one rule: text, mandatory or not, and optionally what Rosetta checks itself (used for tools and for standards) */
+function ruleCheckParams(kind,c){
+  c=c||{};const fld=`<input class="field" data-rcf value="${esc(c.field||"")}" placeholder="Name des Feldes, z. B. Betrag" aria-label="Name des Feldes">`,num=n=>n==null?"":String(n).replace(".",",");
+  if(kind==="feld")return fld;
+  if(kind==="format")return fld+`<select class="field" data-rcm aria-label="Format">${Object.keys(FIELD_PATTERNS).map(k=>`<option value="${k}"${c.pattern===k?" selected":""}>${esc(FIELD_PATTERNS[k].label)}</option>`).join("")}</select>`;
+  if(kind==="auswahl")return fld+`<input class="field" data-rcv value="${esc((c.values||[]).join(", "))}" placeholder="Erlaubte Werte, mit Komma" aria-label="Erlaubte Werte">`;
+  if(kind==="zahl")return fld+`<input class="field" data-rcmin value="${esc(num(c.min))}" placeholder="mindestens" inputmode="decimal" aria-label="mindestens"><input class="field" data-rcmax value="${esc(num(c.max))}" placeholder="höchstens" inputmode="decimal" aria-label="höchstens">`;
+  if(kind==="ohne")return `<input class="field" data-rcw value="${esc((c.words||[]).join(", "))}" placeholder="Verbotene Wörter, mit Komma" aria-label="Verbotene Wörter">`;
+  if(kind==="mit")return `<input class="field" data-rcw value="${esc((c.words||[]).join(", "))}" placeholder="Wörter, die in jeder E-Mail stehen müssen, mit Komma" aria-label="Wörter, die in jeder E-Mail stehen müssen">`;
+  return "";
+}
+function ruleRow(r){const c=r.check||null,kind=c?c.kind:"";
+  return `<div class="rule-row" data-rid="${esc(r.id||"")}"><input class="field" data-rt value="${esc(r.text||"")}" placeholder="z. B. Jeder Deal hat einen Betrag" aria-label="Regel"><label class="inline-check" style="font-weight:400"><input type="checkbox" data-rr${r.required?" checked":""}> Pflicht</label><button type="button" data-rdel aria-label="Regel entfernen">✕</button>
+    <div class="rule-check"><label class="rule-check-l">Rosetta prüft selbst<select class="field" data-rc><option value="">Nein, eine Person hakt ab</option>${Object.keys(RULE_CHECKS).map(k=>`<option value="${k}"${kind===k?" selected":""}>${esc(RULE_CHECKS[k])}</option>`).join("")}</select></label><span class="rule-check-p" data-rcp>${ruleCheckParams(kind,c)}</span></div></div>`;}
+/* reads the rows of one list. incomplete = a check was chosen but not filled in (nothing is saved then) */
+function readRuleRows(sel){
+  let incomplete=null;
+  const rules=[...document.querySelectorAll(sel+" .rule-row")].map(r=>{
+    const v=q=>{const el=r.querySelector(q);return el?el.value.trim():"";},kind=v("[data-rc]");
+    const check=kind?normCheck({kind,field:v("[data-rcf]"),pattern:v("[data-rcm]"),values:v("[data-rcv]"),min:v("[data-rcmin]"),max:v("[data-rcmax]"),words:v("[data-rcw]")}):null;
+    const text=v("[data-rt]");if(text&&kind&&!check&&!incomplete)incomplete=r;
+    return {id:r.dataset.rid||uid(),text,required:r.querySelector("[data-rr]").checked,check};}).filter(r=>r.text);
+  return {rules,incomplete};
+}
+function ruleRowsWire(sel,addBtn){
+  $(addBtn).addEventListener("click",()=>{$(sel).insertAdjacentHTML("beforeend",ruleRow({required:true}));$(sel+" .rule-row:last-child [data-rt]").focus();});
+  $(sel).addEventListener("click",e=>{if(e.target.closest("[data-rdel]"))e.target.closest(".rule-row").remove();});
+  $(sel).addEventListener("change",e=>{if(e.target.matches("[data-rc]")){const row=e.target.closest(".rule-row"),old=row.querySelector("[data-rcf]");row.querySelector("[data-rcp]").innerHTML=ruleCheckParams(e.target.value,{field:old?old.value:""});const f=row.querySelector("[data-rcp] input");if(f)f.focus();}});
+}
+const RULE_INCOMPLETE="Bitte die Prüfung vervollständigen oder auf „Nein, eine Person hakt ab“ stellen.";
 function fillToolStd(t){$("#oPurpose").value=t?t.purpose||"":"";$("#oOwner").value=t?t.owner||"":"";$("#oKeywords").value=t?(t.keywords||[]).join(", "):"";$("#oRules").innerHTML=(t?t.rules||[]:[]).map(ruleRow).join("");}
 function readToolStd(){
-  const rules=[...document.querySelectorAll("#oRules .rule-row")].map(r=>({id:r.dataset.rid||uid(),text:r.querySelector("[data-rt]").value.trim(),required:r.querySelector("[data-rr]").checked})).filter(r=>r.text);
-  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(rules)};
+  const r=readRuleRows("#oRules");
+  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(r.rules)};
 }
-$("#oRuleAdd").addEventListener("click",()=>{$("#oRules").insertAdjacentHTML("beforeend",ruleRow({required:true}));$("#oRules .rule-row:last-child [data-rt]").focus();});
-$("#oRules").addEventListener("click",e=>{if(e.target.closest("[data-rdel]"))e.target.closest(".rule-row").remove();});
+/* what changed in a list of rules, for the approval log (no rule text beyond the count: texts stay in the standard) */
+function rulesAuditText(rules){const must=rules.filter(r=>r.required).length,auto=rules.filter(r=>r.check).length;
+  return L(`${must} Pflicht-Regeln, ${rules.length-must} Empfehlungen${auto?`, ${auto} davon prüft Rosetta selbst`:""}, Regelstand ${ruleStamp(rules)||"leer"}.`,`${must} mandatory rules, ${rules.length-must} recommendations${auto?`, ${auto} of them checked by Rosetta`:""}, rule state ${ruleStamp(rules)||"empty"}.`);}
+ruleRowsWire("#oRules","#oRuleAdd");
 function toolStdHtml(t){
   const flows=(state.flows||[]).filter(f=>f.status!=="entwurf"&&flowTools(state,f).includes(t.id)),rules=t.rules||[];
   return (t.purpose||t.owner?`<div class="tool-std">${t.purpose?`<p><b>Wofür:</b> ${esc(t.purpose)}</p>`:""}${t.owner?`<p><b>Zuständig:</b> ${esc(t.owner)}</p>`:""}</div>`:`<p class="hint">Noch kein Zweck hinterlegt. <button class="link-btn" type="button" data-edit-tool="${esc(t.id)}">Standards ergänzen</button></p>`)+
-    (rules.length?`<div class="tool-std"><b>Regeln</b><ul class="rule-list">${rules.map(r=>`<li class="${r.required?"req":""}">${esc(r.text)}${r.required?" <small>Pflicht</small>":""}</li>`).join("")}</ul></div>`:"")+
+    (rules.length?`<div class="tool-std"><b>Regeln</b><ul class="rule-list">${rules.map(r=>`<li class="${r.required?"req":""}">${esc(r.text)}${r.required?" <small>Pflicht</small>":""}${r.check?` <small class="rule-ok">Rosetta prüft: <span>${esc(checkText(r.check))}</span></small>`:""}</li>`).join("")}</ul></div>`:"")+
     (flows.length?`<div class="tool-std"><b>Abläufe mit ${esc(t.name)}</b><div class="tool-pages">${flows.map(f=>`<button class="btn small" type="button" data-flow-run="${esc(f.id)}">${ICON_PLAY}${esc(f.title)}</button>`).join("")}</div></div>`:"");
 }
 
@@ -402,8 +474,12 @@ function runHeadless(f,vals,from,orderId){
   const bl=headlessBlockers(f);
   const vmap={};flowFields(state,f).forEach(x=>{const k=Object.keys(vals||{}).find(k=>normKey(k)===x.key);if(k!==undefined)vmap[x.key]=String(vals[k]);});
   const issues=f.status==="entwurf"?["Der Ablauf ist noch ein Entwurf."]:!f.ohneKlick?["Der Ablauf ist nicht für „ohne Klick“ freigegeben."]:bl.length?[`Schritte brauchen eine Person: ${bl.join(", ")}`]:flowValueIssues(state,f,vmap).map(x=>x.text);
+  const acts=issues.length?[]:resolveFlow(state,f,vmap,new Date()),files=[];
+  /* mandatory rules assigned to this flow: without a person only rules Rosetta can check itself may apply */
+  const hrules=RULE_SWITCH&&!issues.length?flowRules(state,f,false):[];let hauto=0;
+  hrules.forEach(r=>{const ev=ruleEval(r.check,{fields:flowFields(state,f),vals:vmap,actions:acts});
+    if(ev.state==="ok")hauto++;else issues.push(ev.state==="fail"?ev.why:`Diese Pflicht-Regel braucht eine Person: ${r.text}`);});
   if(issues.length){logRun(Object.assign(base,{result:"fehler",errors:issues}));commit();toast(`„${f.title}“ lief nicht: ${issues[0]}`);return false;}
-  const acts=resolveFlow(state,f,vmap,new Date()),files=[];
   acts.forEach(a=>{
     if(a.error)base.errors.push(`${a.title}: ${a.error}`);
     if(a.kind==="text"||a.kind==="vorlage")base.lines.push(`${a.title}: ${(a.text||"").length} Zeichen`);
@@ -415,7 +491,7 @@ function runHeadless(f,vals,from,orderId){
   base.result=base.errors.length?"fehler":"ok";
   const live=flowById(f.id);if(live)live.usedAt=Date.now();
   logRun(base);commit();
-  audit("lauf-ohne-klick",f.title,L(`${base.steps} Schritte, ${base.result==="ok"?"ohne Fehler":`${base.errors.length} Hinweise`}, ausgelöst ${base.from==="hand"?"von Hand":base.from==="mcp"?"über Claude Desktop":"durch "+base.from}.`,`${base.steps} steps, ${base.result==="ok"?"no errors":`${base.errors.length} notes`}, started ${base.from==="hand"?"by hand":base.from==="mcp"?"via Claude Desktop":"by "+base.from}.`),{ablauf:f.id,schritte:base.steps,erledigt:base.result==="ok"?base.steps:base.steps-base.errors.length,fehler:base.errors.length});
+  audit("lauf-ohne-klick",f.title,L(`${base.steps} Schritte, ${base.result==="ok"?"ohne Fehler":`${base.errors.length} Hinweise`}, ausgelöst ${base.from==="hand"?"von Hand":base.from==="mcp"?"über Claude Desktop":"durch "+base.from}${hauto?`, ${hauto} Pflicht-Regeln von Rosetta geprüft`:""}.`,`${base.steps} steps, ${base.result==="ok"?"no errors":`${base.errors.length} notes`}, started ${base.from==="hand"?"by hand":base.from==="mcp"?"via Claude Desktop":"by "+base.from}${hauto?`, ${hauto} mandatory rules checked by Rosetta`:""}.`),Object.assign({ablauf:f.id,schritte:base.steps,erledigt:base.result==="ok"?base.steps:base.steps-base.errors.length,fehler:base.errors.length},hauto?{geprueft:hauto,regelstand:ruleStamp(hrules)}:{}));
   if(files.length)attFiles("ablauf:"+f.id,files);
   toast(base.result==="ok"?`„${f.title}“ ohne Klick erledigt (${base.steps} Schritt${base.steps===1?"":"e"})`:`„${f.title}“ lief mit Hinweisen: ${base.errors[0]}`);
   if(base.result==="ok"&&window.RosettaFx)RosettaFx.burstAt(document.querySelector(".runs")||document.querySelector("#syncPill"),16);
@@ -589,7 +665,7 @@ function acceptProposal(id){
     if(n)state.notes.push(n);commit();toast("Protokoll übernommen. Prüfe den Text.");if(n)openNoteDlg(n.id);return;}
   if(o.kind==="standard"){
     const sd=normStandards([{id:uid(),art:d.art,titel:d.titel,wann:d.wann,tool:toolRef(d.tool),stichworte:d.stichworte,regeln:d.regeln,updatedAt:Date.now()}])[0];
-    if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}
+    if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Vorschlag der KI übernommen. ","AI proposal accepted. ")+rulesAuditText(sd.rules),{standard:sd.id,regelstand:ruleStamp(sd.rules)});commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}
     else{commit();toast("Der Standard war leer");}return;}
   commit();
 }

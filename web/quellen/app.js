@@ -414,14 +414,16 @@ function stateToFiles(st){
   /* what the AI (MCP server) may read and propose beyond tools, flows and templates; the server only reads this file */
   add("einstellungen/ki-zugriff.json",JSON.stringify({aufgaben:!!st.prefs.kiTasks,protokolle:!!st.prefs.kiNotes,hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Zugriff festgelegt. Anhänge liest die KI nur, wenn sie einzeln freigegeben sind."},null,2)+"\n");
   add("einstellungen/ki-modelle.json",aiToJson(st.prefs.ai));
-  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
+  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
   add("einstellungen/prompt-raster.json",JSON.stringify(raster,null,2)+"\n");
   add("einstellungen/meine-angaben.json",JSON.stringify(st.prefs.me,null,2)+"\n");
   add("einstellungen/nutzung.json",JSON.stringify(use,null,2)+"\n");
   if((st.attachments||[]).length)add("einstellungen/anhaenge.json",attachmentsToJson(st.attachments));
   add("einstellungen/standards.json",standardsToJson(st.standards||[]));
   add("einstellungen/start.json",onbToJson(normOnb(st.prefs.onb)));
-  if(normTeam(st.prefs.team).role||(st.prefs.teamFirstPick||[]).length)add("einstellungen/team.json",teamToJson(normTeam(st.prefs.team),st.prefs.teamFirstPick));
+  if(normTeam(st.prefs.team).role||(st.prefs.teamFirstPick||[]).length)add("einstellungen/team.json",teamToJson(normTeam(st.prefs.team),st.prefs.teamFirstPick,normTeam(st.prefs.team).role==="gestalten"?normMembers(st.prefs.teamMembers):[]));
+  /* the personal key of the approval log: kept as the file says, never part of the state, exports or the team folder */
+  {const k=auditKeyJson();if(k)add("einstellungen/protokoll-schluessel.json",k);}
   if(st.prefs.teamKey&&st.prefs.teamKey.d)add("einstellungen/team-schluessel.json",JSON.stringify({hinweis:"Privater Schlüssel zum Signieren des Team-Standards. Bleibt auf diesem Rechner, nie weitergeben.",schluessel:st.prefs.teamKey},null,2)+"\n");
   if(st.prefs.teamCache&&normTeam(st.prefs.team).role==="nutzen")add("einstellungen/team-stand.json",JSON.stringify({hinweis:"Zuletzt geprüfter Stand des Team-Standards (gilt auch ohne Internet).",stand:st.prefs.teamCache})+"\n");
   if((st.runs||[]).length)add("einstellungen/laeufe.json",runsToJson(st.runs));
@@ -481,7 +483,7 @@ function filesToState(files){
   {const r=json("einstellungen/laeufe.json");st.runs=r?normRuns(r.laeufe||r):[];}
   {const r=json("einstellungen/standards.json");st.standards=r?normStandards(r.standards||r):[];}
   {const r=onbFromJson(json("einstellungen/start.json"));st.prefs.onb=r||normOnb(null);if(!r)dirty=true;}
-  {const r=json("einstellungen/team.json");st.prefs.team=teamFromJson(r)||normTeam(null);st.prefs.teamFirstPick=r&&Array.isArray(r.erste_woche_auswahl)?r.erste_woche_auswahl.map(String):[];}
+  {const r=json("einstellungen/team.json");st.prefs.team=teamFromJson(r)||normTeam(null);st.prefs.teamFirstPick=r&&Array.isArray(r.erste_woche_auswahl)?r.erste_woche_auswahl.map(String):[];st.prefs.teamMembers=normMembers(r&&r.mitglieder);}
   {const r=json("einstellungen/team-schluessel.json");st.prefs.teamKey=r&&r.schluessel&&r.schluessel.d?r.schluessel:null;}
   {const r=json("einstellungen/team-stand.json");st.prefs.teamCache=r&&r.stand&&Array.isArray(r.stand.files)?r.stand:null;}
   const seededBefore=st.prefs.seeds.includes(PROTOCOL_SEED)&&st.prefs.seeds.includes(FLOW_SEED);
@@ -4046,7 +4048,10 @@ $("#oSave").addEventListener("click",()=>{
     if(isBlockedUrl(pu)||!safeUrl(pu)){toast(`Die Adresse von „${pn}“ ist ungültig oder aus Sicherheitsgründen gesperrt.`);row.querySelector("[data-pu]").focus();return;}
     pages.push({id:row.dataset.pid||uid(),name:pn,url:safeUrl(pu)});
   }
+  {const bad=readRuleRows("#oRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
   const data=Object.assign({name,color:safeColor(toolColor),web:safeUrl($("#oWeb").value),app:safeUrl($("#oApp").value),note:$("#oNote").value.trim(),pages},readToolStd());
+  {const was=editingTool?toolById(editingTool):null,a=ruleStamp(was?was.rules||[]:[]),b=ruleStamp(data.rules);
+    if(a!==b)audit("regeln-geaendert",name,rulesAuditText(data.rules),{tool:editingTool||"",regelstand:b,vorher:a});}
   let t;
   if(editingTool){t=toolById(editingTool);Object.assign(t,data);state.tools.splice(state.tools.indexOf(t),1);}
   else{const base=normKey(name)||"tool";let id=base,k=2;while(toolById(id))id=base+"-"+k++;t=Object.assign({id},data);}

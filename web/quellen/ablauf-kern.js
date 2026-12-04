@@ -55,7 +55,59 @@ const FIELD_PATTERNS={
 const WEEK_SHIFT={diese:0,naechste:1,uebernaechste:2,in4:4};
 const WEEK_LABEL={diese:"diese Woche",naechste:"nächste Woche",uebernaechste:"übernächste Woche",in4:"in 4 Wochen"};
 const str=v=>v==null?"":String(v);
-function normRules(a){return Array.isArray(a)?a.filter(r=>r&&str(r.text).trim()).map(r=>({id:str(r.id)||uid(),text:str(r.text).replace(/\s*\n\s*/g," ").trim(),required:!!(r.required||r.pflicht)})):[];}
+/* ===== Prüfbare Regeln: eine Regel kann eine Prüfung tragen, die Rosetta selbst auswertet (deterministisch, lokal).
+   Ohne Prüfung bleibt die Regel Freitext und eine Person hakt sie ab. Kann Rosetta eine Prüfung in einem Ablauf nicht
+   auswerten (das Feld gibt es dort nicht, der Ablauf schreibt keine E-Mail), hakt ebenfalls eine Person ab.
+   Datei: "pruefung": {"art": "feld|format|auswahl|zahl|ohne|mit", "feld", "muster", "werte", "min", "max", "worte"} ===== */
+const RULE_CHECKS={feld:"Ein Feld ist ausgefüllt",format:"Ein Feld hat ein Format",auswahl:"Ein Feld hat einen erlaubten Wert",zahl:"Eine Zahl liegt im Bereich",ohne:"Kein Text enthält diese Wörter",mit:"Jede E-Mail enthält diese Wörter"};
+const RULE_FIELD_KINDS=["feld","format","auswahl","zahl"];
+function numDe(v){v=str(v).trim().replace(/\s|€|EUR/gi,"");if(!v)return NaN;if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,"").replace(",",".");else v=v.replace(",",".");return /^-?\d+(\.\d+)?$/.test(v)?Number(v):NaN;}
+function normCheck(c){
+  if(!c||typeof c!=="object")return null;
+  const kind=str(c.kind||c.art);if(!RULE_CHECKS[kind])return null;
+  const list=v=>(Array.isArray(v)?v:str(v).split(",")).map(x=>str(x).trim().slice(0,80)).filter(Boolean).slice(0,40),o={kind};
+  if(RULE_FIELD_KINDS.includes(kind)){o.field=str(c.field||c.feld).trim().slice(0,80);if(!o.field)return null;}
+  if(kind==="format"){o.pattern=str(c.pattern||c.muster).toLowerCase();if(!FIELD_PATTERNS[o.pattern])return null;}
+  if(kind==="auswahl"){o.values=list(c.values||c.werte);if(!o.values.length)return null;}
+  if(kind==="zahl"){const n=x=>x===""||x==null||isNaN(numDe(x))?null:numDe(x);o.min=n(c.min);o.max=n(c.max);if(o.min==null&&o.max==null)return null;}
+  if(kind==="ohne"||kind==="mit"){o.words=list(c.words||c.worte);if(!o.words.length)return null;}
+  return o;
+}
+const checkToJson=c=>Object.assign({art:c.kind},c.field?{feld:c.field}:{},c.pattern?{muster:c.pattern}:{},c.values?{werte:c.values}:{},c.min!=null?{min:c.min}:{},c.max!=null?{max:c.max}:{},c.words?{worte:c.words}:{});
+/* what Rosetta checks, in plain words */
+function checkText(c){
+  if(!c)return "";const f=`„${c.field}“`,num=n=>String(n).replace(".",",");
+  return c.kind==="feld"?`${f} ist ausgefüllt`:c.kind==="format"?`${f} hat das Format ${FIELD_PATTERNS[c.pattern].label}`:c.kind==="auswahl"?`${f} ist einer von: ${c.values.join(", ")}`
+    :c.kind==="zahl"?`${f} ist ${c.min!=null?"mindestens "+num(c.min):""}${c.min!=null&&c.max!=null?" und ":""}${c.max!=null?"höchstens "+num(c.max):""}`
+    :c.kind==="ohne"?`kein Text enthält: ${c.words.join(", ")}`:`jede E-Mail enthält: ${c.words.join(", ")}`;
+}
+/* steps whose text leaves Rosetta: these are the texts the word checks look at */
+const OUT_KINDS=new Set(["mail","kopieren","datei","ki"]);
+const actionOutText=a=>[a.to,a.subject,a.kind==="ki"?a.prompt:a.text,a.fileName].map(str).join("\n").toLowerCase();
+/* ctx: {fields:[{key,name}], vals:{key:value}, actions:[resolved actions]} -> {state:"ok"|"fail"|"mensch", why, key, i} */
+function ruleEval(c,ctx){
+  if(!c)return {state:"mensch"};
+  const fail=(why,extra)=>Object.assign({state:"fail",why},extra||{}),num=n=>String(n).replace(".",",");
+  if(RULE_FIELD_KINDS.includes(c.kind)){
+    const f=(ctx.fields||[]).find(x=>x.key===normKey(c.field));
+    if(!f)return {state:"mensch",why:`Das Feld „${c.field}“ gibt es in diesem Ablauf nicht.`};
+    const v=str((ctx.vals||{})[f.key]).trim(),k={key:f.key};
+    if(!v)return fail(`„${f.name}“ ist leer.`,k);
+    if(c.kind==="format"&&!patternOk(c.pattern,v))return fail(`„${f.name}“ braucht ${FIELD_PATTERNS[c.pattern].hint}.`,k);
+    if(c.kind==="auswahl"&&!c.values.some(x=>x.toLowerCase()===v.toLowerCase()))return fail(`„${f.name}“ muss einer dieser Werte sein: ${c.values.join(", ")}.`,k);
+    if(c.kind==="zahl"){const n=numDe(v);if(isNaN(n))return fail(`„${f.name}“ muss eine Zahl sein.`,k);
+      if(c.min!=null&&n<c.min)return fail(`„${f.name}“ muss mindestens ${num(c.min)} sein.`,k);if(c.max!=null&&n>c.max)return fail(`„${f.name}“ darf höchstens ${num(c.max)} sein.`,k);}
+    return {state:"ok"};
+  }
+  const outs=(ctx.actions||[]).filter(a=>OUT_KINDS.has(a.kind)&&(c.kind!=="mit"||a.kind==="mail"));
+  if(!outs.length)return {state:"mensch"};
+  for(const a of outs){const hay=actionOutText(a);
+    for(const w of c.words){const hit=hay.includes(w.toLowerCase());
+      if(c.kind==="ohne"&&hit)return fail(`Schritt „${a.title}“ enthält „${w}“.`,{i:a.i});
+      if(c.kind==="mit"&&!hit)return fail(`Die E-Mail „${a.title}“ enthält nicht „${w}“.`,{i:a.i});}}
+  return {state:"ok"};
+}
+function normRules(a){return Array.isArray(a)?a.filter(r=>r&&str(r.text).trim()).map(r=>({id:str(r.id)||uid(),text:str(r.text).replace(/\s*\n\s*/g," ").trim(),required:!!(r.required||r.pflicht),check:normCheck(r.check||r.pruefung)})):[];}
 function normKeywords(a){return (Array.isArray(a)?a:str(a).split(",")).map(x=>str(x).trim()).filter(Boolean).filter((x,i,l)=>l.findIndex(y=>normKey(y)===normKey(x))===i);}
 function normPatternName(p){p=str(p).trim();if(!p)return "";if(FIELD_PATTERNS[p.toLowerCase()])return p.toLowerCase();try{new RegExp(p);return p;}catch(e){return "";}}
 function normFlowField(f){
@@ -120,7 +172,7 @@ function flowToJson(f){
 const orderToJson=o=>JSON.stringify(Object.assign({id:o.id,ablauf_id:o.flowId,werte:o.vals,erstellt:o.created,von:o.from,hinweis:o.note},o.auto?{modus:"ohne_klick"}:{}),null,2)+"\n";
 function toolExtraToJson(t){
   const o={};if(t.purpose)o.zweck=t.purpose;if(t.owner)o.zustaendig=t.owner;if((t.keywords||[]).length)o.stichworte=t.keywords;
-  if((t.rules||[]).length)o.regeln=t.rules.map(r=>({id:r.id,text:r.text,pflicht:r.required}));return o;
+  if((t.rules||[]).length)o.regeln=t.rules.map(r=>Object.assign({id:r.id,text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}));return o;
 }
 
 /* ---- which fields a flow asks for: once at the start, declared ones first ---- */
@@ -202,7 +254,7 @@ function resolveFlow(st,f,vals,now,answers){
     else if(s.kind==="mail"){a.to=fillPlain(s.to,ctx).replace(/[^\w.@+\-,; ]/g,"").replace(/\s+/g,"");a.subject=fillPlain(s.subject,ctx);a.text=fillPlain(s.text,ctx);
       const enc=x=>encodeURIComponent(str(x).replace(/\r\n/g,"\n")).replace(/%0A/g,"%0D%0A");a.url=`mailto:${a.to}?subject=${enc(a.subject)}&body=${enc(a.text)}`;}
     else if(s.kind==="datei"){const raw=fillPlain(s.fileName,ctx),m=/\.([A-Za-z0-9]{1,5})$/.exec(raw);const base=m?raw.slice(0,-m[0].length):raw;a.fileName=(cleanFilename(base)||"datei")+(m?"."+m[1].toLowerCase():".txt");a.text=fillPlain(s.text,ctx);}
-    else if(s.kind==="pruefen"){const t=s.toolRules?tool(s.toolRules):null;a.items=s.items.map(x=>({text:fillPlain(x,ctx),rule:false})).concat(t?(t.rules||[]).filter(r=>r.required).map(r=>({text:r.text,rule:true,tool:t.name})):[]);}
+    else if(s.kind==="pruefen"){const t=s.toolRules?tool(s.toolRules):null;a.items=s.items.map(x=>({text:fillPlain(x,ctx),rule:false})).concat(t?(t.rules||[]).filter(r=>r.required).map(r=>({text:r.text,rule:true,tool:t.name,check:r.check||null})):[]);}
     else if(s.kind==="aufgabe"){a.text=fillPlain(s.text,ctx).replace(/\s*\n\s*/g," ").trim();a.week=weekShift(now,WEEK_SHIFT[s.week]||0);a.weekLabel=WEEK_LABEL[s.week];a.flowId=f.id;}
     else if(s.kind==="protokoll"){const p=s.tplId?(st.templates||[]).find(x=>x.id===s.tplId):null;let body="";
       if(p){const v={};tplFields(p).forEach(ph=>{v[ph.key]=ctx[ph.key]||autoVal(st,ph);});body=tplOutput(st,p,v).text;a.tplTitle=p.title;}
@@ -309,20 +361,31 @@ const STD_HINT={prozess:"Wie ein Vorgang immer abläuft, egal mit welchem Tool. 
 function normStandards(a){
   return (Array.isArray(a)?a:[]).filter(s=>s&&str(s.title||s.titel).trim()).map(s=>{
     const kind=STD_KINDS[str(s.kind||s.art)]?str(s.kind||s.art):"prozess";
-    const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false))}).filter(r=>r.text);
+    const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true,check:null}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false)),check:normCheck(r&&(r.check||r.pruefung))}).filter(r=>r.text);
     return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim().slice(0,120),when:str(s.when||s.wann).trim().slice(0,600),
       toolId:str(s.toolId||s.tool),flowId:str(s.flowId||s.ablauf),keywords:(Array.isArray(s.keywords)?s.keywords:Array.isArray(s.stichworte)?s.stichworte:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
       rules,updatedAt:Number(s.updatedAt||0)||0};});
 }
 const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
-  s.keywords.length?{stichworte:s.keywords}:{},{regeln:s.rules.map(r=>({text:r.text,pflicht:r.required}))})),
+  s.keywords.length?{stichworte:s.keywords}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
   hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
 /* all standards that apply, including the rules stored at the tools */
 function allStandards(st){
   const own=(st.standards||[]).slice();
-  (st.tools||[]).forEach(t=>{if((t.rules||[]).length)own.push({id:"tool:"+t.id,kind:"tool",title:t.name,when:"Immer bei "+t.name,toolId:t.id,flowId:"",keywords:[],rules:t.rules.map(r=>({text:r.text,required:!!r.required})),fromTool:true});});
+  (st.tools||[]).forEach(t=>{if((t.rules||[]).length)own.push({id:"tool:"+t.id,kind:"tool",title:t.name,when:"Immer bei "+t.name,toolId:t.id,flowId:"",keywords:[],rules:t.rules.map(r=>({text:r.text,required:!!r.required,check:r.check||null})),fromTool:true});});
   return own;
 }
+/* the mandatory rules of a flow: from standards assigned to the flow and, in a guided run (tools=true), from every
+   tool the flow opens or checks. Deterministic: only explicit assignments count, never a guess by words. */
+function flowRules(st,f,tools){
+  const ids=new Set();if(tools)f.steps.forEach(s=>{[s.kind==="oeffnen"?s.toolId:"",s.kind==="pruefen"?s.toolRules:""].forEach(id=>{const t=id&&(st.tools||[]).find(x=>x.id===id||normKey(x.name)===normKey(id));if(t)ids.add(t.id);});});
+  const seen=new Set(),out=[];
+  allStandards(st).forEach(s=>{if(!((s.flowId&&s.flowId===f.id)||(s.toolId&&ids.has(s.toolId))))return;
+    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null});});});
+  return out;
+}
+/* short fingerprint of a set of rules: the approval log notes which state of the rules a run was checked against */
+const ruleStamp=rules=>rules.length?sha256hex(JSON.stringify(rules.map(r=>[r.text,r.required!==false,r.check||null]))).slice(0,12):"";
 /* which standards matter for an action: by tool, by flow, by words of the task */
 function standardsFor(st,ctx){
   ctx=ctx||{};const text=normKey(ctx.text||""),ids=new Set(ctx.ids||[]);
