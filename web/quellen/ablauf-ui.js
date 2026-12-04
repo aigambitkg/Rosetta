@@ -141,7 +141,7 @@ function actionPreview(a,full){
   if(a.kind==="mail")return `<span class="hint">An: ${esc(a.to||"(selbst eintragen)")} · Betreff: ${esc(a.subject)}</span>`+pre(a.text);
   if(a.kind==="datei")return `<span class="hint">Dateiname: <b>${esc(a.fileName)}</b></span>`+pre(a.text);
   if(a.kind==="aufgabe")return `<span class="hint">${esc(a.weekLabel)}: ${esc(a.text)}</span>`;
-  if(a.kind==="protokoll")return `<span class="hint">${a.noteKind==="protokoll"?"Protokoll":"Notiz"}: ${esc(a.noteTitle)}</span>`;
+  if(a.kind==="protokoll")return `<span class="hint">${a.noteKind==="protokoll"?"Besprechungsnotiz":"Notiz"}: ${esc(a.noteTitle)}</span>`;
   return "";
 }
 function checklistHtml(a,i,active){
@@ -177,7 +177,7 @@ function renderRun(){
     const skipped=[...run.skipped].map(i=>run.actions[i].title);
     body.innerHTML=`<div class="run-done"><div class="big-ok" aria-hidden="true">✓</div><b>${esc(f.title)} ist erledigt.</b><span class="hint">${run.actions.length-run.skipped.size} von ${run.actions.length} Schritten ausgeführt${skipped.length?`, übersprungen: ${esc(skipped.join(", "))}`:""}.</span></div>`+
       (run.log.length?`<ul class="run-log">${run.log.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"");
-    foot.innerHTML=`<button class="btn" type="button" id="runProof">Nachweis als Protokoll ablegen</button><span class="spacer"></span><button class="btn" type="button" id="runAgain">Noch einmal</button><button class="btn primary" type="button" data-close>Schließen</button>`;
+    foot.innerHTML=`<button class="btn" type="button" id="runProof">Nachweis unter Notizen ablegen</button><span class="spacer"></span><button class="btn" type="button" id="runAgain">Noch einmal</button><button class="btn primary" type="button" data-close>Schließen</button>`;
     return;
   }
   body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:runDocsHtml(f))+
@@ -254,7 +254,7 @@ function proofNote(){
   const lines=[`Ablauf: ${f.title}`,`Durchgeführt: ${fmtDate.format(now)}, ${fmtTime.format(now)} Uhr`,`Von: ${meValue(state,"meinname")||"–"}`,"","Eingaben"]
     .concat(run.fields.map(x=>`- ${x.name}: ${run.vals[x.key]||"–"}`)).concat(["","Schritte"])
     .concat(run.actions.map((a,i)=>`- [${run.skipped.has(i)?" ":"x"}] ${a.title}${run.skipped.has(i)?" (übersprungen)":""}`)).concat(run.log.length?["","Protokoll"].concat(run.log.map(x=>`- ${x}`)):[]);
-  state.notes.push(normNotes([{kind:"protokoll",title:`Nachweis ${f.title}`,date:iso(now),text:lines.join("\n"),flowId:f.id}])[0]);commit();toast("Nachweis im Bereich Protokolle abgelegt");$("#runProof").disabled=true;
+  state.notes.push(normNotes([{kind:"protokoll",title:`Nachweis ${f.title}`,date:iso(now),text:lines.join("\n"),flowId:f.id}])[0]);commit();toast("Nachweis unter Notizen abgelegt");$("#runProof").disabled=true;
 }
 $("#runDlg").addEventListener("click",async e=>{
   const t=e.target;
@@ -326,9 +326,9 @@ function stepBody(s,i){
     case "pruefen":return area_("items","Punkte zum Abhaken","Ein Punkt pro Zeile","Eine Zeile = ein Haken")+`<label class="f">Pflicht-Regeln übernehmen von<select class="field" data-sp="toolRules" data-si="${i}">${selOpts(toolList.map(([id,n])=>{const t=toolById(id),c=(t.rules||[]).filter(r=>r.required).length;return [id,`${n} (${c} Pflicht-Regel${c===1?"":"n"})`];}),s.toolRules,"keinem Tool")}</select></label>`;
     case "aufgabe":return inp("text","Aufgabe","z. B. {{Firma}} nachfassen")+`<label class="f">Wann<select class="field" data-sp="week" data-si="${i}">${selOpts(Object.keys(WEEK_LABEL).map(k=>[k,WEEK_LABEL[k]]),s.week)}</select></label>`;
     case "protokoll":{const pr=state.templates.filter(p=>p.kind==="protokoll").map(p=>[p.id,p.title]);
-      return `<label class="f">Protokoll-Vorlage <small>optional</small><select class="field" data-sp="tplId" data-si="${i}">${selOpts(pr,s.tplId,"Ohne Vorlage, eigener Text")}</select></label>`+inp("title","Titel",s.tplId?"z. B. Kick-off {{Projekt}} {{Datum}}":"z. B. Meeting {{Projekt}} {{Datum}}")+
-        (s.tplId?"":`<label class="f">Art<select class="field" data-sp="noteKind" data-si="${i}">${selOpts([["notiz","Notiz"],["protokoll","Protokoll"]],s.noteKind)}</select></label>`)+
-        area_("text",s.tplId?"Zusätzlicher Text":"Text",s.tplId?"optional, wird unter das Protokoll gesetzt":"z. B. {{Notiz}}")+(s.tplId?`<p class="hint wide" style="margin:0">Die Felder der Vorlage werden beim Start mit abgefragt. Das fertige Protokoll liegt danach unter „Protokolle“, verknüpft mit diesem Ablauf.</p>`:"");}
+      return `<label class="f">Vorlage <small>optional</small><select class="field" data-sp="tplId" data-si="${i}">${selOpts(pr,s.tplId,"Ohne Vorlage, eigener Text")}</select></label>`+inp("title","Titel",s.tplId?"z. B. Kick-off {{Projekt}} {{Datum}}":"z. B. Meeting {{Projekt}} {{Datum}}")+
+        (s.tplId?"":`<label class="f">Art<select class="field" data-sp="noteKind" data-si="${i}">${selOpts([["notiz","Notiz"],["protokoll","Besprechungsnotiz"]],s.noteKind)}</select></label>`)+
+        area_("text",s.tplId?"Zusätzlicher Text":"Text",s.tplId?"optional, wird unter die Notiz gesetzt":"z. B. {{Notiz}}")+(s.tplId?`<p class="hint wide" style="margin:0">Die Felder der Vorlage werden beim Start mit abgefragt. Die fertige Notiz liegt danach unter „Notizen“, verknüpft mit diesem Ablauf.</p>`:"");}
   }
   return `<p class="warn">Unbekannte Schrittart „${esc(s.kind)}“. Bitte löschen.</p>`;
 }
@@ -388,7 +388,7 @@ $("#flowDlg").addEventListener("click",async e=>{
     const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.value=el.value.slice(0,a)+tok+el.value.slice(b);el.focus();el.setSelectionRange(a+tok.length,a+tok.length);el.dispatchEvent(new Event("input",{bubbles:true}));return;}
   if(t.id==="fTry"){readFieldRules();openRun(normFlow(JSON.parse(flowToJson(edFlow))),{dry:true});return;}
   if(t.id==="fExport"){downloadFile(`${fileSafe(edFlow.title||"ablauf")}.json`,flowToJson(edFlow),"application/json");return;}
-  if(t.id==="fDelete"){if(!(await askConfirm(`Ablauf „${edFlow.title}“ löschen?`,"Vorlagen, Aufgaben und Protokolle bleiben erhalten.","Löschen")))return;
+  if(t.id==="fDelete"){if(!(await askConfirm(`Ablauf „${edFlow.title}“ löschen?`,"Vorlagen, Aufgaben und Notizen bleiben erhalten.","Löschen")))return;
     state.flows=state.flows.filter(f=>f.id!==edFlow.id);state.orders=state.orders.filter(o=>o.flowId!==edFlow.id);$("#flowDlg").close();commit();
     audit("ablauf-geloescht",edFlow.title,L(`Ablauf mit ${edFlow.steps.length} Schritten gelöscht.`,`Workflow with ${edFlow.steps.length} steps deleted.`),{ablauf:edFlow.id});toast("Ablauf gelöscht");return;}
   if(t.id==="fSave"){
@@ -662,7 +662,7 @@ function acceptProposal(id){
     if(t)state.tasks.push(t);commit();toast(t?`Aufgabe übernommen (${t.week.replace("-W"," KW ")})`:"Die Aufgabe war leer");return;}
   if(o.kind==="protokoll"){
     const n=normNotes([{id:uid(),kind:NOTE_KINDS[str(d.art)]?str(d.art):"protokoll",title:str(d.titel).trim().slice(0,160)||"Protokoll",text:str(d.text),date:iso(new Date()),flowId:flowRef(d.ablauf_id)}])[0];
-    if(n)state.notes.push(n);commit();toast("Protokoll übernommen. Prüfe den Text.");if(n)openNoteDlg(n.id);return;}
+    if(n)state.notes.push(n);commit();toast("Notiz übernommen. Prüfe den Text.");if(n)openNoteDlg(n.id);return;}
   if(o.kind==="standard"){
     const sd=normStandards([{id:uid(),art:d.art,titel:d.titel,wann:d.wann,tool:toolRef(d.tool),stichworte:d.stichworte,regeln:d.regeln,updatedAt:Date.now()}])[0];
     if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Vorschlag der KI übernommen. ","AI proposal accepted. ")+rulesAuditText(sd.rules),{standard:sd.id,regelstand:ruleStamp(sd.rules)});commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}

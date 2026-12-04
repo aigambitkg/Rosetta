@@ -153,7 +153,7 @@ async function runTool(name,a){
     case "vorlage_erstellen":{const t=str(a.titel).trim(),x=str(a.text);if(!t||!x.trim())return "Titel und Text fehlen.";
       const kind={prompt:"prompt",protokoll:"protokoll",dateiname:"filename"}[a.art]||"",tool=a.tool_id&&(toolById(a.tool_id)||state.tools.find(z=>normKey(z.name)===normKey(a.tool_id)));
       if(state.templates.some(p=>normKey(p.title)===normKey(t)&&p.kind===kind))return "Es gibt schon eine Vorlage mit diesem Titel. Wähle einen anderen Titel oder nutze die bestehende.";
-      const label={prompt:"Prompt",protokoll:"Protokoll-Vorlage",filename:"Dateinamen-Vorlage"}[kind]||"Vorlage";
+      const label={prompt:"Prompt",protokoll:"Vorlage für Besprechungsnotizen",filename:"Dateinamen-Vorlage"}[kind]||"Vorlage";
       const ok=await approve(`${label} „${t}“ erstellen${tool?" für "+tool.name:""}`,(a.betreff?"Betreff: "+a.betreff+"\n\n":"")+clip(x,1500),stdsOf(a,{toolId:tool?tool.id:""}));if(!ok)return "Die Person hat abgelehnt.";
       state.templates.push(normTpl({id:uid(),title:t,text:x,subject:kind===""?str(a.betreff):"",kind,toolId:tool?tool.id:""}));commit();return `${label} erstellt.`;}
     case "ablauf_erstellen":{

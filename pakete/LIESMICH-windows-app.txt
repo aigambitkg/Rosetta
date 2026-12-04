@@ -24,7 +24,10 @@ beim Start den Link zur Microsoft-Seite.
 WO LIEGT WAS?
 -------------
 Programm:      %LOCALAPPDATA%\Programs\Rosetta
-Deine Daten:   Dokumente\Rosetta\daten  (Abläufe, Vorlagen, Aufgaben, Protokolle)
+Deine Daten:   %USERPROFILE%\Rosetta\daten  (Abläufe, Vorlagen, Aufgaben, Notizen)
+               Bewusst nicht unter "Dokumente": Den Ordner gleicht OneDrive oft ungefragt
+               mit der Cloud ab. Ältere Installationen behalten ihren Ordner; liegt er in
+               OneDrive, bietet Rosetta beim Start den Umzug an.
 Anderen Datenordner wählen: Menü > Datenordner wählen.
 
 

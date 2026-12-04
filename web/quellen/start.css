@@ -74,3 +74,15 @@
 body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini,body.simple [data-act="add-flow"],body.simple [data-act="add-tool"]{display:none!important}
 
 .onb-lang{float:right;margin:0 0 8px 12px}
+
+/* ===== Datenhoheit: Vertrauensseite beim ersten Start, Hinweis zum Datenordner ===== */
+.work.onb{grid-template-columns:minmax(0,1fr)}
+.work.onb .side-col{display:none}
+.trust-list{list-style:none;counter-reset:tr;margin:6px 0 16px;padding:0;display:grid;gap:10px}
+.trust-list li{counter-increment:tr;display:grid;grid-template-columns:34px 1fr;gap:2px 12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:var(--r);background:var(--panel)}
+.trust-list li::before{content:counter(tr);grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r);background:var(--brand);color:#fff;font-weight:800}
+.trust-list b{font-family:var(--font-display);font-size:1.12rem}
+.trust-list span{color:var(--muted)}
+.trust-card{margin-top:4px}
+.onb-more p{color:var(--muted);margin:8px 0 0}
+#summary.warn-line{color:var(--danger);font-weight:700}

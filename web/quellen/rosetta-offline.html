@@ -1134,6 +1134,18 @@ dialog.docked.under{display:none!important}
 body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini,body.simple [data-act="add-flow"],body.simple [data-act="add-tool"]{display:none!important}
 
 .onb-lang{float:right;margin:0 0 8px 12px}
+
+/* ===== Datenhoheit: Vertrauensseite beim ersten Start, Hinweis zum Datenordner ===== */
+.work.onb{grid-template-columns:minmax(0,1fr)}
+.work.onb .side-col{display:none}
+.trust-list{list-style:none;counter-reset:tr;margin:6px 0 16px;padding:0;display:grid;gap:10px}
+.trust-list li{counter-increment:tr;display:grid;grid-template-columns:34px 1fr;gap:2px 12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:var(--r);background:var(--panel)}
+.trust-list li::before{content:counter(tr);grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r);background:var(--brand);color:#fff;font-weight:800}
+.trust-list b{font-family:var(--font-display);font-size:1.12rem}
+.trust-list span{color:var(--muted)}
+.trust-card{margin-top:4px}
+.onb-more p{color:var(--muted);margin:8px 0 0}
+#summary.warn-line{color:var(--danger);font-weight:700}
 </style>
 </head>
 <body>
@@ -1183,7 +1195,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
             <span class="more-menu" id="moreMenu" role="menu" hidden>
               <button type="button" role="menuitem" data-area="tpl" id="tplH">Vorlagen</button>
               <button type="button" role="menuitem" data-area="prompt">Prompts</button>
-              <button type="button" role="menuitem" data-area="notes">Protokolle</button>
+              <button type="button" role="menuitem" data-area="notes">Notizen</button>
             </span></span>
         </div>
         <div class="tpl-tools">
@@ -1207,7 +1219,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
         <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Prompt-Raster, 10 mal 10 Felder"></div></div>
         <div class="board-detail" id="boardDetail" hidden></div>
       </div>
-      <p class="hint plan-notice" id="planNotice" hidden>Für Aufgaben und Protokolle braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.</p>
+      <p class="hint plan-notice" id="planNotice" hidden>Für Aufgaben und Notizen braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.</p>
       <div id="todoArea" hidden>
         <div class="week-nav">
           <button class="btn small" type="button" id="wkPrev" aria-label="Vorherige Woche">‹</button>
@@ -1240,7 +1252,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
             <div id="absList"></div>
           </section>
           <section class="notes-col" aria-labelledby="noteHead">
-            <div class="col-head"><b id="noteHead">Protokolle und Notizen</b></div>
+            <div class="col-head"><b id="noteHead">Notizen und Übergaben</b></div>
             <div class="prt-row" id="prtRow"></div>
             <ul class="note-list" id="noteList"></ul>
           </section>
@@ -1325,7 +1337,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
     <div class="dlg-foot">
       <button class="btn" type="button" data-close>Schließen</button>
       <span class="spacer"></span>
-      <span class="foot-grp" id="footForm"><button class="btn" type="button" id="useCopy">Kopieren</button><button class="btn primary" type="button" id="useSaveNote" hidden>Als Protokoll speichern</button><button class="btn" type="button" id="useMail">In Mail öffnen</button><button class="btn primary" type="button" id="useOpen">Kopieren und öffnen</button></span>
+      <span class="foot-grp" id="footForm"><button class="btn" type="button" id="useCopy">Kopieren</button><button class="btn primary" type="button" id="useSaveNote" hidden>Als Notiz speichern</button><button class="btn" type="button" id="useMail">In Mail öffnen</button><button class="btn primary" type="button" id="useOpen">Kopieren und öffnen</button></span>
       <span class="foot-grp" id="footTable" hidden><button class="btn" type="button" id="tblTxtAll">Als Textdatei</button><button class="btn primary" type="button" id="tblCopyAll">Alle kopieren</button></span>
     </div>
   </div>
@@ -1345,7 +1357,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
         <label class="f">Seite im Tool <small>Dorthin führt „Kopieren und öffnen“</small><select class="field" id="pPage"></select></label>
       </div>
       <div class="row2">
-        <label class="f">Art<select class="field" id="pKind"><option value="">Text oder E-Mail</option><option value="prompt">Prompt</option><option value="filename">Dateiname</option><option value="protokoll">Protokoll</option></select></label>
+        <label class="f">Art<select class="field" id="pKind"><option value="">Text oder E-Mail</option><option value="prompt">Prompt</option><option value="filename">Dateiname</option><option value="protokoll">Besprechungsnotiz</option></select></label>
         <div class="f" id="pFormatWrap"><span>Ausgabeformat</span>
           <select class="field" id="pFormat" aria-label="Ausgabeformat"></select>
           <small style="display:flex;gap:14px;flex-wrap:wrap"><button class="link-btn" type="button" id="pStarter" style="padding:0">Fertigen Text einsetzen</button><button class="link-btn" type="button" id="pFormatsBtn" style="padding:0">Formate verwalten</button></small>
@@ -1662,7 +1674,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
         <b>Sichern und übertragen</b>
         <span class="hint" style="margin:0">„Als HTML herunterladen“ speichert Rosetta komplett mit deinem Stand als eine Datei. Die Sicherung als Text eignet sich zum Übertragen in einen anderen Browser.</span>
         <details class="explain" id="backupExplain"><summary>Was ist eine Sicherung?</summary>
-          <p>Eine Sicherung ist eine Kopie deines kompletten Rosetta-Stands als Text: Tools mit Regeln, Standards, Vorlagen, Prompts, Abläufe, Aufgaben, Protokolle und Einstellungen. Angehängte Dateien und KI-Schlüssel sind nicht enthalten.</p>
+          <p>Eine Sicherung ist eine Kopie deines kompletten Rosetta-Stands als Text: Tools mit Regeln, Standards, Vorlagen, Prompts, Abläufe, Aufgaben, Notizen und Einstellungen. Angehängte Dateien und KI-Schlüssel sind nicht enthalten.</p>
           <p><b>Wozu?</b> Zum Umziehen auf einen anderen Rechner oder Browser, zum Weitergeben an Kolleg:innen oder um einen älteren Stand zurückzuholen.</p>
           <p><b>So geht’s:</b> „Sicherung kopieren“ legt den Text in die Zwischenablage. Füge ihn in eine Textdatei ein und heb sie auf. Zum Zurückholen den Text unten einfügen und „Sicherung übernehmen“ klicken. Das ersetzt den aktuellen Stand komplett, Rosetta merkt sich vorher automatisch den alten Stand.</p>
           <p>In der Rosetta-App (Mac, Windows, Linux) liegt ohnehin alles als Dateien im Datenordner. Dort brauchst du die Sicherung nur zum Umziehen oder Weitergeben.</p>
@@ -1691,7 +1703,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
       </div>
       <div style="display:grid;gap:8px">
         <b>Vorlagen teilen und importieren</b>
-        <span class="hint" style="margin:0">Vorlagen als Paket oder als .md-Dateien weitergeben und einlesen. Tabellen, Protokolle und Meine Angaben reisen nie mit.</span>
+        <span class="hint" style="margin:0">Vorlagen als Paket oder als .md-Dateien weitergeben und einlesen. Tabellen, Notizen und Meine Angaben reisen nie mit.</span>
         <div><button class="btn small" type="button" id="pkgBtn">Vorlagen teilen oder importieren</button></div>
       </div>
       <div style="display:grid;gap:8px">
@@ -1707,7 +1719,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="kiBox">KI-Zugriff (MCP)
         <span class="hint" style="margin:0;font-weight:400">Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:</span>
         <label class="ki-row"><input type="checkbox" id="kiTasks"> <span>Aufgaben lesen und neue vorschlagen</span></label>
-        <label class="ki-row"><input type="checkbox" id="kiNotes"> <span>Protokolle lesen und Entwürfe vorschlagen</span></label>
+        <label class="ki-row"><input type="checkbox" id="kiNotes"> <span>Notizen lesen und Entwürfe vorschlagen</span></label>
         <span class="hint" style="margin:0;font-weight:400">Anhänge liest die KI nur, wenn du sie einzeln freigibst (Knopf „KI“ an der Datei). Meine Angaben, Tabellen und Abwesenheiten bleiben immer gesperrt.</span>
       </div>
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="aiBox">KI-Modelle in Abläufen
@@ -1782,13 +1794,13 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
 <!-- Protocol, handover or note: fillable like a template -->
 <dialog id="noteDlg" aria-labelledby="noteH">
   <div class="dlg">
-    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="noteH">Protokoll</h2><div class="head-links"><button class="link-btn" type="button" id="nMd">Als .md</button></div></div>
+    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="noteH">Notiz</h2><div class="head-links"><button class="link-btn" type="button" id="nMd">Als .md</button></div></div>
     <div class="dlg-body">
       <div class="use-grid">
         <div class="use-col">
           <div class="note-meta">
             <label class="f">Titel<input class="field" id="nTitle" autocomplete="off"></label>
-            <label class="f">Art<select class="field" id="nKind"><option value="protokoll">Protokoll</option><option value="uebergabe">Übergabe</option><option value="notiz">Notiz</option></select></label>
+            <label class="f">Art<select class="field" id="nKind"><option value="protokoll">Besprechungsnotiz</option><option value="uebergabe">Übergabe</option><option value="notiz">Notiz</option></select></label>
             <label class="f">Datum<input type="date" class="field" id="nDate"></label>
           </div>
           <div class="att-box" id="nAtt"></div>
@@ -1942,6 +1954,7 @@ window.ROSETTA_EN={
 "- Tool: {}": "- Tool: {}",
 "- keine": "- none",
 "- noch offen": "- still open",
+"-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.": " rules apply in every workflow: what Rosetta can check itself, it checks; you tick off the rest before approving.",
 "-Regeln hält der Rosetta-Chat bei jeder Aufgabe ein, und jede Freigabe zeigt sie dir zum Abhaken.": "-rules are followed by the Rosetta chat on every task, and every approval shows them to you to tick off.",
 "1 Jahr": "1 year",
 "10 Jahre": "10 years",
@@ -1994,6 +2007,7 @@ window.ROSETTA_EN={
 "Achtung: Claude Desktop bekommt Klartext": "Caution: Claude Desktop receives plain text",
 "Achtung: Deine Änderungen liegen nur im Speicher dieses Browsers. Dieser Browser kann nicht automatisch in die Datei speichern. Nutze den Online-Link oder Chrome bzw. Edge, oder sichere jetzt als HTML.": "Caution: your changes are only stored in this browser. This browser cannot save to the file automatically. Use the online link or Chrome or Edge, or back up as HTML now.",
 "Achtung: Deine Änderungen liegen nur im Speicher dieses Browsers. Wird er geleert, sind sie weg. Schalte das automatische Speichern in die Datei ein, dann ist jede Änderung sicher.": "Caution: your changes are only stored in this browser. If it is cleared, they are gone. Turn on automatic saving to the file, then every change is safe.",
+"Achtung: Der Datenordner wird mit {} abgeglichen": "Note: the data folder is synced with {}",
 "Achtung: {}": "Warning: {}",
 "Adresse": "Address",
 "Adresse der Unterseite": "Subpage address",
@@ -2033,6 +2047,8 @@ window.ROSETTA_EN={
 "Alles durchsuchen": "Search everything",
 "Alles erledigt, weiter": "All done, continue",
 "Alles liegt als Dateien in diesem Ordner: Tools und Schnellzugriffe als JSON und .md, Vorlagen und Prompts als .md. Gelöschte Vorlagen landen im Ordner „archiv“.": "Everything is stored as files in this folder: tools and quick links as JSON and .md, templates and prompts as .md. Deleted templates go to the “archiv” folder.",
+"Alles liegt als lesbare Dateien in deinem Datenordner. Es gibt kein Konto und keinen Rosetta-Server.": "Everything is stored as readable files in your data folder. There is no account and no Rosetta server.",
+"Alles liegt als lesbare Dateien in deinem Datenordner: „{}“. Es gibt kein Konto und keinen Rosetta-Server.": "Everything is stored as readable files in your data folder: “{}”. There is no account and no Rosetta server.",
 "Alles stimmig. {} Schritt{}, {} Feld{}.": "All good. {} step{s}, {} field{s}.",
 "Alles, was vor und am ersten Tag erledigt sein muss.": "Everything that must be done before and on the first day.",
 "Alles, was öffentlich erscheint": "Everything that appears in public",
@@ -2046,6 +2062,8 @@ window.ROSETTA_EN={
 "Als HTML herunterladen": "Download as HTML",
 "Als HTML sichern": "Back up as HTML",
 "Als Kopie anlegen": "Create as a copy",
+"Als Notiz gespeichert": "Saved as note",
+"Als Notiz speichern": "Save as note",
 "Als Nächstes": "Next up",
 "Als PDF": "As PDF",
 "Als Protokoll gespeichert": "Saved as a record",
@@ -2055,6 +2073,7 @@ window.ROSETTA_EN={
 "Als Textdatei": "As text file",
 "Als Zeile #{} gespeichert": "Saved as row #{}",
 "Als Zeile in die Tabelle": "As a row in the table",
+"Alten Ordner löschen": "Delete old folder",
 "Am Ende eine kurze Rückschau: Was behalten wir, was ändern wir?": "At the end a short review: what do we keep, what do we change?",
 "An KI senden": "Send to AI",
 "An: {} · Betreff: {}": "To: {} · Subject: {}",
@@ -2088,6 +2107,7 @@ window.ROSETTA_EN={
 "Antwort {}": "Answer {}",
 "App": "App",
 "App öffnen": "Open app",
+"Arbeitet ihr im Team, liegen im gemeinsamen Ordner nur Regeln, Abläufe und Vorlagen. Deine Aufgaben, Notizen, Eingaben und Angaben bleiben immer bei dir.": "If you work as a team, the shared folder only holds rules, workflows and templates. Your tasks, notes, entries and details always stay with you.",
 "Arbeitsplatz und Laptop bestellt": "Workstation and laptop ordered",
 "Archiv jetzt endgültig leeren?": "Empty the archive permanently now?",
 "Archiv jetzt leeren": "Empty archive now",
@@ -2140,6 +2160,7 @@ window.ROSETTA_EN={
 "Automatisch in Datei speichern": "Save to file automatically",
 "Bearbeiten": "Edit",
 "Begriffe, die nie im Klartext an Anthropic gehen: Kunden, Personen, Projekte (einer pro Zeile)": "Terms that never go to Anthropic in plain text: clients, people, projects (one per line)",
+"Behalten": "Keep",
 "Bei „Vertraulich“ oder „Personenbezogen“: Namen und Kontaktdaten entfernt oder Rosetta-Chat mit Pseudonymisierung genutzt": "For “Confidential” or “Personal data”: names and contact details removed or Rosetta chat used with pseudonymization",
 "Beim Abhaken direkt den Ablauf starten": "Start the workflow directly when ticking off",
 "Beispiel": "Example",
@@ -2161,6 +2182,9 @@ window.ROSETTA_EN={
 "Beschwerde nach Standard, Rückruf festhalten.": "Complaint per standard, log a callback.",
 "Beschwerde vermerken": "Log complaint",
 "Beschwerden, Rückrufe, Tickets": "Complaints, callbacks, tickets",
+"Besprechungsnotiz": "Meeting note",
+"Besprechungsnotiz (ein Feld allein in einer Zeile wird ein großes Textfeld)": "Meeting note (a field alone on a line becomes a large text field)",
+"Besprechungsnotiz, Übergabe oder Notiz anlegen": "Create meeting note, handover or note",
 "Beteiligte eingeladen": "Participants invited",
 "Betrag brutto": "Gross amount",
 "Betrag netto": "Net amount",
@@ -2221,6 +2245,7 @@ window.ROSETTA_EN={
 "Claude": "Claude",
 "Claude Desktop bekommt nur Platzhalter": "Claude Desktop only gets placeholders",
 "Claude Opus 5.5 (empfohlen)": "Claude Opus 5.5 (recommended)",
+"Claude von Anthropic": "Claude by Anthropic",
 "Claude über mein Abo oder meinen Schlüssel": "Claude via my subscription or my key",
 "Code": "Code",
 "Code für dein Team:": "Code for your team:",
@@ -2277,6 +2302,7 @@ window.ROSETTA_EN={
 "Dazu gibt es noch nichts": "Nothing there yet",
 "Dazu gibt es noch nichts.": "Nothing there yet.",
 "Dein Browser kann nicht direkt in Dateien schreiben. In Chrome oder Edge geht das. Alternativ unten als HTML herunterladen.": "Your browser cannot write to files directly. Chrome or Edge can. Alternatively download as HTML below.",
+"Dein Datenordner wird mit {} abgeglichen.": "Your data folder is synced with {}.",
 "Dein Datenordner „{}“ ist verbunden. Bestätige einmal, damit Rosetta wieder darin speichern darf.": "Your data folder “{}” is connected. Confirm once so Rosetta may save there again.",
 "Dein Name, Telefon, E-Mail aus „Meine Angaben“": "Your name, phone, email from “My details”",
 "Dein Team hat festgelegt, dass dein Freigabe-Protokoll auch im Team-Ordner liegt: wer wann was freigegeben hat, ohne Inhalte.": "Your team has decided that your approval log is also kept in the team folder: who approved what and when, without content.",
@@ -2284,6 +2310,7 @@ window.ROSETTA_EN={
 "Dein Team, einfache Ansicht": "Your team, simple view",
 "Dein bisheriger Text in diesem Feld wird überschrieben.": "Your current text in this field will be overwritten.",
 "Deine Abläufe": "Your workflows",
+"Deine Daten bleiben auf diesem Rechner.": "Your data stays on this computer.",
 "Deine erste Woche": "Your first week",
 "Deine letzte Änderung wird gerade gesichert.": "Your last change is being saved.",
 "Den Team-Bereich gibt es in der Rosetta-App (Mac, Windows, Linux).": "The team area is available in the Rosetta app (Mac, Windows, Linux).",
@@ -2341,12 +2368,15 @@ window.ROSETTA_EN={
 "Die Daten in deinem Konto bleiben erhalten.": "The data in your account is kept.",
 "Die E-Mail „{}“ enthält nicht „{}“.": "The email “{}” does not contain “{}”.",
 "Die Felder der Vorlage werden beim Start mit abgefragt. Das fertige Protokoll liegt danach unter „Protokolle“, verknüpft mit diesem Ablauf.": "The template fields are asked at the start. The finished record is then under “Records”, linked to this workflow.",
+"Die Felder der Vorlage werden beim Start mit abgefragt. Die fertige Notiz liegt danach unter „Notizen“, verknüpft mit diesem Ablauf.": "The template fields are asked at the start. The finished note is then under “Notes”, linked to this workflow.",
 "Die HUD-Datei konnte nicht verbunden werden": "The HUD file could not be connected",
 "Die KI darf den Inhalt lesen": "The AI may read the content",
 "Die KI darf den Inhalt lesen. Klick sperrt ihn wieder.": "The AI may read the content. Click to lock it again.",
 "Die KI darf jetzt Aufgaben lesen und vorschlagen": "The AI may now read tasks and suggest new ones",
+"Die KI darf jetzt Notizen lesen und Entwürfe vorschlagen": "The AI may now read notes and suggest drafts",
 "Die KI darf jetzt Protokolle lesen und Entwürfe vorschlagen": "The AI may now read records and suggest drafts",
 "Die KI oder ein Auftrag darf diesen Ablauf im Hintergrund starten.": "The AI or a job may start this workflow in the background.",
+"Die Notiz wird endgültig entfernt.": "The note will be removed permanently.",
 "Die Person hat abgelehnt.": "The person declined.",
 "Die Person hat angehalten.": "The person paused.",
 "Die Person hat das Abschicken nicht freigegeben.": "The person did not approve sending.",
@@ -2359,6 +2389,7 @@ window.ROSETTA_EN={
 "Die Vorschau zeigt die ersten {}. Kopieren und Downloads enthalten alle ausgewählten.": "The preview shows the first {}. Copying and downloads contain all selected.",
 "Die Vorschau zeigt die ersten {}. „Alle kopieren“ enthält alle {}.": "The preview shows the first {}. “Copy all” contains all {}.",
 "Die gewählte Protokoll-Vorlage gibt es nicht (mehr).": "The selected record template does not exist (any more).",
+"Die gewählte Vorlage für die Notiz gibt es nicht (mehr).": "The selected template for the note does not exist (any more).",
 "Die gewählte Vorlage gibt es nicht (mehr).": "The selected template does not exist (any more).",
 "Dienstreise": "Business trip",
 "Diese Datei fehlt im Ordner „anhaenge“.": "This file is missing in the “anhaenge” folder.",
@@ -2406,6 +2437,7 @@ window.ROSETTA_EN={
 "Ein Feld hat einen erlaubten Wert": "A field has an allowed value",
 "Ein Feld ist ausgefüllt": "A field is filled in",
 "Ein Foto oder PDF wählen, die KI schlägt die Werte vor": "Choose a photo or PDF, the AI suggests the values",
+"Ein KI-Programm, das auf diesem Rechner läuft (z. B. Ollama). Nichts verlässt den Rechner.": "An AI program that runs on this computer (e.g. Ollama). Nothing leaves the computer.",
 "Ein KI-Tool, das noch nicht freigegeben ist, zur Prüfung geben.": "Submit an AI tool that is not approved yet for review.",
 "Ein Kunde ist unzufrieden oder beschwert sich": "A client is unhappy or complains",
 "Ein Modell über Ollama. Nichts verlässt den Rechner.": "A model via Ollama. Nothing leaves the computer.",
@@ -2417,6 +2449,7 @@ window.ROSETTA_EN={
 "Eine Zahl liegt im Bereich": "A number is within a range",
 "Eine Zeile = ein Haken": "One line = one checkbox",
 "Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:": "A connected AI sees tools, workflows, templates and prompts and may make suggestions for them. You accept or discard them. Also allow:",
+"Eine bereits erstellte Übergabe bleibt als Notiz erhalten.": "A handover already created stays as a note.",
 "Eine bereits erstellte Übergabe bleibt als Protokoll erhalten.": "A handover already created stays as a record.",
 "Einem Team beitreten oder einen Standard einrichten": "Join a team or set up a standard",
 "Einfache Ansicht: Baukasten-Knöpfe ausblenden": "Simple view: hide the builder buttons",
@@ -2529,6 +2562,7 @@ window.ROSETTA_EN={
 "Freigabe nötig": "Approval needed",
 "Freigabe-Protokoll": "Approval log",
 "Freigabe-Protokoll öffnen": "Open approval log",
+"Freigabe-Protokoll: wer hat was freigegeben": "Approval log: who approved what",
 "Freigabe-Protokolle aller Personen im Team-Ordner sammeln": "Collect everyone's approval logs in the team folder",
 "Freigaben werden im Team gesammelt": "Approvals are collected in the team",
 "Freigeben und speichern": "Approve and save",
@@ -2544,6 +2578,7 @@ window.ROSETTA_EN={
 "Füllt eine Vorlage oder einen Prompt mit Werten und gibt den fertigen Text zurück.": "Fills a template or prompt with values and returns the finished text.",
 "Füllt eine vorhandene Vorlage oder einen Prompt mit den Feldern aus.": "Fills an existing template or prompt with the fields.",
 "Fünf kurze Fragen, dann ist Rosetta für dich eingerichtet. Alles lässt sich später ändern.": "Five quick questions, then Rosetta is set up for you. Everything can be changed later.",
+"Für Aufgaben und Notizen braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.": "For tasks and notes the Mac app needs a short update: run “bash app/build.sh” once in the repo folder. Your data is kept.",
 "Für Aufgaben und Protokolle braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.": "For tasks and records the Mac app needs a short update: run “bash app/build.sh” once in the repo folder. Your data is kept.",
 "Für Datenschutz und Leitung. Alle im Team sehen beim Start einen Hinweis.": "For data protection and management. Everyone in the team sees a notice.",
 "Für das HUD auf dem Mac: Wähle einmal die Datei cockpit-hud.html aus. Danach tauschen Rosetta und HUD jeden Stand über diese Datei aus.": "For the HUD on the Mac: choose the file cockpit-hud.html once. Then Rosetta and the HUD exchange every state through this file.",
@@ -2622,6 +2657,7 @@ window.ROSETTA_EN={
 "Im Dateimanager zeigen": "Show in file manager",
 "Im Explorer zeigen": "Show in Explorer",
 "Im Finder zeigen": "Show in Finder",
+"Im Freigabe-Protokoll steht, wer wann was freigegeben hat, ohne Inhalte. Es bleibt bei dir.": "The approval log shows who approved what and when, without contents. It stays with you.",
 "Im Konto gesichert": "Backed up in the account",
 "Im Ordner liegen schon Rosetta-Daten.": "The folder already contains Rosetta data.",
 "Im Projektordner des Kunden abgelegt": "Filed in the client's project folder",
@@ -2647,6 +2683,7 @@ window.ROSETTA_EN={
 "In die Tabelle der Vorlage übernehmen": "Add to the template's table",
 "In diese Woche": "Into this week",
 "In diesem Ordner liegt der Standard von jemand anderem. Bitte einen eigenen Ordner wählen.": "This folder holds someone else's standard. Please choose your own folder.",
+"In lokalen Ordner umziehen": "Move to a local folder",
 "In welchem Bereich arbeitest du?": "Which department do you work in?",
 "Inhalt": "Content",
 "Innerhalb von 24 Stunden antworten, auch wenn die Lösung noch fehlt.": "Answer within 24 hours, even if the solution is still missing.",
@@ -2657,6 +2694,7 @@ window.ROSETTA_EN={
 "Ja, beitreten": "Yes, join",
 "Jede E-Mail enthält diese Wörter": "Every email contains these words",
 "Jede Entscheidung, die andere betrifft": "Every decision that affects others",
+"Jede Freigabe wird nachvollziehbar festgehalten.": "Every approval is recorded in a traceable way.",
 "Jede Rechnung, die wir bezahlen": "Every invoice we pay",
 "Jede Tabelle wird automatisch als {} im Ordner „{}“ gespeichert.": "Every table is saved automatically as {} in the folder “{}”.",
 "Jede Tabelle wird automatisch als {} im Unterordner „tabellen“ des Datenordners gespeichert.": "Every table is saved automatically as {} in the “tabellen” subfolder of the data folder.",
@@ -2721,12 +2759,14 @@ window.ROSETTA_EN={
 "Keine Spalte passt zu den Feldern dieser Vorlage": "No column matches the fields of this template",
 "Keine Vorlage enthält „{}“.": "No template contains “{}”.",
 "Keine Vorlagen": "No templates",
+"Keine Werbung, keine Nutzungsstatistik, nichts wird aus dem Internet nachgeladen. Eine KI bleibt aus, bis du sie selbst einschaltest.": "No ads, no usage statistics, nothing is loaded from the internet. An AI stays off until you switch it on yourself.",
 "Keine Zeile ausgewählt": "No row selected",
 "Keine auswählen": "Select none",
 "Keine gültige Adresse": "No valid address",
 "Keine gültige Adresse hinterlegt": "No valid address stored",
 "Keine offenen Aufgaben in dieser Woche.": "No open tasks this week.",
 "Keine passende Aufgabe in dieser Woche.": "No matching task this week.",
+"Keine passende Notiz.": "No matching note.",
 "Keine personenbezogenen oder vertraulichen Daten in nicht freigegebene Tools geben.": "Do not put personal or confidential data into tools that are not approved.",
 "Kick-off mit klarer Verantwortung und Terminen.": "Kick-off with clear responsibilities and dates.",
 "Klick öffnet das Tool": "Click opens the tool",
@@ -2795,6 +2835,7 @@ window.ROSETTA_EN={
 "Liste leeren": "Clear list",
 "Lokal (dieses Gerät)": "Local (this device)",
 "Lokal auf diesem Rechner": "Local on this computer",
+"Lokal auf diesem Rechner · sendet nichts ohne dein OK": "Local on this computer · sends nothing without your OK",
 "Lokales Modell (Ollama)": "Local model (Ollama)",
 "Los geht's": "Let's go",
 "Lädt …": "Loading …",
@@ -2837,6 +2878,8 @@ window.ROSETTA_EN={
 "Nachverfolgen": "Track",
 "Nachweis als Protokoll ablegen": "File proof as a record",
 "Nachweis im Bereich Protokolle abgelegt": "Proof filed under Records",
+"Nachweis unter Notizen abgelegt": "Proof filed under Notes",
+"Nachweis unter Notizen ablegen": "File proof under Notes",
 "Nachweis {}": "Proof {}",
 "Nachweise": "Records",
 "Name": "Name",
@@ -2868,11 +2911,15 @@ window.ROSETTA_EN={
 "Neue Aufgabe für KW {}, Enter zum Hinzufügen": "New task for week {}, Enter to add",
 "Neue Aufgabe, Enter zum Hinzufügen": "New task, Enter to add",
 "Neue Kolleginnen und Kollegen einarbeiten, Urlaubsübergabe.": "Onboard new colleagues, vacation handover.",
+"Neue Notiz": "New note",
+"Neue Notiz aus Vorlage:": "New note from template:",
 "Neue Person einarbeiten": "Onboard a new person",
 "Neue Vorlage": "New template",
 "Neuen Ablauf „{}“ anlegen": "Create new workflow “{}”",
 "Neuen Lead übernehmen": "Take over a new lead",
 "Neuer Ablauf": "New workflow",
+"Neuer Ordner: „{}“. Der alte Ordner liegt noch an seinem Platz: „{}“.": "New folder: “{}”. The old folder is still in its place: “{}”.",
+"Neuer Ordner: „{}“. Der alte Ordner liegt noch in {}: „{}“.": "New folder: “{}”. The old folder is still in {}: “{}”.",
 "Neuer Prompt": "New prompt",
 "Neuer Prompt an dieser Stelle": "New prompt here",
 "Neuer Stand nicht übernommen": "New state not taken over",
@@ -2896,6 +2943,7 @@ window.ROSETTA_EN={
 "Noch kein Ablauf mit {}": "No workflow with {} yet",
 "Noch kein Zweck hinterlegt.": "No purpose stored yet.",
 "Noch keine Abläufe": "No workflows yet",
+"Noch keine Notizen. Lege eine an, oder erstelle links eine Übergabe.": "No notes yet. Create one, or create a handover on the left.",
 "Noch keine Prompts. Klick auf ein freies Feld legt einen an.": "No prompts yet. Click an empty cell to create one.",
 "Noch keine Protokolle. Lege eins an, oder erstelle links eine Übergabe.": "No records yet. Create one, or create a handover on the left.",
 "Noch keine Schritte. Wähle unten, was als Erstes passieren soll.": "No steps yet. Choose below what should happen first.",
@@ -2913,6 +2961,14 @@ window.ROSETTA_EN={
 "Notiz ablegen": "File note",
 "Notiz ablegen, Team informieren, Aufgaben festhalten.": "File a note, inform the team, record tasks.",
 "Notiz am Kontakt eingefügt": "Note added to the contact",
+"Notiz gelöscht": "Note deleted",
+"Notiz übernommen. Prüfe den Text.": "Note taken over. Check the text.",
+"Notizen": "Notes",
+"Notizen durchsuchen …": "Search notes …",
+"Notizen lesen und Entwürfe vorschlagen": "Read notes and suggest drafts",
+"Notizen sind für die KI wieder gesperrt": "Notes are locked for the AI again",
+"Notizen und Vertretungen": "Notes and covers",
+"Notizen und Übergaben": "Notes and handovers",
 "Nr.": "No.",
 "Numeric": "Numeric",
 "Nur": "Only",
@@ -3046,15 +3102,21 @@ window.ROSETTA_EN={
 "Reise": "Travel",
 "Reisekosten abrechnen": "Settle travel expenses",
 "Rosetta": "Rosetta",
+"Rosetta führt dich Schritt für Schritt durch wiederkehrende Aufgaben und achtet dabei auf eure Regeln. Vorher das Wichtigste:": "Rosetta guides you step by step through recurring tasks and keeps to your rules. First, what matters most:",
 "Rosetta ist mit einer Datei verbunden. Bestätige einmal, damit Änderungen wieder direkt gespeichert werden.": "Rosetta is connected to a file. Confirm once so changes are saved directly again.",
+"Rosetta kopiert alles nach „{}“, prüft jede Datei und fragt erst danach, ob der alte Ordner weg soll.": "Rosetta copies everything to “{}”, checks every file and only then asks whether the old folder should go.",
 "Rosetta prüft selbst": "Rosetta checks this itself",
 "Rosetta prüft:": "Rosetta checks:",
+"Rosetta sendet nichts ohne dein OK.": "Rosetta sends nothing without your OK.",
+"Rosetta sendet nichts. {} kopiert diesen Ordner aber automatisch in die Cloud: „{}“.": "Rosetta sends nothing. But {} automatically copies this folder to the cloud: “{}”.",
+"Rosetta zieht um und prüft jede Datei …": "Rosetta is moving and checking every file …",
 "Rosettas Werkzeuge geben dann nur Platzhalter aus": "Rosetta's tools then only output placeholders",
 "Rückblick ablegen": "File review",
 "Rückruf als Aufgabe": "Callback as a task",
 "Rückruf festhalten": "Log callback",
 "SVG herunterladen": "Download SVG",
 "Salesforce": "Salesforce",
+"Schaltest du später eine KI ein, geht nur das an sie, was du in dem Moment freigibst. Namen und Kontaktdaten werden vorher ersetzt. Deinstallierst du Rosetta, bleiben deine Daten im Datenordner erhalten.": "If you switch on an AI later, it only receives what you approve at that moment. Names and contact details are replaced first. If you uninstall Rosetta, your data stays in the data folder.",
 "Schickt einen Text mit Feldern an ein KI-Modell und merkt sich die Antwort für spätere Schritte.": "Sends a text with fields to an AI model and remembers the answer for later steps.",
 "Schließen": "Close",
 "Schließen (Esc)": "Close (Esc)",
@@ -3084,6 +3146,7 @@ window.ROSETTA_EN={
 "Senden an Anthropic erlauben": "Allow sending to Anthropic",
 "Senden an Anthropic ist für den Chat nicht freigegeben (Einstellungen > KI-Modelle).": "Sending to Anthropic is not approved for the chat (Settings > AI models).",
 "Senden an Anthropic ist für diesen Ablauf nicht freigegeben. Im Ablauf unter „Senden an Anthropic erlauben“ einschalten.": "Sending to Anthropic is not approved for this workflow. Turn it on in the workflow under “Allow sending to Anthropic”.",
+"Senden nur nach deiner Freigabe, Namen und Kontaktdaten werden vorher ersetzt. Die Einrichtung erklärt dir Schritt für Schritt, was du brauchst.": "Sends only after your approval, names and contact details are replaced first. The setup explains step by step what you need.",
 "Sensible Stichworte": "Sensitive keywords",
 "Serie": "Series",
 "Serie: {}": "Series: {}",
@@ -3105,6 +3168,7 @@ window.ROSETTA_EN={
 "Skonto nutzen, wenn möglich.": "Use cash discount if possible.",
 "Slack": "Slack",
 "So geht’s:": "How it works:",
+"So lassen, {} ist bei uns freigegeben": "Leave it, {} is approved for us",
 "Soll Rosetta eine KI nutzen?": "Should Rosetta use AI?",
 "Sonst gehen sie verloren.": "Otherwise they are lost.",
 "Sonstiges": "Other",
@@ -3144,6 +3208,7 @@ window.ROSETTA_EN={
 "Standards angepasst": "Standards adjusted",
 "Standards durchsuchen …": "Search standards …",
 "Standards ergänzen": "Add standards",
+"Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt.": "Standards apply to you and your team, and to an AI if you use one.",
 "Standards gelten für dich, dein Team und die KI.": "Standards apply to you, your team and the AI.",
 "Standards und Zuordnung": "Standards and assignment",
 "Standards, die für dich gelten": "Standards that apply to you",
@@ -3246,6 +3311,7 @@ window.ROSETTA_EN={
 "Umlaute ersetzen (ä wird ae)": "Replace umlauts (ä becomes ae)",
 "Umsetzung durch": "Implemented by",
 "Umsetzung prüfen": "Check implementation",
+"Umzug fertig: Deine Daten liegen jetzt lokal.": "Move done: your data is now stored locally.",
 "Unbekannte Schrittart „{}“. Bitte löschen.": "Unknown step type “{}”. Please delete it.",
 "Unbekannte Schrittart „{}“. Erlaubt: {}.": "Unknown step type “{}”. Allowed: {}.",
 "Unter den Spaltennamen fehlt noch eine Datenzeile.": "A data row is still missing under the column names.",
@@ -3280,6 +3346,7 @@ window.ROSETTA_EN={
 "Version {} vom {}: {}.": "Version {} of {}: {}.",
 "Versionen": "Versions",
 "Versionen konnten gerade nicht geladen werden.": "Versions could not be loaded right now.",
+"Verstanden, weiter": "Understood, continue",
 "Vertrag": "Contract",
 "Vertrag unterschrieben zurück": "Contract returned signed",
 "Vertraulich": "Confidential",
@@ -3324,6 +3391,7 @@ window.ROSETTA_EN={
 "Vorlage ausfüllen": "Fill in template",
 "Vorlage bearbeiten": "Edit template",
 "Vorlage fehlt": "Template missing",
+"Vorlage für Besprechungsnotizen": "Meeting note template",
 "Vorlage gelöscht": "Template deleted",
 "Vorlage gespeichert": "Template saved",
 "Vorlage nicht gefunden.": "Template not found.",
@@ -3335,6 +3403,7 @@ window.ROSETTA_EN={
 "Vorlagen durchsuchen …": "Search templates …",
 "Vorlagen teilen oder importieren": "Share or import templates",
 "Vorlagen teilen und importieren": "Share and import templates",
+"Vorlagen, Aufgaben und Notizen bleiben erhalten.": "Templates, tasks and notes are kept.",
 "Vorlagen, Aufgaben und Protokolle bleiben erhalten.": "Templates, tasks and records are kept.",
 "Vorlagen, die es mit gleichem Namen schon gibt": "Templates that already exist with the same name",
 "Vorlagenpakete": "Template packages",
@@ -3356,6 +3425,7 @@ window.ROSETTA_EN={
 "Was": "What",
 "Was bis zu meiner Rückkehr warten kann": "What can wait until I am back",
 "Was du in diese Felder einträgst, geht nur als Platzhalter raus, z. B. [KUNDE_1].": "What you enter in these fields only goes out as a placeholder, e.g. [KUNDE_1].",
+"Was genau passiert mit meinen Daten?": "What exactly happens to my data?",
 "Was gilt in diesem Tool? Pflicht-Regeln kommen in jeden Ablauf, der das Tool öffnet. Wo es geht, prüft Rosetta die Regel selbst.": "What applies in this tool? Mandatory rules are added to every workflow that opens the tool. Where possible, Rosetta checks the rule itself.",
 "Was in einer bestimmten Lage gilt. Z. B. „Beschwerde eines Kunden“: innerhalb von 24 h antworten, Teamleitung in Kopie.": "What applies in a specific situation. E.g. “Customer complaint”: answer within 24 h, team lead in copy.",
 "Was ist eine Sicherung?": "What is a backup?",
@@ -3419,6 +3489,7 @@ window.ROSETTA_EN={
 "Wozu?": "What for?",
 "Wähle aus, was ins Paket soll. Wer es importiert, bekommt die Vorlagen in den eigenen Baukasten. Dort wird nichts überschrieben.": "Choose what goes into the package. Whoever imports it gets the templates in their own toolkit. Nothing is overwritten there.",
 "Wähle den geteilten Ordner, in dem euer Team-Standard liegt.": "Choose the shared folder that holds your team standard.",
+"Wähle einen Datenordner außerhalb von {}, zum Beispiel im Menü unter „Datenordner wählen …“.": "Choose a data folder outside {}, for example in the menu under “Choose data folder …”.",
 "Wähle einen Ordner, den dein Team schon teilt (OneDrive, SharePoint, Drive …).": "Choose a folder your team already shares (OneDrive, SharePoint, Drive …).",
 "Wähle einmal genau die HTML-Datei, die du gerade geöffnet hast, und überschreibe sie. Danach landet jede Änderung sofort darin.": "Choose exactly the HTML file you just opened once and overwrite it. After that every change goes straight into it.",
 "Wählt „{}“": "Chooses “{}”",
@@ -3517,6 +3588,7 @@ window.ROSETTA_EN={
 "oder hierher ziehen": "or drag it here",
 "offene Aufgabe{} diese Woche": "open task{s} this week",
 "optional, wird unter das Protokoll gesetzt": "optional, placed under the record",
+"optional, wird unter die Notiz gesetzt": "optional, placed under the note",
 "private E-Mail für die Willkommensnachricht": "private email for the welcome message",
 "schreibt echte Klammern.": "writes real brackets.",
 "unbegrenzt": "unlimited",
@@ -3571,6 +3643,8 @@ window.ROSETTA_EN={
 "{} Schritt{}": "{} step{s}",
 "{} Texte kopiert": "{} texts copied",
 "{} Text{} kopiert": "{} text{s} copied",
+"{} Tools, {} Abläufe, {} Vorlagen, {} Favoriten, {} Schnellzugriffe": "{} tools, {} workflows, {} templates, {} favorites, {} shortcuts",
+"{} Tools, {} Abläufe, {} Vorlagen, {} Schnellzugriffe": "{} tools, {} workflows, {} templates, {} shortcuts",
 "{} Tools, {} Ablä{}, {} Vorlage{}{}, {} Schnellzugriff{}": "{} tools, {} workflow{s}, {} template{s}{}, {} quick link{s}",
 "{} Vor dem Senden zeigt Rosetta den fertigen Text.": "{} Before sending, Rosetta shows the finished text.",
 "{} Vorlage{} importiert{}{}{}{}": "{} template{s} imported{}{}{}{}",
@@ -3633,6 +3707,7 @@ window.ROSETTA_EN={
 "Änderungen veröffentlichen": "Publish changes",
 "Öffentlich": "Public",
 "Öffnen": "Open",
+"Öffnest du ein Tool wie Outlook oder HubSpot, gehen deine Eingaben dort an dieses Tool, so wie im Browser auch. Rosetta selbst liest dabei nicht mit.": "When you open a tool like Outlook or HubSpot, what you enter there goes to that tool, just like in a browser. Rosetta itself does not read along.",
 "Öffnet dein Mailprogramm mit Empfänger, Betreff und Text.": "Opens your mail program with recipient, subject and text.",
 "Öffnet den Ablauf „{}“ zum Prüfen": "Opens the workflow “{}” for checking",
 "Öffnet ein Tool, eine Unterseite oder eine Adresse.": "Opens a tool, a subpage or an address.",
@@ -4478,7 +4553,7 @@ function tplPreview(st,p,vals,fmtId){
   if(p.kind==="prompt"){const f=formatById(st,fmtId===undefined?p.format:fmtId);if(f&&f.instruction)html=html.replace(/\s+$/,"")+`\n\n<span class="fmt-note">Ausgabeformat: ${esc(fmtInstruction(f))}</span>`;}
   return html;
 }
-const kindLabel=p=>p.kind==="prompt"?"Prompt":p.kind==="filename"?"Dateiname":p.kind==="protokoll"?"Protokoll":p.subject?"E-Mail":"";
+const kindLabel=p=>p.kind==="prompt"?"Prompt":p.kind==="filename"?"Dateiname":p.kind==="protokoll"?"Besprechungsnotiz":p.subject?"E-Mail":"";
 
 /* Markdown files: front matter with title, tool, type, output format; body is the template text */
 function tplToMd(st,p,full){
@@ -4635,7 +4710,7 @@ function stateToFiles(st){
   /* what the AI (MCP server) may read and propose beyond tools, flows and templates; the server only reads this file */
   add("einstellungen/ki-zugriff.json",JSON.stringify({aufgaben:!!st.prefs.kiTasks,protokolle:!!st.prefs.kiNotes,hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Zugriff festgelegt. Anhänge liest die KI nur, wenn sie einzeln freigegeben sind."},null,2)+"\n");
   add("einstellungen/ki-modelle.json",aiToJson(st.prefs.ai));
-  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
+  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
   add("einstellungen/prompt-raster.json",JSON.stringify(raster,null,2)+"\n");
   add("einstellungen/meine-angaben.json",JSON.stringify(st.prefs.me,null,2)+"\n");
   add("einstellungen/nutzung.json",JSON.stringify(use,null,2)+"\n");
@@ -4660,7 +4735,7 @@ function filesToState(files){
   const st=defaults();
   const cfg=json("einstellungen/cockpit.json");
   st.prefs.seeds=cfg&&Array.isArray(cfg.eingespielt)?cfg.eingespielt.map(String):[];
-  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;}
+  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;}
   const me=json("einstellungen/meine-angaben.json");if(Array.isArray(me))st.prefs.me=me;
   const raster=json("einstellungen/prompt-raster.json")||{},use=json("einstellungen/nutzung.json")||{};
   const tools=[];
@@ -4724,7 +4799,7 @@ const dm=d=>`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).pad
 function weekRange(key){const m=weekMonday(key),s=new Date(m);s.setDate(m.getDate()+6);return `${dm(m)}–${dm(s)}${s.getFullYear()}`;}
 const isIsoDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
 const isoToDate=v=>{const [y,m,d]=String(v).split("-").map(Number);return new Date(y,m-1,d);};
-const NOTE_KINDS={protokoll:"Protokoll",uebergabe:"Übergabe",notiz:"Notiz"};
+const NOTE_KINDS={protokoll:"Besprechungsnotiz",uebergabe:"Übergabe",notiz:"Notiz"};
 function normTasks(a){return Array.isArray(a)?a.filter(t=>t&&String(t.text||"").trim()).map(t=>({id:String(t.id||uid()),text:String(t.text).replace(/\s*\n\s*/g," ").replace(/<!--/g,"< !--").replace(/-->/g,"-- >").trim(),week:isWeekKey(t.week)?t.week:weekKey(new Date()),done:!!t.done,doneAt:Number(t.doneAt)||0,flowId:/^[\w.-]{1,80}$/.test(String(t.flowId||""))?String(t.flowId):""})):[];}
 function normNotes(a){return Array.isArray(a)?a.filter(n=>n&&(String(n.title||"").trim()||String(n.text||"").trim())).map(n=>({id:String(n.id||uid()),kind:NOTE_KINDS[n.kind]?n.kind:"notiz",title:String(n.title||"").trim()||"Ohne Titel",date:isIsoDay(n.date)?n.date:iso(new Date()),text:String(n.text||""),absenceId:String(n.absenceId||""),flowId:String(n.flowId||""),vals:normVals(n.vals)})):[];}
 /* field values of a note ({{Feld}} in its text), kept so the note stays fillable like a template */
@@ -5002,7 +5077,7 @@ function flowIssues(st,f){
     if(s.invalid){say(`Unbekannte Schrittart „${s.kind}“. Erlaubt: ${STEP_ORDER.join(", ")}.`);return;}
     const need=(v,what)=>{if(!str(v).trim())say(`${STEP_KINDS[s.kind].label}: ${what} fehlt.`);};
     if(["text","kopieren","aufgabe","ki"].includes(s.kind)||(s.kind==="protokoll"&&!s.tplId))need(s.text,"Text");
-    if(s.kind==="protokoll"&&s.tplId&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Protokoll-Vorlage gibt es nicht (mehr).");
+    if(s.kind==="protokoll"&&s.tplId&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Vorlage für die Notiz gibt es nicht (mehr).");
     if(s.kind==="vorlage"&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Vorlage gibt es nicht (mehr).");
     if(s.kind==="oeffnen"){
       if(s.toolId){const t=tool(s.toolId);if(!t)say(`Das Tool „${s.toolId}“ gibt es nicht.`);else if(s.page&&!toolPage(t,s.page))say(`${t.name} hat keine Unterseite „${s.page}“.`);else if(!s.page&&!safeUrl(t.web)&&!s.url)say(`${t.name} hat noch keine Adresse.`);}
@@ -5128,7 +5203,7 @@ function attachmentsToJson(list){
 
 /* ---- proposals of the AI (MCP): vorschlaege/<id>.json; a person accepts or discards them in Rosetta.
    art: vorlage | prompt | tool | aufgabe | protokoll; daten: the proposed object with German keys */
-const PROPOSAL_KINDS={vorlage:"Vorlage",prompt:"Prompt",tool:"Tool",aufgabe:"Aufgabe",protokoll:"Protokoll",standard:"Standard"};
+const PROPOSAL_KINDS={vorlage:"Vorlage",prompt:"Prompt",tool:"Tool",aufgabe:"Aufgabe",protokoll:"Notiz",standard:"Standard"};
 function normProposals(a){
   const seen=new Set();
   return (Array.isArray(a)?a:[]).filter(o=>o&&PROPOSAL_KINDS[str(o.kind||o.art)]&&o.data!==null).map(o=>{
@@ -8103,7 +8178,10 @@ const tplsOf=id=>state.templates.filter(p=>p.toolId===id);
 function renderSummary(){
   const n=state.templates.length,f=state.templates.filter(p=>p.fav).length;
   const fl=(state.flows||[]).length;
-  $("#summary").textContent=`${state.tools.length} Tools, ${fl} Ablä${fl===1?"uf":"ufe"}, ${n} Vorlage${n===1?"":"n"}${f?`, ${f} Favorit${f===1?"":"en"}`:""}, ${state.quick.length} Schnellzugriff${state.quick.length===1?"":"e"}`;
+  /* the line under the name says where the data is, not how many things exist */
+  let sync="";try{sync=syncOpen()?dataHome().sync:"";}catch(e){}
+  const el=$("#summary");el.textContent=sync?`Achtung: Der Datenordner wird mit ${sync} abgeglichen`:"Lokal auf diesem Rechner · sendet nichts ohne dein OK";
+  el.classList.toggle("warn-line",!!sync);el.title=`${state.tools.length} Tools, ${fl} Abläufe, ${n} Vorlagen${f?`, ${f} Favoriten`:""}, ${state.quick.length} Schnellzugriffe`;
 }
 function renderKeys(){
   $("#keys").innerHTML=state.tools.map((t,i)=>{
@@ -8279,9 +8357,9 @@ function renderArea(){
   $("#tplOverview").hidden=area!=="tpl";$("#promptArea").hidden=!pr;$("#boardSort").hidden=!pr;
   $("#stdArea").hidden=area!=="std";$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
   $("#work").classList.toggle("wide",pr||area==="notes");
-  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neues Protokoll",std:"Neuer Standard"}[area];
+  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard"}[area];
   $("#newTplBtn").hidden=area==="flow"||area==="todo";
-  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Protokolle durchsuchen …",std:"Standards durchsuchen …"}[area];
+  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …"}[area];
   $("#tplSearch").setAttribute("aria-label",area==="flow"?"Abläufe und Tools finden":"Suchen");
   if(window.RosettaFx)RosettaFx.tabLine();
 }
@@ -8398,7 +8476,7 @@ function renderUsePreview(){
   const n=p.rows.length;if(!n)pvMode="form";
   $("#prevSeg").hidden=!n;
   $("#prevSeg").innerHTML=`<button type="button" data-pv="form" aria-pressed="${pvMode==="form"}">Formular</button><button type="button" data-pv="table" aria-pressed="${pvMode==="table"}">Tabelle (${n})</button>`;
-  $("#usePrevLbl").textContent=p.kind==="protokoll"?"Protokoll":p.kind==="filename"?(n&&pvMode==="table"?"Dateinamen":"Dateiname"):p.kind==="prompt"?(n&&pvMode==="table"?"Prompts":"Prompt"):"Vorschau";
+  $("#usePrevLbl").textContent=p.kind==="protokoll"?"Besprechungsnotiz":p.kind==="filename"?(n&&pvMode==="table"?"Dateinamen":"Dateiname"):p.kind==="prompt"?(n&&pvMode==="table"?"Prompts":"Prompt"):"Vorschau";
   $("#prevForm").hidden=pvMode!=="form";$("#prevTable").hidden=pvMode!=="table";
   $("#footForm").hidden=pvMode!=="form";$("#footTable").hidden=pvMode!=="table";
   $("#tblCopyAll").textContent=n===1?"Kopieren":`Alle ${n} kopieren`;
@@ -8458,7 +8536,7 @@ function saveAsProtocol(p,vals){
 }
 $("#useSaveNote").addEventListener("click",()=>{
   const p=tplById(usingTpl);if(!p)return;const n=saveAsProtocol(p,useVals);
-  $("#useDlg").close();area="notes";render();openNoteDlg(n.id);toast("Als Protokoll gespeichert");
+  $("#useDlg").close();area="notes";render();openNoteDlg(n.id);toast("Als Notiz gespeichert");
 });
 $("#prevTable").addEventListener("click",async e=>{
   const p=tplById(usingTpl);if(!p)return;const b=e.target.closest("[data-pcopy],[data-pmail]");if(!b)return;
@@ -8514,7 +8592,7 @@ function draftTpl(){const k=$("#pKind").value;return normTpl({title:$("#pTitle")
 function syncKindUi(){
   const k=$("#pKind").value;
   $("#pFormatWrap").hidden=k!=="prompt";syncStarterLink();$("#pFnWrap").hidden=k!=="filename";$("#pSubjectWrap").hidden=k!=="";
-  $("#pTextLbl").textContent=k==="prompt"?"Prompt":k==="filename"?"Muster für den Dateinamen":k==="protokoll"?"Protokoll (ein Feld allein in einer Zeile wird ein großes Textfeld)":"Text";
+  $("#pTextLbl").textContent=k==="prompt"?"Prompt":k==="filename"?"Muster für den Dateinamen":k==="protokoll"?"Besprechungsnotiz (ein Feld allein in einer Zeile wird ein großes Textfeld)":"Text";
   $("#pText").style.minHeight=k==="filename"?"70px":"200px";
   $("#pText").placeholder=k==="filename"?"z. B. {{Datum:JJJJ-MM-TT}}_{{Kurs}}_{{Dokumenttyp}}_v{{Version}}":k==="prompt"?"z. B. Formuliere {{Anzahl=3}} Lernziele für {{Thema}} für {{Zielgruppe|Einsteiger,Fortgeschrittene}}.":"";
   renderAnalysis();
@@ -9033,7 +9111,7 @@ $("#aiLocalUrl").addEventListener("change",e=>{const v=e.target.value.trim();if(
 $("#aiKeySave").addEventListener("click",()=>{const k=$("#aiKey").value.trim();if(!k){toast("Bitte den Schlüssel einfügen");return;}audit("einstellung",L("KI-Modelle","AI models"),L("Anthropic-Schlüssel hinterlegt (der Schlüssel selbst steht nicht im Protokoll).","Anthropic key stored (the key itself is not in the log)."));appPost({type:"secretSet",provider:"anthropic",key:k});$("#aiKey").value="";});
 $("#aiKeyDrop").addEventListener("click",()=>{audit("einstellung",L("KI-Modelle","AI models"),L("Anthropic-Schlüssel entfernt.","Anthropic key removed."));appPost({type:"secretSet",provider:"anthropic",key:""});});
 $("#kiTasks").addEventListener("change",e=>{state.prefs.kiTasks=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Aufgaben lesen und vorschlagen":"Aufgaben sind für die KI wieder gesperrt");});
-$("#kiNotes").addEventListener("change",e=>{state.prefs.kiNotes=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Protokolle lesen und Entwürfe vorschlagen":"Protokolle sind für die KI wieder gesperrt");});
+$("#kiNotes").addEventListener("change",e=>{state.prefs.kiNotes=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Notizen lesen und Entwürfe vorschlagen":"Notizen sind für die KI wieder gesperrt");});
 $("#tabSeg").addEventListener("click",e=>{const b=e.target.closest("[data-tabs-set]");if(!b)return;state.prefs.inTabs=b.dataset.tabsSet==="in";commit();});
 $("#themeSeg").addEventListener("click",e=>{const b=e.target.closest("[data-theme-set]");if(!b)return;state.prefs.theme=b.dataset.themeSet;commit();});
 $("#langSeg")&&$("#langSeg").addEventListener("click",e=>{const b=e.target.closest("[data-lang-set]");if(!b||!window.RosettaI18n)return;state.prefs.lang=b.dataset.langSet;commit();RosettaI18n.set(b.dataset.langSet);});
@@ -9162,11 +9240,11 @@ function renderNotes(){
   $("#absList").innerHTML=(act.length?act.map(card).join(""):`<p class="abs-empty">Keine Abwesenheit geplant. Trag deinen Urlaub ein, dann ist klar, wer wann zuständig ist.</p>`)+
     (past.length?`<details class="box" style="margin-top:8px"><summary><span class="chev" aria-hidden="true"></span><span>Vergangene</span><span class="cnt">(${past.length})</span></summary><div class="box-body" style="display:grid;gap:8px">${past.map(card).join("")}</div></details>`:"");
   const prts=state.templates.filter(p=>p.kind==="protokoll").sort((a,b)=>(b.fav-a.fav)||a.title.localeCompare(b.title,"de"));
-  $("#prtRow").innerHTML=`<span class="hint" style="margin:0">Neues Protokoll aus Vorlage:</span>`+prts.map(p=>`<button class="prt-chip" type="button" data-use="${esc(p.id)}">${p.fav?"★ ":""}${esc(p.title)}</button>`).join("")+
+  $("#prtRow").innerHTML=`<span class="hint" style="margin:0">Neue Notiz aus Vorlage:</span>`+prts.map(p=>`<button class="prt-chip" type="button" data-use="${esc(p.id)}">${p.fav?"★ ":""}${esc(p.title)}</button>`).join("")+
     `<button class="prt-chip ghost" type="button" data-prt-blank>Leer</button><button class="prt-chip ghost" type="button" data-prt-new>Eigene Vorlage</button>`;
   const notes=state.notes.filter(n=>qMatch(n.title+" "+noteOutput(state,n,false)+" "+NOTE_KINDS[n.kind])).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,"de"));
   $("#noteList").innerHTML=notes.length?notes.map(n=>{const first=noteOutput(state,n,true).split("\n").map(s=>s.trim()).find(Boolean)||"";return `<li><button class="note-item" type="button" data-note="${esc(n.id)}"><b>${esc(n.title)}</b><span class="meta"><span class="note-kind ${n.kind}">${NOTE_KINDS[n.kind]}</span>${esc(fmtDay(n.date))}${n.flowId&&flowById(n.flowId)?` · Ablauf: ${esc(flowById(n.flowId).title)}`:""}${attCount("protokoll",n.id)}</span>${first?`<span class="prev">${esc(first)}</span>`:""}</button></li>`;}).join("")
-    :`<li class="note-empty">${query?"Kein passendes Protokoll.":"Noch keine Protokolle. Lege eins an, oder erstelle links eine Übergabe."}</li>`;
+    :`<li class="note-empty">${query?"Keine passende Notiz.":"Noch keine Notizen. Lege eine an, oder erstelle links eine Übergabe."}</li>`;
 }
 $("#notesArea").addEventListener("click",e=>{
   if(e.target.closest("[data-prt-blank]")){openNoteDlg(null);return;}
@@ -9204,7 +9282,7 @@ $("#aSave").addEventListener("click",()=>{if(saveAbs())toast("Abwesenheit gespei
 $("#aHandover").addEventListener("click",()=>{const a=saveAbs();if(a)openHandover(a.id);});
 $("#aDelete").addEventListener("click",async()=>{
   const a=state.absences.find(x=>x.id===editingAbs);if(!a)return;
-  if(!(await askConfirm(`${a.reason} ${fmtShort(a.from)}–${fmtShort(a.to)} löschen?`,"Eine bereits erstellte Übergabe bleibt als Protokoll erhalten.","Löschen")))return;
+  if(!(await askConfirm(`${a.reason} ${fmtShort(a.from)}–${fmtShort(a.to)} löschen?`,"Eine bereits erstellte Übergabe bleibt als Notiz erhalten.","Löschen")))return;
   state.absences=state.absences.filter(x=>x!==a);commit();$("#absDlg").close();toast("Abwesenheit gelöscht");
 });
 
@@ -9242,7 +9320,7 @@ function renderNotePreview(){const n=curNote(),vals={};noteFields(n).forEach(f=>
 function openNoteDlg(id,preset){
   const n=id?state.notes.find(x=>x.id===id):null;editingNote=n?n.id:null;notePreset=preset||null;
   const p=n||preset||{kind:"protokoll",title:"",date:iso(new Date()),text:PROTOCOL_START,vals:{}};
-  $("#noteH").textContent=n?NOTE_KINDS[n.kind]:preset&&preset.kind==="uebergabe"?"Übergabe":"Neues Protokoll";
+  $("#noteH").textContent=n?NOTE_KINDS[n.kind]:preset&&preset.kind==="uebergabe"?"Übergabe":"Neue Notiz";
   $("#nTitle").value=p.title;$("#nKind").value=p.kind;$("#nDate").value=p.date;$("#nText").value=p.text;
   /* new notes get date and own details filled once; saved values are kept as they are */
   nVals=n?Object.assign({},n.vals||{}):autoNoteVals(p.text,p.vals);
@@ -9276,8 +9354,8 @@ $("#nMail").addEventListener("click",()=>{const d=noteData(),txt=noteOutput(stat
 $("#nMd").addEventListener("click",()=>{const d=noteData();downloadFile(`${d.date}_${fileSafe(d.title)}.md`,`# ${d.title}\n\n${noteOutput(state,d,true)}\n`,"text/markdown;charset=utf-8");});
 $("#nDelete").addEventListener("click",async()=>{
   const n=state.notes.find(x=>x.id===editingNote);if(!n)return;
-  if(!(await askConfirm(`„${n.title}“ löschen?`,"Das Protokoll wird endgültig entfernt.","Löschen")))return;
-  state.notes=state.notes.filter(x=>x!==n);noteDirty=false;commit();$("#noteDlg").close();toast("Protokoll gelöscht");
+  if(!(await askConfirm(`„${n.title}“ löschen?`,"Die Notiz wird endgültig entfernt.","Löschen")))return;
+  state.notes=state.notes.filter(x=>x!==n);noteDirty=false;commit();$("#noteDlg").close();toast("Notiz gelöscht");
 });
 async function closeNote(){if(!noteDirty){$("#noteDlg").close();return;}if(await askConfirm("Änderungen speichern?","Sonst gehen sie verloren.","Speichern"))saveNote(true);else{noteDirty=false;$("#noteDlg").close();}}
 $("#noteDlg").addEventListener("cancel",e=>{e.preventDefault();closeNote();});
@@ -9340,11 +9418,11 @@ function buildPalette(q){
   items.push({label:"Neuer Ablauf",sub:"Tools zu festen Schritten verbinden",kind:"Aktion",act:()=>openFlowDlg(null),hay:"neuer ablauf kette automatisierung workflow anlegen"});
   items.push({label:"Neue Vorlage",sub:"Standardformulierung anlegen",kind:"Aktion",act:()=>openTplDlg(),hay:"neue vorlage anlegen"});
   items.push({label:"Neue Aufgabe",sub:"Für diese Kalenderwoche",kind:"Aktion",act:()=>{area="todo";viewWeek=todayKey();render();$("#todoInput").focus();},hay:"neue aufgabe todo woche kw"});
-  items.push({label:"Neues Protokoll",sub:"Protokoll oder Notiz anlegen",kind:"Aktion",act:()=>{area="notes";render();openNoteDlg(null);},hay:"neues protokoll notiz besprechung"});
+  items.push({label:"Neue Notiz",sub:"Besprechungsnotiz, Übergabe oder Notiz anlegen",kind:"Aktion",act:()=>{area="notes";render();openNoteDlg(null);},hay:"neues protokoll notiz besprechung"});
   items.push({label:"Abwesenheit eintragen",sub:"Urlaub mit Vertretungen",kind:"Aktion",act:()=>{area="notes";render();openAbsDlg(null);},hay:"abwesenheit urlaub vertretung eintragen"});
   {const nx=state.absences.filter(x=>absState(x)!=="past").sort((x,y)=>x.from.localeCompare(y.from))[0];if(nx)items.push({label:"Übergabe erstellen",sub:`${nx.reason} ${fmtShort(nx.from)}–${fmtShort(nx.to)}`,kind:"Aktion",act:()=>{area="notes";render();openHandover(nx.id);},hay:"übergabe protokoll urlaub vertretung"});}
   items.push({label:"Aufgaben dieser Woche",sub:`KW ${weekNum(todayKey())}`,kind:"Bereich",act:()=>{area="todo";viewWeek=todayKey();render();},hay:"aufgaben woche kw todo"});
-  items.push({label:"Protokolle und Vertretungen",sub:"Abwesenheiten, Übergaben, Notizen",kind:"Bereich",act:()=>{area="notes";render();},hay:"protokolle vertretungen übergaben notizen"});
+  items.push({label:"Notizen und Vertretungen",sub:"Abwesenheiten, Übergaben, Notizen",kind:"Bereich",act:()=>{area="notes";render();},hay:"protokolle vertretungen übergaben notizen"});
   items.push({label:"Neuer Prompt",sub:"KI-Prompt-Vorlage anlegen",kind:"Aktion",act:()=>{area="prompt";render();openTplDlg(null,{kind:"prompt"});},hay:"neuer prompt ki ai anlegen"});
   items.push({label:"Prompt-Raster",sub:"Alle Prompts im 10×10-Raster",kind:"Bereich",act:()=>{area="prompt";render();},hay:"prompts raster bereich ki ai"});
   items.push({label:"Button anlegen",sub:"Schnellzugriff hinzufügen",kind:"Aktion",act:()=>openQuickDlg(),hay:"button schnellzugriff anlegen link"});
@@ -9625,7 +9703,7 @@ function actionPreview(a,full){
   if(a.kind==="mail")return `<span class="hint">An: ${esc(a.to||"(selbst eintragen)")} · Betreff: ${esc(a.subject)}</span>`+pre(a.text);
   if(a.kind==="datei")return `<span class="hint">Dateiname: <b>${esc(a.fileName)}</b></span>`+pre(a.text);
   if(a.kind==="aufgabe")return `<span class="hint">${esc(a.weekLabel)}: ${esc(a.text)}</span>`;
-  if(a.kind==="protokoll")return `<span class="hint">${a.noteKind==="protokoll"?"Protokoll":"Notiz"}: ${esc(a.noteTitle)}</span>`;
+  if(a.kind==="protokoll")return `<span class="hint">${a.noteKind==="protokoll"?"Besprechungsnotiz":"Notiz"}: ${esc(a.noteTitle)}</span>`;
   return "";
 }
 function checklistHtml(a,i,active){
@@ -9661,7 +9739,7 @@ function renderRun(){
     const skipped=[...run.skipped].map(i=>run.actions[i].title);
     body.innerHTML=`<div class="run-done"><div class="big-ok" aria-hidden="true">✓</div><b>${esc(f.title)} ist erledigt.</b><span class="hint">${run.actions.length-run.skipped.size} von ${run.actions.length} Schritten ausgeführt${skipped.length?`, übersprungen: ${esc(skipped.join(", "))}`:""}.</span></div>`+
       (run.log.length?`<ul class="run-log">${run.log.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"");
-    foot.innerHTML=`<button class="btn" type="button" id="runProof">Nachweis als Protokoll ablegen</button><span class="spacer"></span><button class="btn" type="button" id="runAgain">Noch einmal</button><button class="btn primary" type="button" data-close>Schließen</button>`;
+    foot.innerHTML=`<button class="btn" type="button" id="runProof">Nachweis unter Notizen ablegen</button><span class="spacer"></span><button class="btn" type="button" id="runAgain">Noch einmal</button><button class="btn primary" type="button" data-close>Schließen</button>`;
     return;
   }
   body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:runDocsHtml(f))+
@@ -9738,7 +9816,7 @@ function proofNote(){
   const lines=[`Ablauf: ${f.title}`,`Durchgeführt: ${fmtDate.format(now)}, ${fmtTime.format(now)} Uhr`,`Von: ${meValue(state,"meinname")||"–"}`,"","Eingaben"]
     .concat(run.fields.map(x=>`- ${x.name}: ${run.vals[x.key]||"–"}`)).concat(["","Schritte"])
     .concat(run.actions.map((a,i)=>`- [${run.skipped.has(i)?" ":"x"}] ${a.title}${run.skipped.has(i)?" (übersprungen)":""}`)).concat(run.log.length?["","Protokoll"].concat(run.log.map(x=>`- ${x}`)):[]);
-  state.notes.push(normNotes([{kind:"protokoll",title:`Nachweis ${f.title}`,date:iso(now),text:lines.join("\n"),flowId:f.id}])[0]);commit();toast("Nachweis im Bereich Protokolle abgelegt");$("#runProof").disabled=true;
+  state.notes.push(normNotes([{kind:"protokoll",title:`Nachweis ${f.title}`,date:iso(now),text:lines.join("\n"),flowId:f.id}])[0]);commit();toast("Nachweis unter Notizen abgelegt");$("#runProof").disabled=true;
 }
 $("#runDlg").addEventListener("click",async e=>{
   const t=e.target;
@@ -9810,9 +9888,9 @@ function stepBody(s,i){
     case "pruefen":return area_("items","Punkte zum Abhaken","Ein Punkt pro Zeile","Eine Zeile = ein Haken")+`<label class="f">Pflicht-Regeln übernehmen von<select class="field" data-sp="toolRules" data-si="${i}">${selOpts(toolList.map(([id,n])=>{const t=toolById(id),c=(t.rules||[]).filter(r=>r.required).length;return [id,`${n} (${c} Pflicht-Regel${c===1?"":"n"})`];}),s.toolRules,"keinem Tool")}</select></label>`;
     case "aufgabe":return inp("text","Aufgabe","z. B. {{Firma}} nachfassen")+`<label class="f">Wann<select class="field" data-sp="week" data-si="${i}">${selOpts(Object.keys(WEEK_LABEL).map(k=>[k,WEEK_LABEL[k]]),s.week)}</select></label>`;
     case "protokoll":{const pr=state.templates.filter(p=>p.kind==="protokoll").map(p=>[p.id,p.title]);
-      return `<label class="f">Protokoll-Vorlage <small>optional</small><select class="field" data-sp="tplId" data-si="${i}">${selOpts(pr,s.tplId,"Ohne Vorlage, eigener Text")}</select></label>`+inp("title","Titel",s.tplId?"z. B. Kick-off {{Projekt}} {{Datum}}":"z. B. Meeting {{Projekt}} {{Datum}}")+
-        (s.tplId?"":`<label class="f">Art<select class="field" data-sp="noteKind" data-si="${i}">${selOpts([["notiz","Notiz"],["protokoll","Protokoll"]],s.noteKind)}</select></label>`)+
-        area_("text",s.tplId?"Zusätzlicher Text":"Text",s.tplId?"optional, wird unter das Protokoll gesetzt":"z. B. {{Notiz}}")+(s.tplId?`<p class="hint wide" style="margin:0">Die Felder der Vorlage werden beim Start mit abgefragt. Das fertige Protokoll liegt danach unter „Protokolle“, verknüpft mit diesem Ablauf.</p>`:"");}
+      return `<label class="f">Vorlage <small>optional</small><select class="field" data-sp="tplId" data-si="${i}">${selOpts(pr,s.tplId,"Ohne Vorlage, eigener Text")}</select></label>`+inp("title","Titel",s.tplId?"z. B. Kick-off {{Projekt}} {{Datum}}":"z. B. Meeting {{Projekt}} {{Datum}}")+
+        (s.tplId?"":`<label class="f">Art<select class="field" data-sp="noteKind" data-si="${i}">${selOpts([["notiz","Notiz"],["protokoll","Besprechungsnotiz"]],s.noteKind)}</select></label>`)+
+        area_("text",s.tplId?"Zusätzlicher Text":"Text",s.tplId?"optional, wird unter die Notiz gesetzt":"z. B. {{Notiz}}")+(s.tplId?`<p class="hint wide" style="margin:0">Die Felder der Vorlage werden beim Start mit abgefragt. Die fertige Notiz liegt danach unter „Notizen“, verknüpft mit diesem Ablauf.</p>`:"");}
   }
   return `<p class="warn">Unbekannte Schrittart „${esc(s.kind)}“. Bitte löschen.</p>`;
 }
@@ -9872,7 +9950,7 @@ $("#flowDlg").addEventListener("click",async e=>{
     const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.value=el.value.slice(0,a)+tok+el.value.slice(b);el.focus();el.setSelectionRange(a+tok.length,a+tok.length);el.dispatchEvent(new Event("input",{bubbles:true}));return;}
   if(t.id==="fTry"){readFieldRules();openRun(normFlow(JSON.parse(flowToJson(edFlow))),{dry:true});return;}
   if(t.id==="fExport"){downloadFile(`${fileSafe(edFlow.title||"ablauf")}.json`,flowToJson(edFlow),"application/json");return;}
-  if(t.id==="fDelete"){if(!(await askConfirm(`Ablauf „${edFlow.title}“ löschen?`,"Vorlagen, Aufgaben und Protokolle bleiben erhalten.","Löschen")))return;
+  if(t.id==="fDelete"){if(!(await askConfirm(`Ablauf „${edFlow.title}“ löschen?`,"Vorlagen, Aufgaben und Notizen bleiben erhalten.","Löschen")))return;
     state.flows=state.flows.filter(f=>f.id!==edFlow.id);state.orders=state.orders.filter(o=>o.flowId!==edFlow.id);$("#flowDlg").close();commit();
     audit("ablauf-geloescht",edFlow.title,L(`Ablauf mit ${edFlow.steps.length} Schritten gelöscht.`,`Workflow with ${edFlow.steps.length} steps deleted.`),{ablauf:edFlow.id});toast("Ablauf gelöscht");return;}
   if(t.id==="fSave"){
@@ -10146,7 +10224,7 @@ function acceptProposal(id){
     if(t)state.tasks.push(t);commit();toast(t?`Aufgabe übernommen (${t.week.replace("-W"," KW ")})`:"Die Aufgabe war leer");return;}
   if(o.kind==="protokoll"){
     const n=normNotes([{id:uid(),kind:NOTE_KINDS[str(d.art)]?str(d.art):"protokoll",title:str(d.titel).trim().slice(0,160)||"Protokoll",text:str(d.text),date:iso(new Date()),flowId:flowRef(d.ablauf_id)}])[0];
-    if(n)state.notes.push(n);commit();toast("Protokoll übernommen. Prüfe den Text.");if(n)openNoteDlg(n.id);return;}
+    if(n)state.notes.push(n);commit();toast("Notiz übernommen. Prüfe den Text.");if(n)openNoteDlg(n.id);return;}
   if(o.kind==="standard"){
     const sd=normStandards([{id:uid(),art:d.art,titel:d.titel,wann:d.wann,tool:toolRef(d.tool),stichworte:d.stichworte,regeln:d.regeln,updatedAt:Date.now()}])[0];
     if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Vorschlag der KI übernommen. ","AI proposal accepted. ")+rulesAuditText(sd.rules),{standard:sd.id,regelstand:ruleStamp(sd.rules)});commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}
@@ -10198,6 +10276,38 @@ function installPack(id){
   return {flows:nf,standards:ns};
 }
 
+/* ---------- Datenhoheit: wo die Daten liegen und ob ein Cloud-Dienst den Ordner abgleicht ----------
+   Rosetta sendet nichts. Liegt der Datenordner aber in OneDrive, iCloud, Dropbox & Co., kopiert dieser Dienst ihn in die Cloud.
+   Die App nennt den Dienst (boot.datenordner); ältere Apps und der Browser liefern nur den Pfad, dann helfen die Ordnernamen. */
+const SYNC_HINTS=[[/onedrive/i,"OneDrive"],[/mobile documents|icloud/i,"iCloud"],[/dropbox/i,"Dropbox"],[/nextcloud/i,"Nextcloud"],[/owncloud/i,"ownCloud"],
+  [/google ?drive|my drive|meine ablage/i,"Google Drive"],[/pcloud/i,"pCloud"],[/seafile/i,"Seafile"]];
+function dataHome(){
+  const b=window.__COCKPIT_APP||{},d=b.datenordner&&typeof b.datenordner==="object"?b.datenordner:null;
+  const path=str(d?d.pfad:b.dataDir);
+  let sync=d?str(d.abgleich):"";
+  if(!d&&path){const h=SYNC_HINTS.find(([re])=>path.split(/[\\/]/).some(x=>re.test(x)));sync=h?h[1]:"";}
+  return {path,sync,canMove:!!d&&APP,suggest:d?str(d.vorschlag):"",old:d&&d.alt?str(d.alt):"",oldSync:d&&d.alt_abgleich?str(d.alt_abgleich):""};
+}
+function syncOpen(){const h=dataHome();return !!h.sync&&state.prefs.syncOk!==h.sync;}
+function dataHomeHtml(){
+  const h=dataHome();
+  if(h.old)return `<section class="team-card news trust-card" role="status"><div><b>Umzug fertig: Deine Daten liegen jetzt lokal.</b><p>Neuer Ordner: „${esc(h.path)}“. Der alte Ordner liegt noch ${h.oldSync?`in ${esc(h.oldSync)}`:"an seinem Platz"}: „${esc(h.old)}“.</p></div>
+    <div class="team-acts"><button class="btn primary" type="button" data-home="oldRemove">Alten Ordner löschen</button><button class="btn" type="button" data-home="oldKeep">Behalten</button></div></section>`;
+  if(!syncOpen())return "";
+  return `<section class="team-card warn trust-card" role="status"><div><b>Dein Datenordner wird mit ${esc(h.sync)} abgeglichen.</b><p>Rosetta sendet nichts. ${esc(h.sync)} kopiert diesen Ordner aber automatisch in die Cloud: „${esc(h.path)}“.</p>
+    ${h.canMove?`<p>Rosetta kopiert alles nach „${esc(h.suggest)}“, prüft jede Datei und fragt erst danach, ob der alte Ordner weg soll.</p>`:`<p>Wähle einen Datenordner außerhalb von ${esc(h.sync)}, zum Beispiel im Menü unter „Datenordner wählen …“.</p>`}</div>
+    <div class="team-acts">${h.canMove?`<button class="btn primary" type="button" data-home="move">In lokalen Ordner umziehen</button>`:""}<button class="btn" type="button" data-home="keep">So lassen, ${esc(h.sync)} ist bei uns freigegeben</button></div></section>`;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-home]");if(!b)return;
+  const h=dataHome(),act=b.dataset.home,obj=L("Datenordner","Data folder");
+  if(act==="move"){audit("einstellung",obj,L(`Umzug aus ${h.sync} in einen lokalen Ordner gewählt.`,`Chose to move out of ${h.sync} into a local folder.`));
+    b.disabled=true;toast("Rosetta zieht um und prüft jede Datei …");try{await auditQueue;}catch(err){}appPost({type:"dataMove"});}
+  else if(act==="keep"){state.prefs.syncOk=h.sync;audit("einstellung",obj,L(`Abgleich mit ${h.sync} bewusst beibehalten.`,`Kept the sync with ${h.sync} on purpose.`));commit();}
+  else if(act==="oldRemove"){audit("einstellung",obj,L("Alten Datenordner zum Löschen freigegeben.","Approved deleting the old data folder."));try{await auditQueue;}catch(err){}appPost({type:"dataOldRemove"});}
+  else if(act==="oldKeep"){audit("einstellung",obj,L("Alten Datenordner behalten.","Kept the old data folder."));try{await auditQueue;}catch(err){}appPost({type:"dataOldKeep"});}
+});
+
 /* ---------- area "start" ---------- */
 let startQuery="";
 function startFlows(){
@@ -10207,6 +10317,7 @@ function startFlows(){
 }
 function renderStart(){
   const el=$("#startArea");if(!el)return;
+  {const w=$("#work");if(w)w.classList.toggle("onb",area==="start"&&!onb().done);}
   if(area!=="start"){el.hidden=true;return;}
   el.hidden=false;
   if(!onb().done){renderOnboarding(el);return;}
@@ -10221,13 +10332,14 @@ function renderStart(){
   }
   $("#startInput").value=startQuery;renderStartHits();
   const flows=startFlows(),open=(state.tasks||[]).filter(t=>!t.done&&t.week<=todayKey()).length,teamHtml=typeof teamStartHtml==="function"?teamStartHtml():"";
-  $("#startBody").innerHTML=teamHtml+
+  $("#startBody").innerHTML=dataHomeHtml()+teamHtml+
     (flows.length?`<div class="tgroup"><h3 class="tgroup-h">Deine Abläufe</h3><div class="fgrid">${flows.map(flowCard).join("")}</div>
       <p class="hint"><button class="link-btn" type="button" data-area="flow">Alle ${(state.flows||[]).length} Abläufe</button></p></div>`
       :`<div class="empty-big"><strong>Noch keine Abläufe</strong>Hol dir ein Startpaket für deinen Bereich, dann hast du sofort fertige Abläufe und Regeln.<div class="ser-actions"><button class="btn primary" type="button" data-start-act="packs">Startpaket wählen</button></div></div>`)+
     `<div class="start-row">
       <button class="start-tile" type="button" data-area="todo"><b>${open}</b><span>offene Aufgabe${open===1?"":"n"} diese Woche</span></button>
       <button class="start-tile" type="button" data-area="std"><b>${allStandards(state).length}</b><span>Standards, die für dich gelten</span></button>
+      <button class="start-tile" type="button" data-start-act="audit"><b>✓</b><span>Freigabe-Protokoll: wer hat was freigegeben</span></button>
       <button class="start-tile" type="button" data-start-act="packs"><b>+</b><span>Startpaket hinzufügen</span></button>
       ${typeof APP_TEAM!=="undefined"&&APP_TEAM?`<button class="start-tile" type="button" data-start-act="team"><b>${team().role?"✓":"Team"}</b><span>${team().role==="gestalten"?"Team-Standard veröffentlichen":team().role==="nutzen"?"Dein Team-Standard":"Mit dem Team teilen"}</span></button>`:""}
     </div>`;
@@ -10246,11 +10358,12 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
   const a=e.target.closest("[data-start-act]");if(!a)return;
   if(a.dataset.startAct==="packs")openPacks();
   if(a.dataset.startAct==="team")openTeamBox();
+  if(a.dataset.startAct==="audit"&&typeof openAudit==="function")openAudit();
   if(a.dataset.startAct==="newflow"){const t=startQuery.trim();startQuery="";openFlowDlg(null,{title:t.charAt(0).toUpperCase()+t.slice(1)});}
 });
 
 /* ---------- "Mehr": Vorlagen, Prompts, Protokolle sind da, aber nicht im Weg ---------- */
-const MORE_AREAS={tpl:"Vorlagen",prompt:"Prompts",notes:"Protokolle"};
+const MORE_AREAS={tpl:"Vorlagen",prompt:"Prompts",notes:"Notizen"};
 function renderMore(){
   const b=$("#moreBtn");if(!b)return;const inMore=!!MORE_AREAS[area];
   b.setAttribute("aria-selected",String(inMore));b.firstChild.textContent=inMore?MORE_AREAS[area]+" ":"Mehr ";
@@ -10266,11 +10379,31 @@ const ONB_STEPS=5;
 function onbNav(next,label){return `<div class="onb-nav">${onbStep>0?`<button class="btn" type="button" data-onb="back">Zurück</button>`:""}<span class="spacer"></span>
   <button class="link-btn" type="button" data-onb="skip">Überspringen</button>${next?`<button class="btn primary" type="button" data-onb="next">${label||"Weiter"}</button>`:""}</div>`;}
 function onbChoice(name,val,label,hint,sel){return `<button type="button" class="onb-choice" data-onb-pick="${name}" data-val="${esc(val)}" aria-pressed="${!!sel}"><b>${esc(label)}</b>${hint?`<small>${esc(hint)}</small>`:""}</button>`;}
+/* the first screen says what matters most to careful people: where the data stays and what Rosetta never does */
+function trustHtml(){
+  const h=dataHome();
+  return `<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div>
+    <div class="onb-hero"><img alt="" src="${esc((document.querySelector(".brand .logo img")||{}).src||"")}"><h2>Willkommen bei Rosetta</h2></div>
+    <p class="onb-lead">Rosetta führt dich Schritt für Schritt durch wiederkehrende Aufgaben und achtet dabei auf eure Regeln. Vorher das Wichtigste:</p>
+    <ol class="trust-list">
+      <li><b>Deine Daten bleiben auf diesem Rechner.</b><span>Alles liegt als lesbare Dateien in deinem Datenordner${h.path?`: „${esc(h.path)}“`:""}. Es gibt kein Konto und keinen Rosetta-Server.</span></li>
+      <li><b>Rosetta sendet nichts ohne dein OK.</b><span>Keine Werbung, keine Nutzungsstatistik, nichts wird aus dem Internet nachgeladen. Eine KI bleibt aus, bis du sie selbst einschaltest.</span></li>
+      <li><b>Jede Freigabe wird nachvollziehbar festgehalten.</b><span>Im Freigabe-Protokoll steht, wer wann was freigegeben hat, ohne Inhalte. Es bleibt bei dir.</span></li>
+    </ol>
+    ${dataHomeHtml()}
+    <details class="onb-more"><summary>Was genau passiert mit meinen Daten?</summary>
+      <p>Öffnest du ein Tool wie Outlook oder HubSpot, gehen deine Eingaben dort an dieses Tool, so wie im Browser auch. Rosetta selbst liest dabei nicht mit.</p>
+      <p>Arbeitet ihr im Team, liegen im gemeinsamen Ordner nur Regeln, Abläufe und Vorlagen. Deine Aufgaben, Notizen, Eingaben und Angaben bleiben immer bei dir.</p>
+      <p>Schaltest du später eine KI ein, geht nur das an sie, was du in dem Moment freigibst. Namen und Kontaktdaten werden vorher ersetzt. Deinstallierst du Rosetta, bleiben deine Daten im Datenordner erhalten.</p>
+    </details>
+    <div class="onb-nav"><span class="spacer"></span><button class="btn primary" type="button" data-onb="trusted">Verstanden, weiter</button></div>`;
+}
 function renderOnboarding(el){
   el.dataset.view="onb";if(!onbAns)onbStart();const a=onbAns;
+  if(!a.trusted){el.innerHTML=`<div class="onb">${trustHtml()}</div>`;return;}
   const dots=Array.from({length:ONB_STEPS},(_,i)=>`<span class="${i<onbStep?"done":i===onbStep?"cur":""}"></span>`).join("");
   let body="";
-  if(onbStep===0)body=`<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div><div class="onb-hero"><img alt="" src="${esc((document.querySelector(".brand .logo img")||{}).src||"")}"><h2>Willkommen bei Rosetta</h2></div><p class="onb-lead">Fünf kurze Fragen, dann ist Rosetta für dich eingerichtet. Alles lässt sich später ändern.</p>
+  if(onbStep===0)body=`<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div><p class="onb-lead">Fünf kurze Fragen, dann ist Rosetta für dich eingerichtet. Alles lässt sich später ändern.</p>
     <h3>Wie nutzt du Rosetta?</h3><div class="onb-grid">${onbChoice("use","allein","Allein","Ich richte mir meinen Arbeitsplatz ein",a.use==="allein")}
     ${onbChoice("use","team","Ich richte es für mein Team ein","Ich lege den Standard fest, den andere nutzen",a.use==="team")}
     ${onbChoice("use","beitreten","Mein Team nutzt es schon","Den Team-Standard übernehmen, fertig",a.use==="beitreten")}</div>`+onbNav(!!a.use);
@@ -10283,8 +10416,8 @@ function renderOnboarding(el){
       <details class="onb-more"><summary>Weitere Bereiche</summary><div class="onb-grid">${other.map(card).join("")}</div></details>`+onbNav(true);}
   else if(onbStep===4)body=`<h3>Soll Rosetta eine KI nutzen?</h3><p class="onb-lead">Ohne KI funktioniert alles genauso. Freigeben, Absenden und Löschen macht immer ein Mensch.</p><div class="onb-grid">
     ${onbChoice("ai","aus","Aus","Kein KI-Zugriff. Später jederzeit einschaltbar.",a.ai==="aus")}
-    ${onbChoice("ai","lokal","Lokal auf diesem Rechner","Ein Modell über Ollama. Nichts verlässt den Rechner.",a.ai==="lokal")}
-    ${onbChoice("ai","claude","Claude über mein Abo oder meinen Schlüssel","Abo über Claude Desktop (MCP), Schlüssel im Rosetta-Chat. Senden nur nach Freigabe, Namen werden vorher ersetzt.",a.ai==="claude")}</div>`+onbNav(true,"Fertig einrichten");
+    ${onbChoice("ai","lokal","Lokal auf diesem Rechner","Ein KI-Programm, das auf diesem Rechner läuft (z. B. Ollama). Nichts verlässt den Rechner.",a.ai==="lokal")}
+    ${onbChoice("ai","claude","Claude von Anthropic","Senden nur nach deiner Freigabe, Namen und Kontaktdaten werden vorher ersetzt. Die Einrichtung erklärt dir Schritt für Schritt, was du brauchst.",a.ai==="claude")}</div>`+onbNav(true,"Fertig einrichten");
   el.innerHTML=`<div class="onb"><div class="onb-dots" aria-label="Frage ${onbStep+1} von ${ONB_STEPS}">${dots}</div>${body}</div>`;
   if(window.RosettaFx&&RosettaFx.stagger)RosettaFx.stagger("#startArea .onb-choice,#startArea .onb-tool,#startArea .onb-pack");
 }
@@ -10321,6 +10454,7 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
   const t=e.target.closest("[data-onb-tool]");if(t){const id=t.dataset.onbTool;a.tools.has(id)?a.tools.delete(id):a.tools.add(id);t.setAttribute("aria-pressed",String(a.tools.has(id)));return;}
   const k=e.target.closest("[data-onb-pack]");if(k){const id=k.dataset.onbPack;a.packs.has(id)?a.packs.delete(id):a.packs.add(id);k.setAttribute("aria-pressed",String(a.packs.has(id)));return;}
   const n=e.target.closest("[data-onb]");if(!n)return;
+  if(n.dataset.onb==="trusted"){a.trusted=true;renderStart();return;}
   if(n.dataset.onb==="back"){onbStep=a.use==="beitreten"&&onbStep===4?0:Math.max(0,onbStep-1);renderStart();}
   else if(n.dataset.onb==="next"){if(onbStep>=ONB_STEPS-1)onbFinish(false);else{onbStep++;renderStart();}}
   else if(n.dataset.onb==="skip")onbFinish(true);
@@ -11292,7 +11426,7 @@ function renderStandards(){
   el.hidden=false;const q=normKey(query||"");
   const list=allStandards(state).filter(s=>(!stdKind||s.kind===stdKind)&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
-  el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich, dein Team und die KI. <b>Pflicht</b>-Regeln hält der Rosetta-Chat bei jeder Aufgabe ein, und jede Freigabe zeigt sie dir zum Abhaken.</p>
+  el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
     <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}</div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
@@ -11490,7 +11624,7 @@ async function runTool(name,a){
     case "vorlage_erstellen":{const t=str(a.titel).trim(),x=str(a.text);if(!t||!x.trim())return "Titel und Text fehlen.";
       const kind={prompt:"prompt",protokoll:"protokoll",dateiname:"filename"}[a.art]||"",tool=a.tool_id&&(toolById(a.tool_id)||state.tools.find(z=>normKey(z.name)===normKey(a.tool_id)));
       if(state.templates.some(p=>normKey(p.title)===normKey(t)&&p.kind===kind))return "Es gibt schon eine Vorlage mit diesem Titel. Wähle einen anderen Titel oder nutze die bestehende.";
-      const label={prompt:"Prompt",protokoll:"Protokoll-Vorlage",filename:"Dateinamen-Vorlage"}[kind]||"Vorlage";
+      const label={prompt:"Prompt",protokoll:"Vorlage für Besprechungsnotizen",filename:"Dateinamen-Vorlage"}[kind]||"Vorlage";
       const ok=await approve(`${label} „${t}“ erstellen${tool?" für "+tool.name:""}`,(a.betreff?"Betreff: "+a.betreff+"\n\n":"")+clip(x,1500),stdsOf(a,{toolId:tool?tool.id:""}));if(!ok)return "Die Person hat abgelehnt.";
       state.templates.push(normTpl({id:uid(),title:t,text:x,subject:kind===""?str(a.betreff):"",kind,toolId:tool?tool.id:""}));commit();return `${label} erstellt.`;}
     case "ablauf_erstellen":{

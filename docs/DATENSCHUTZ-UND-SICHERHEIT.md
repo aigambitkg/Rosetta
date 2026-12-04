@@ -33,6 +33,7 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 | N1 | Der Ordner-Befehl der Mac-App nahm beliebige Unterpfade an. | niedrig | **behoben**: nur bekannte Datenordner. |
 | N2 | Kopien der Daten im Browser-Speicher (lokale Datei, Windows) werden bei der Deinstallation nicht automatisch entfernt. | niedrig | **behoben** durch Funktion „Alle Cockpit-Daten aus diesem Browser entfernen“; Hinweis im Deinstaller. |
 | N4 | Titel mit mehreren Punkten (z. B. „31.10..2026“) ergaben Dateinamen mit „..“, die die Mac-App aus Sicherheitsgründen ohne Meldung nicht speicherte. | niedrig | **behoben**: Dateinamen enthalten nie „..“. |
+| M5 | Der Datenordner lag auf Mac und Windows unter „Dokumente“. Diesen Ordner gleichen OneDrive (Windows-Sicherung) und iCloud („Schreibtisch und Dokumente“) oft ohne Wissen der Person mit der Cloud ab; Rosetta selbst sendete nichts, die Daten waren trotzdem dort. | mittel | **behoben**: neue Installationen nutzen einen Ordner im Benutzerprofil außerhalb von „Dokumente“. Rosetta erkennt abgeglichene Ordner, zeigt das auf Startseite und Kopfzeile und bietet einen geprüften Umzug an (jede Datei wird verglichen, der alte Ordner nur nach Rückfrage gelöscht). Bewusst beibehaltener Abgleich wird gespeichert und protokolliert. **Restrisiko:** Erkennung über Pfad und Systemangaben; ein Netzlaufwerk mit eigener Sicherung erkennt Rosetta nicht. |
 | N3 | Exporte (CSV, JSON, Textdateien, Sicherungen) und die Zwischenablage können Personendaten enthalten und liegen dann außerhalb des Cockpits. | niedrig | **Hinweis**: siehe Abschnitt 5. |
 
 ### Bestandene Prüfpunkte
@@ -148,7 +149,9 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
    mit Firmen-Codesignatur versehen; zentral über MDM (z. B. Jamf, Intune) verteilen. Dann entfallen
    Systemwarnungen, und die Ausführung ist in verwalteten Umgebungen erlaubt.
 3. **Datenordner** nicht in private Cloud-Speicher legen. Wenn ein Netzlaufwerk oder Firmen-Cloud
-   genutzt wird, nur mit Zugriffsbeschränkung auf die jeweilige Person.
+   genutzt wird, nur mit Zugriffsbeschränkung auf die jeweilige Person. Rosetta warnt, wenn der Ordner
+   mit OneDrive, iCloud, Dropbox, Nextcloud o. Ä. abgeglichen wird; „So lassen“ nur wählen, wenn die
+   Firma diesen Speicher freigegeben hat.
 4. **Git:** Das Repo enthält standardmäßig keine Personendaten. Die Einträge in `.gitignore` nicht entfernen,
    wenn das Repo geteilt wird.
 5. **Zwischenablage:** Unter Windows die Synchronisierung des Zwischenablage-Verlaufs über Geräte hinweg
@@ -161,7 +164,8 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 
 - [ ] Netzwerkmitschnitt beim Start und bei der Nutzung zeigt keine Verbindungen (z. B. mit Little Snitch,
       LuLu oder Windows-Ressourcenmonitor).
-- [ ] Datenordner liegt im Benutzerprofil, Festplatte ist verschlüsselt.
+- [ ] Datenordner liegt im Benutzerprofil, Festplatte ist verschlüsselt. Startseite zeigt keinen Hinweis auf einen
+      Cloud-Abgleich (oder der Abgleich ist bewusst freigegeben).
 - [ ] Gefährliche Links werden gesperrt (Test: Schnellzugriff mit `file:///` anlegen → wird abgelehnt).
 - [ ] Löschfunktionen geprüft (Zeile, Vorlage, Archiv, Browser-Kopie).
 - [ ] `git status` nach Arbeit mit Tabellen zeigt keine Tabellen- oder Archivtabellen-Dateien.

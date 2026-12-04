@@ -40,10 +40,14 @@ FAQ = [
       "runs once approved per workflow, and names and contact details are replaced locally first.")),
     (("Werden meine Daten in die Cloud geschickt?",
       "Nein. Rosetta speichert alles lokal als lesbare Dateien. Nur wenn ein KI-Schritt mit Claude ausdrücklich freigegeben "
-      "ist, geht dieser eine Text pseudonymisiert an Anthropic. Ohne Freigabe verlässt nichts den Rechner."),
+      "ist, geht dieser eine Text pseudonymisiert an Anthropic. Ohne Freigabe verlässt nichts den Rechner. Der Datenordner "
+      "liegt bewusst nicht unter „Dokumente“, den OneDrive oder iCloud oft ungefragt abgleichen. Liegt er doch in so einem "
+      "Ordner, sagt Rosetta es auf der Startseite und zieht auf Wunsch geprüft in einen lokalen Ordner um."),
      ("Is my data sent to the cloud?",
       "No. Rosetta stores everything locally as readable files. Only when an AI step with Claude is explicitly approved does "
-      "that one text go to Anthropic, pseudonymised. Without approval nothing leaves the computer.")),
+      "that one text go to Anthropic, pseudonymised. Without approval nothing leaves the computer. The data folder is deliberately "
+      "not under “Documents”, which OneDrive or iCloud often sync without asking. If it does sit in such a folder, Rosetta says so "
+      "on the start page and, if you want, moves it to a local folder with every file checked.")),
     (("Ist Rosetta DSGVO-konform einsetzbar?",
       "Rosetta ist auf Datensparsamkeit ausgelegt: lokal, ohne Konto, ohne Tracking, mit manipulationssicherem "
       "Freigabe-Protokoll und fertiger Beschreibung für Datenschutzbeauftragte. Ob der Einsatz im eigenen Unternehmen "

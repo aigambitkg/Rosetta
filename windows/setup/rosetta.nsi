@@ -1,6 +1,7 @@
 ; Rosetta für Windows: Setup-Programm (NSIS). Baut pakete/bauen.py, wenn makensis vorhanden ist.
 ; Installiert nur für den angemeldeten Benutzer: keine Administratorrechte, nichts aus dem Internet.
-; Deine Daten liegen getrennt unter Dokumente\Rosetta\daten und bleiben bei Updates und beim Entfernen erhalten.
+; Deine Daten liegen getrennt unter %USERPROFILE%\Rosetta\daten (ältere Versionen: Dokumente\Rosetta\daten)
+; und bleiben bei Updates und beim Entfernen erhalten.
 Unicode true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user
@@ -85,9 +86,12 @@ Section "Uninstall"
   ; browser cache of the app windows (no personal files)
   RMDir /r "$LOCALAPPDATA\Rosetta"
   DeleteRegKey HKCU "${UNKEY}"
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Sollen auch deine Rosetta-Daten gelöscht werden?$\r$\n$\r$\nDokumente\Rosetta (Abläufe, Vorlagen, Aufgaben, Protokolle)$\r$\n$\r$\nIm Zweifel auf Nein klicken, dann bleibt alles erhalten." IDYES wipe IDNO keep
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Sollen auch deine Rosetta-Daten gelöscht werden?$\r$\n$\r$\nRosetta\daten in deinem Benutzerordner und Dokumente\Rosetta (Abläufe, Vorlagen, Aufgaben, Notizen, Freigabe-Protokoll)$\r$\n$\r$\nIm Zweifel auf Nein klicken, dann bleibt alles erhalten." IDYES wipe IDNO keep
   wipe:
   RMDir /r "$DOCUMENTS\Rosetta"
+  ; only our own subfolder; the parent goes only if it is empty then
+  RMDir /r "$PROFILE\Rosetta\daten"
+  RMDir "$PROFILE\Rosetta"
   RMDir /r "$APPDATA\Rosetta"
   keep:
 SectionEnd

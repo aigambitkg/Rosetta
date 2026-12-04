@@ -144,10 +144,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if FileManager.default.fileExists(atPath: p, isDirectory: &isDir), isDir.boolValue { return URL(fileURLWithPath: p) }
         }
         if standalone {
-            // Dokumente/Rosetta/daten, filled once with the starter data from the app
+            // earlier versions used Dokumente/Rosetta/daten; it stays in use until the person moves it.
+            // New: ~/Rosetta/daten, because iCloud mirrors Documents and Desktop on many Macs, the home folder itself not.
             let fm = FileManager.default
             let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first ?? fm.homeDirectoryForCurrentUser
-            let target = docs.appendingPathComponent("Rosetta").appendingPathComponent("daten")
+            let earlier = docs.appendingPathComponent("Rosetta").appendingPathComponent("daten")
+            if fm.fileExists(atPath: earlier.path) { return earlier }
+            let target = localDataDir()
             if !fm.fileExists(atPath: target.path) {
                 try? fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? fm.copyItem(at: repoDir.appendingPathComponent("daten"), to: target)
@@ -155,6 +158,103 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             return target
         }
         return repoDir.appendingPathComponent("daten")
+    }
+
+    // MARK: Data folder and cloud sync
+
+    func localDataDir() -> URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Rosetta").appendingPathComponent("daten")
+    }
+
+    /// Name of the sync service whose folder holds the url, or "". iCloud by the system's own flag, the others by folder names.
+    func cloudSync(_ url: URL) -> String {
+        let fm = FileManager.default
+        if let v = try? url.resourceValues(forKeys: [.isUbiquitousItemKey]), v.isUbiquitousItem == true { return "iCloud" }
+        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+        let home = fm.homeDirectoryForCurrentUser.path
+        // "Desktop and Documents" in iCloud: the system then keeps a Documents folder inside iCloud Drive
+        let icloudDocs = home + "/Library/Mobile Documents/com~apple~CloudDocs/Documents"
+        if (path.hasPrefix(home + "/Documents/") || path.hasPrefix(home + "/Desktop/")) && fm.fileExists(atPath: icloudDocs) { return "iCloud" }
+        let names: [(String, String)] = [("mobile documents", "iCloud"), ("icloud", "iCloud"), ("onedrive", "OneDrive"), ("dropbox", "Dropbox"),
+                                         ("nextcloud", "Nextcloud"), ("owncloud", "ownCloud"), ("googledrive", "Google Drive"), ("google drive", "Google Drive"),
+                                         ("my drive", "Google Drive"), ("meine ablage", "Google Drive"), ("pcloud", "pCloud"), ("seafile", "Seafile")]
+        for part in path.lowercased().split(separator: "/") {
+            for (key, name) in names where part.contains(key) { return name }
+        }
+        return ""
+    }
+
+    /// true if every file below src exists below dst with the same content
+    func sameFiles(_ src: URL, _ dst: URL) -> Bool {
+        let fm = FileManager.default
+        guard let walker = fm.enumerator(at: src, includingPropertiesForKeys: [.isRegularFileKey]) else { return false }
+        let base = src.standardizedFileURL.path
+        for case let a as URL in walker {
+            guard (try? a.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+            let rel = String(a.standardizedFileURL.path.dropFirst(base.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            let b = dst.appendingPathComponent(rel)
+            guard fm.fileExists(atPath: b.path), let ha = try? Data(contentsOf: a), let hb = try? Data(contentsOf: b), ha == hb else { return false }
+        }
+        return true
+    }
+
+    /// Copies the data folder and checks every file. Returns "" or a reason in plain words. Never deletes.
+    func copyData(_ src: URL, _ dst: URL) -> String {
+        let fm = FileManager.default
+        let s = src.standardizedFileURL.path, d = dst.standardizedFileURL.path
+        if d == s || d.hasPrefix(s + "/") { return "Der neue Ordner liegt im alten Ordner." }
+        if let items = try? fm.contentsOfDirectory(atPath: d), !items.isEmpty { return "Am Ziel liegen schon Dateien: " + d }
+        let sync = cloudSync(dst.deletingLastPathComponent())
+        if !sync.isEmpty { return "Der neue Ordner wird ebenfalls abgeglichen (" + sync + ")." }
+        do {
+            try? fm.removeItem(at: dst)
+            try fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.copyItem(at: src, to: dst)
+        } catch { return "Kopieren fehlgeschlagen: " + error.localizedDescription }
+        return sameFiles(src, dst) ? "" : "Die Kopie stimmt nicht mit dem Original überein. Der alte Ordner bleibt in Gebrauch."
+    }
+
+    func dataDirInfo() -> [String: Any] {
+        var info: [String: Any] = ["pfad": dataDir.path, "abgleich": cloudSync(dataDir), "vorschlag": localDataDir().path]
+        if let old = UserDefaults.standard.string(forKey: "oldDataPath"), FileManager.default.fileExists(atPath: old) {
+            info["alt"] = old
+            info["alt_abgleich"] = cloudSync(URL(fileURLWithPath: old))
+        }
+        return info
+    }
+
+    func dataMove() {
+        if cloudSync(dataDir).isEmpty { toast("Der Datenordner wird nicht abgeglichen. Es gibt nichts umzuziehen."); return }
+        let target = localDataDir()
+        let reason = copyData(dataDir, target)
+        if !reason.isEmpty { toast(reason); return }
+        UserDefaults.standard.set(dataDir.path, forKey: "oldDataPath")
+        UserDefaults.standard.set(target.path, forKey: "dataPath")
+        dataDir = target
+        ensureFolders()
+        loadPage()
+    }
+
+    func dataOldRemove() {
+        guard let old = UserDefaults.standard.string(forKey: "oldDataPath"), FileManager.default.fileExists(atPath: old),
+              URL(fileURLWithPath: old).standardizedFileURL.path != dataDir.standardizedFileURL.path else { return }
+        let oldURL = URL(fileURLWithPath: old)
+        if !sameFiles(oldURL, dataDir) { toast("Im alten Ordner gibt es Dateien, die im neuen fehlen. Er bleibt erhalten."); return }
+        let alert = NSAlert()
+        alert.messageText = "Alten Datenordner löschen?"
+        alert.informativeText = old + "\n\nAlle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie in seinem Papierkorb behalten."
+        alert.addButton(withTitle: "Löschen")
+        alert.addButton(withTitle: "Abbrechen")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try FileManager.default.removeItem(at: oldURL)
+            let parent = oldURL.deletingLastPathComponent()
+            if parent.lastPathComponent == "Rosetta", let rest = try? FileManager.default.contentsOfDirectory(atPath: parent.path), rest.filter({ $0 != ".DS_Store" }).isEmpty {
+                try? FileManager.default.removeItem(at: parent)
+            }
+        } catch { toast("Löschen fehlgeschlagen: " + error.localizedDescription); return }
+        UserDefaults.standard.removeObject(forKey: "oldDataPath")
+        loadPage()
     }
 
     func ensureFolders() {
@@ -198,7 +298,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         lastSent = Date()
         let boot: [String: Any] = ["dataDir": dataDir.path, "files": readFiles(), "folders": managed, "platform": "mac",
                                    "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"], "team": readTeam().map { $0 as Any } ?? NSNull(),
-                                   "konto": account(), "protokoll": auditFiles(dataDir.appendingPathComponent(auditDir))]
+                                   "konto": account(), "protokoll": auditFiles(dataDir.appendingPathComponent(auditDir)),
+                                   "datenordner": dataDirInfo()]
         ucc.addUserScript(WKUserScript(source: "window.__COCKPIT_APP=\(json(boot));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         signature = currentSignature()
         teamSig = teamSignature()
@@ -479,6 +580,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             NSWorkspace.shared.open(target)
         case "reload":
             reloadAll()
+        case "dataMove":
+            dataMove()
+        case "dataOldRemove":
+            dataOldRemove()
+        case "dataOldKeep":
+            UserDefaults.standard.removeObject(forKey: "oldDataPath")
+            loadPage()
         case "audit":
             auditAppend(body)
         case "auditPurge":

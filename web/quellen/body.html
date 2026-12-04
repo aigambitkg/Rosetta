@@ -45,7 +45,7 @@
             <span class="more-menu" id="moreMenu" role="menu" hidden>
               <button type="button" role="menuitem" data-area="tpl" id="tplH">Vorlagen</button>
               <button type="button" role="menuitem" data-area="prompt">Prompts</button>
-              <button type="button" role="menuitem" data-area="notes">Protokolle</button>
+              <button type="button" role="menuitem" data-area="notes">Notizen</button>
             </span></span>
         </div>
         <div class="tpl-tools">
@@ -69,7 +69,7 @@
         <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Prompt-Raster, 10 mal 10 Felder"></div></div>
         <div class="board-detail" id="boardDetail" hidden></div>
       </div>
-      <p class="hint plan-notice" id="planNotice" hidden>Für Aufgaben und Protokolle braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.</p>
+      <p class="hint plan-notice" id="planNotice" hidden>Für Aufgaben und Notizen braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.</p>
       <div id="todoArea" hidden>
         <div class="week-nav">
           <button class="btn small" type="button" id="wkPrev" aria-label="Vorherige Woche">‹</button>
@@ -102,7 +102,7 @@
             <div id="absList"></div>
           </section>
           <section class="notes-col" aria-labelledby="noteHead">
-            <div class="col-head"><b id="noteHead">Protokolle und Notizen</b></div>
+            <div class="col-head"><b id="noteHead">Notizen und Übergaben</b></div>
             <div class="prt-row" id="prtRow"></div>
             <ul class="note-list" id="noteList"></ul>
           </section>
@@ -187,7 +187,7 @@
     <div class="dlg-foot">
       <button class="btn" type="button" data-close>Schließen</button>
       <span class="spacer"></span>
-      <span class="foot-grp" id="footForm"><button class="btn" type="button" id="useCopy">Kopieren</button><button class="btn primary" type="button" id="useSaveNote" hidden>Als Protokoll speichern</button><button class="btn" type="button" id="useMail">In Mail öffnen</button><button class="btn primary" type="button" id="useOpen">Kopieren und öffnen</button></span>
+      <span class="foot-grp" id="footForm"><button class="btn" type="button" id="useCopy">Kopieren</button><button class="btn primary" type="button" id="useSaveNote" hidden>Als Notiz speichern</button><button class="btn" type="button" id="useMail">In Mail öffnen</button><button class="btn primary" type="button" id="useOpen">Kopieren und öffnen</button></span>
       <span class="foot-grp" id="footTable" hidden><button class="btn" type="button" id="tblTxtAll">Als Textdatei</button><button class="btn primary" type="button" id="tblCopyAll">Alle kopieren</button></span>
     </div>
   </div>
@@ -207,7 +207,7 @@
         <label class="f">Seite im Tool <small>Dorthin führt „Kopieren und öffnen“</small><select class="field" id="pPage"></select></label>
       </div>
       <div class="row2">
-        <label class="f">Art<select class="field" id="pKind"><option value="">Text oder E-Mail</option><option value="prompt">Prompt</option><option value="filename">Dateiname</option><option value="protokoll">Protokoll</option></select></label>
+        <label class="f">Art<select class="field" id="pKind"><option value="">Text oder E-Mail</option><option value="prompt">Prompt</option><option value="filename">Dateiname</option><option value="protokoll">Besprechungsnotiz</option></select></label>
         <div class="f" id="pFormatWrap"><span>Ausgabeformat</span>
           <select class="field" id="pFormat" aria-label="Ausgabeformat"></select>
           <small style="display:flex;gap:14px;flex-wrap:wrap"><button class="link-btn" type="button" id="pStarter" style="padding:0">Fertigen Text einsetzen</button><button class="link-btn" type="button" id="pFormatsBtn" style="padding:0">Formate verwalten</button></small>
@@ -524,7 +524,7 @@
         <b>Sichern und übertragen</b>
         <span class="hint" style="margin:0">„Als HTML herunterladen“ speichert Rosetta komplett mit deinem Stand als eine Datei. Die Sicherung als Text eignet sich zum Übertragen in einen anderen Browser.</span>
         <details class="explain" id="backupExplain"><summary>Was ist eine Sicherung?</summary>
-          <p>Eine Sicherung ist eine Kopie deines kompletten Rosetta-Stands als Text: Tools mit Regeln, Standards, Vorlagen, Prompts, Abläufe, Aufgaben, Protokolle und Einstellungen. Angehängte Dateien und KI-Schlüssel sind nicht enthalten.</p>
+          <p>Eine Sicherung ist eine Kopie deines kompletten Rosetta-Stands als Text: Tools mit Regeln, Standards, Vorlagen, Prompts, Abläufe, Aufgaben, Notizen und Einstellungen. Angehängte Dateien und KI-Schlüssel sind nicht enthalten.</p>
           <p><b>Wozu?</b> Zum Umziehen auf einen anderen Rechner oder Browser, zum Weitergeben an Kolleg:innen oder um einen älteren Stand zurückzuholen.</p>
           <p><b>So geht’s:</b> „Sicherung kopieren“ legt den Text in die Zwischenablage. Füge ihn in eine Textdatei ein und heb sie auf. Zum Zurückholen den Text unten einfügen und „Sicherung übernehmen“ klicken. Das ersetzt den aktuellen Stand komplett, Rosetta merkt sich vorher automatisch den alten Stand.</p>
           <p>In der Rosetta-App (Mac, Windows, Linux) liegt ohnehin alles als Dateien im Datenordner. Dort brauchst du die Sicherung nur zum Umziehen oder Weitergeben.</p>
@@ -553,7 +553,7 @@
       </div>
       <div style="display:grid;gap:8px">
         <b>Vorlagen teilen und importieren</b>
-        <span class="hint" style="margin:0">Vorlagen als Paket oder als .md-Dateien weitergeben und einlesen. Tabellen, Protokolle und Meine Angaben reisen nie mit.</span>
+        <span class="hint" style="margin:0">Vorlagen als Paket oder als .md-Dateien weitergeben und einlesen. Tabellen, Notizen und Meine Angaben reisen nie mit.</span>
         <div><button class="btn small" type="button" id="pkgBtn">Vorlagen teilen oder importieren</button></div>
       </div>
       <div style="display:grid;gap:8px">
@@ -569,7 +569,7 @@
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="kiBox">KI-Zugriff (MCP)
         <span class="hint" style="margin:0;font-weight:400">Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:</span>
         <label class="ki-row"><input type="checkbox" id="kiTasks"> <span>Aufgaben lesen und neue vorschlagen</span></label>
-        <label class="ki-row"><input type="checkbox" id="kiNotes"> <span>Protokolle lesen und Entwürfe vorschlagen</span></label>
+        <label class="ki-row"><input type="checkbox" id="kiNotes"> <span>Notizen lesen und Entwürfe vorschlagen</span></label>
         <span class="hint" style="margin:0;font-weight:400">Anhänge liest die KI nur, wenn du sie einzeln freigibst (Knopf „KI“ an der Datei). Meine Angaben, Tabellen und Abwesenheiten bleiben immer gesperrt.</span>
       </div>
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="aiBox">KI-Modelle in Abläufen
@@ -644,13 +644,13 @@
 <!-- Protocol, handover or note: fillable like a template -->
 <dialog id="noteDlg" aria-labelledby="noteH">
   <div class="dlg">
-    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="noteH">Protokoll</h2><div class="head-links"><button class="link-btn" type="button" id="nMd">Als .md</button></div></div>
+    <div class="dlg-head" style="flex-wrap:wrap;gap:6px 16px"><h2 id="noteH">Notiz</h2><div class="head-links"><button class="link-btn" type="button" id="nMd">Als .md</button></div></div>
     <div class="dlg-body">
       <div class="use-grid">
         <div class="use-col">
           <div class="note-meta">
             <label class="f">Titel<input class="field" id="nTitle" autocomplete="off"></label>
-            <label class="f">Art<select class="field" id="nKind"><option value="protokoll">Protokoll</option><option value="uebergabe">Übergabe</option><option value="notiz">Notiz</option></select></label>
+            <label class="f">Art<select class="field" id="nKind"><option value="protokoll">Besprechungsnotiz</option><option value="uebergabe">Übergabe</option><option value="notiz">Notiz</option></select></label>
             <label class="f">Datum<input type="date" class="field" id="nDate"></label>
           </div>
           <div class="att-box" id="nAtt"></div>
