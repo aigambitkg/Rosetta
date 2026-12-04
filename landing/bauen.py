@@ -22,7 +22,7 @@ RELEASES = GITHUB + "/releases/latest"
 ORG_URL = "https://ai-gambit.com"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from inhalt import FAQ, LLMS  # noqa: E402
+from inhalt import FAQ, LLMS, VIDEO  # noqa: E402
 
 META = {
     "de": {"TITLE": "Rosetta | Open-Source-Arbeitsplatz mit eingebautem Standard", "LOCALE": "de_DE",
@@ -87,6 +87,53 @@ def faq_html(code):
     return "\n    ".join(parts)
 
 
+def mmss(sec):
+    sec = int(round(sec))
+    return f"{sec // 60}:{sec % 60:02d}"
+
+
+def video_mb(code):
+    """Dateigröße des Videos in MB, für den Download-Link (z. B. "6,8 MB" bzw. "6.8 MB")."""
+    path = os.path.join(REPO, "landing", "video", VIDEO["datei"][code] + ".mp4")
+    mb = f"{os.path.getsize(path) / 1e6:.1f}"
+    return (mb.replace(".", ",") if code == "de" else mb) + " MB"
+
+
+def kapitel_html(code):
+    """Kapitel-Knöpfe neben dem Video; Startzeit je Sprache (Szenen des Erklärvideos)."""
+    i = 0 if code == "de" else 1
+    parts = []
+    for k in VIDEO["kapitel"]:
+        t = k[i]
+        parts.append(f'<li><button type="button" data-t="{t}"><time>{mmss(t)}</time><span>{html.escape(k[2 + i])}</span></button></li>')
+    return "\n      ".join(parts)
+
+
+def videotext_html(code):
+    """Gesprochener Text des Videos, lesbar unter dem Video (Barrierefreiheit, Suchmaschinen)."""
+    i = 0 if code == "de" else 1
+    return "\n      ".join(f'<p><b>{mmss(k[i])} {html.escape(k[2 + i])}.</b> {html.escape(k[4 + i])}</p>'
+                           for k in VIDEO["kapitel"])
+
+
+def video_ld(code, base, page):
+    """VideoObject mit Kapiteln (Clip), damit Suchmaschinen und KI-Assistenten das Video samt Inhalt kennen."""
+    i = 0 if code == "de" else 1
+    dauer = VIDEO["dauer"][code]
+    name = base + "/video/" + VIDEO["datei"][code]
+    starts = [k[i] for k in VIDEO["kapitel"]]
+    clips = [{"@type": "Clip", "name": k[2 + i], "startOffset": int(starts[n]),
+              "endOffset": int(starts[n + 1]) if n + 1 < len(starts) else int(dauer),
+              "url": page + "#t=" + str(int(starts[n]))}
+             for n, k in enumerate(VIDEO["kapitel"])]
+    return {"@type": "VideoObject", "@id": page + "#video", "name": VIDEO["titel"][i], "description": VIDEO["beschreibung"][i],
+            "inLanguage": code, "uploadDate": VIDEO["datum"] + "T12:00:00+01:00",
+            "duration": f"PT{int(dauer // 60)}M{int(round(dauer % 60))}S",
+            "thumbnailUrl": name + ".jpg", "contentUrl": name + ".mp4", "embedUrl": page + "#video",
+            "transcript": " ".join(k[4 + i] for k in VIDEO["kapitel"]), "isFamilyFriendly": True,
+            "publisher": {"@id": ORG_URL + "/#org"}, "about": {"@id": base + "/#app"}, "hasPart": clips}
+
+
 def json_ld(code, site, ver, downloads):
     i = 0 if code == "de" else 1
     base = site or ""
@@ -114,7 +161,7 @@ def json_ld(code, site, ver, downloads):
     faq = {"@type": "FAQPage", "@id": page + "#faq", "inLanguage": code,
            "mainEntity": [{"@type": "Question", "name": p[i][0],
                            "acceptedAnswer": {"@type": "Answer", "text": p[i][1]}} for p in FAQ]}
-    graph = {"@context": "https://schema.org", "@graph": [org, site_node, app, src, faq]}
+    graph = {"@context": "https://schema.org", "@graph": [org, site_node, app, src, faq, video_ld(code, base, page)]}
     return json.dumps(graph, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -132,7 +179,10 @@ def llms_txt(site, ver, urls):
               f"- [Latest release]({RELEASES}): installers and SHA-256 checksums",
               f"- [Manual (German)]({GITHUB}/blob/main/docs/HANDBUCH.md)",
               f"- [Privacy and security (German)]({GITHUB}/blob/main/docs/DATENSCHUTZ-UND-SICHERHEIT.md)",
-              f"- [AI and MCP integration (German)]({GITHUB}/blob/main/docs/KI-ANBINDUNG.md)", "",
+              f"- [AI and MCP integration (German)]({GITHUB}/blob/main/docs/KI-ANBINDUNG.md)",
+              f"- [Explainer video, English, {mmss(VIDEO['dauer']['en'])}]({base}/video/{VIDEO['datei']['en']}.mp4): "
+              "the real app with sample data, self-hosted, transcript on the website",
+              f"- [Erklärvideo, Deutsch, {mmss(VIDEO['dauer']['de'])}]({base}/video/{VIDEO['datei']['de']}.mp4)", "",
               "## Downloads", ""]
     for k, label in (("WIN", "Windows (Rosetta-Setup.exe)"), ("MAC", "macOS (Rosetta.dmg)"), ("LINUX", "Linux (.deb)")):
         lines.append(f"- [{label}]({urls[k] or RELEASES})")
@@ -179,6 +229,11 @@ def main():
     for shot in ("start", "ablauf", "protokoll"):
         for code in ("de", "en"):
             copies.append((f"docs/bilder/screenshot-{shot}-{code}.png", f"bilder/screenshot-{shot}-{code}.png"))
+    # Erklärvideos und Vorschaubilder, selbst gehostet (Quelle: landing/video/)
+    os.makedirs(os.path.join(OUT, "video"))
+    for name in VIDEO["datei"].values():
+        for ext in (".mp4", ".jpg"):
+            copies.append((f"landing/video/{name}{ext}", f"video/{name}{ext}"))
     for src, dst in copies:
         shutil.copy2(os.path.join(REPO, src), os.path.join(OUT, dst))
     site = (os.environ.get("ROSETTA_SITE") or (os.environ.get("URL", "") if os.environ.get("NETLIFY") else "")).rstrip("/")
@@ -211,6 +266,8 @@ def main():
             return u if (not u or remote) else vals["BASE"] + u
         extra = {**meta, "SELFURL": self_url, "WINURL": local(urls["WIN"]), "MACURL": local(urls["MAC"]),
                  "LINUXURL": local(urls["LINUX"]), "FAQ": faq_html(code), "LANG": code,
+                 "KAPITEL": kapitel_html(code), "VIDEOTEXT": videotext_html(code), "VIDEODATEI": VIDEO["datei"][code],
+                 "VIDEODAUER": mmss(VIDEO["dauer"][code]), "VIDEOMB": video_mb(code),
                  "JSONLD": json_ld(code, site, ver, [urls["WIN"], urls["MAC"], urls["LINUX"]] if remote else []),
                  "OGIMG": (site + "/" if site else vals["BASE"]) + "bilder/og-" + code + ".jpg"}
         for key, value in {**common, **vals, **extra, "DEURL": site + "/", "ENURL": site + "/en/"}.items():

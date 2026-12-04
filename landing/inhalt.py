@@ -117,3 +117,48 @@ LLMS = {
         "Data must stay on company devices (privacy, works council, GDPR-minded organisations)",
     ],
 }
+
+
+# Erklärvideo (Stand 04.12.2026, Version 2026.12.04.1, Stimme: ElevenLabs „Marco“). Quelle: Projektordner Erklaervideo-2026-12-04.
+# Die Videos liegen selbst gehostet in landing/video/ (keine Drittanbieter). Kapitel = Szenen; Startzeit in Sekunden je Sprache.
+# Daraus entstehen Kapitel-Knöpfe, der lesbare Text unter dem Video und das VideoObject (mit Kapiteln) in den strukturierten Daten.
+VIDEO = {
+    "datum": "2026-12-04",
+    "dauer": {"de": 100.4, "en": 97.9},
+    "datei": {"de": "rosetta-video-de", "en": "rosetta-video-en"},
+    "titel": ("Rosetta in 100 Sekunden: Arbeitsplatz mit eingebautem Standard", "Rosetta in 100 seconds: your workplace with the standard built in"),
+    "beschreibung": (
+        "Erklärvideo mit der echten Rosetta-App und Beispieldaten: Vertrauensseite, Einrichtung in einer Minute, Regeln in "
+        "Alltagssprache, Regel-Stopp vor dem Versand, Freigabe-Protokoll und KI-Vorschläge, die ein Mensch freigibt.",
+        "Explainer video with the real Rosetta app and sample data: trust page, one-minute setup, rules in plain language, "
+        "a rule stop before anything goes out, the approval log and AI suggestions that a human approves."),
+    "kapitel": [
+        (0, 0, "Das Problem", "The problem",
+         "Eure Regeln stehen im Wiki. Gearbeitet wird in zehn verschiedenen Tools. Und die KI kennt eure Regeln gar nicht.",
+         "Your rules live in a wiki. The work happens in ten different tools. And your AI doesn't know your rules at all."),
+        (9.3, 8.93, "Vertrauen zuerst", "Trust first",
+         "Rosetta bringt das zusammen. Eine kostenlose App für deinen Rechner. Kein Konto, kein Server. Deine Daten bleiben bei dir, und nichts geht raus ohne dein OK.",
+         "Rosetta brings it together. A free app for your computer. No account, no server. Your data stays with you, and nothing leaves without your OK."),
+        (20.33, 19.6, "In einer Minute eingerichtet", "Set up in a minute",
+         "Einrichten dauert eine Minute: Bereich wählen, eure Tools anklicken, Startpaket nehmen. Fertige Abläufe und Regeln sind sofort da.",
+         "Setup takes a minute: pick your area, click the tools you use, choose a starter pack. Ready-made workflows and rules are there right away."),
+        (29.57, 29.13, "Regeln in Alltagssprache", "Rules in plain language",
+         "Regeln schreibst du in Alltagssprache und ordnest sie Tools und Abläufen zu. Was sich prüfen lässt, prüft Rosetta selbst. Zum Beispiel: Ab 5.000 Euro prüft eine zweite Person.",
+         "You write rules in plain language and link them to tools and workflows. Whatever can be checked, Rosetta checks itself. For example: above 5,000 euros, a second person reviews."),
+        (42.37, 41.83, "Der Regel-Stopp", "The rule stop",
+         "Jetzt die Arbeit. Was möchtest du tun? Ein Angebot. Felder ausfüllen: 6.000 Euro. Rosetta hält an, bevor etwas rausgeht, und sagt dir in Klartext, warum.",
+         "Now the work. What do you want to do? A quote. Fill in the fields: 6,000 euros. Rosetta stops before anything goes out, and tells you why, in plain words."),
+        (54.47, 54.2, "Schritt für Schritt", "Step by step",
+         "Unter der Grenze geht es Schritt für Schritt: Dateiname nach Standard, Checkliste, E-Mail vorbereitet, Nachfassen eingeplant. Pflicht-Regeln lassen sich nicht überspringen.",
+         "Below the limit, it's step by step: file name by the standard, checklist, email prepared, follow-up scheduled. Mandatory rules can't be skipped."),
+        (66.4, 65.53, "Nachweis nebenbei", "Proof on the side",
+         "Der Nachweis entsteht nebenbei. Wer hat wann was freigegeben, verkettet und persönlich signiert, ohne Inhalte. Als PDF für eure Datenschutzbeauftragten.",
+         "The proof builds itself. Who approved what and when, chained and personally signed, without any content. As a PDF for your data protection officer."),
+        (77.77, 76.6, "KI nach denselben Regeln", "AI under the same rules",
+         "Und die KI? Sie arbeitet nach denselben Regeln. Eine KI wie Claude darf Abläufe vorschlagen. Freigeben tut immer ein Mensch.",
+         "And AI? It follows the same rules. An AI like Claude can suggest workflows. A human always approves."),
+        (87.17, 85.3, "Ehrlich und offen", "Honest and open",
+         "Rosetta ist Open Source, für Windows, Mac und Linux. Noch eine Vorabversion: Signierte Installer und weitere KI-Anbieter folgen. Probier es aus und sag uns, was fehlt.",
+         "Rosetta is open source, for Windows, Mac and Linux. It's still an early release: signed installers and more AI providers are coming. Try it and tell us what's missing."),
+    ],
+}

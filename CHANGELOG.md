@@ -8,6 +8,22 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Erklärvideo auf der Landingpage
+- **Neuer Bereich „Rosetta in 100 Sekunden“** direkt nach „Was ist Rosetta?“ (`#video`), auf der deutschen Seite das
+  deutsche Video (1:40), auf der englischen das englische (1:38), beide mit Stimme und eingeblendeten Untertiteln.
+- **Datenhoheit auch hier:** Videos liegen selbst gehostet unter `/video/` (Quelle `landing/video/`), kein YouTube,
+  keine Drittanbieter, keine Cookies. `preload="none"`: das Video lädt erst beim Klick auf Abspielen, kein Autoplay.
+  Content-Security-Policy erlaubt nur `media-src 'self'`.
+- **Kapitel zum Springen** (9 Szenen, aktuelles Kapitel hervorgehoben), **gesprochener Text zum Nachlesen**,
+  Download als MP4, Abschluss mit „Rosetta herunterladen“. Link „Erklärvideo ansehen“ im Kopfbereich und im Menü.
+  Video pausiert, wenn es aus dem Bild gescrollt wird.
+- **Ladezeit:** von 20 auf 6,8 MB (DE) bzw. 19 auf 6,3 MB (EN) verkleinert, 1080p, Vorschaubild je ca. 60 KB.
+- **Für Suchmaschinen und KI-Assistenten:** `VideoObject` mit Kapiteln und Text in den strukturierten Daten,
+  Links in `llms.txt`. Kapitel und Text stehen einmal in `landing/inhalt.py` (`VIDEO`).
+
+*EN: Landing page gets a self-hosted explainer video section (DE/EN, voice and subtitles, loads only on play, no
+third parties), with chapters, transcript, MP4 download, VideoObject structured data and llms.txt links.*
+
 ### Aktuelle Bildschirmfotos
 - **Landingpage und README zeigen die Version 2026.12.04.1:** Startseite, Ablauf-Editor und Freigabe-Protokoll
   (DE und EN) neu aufgenommen, mit Beispieldaten (Mia Beispiel, Beispiel AG). Die Vorschaubilder für soziale Netzwerke

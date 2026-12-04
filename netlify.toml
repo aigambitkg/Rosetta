@@ -38,3 +38,9 @@
   for = "/bilder/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# Erklärvideos (selbst gehostet, laden erst beim Abspielen): eine Woche zwischenspeichern
+[[headers]]
+  for = "/video/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
