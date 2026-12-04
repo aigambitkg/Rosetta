@@ -6,7 +6,7 @@ und eine Vorlage für das Verzeichnis von Verarbeitungstätigkeiten.
 
 ## 1. Prüfbericht
 
-**Stand:** Prüfung Oktober 2026 (Cockpit-Version 2026-10-26.5), fortgeschrieben am 03.12.2026 für Rosetta 2026.12.01.9.
+**Stand:** Prüfung Oktober 2026 (Cockpit-Version 2026-10-26.5), fortgeschrieben am 04.12.2026 für Rosetta 2026.12.04.1.
 Die Befunde H1 bis N4 stammen aus der Prüfung von Oktober 2026 und gelten in Rosetta unverändert als behoben.
 Neue Funktionen seitdem (KI, Team-Standard, Freigabe-Protokoll) sind in den Abschnitten 2, 4, 6 und 7 ergänzt.
 Änderungen mit neuem Datenfluss werden ab jetzt hier eingetragen, bevor sie umgesetzt werden ([`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md)).

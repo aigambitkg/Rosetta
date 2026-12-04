@@ -1,5 +1,5 @@
 is_global = true
 build_property.RootNamespace = Rosetta
-build_property.ProjectDir = /root/work/q/windows/app/
+build_property.ProjectDir = /home/user/aigambitkg/rosetta/windows/app/
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 

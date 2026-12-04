@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: Apache 2.0" src="https://img.shields.io/badge/Lizenz-Apache%202.0-0f7a62?style=flat-square"></a>
-  <img alt="Version 2026.12.01.9" src="https://img.shields.io/badge/Version-2026.12.01.9-d4af37?style=flat-square">
+  <img alt="Version 2026.12.04.1" src="https://img.shields.io/badge/Version-2026.12.04.1-d4af37?style=flat-square">
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0d2329?style=flat-square">
   <img alt="Deutsch und Englisch" src="https://img.shields.io/badge/Sprache-DE%20%7C%20EN-10343a?style=flat-square">
   <img alt="Lokal, ohne Tracking" src="https://img.shields.io/badge/lokal-ohne%20Tracking-5cc4a8?style=flat-square">

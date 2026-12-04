@@ -1,6 +1,6 @@
 # Rosetta – Konzept
 
-**Stand:** 03.12.2026 · aktuelle Version 2026.12.01.9 (veröffentlicht) · Grundlage: Cockpit (Version 2026-11-04.1)
+**Stand:** 04.12.2026 · aktuelle Version 2026.12.04.1 (veröffentlicht) · Grundlage: Cockpit (Version 2026-11-04.1)
 
 Was sich je Version geändert hat: [`CHANGELOG.md`](../CHANGELOG.md). Wie Änderungen ab jetzt geplant und geprüft werden:
 [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
@@ -226,6 +226,13 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 - **Offen (Reihenfolge laut Roadmap):** signierte Installer und Updates nach Zustimmung (Kosten vorher Kev vorlegen),
   Pilot mit ersten Teams inklusive Test auf echter Windows-Hardware, SSO und MDM-Verteilung, eigene Domain.
 - **Arbeitsweise:** jede weitere Änderung nach [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md).
+
+## Stand nach Release 2026.12.04.1 (04.12.2026)
+
+- **Veröffentlicht:** GitHub-Release `v2026.12.04.1` mit signierten Protokoll-Einträgen, prüfbaren Regeln,
+  Datenordner außerhalb der Cloud, Vertrauensseite beim ersten Start und klaren Begriffen (Pull Requests #2 und #3).
+- **Offen:** Test auf echter Windows-Hardware (Kev, 04.12.2026), signierte Installer, Schlüssel im Schlüsselbund
+  des Betriebssystems, weitere KI-Anbieter, ISO-42001-Baustein (Entscheidungen bei Kev).
 
 ## Weitere Ideen (bewusst noch nicht geplant)
 

@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "KsBM200asyeZiFLxHAZHsYrtu83VILo0u6gcQI4nmp+d2icPvCinsJa1Eqwv76eKYjx606ln34rXUwEq1Mf0SA==",
+  "dgSpecHash": "A+VkccUszw1Fewy+imnA1zH/6y0eX6dw5cBO8XUfrIJh0hVGm2Y8FlF9+T2iEjM7vytGZO9be4X7TK/p7ebtnw==",
   "success": true,
-  "projectFilePath": "/root/work/q/windows/app/Rosetta.csproj",
+  "projectFilePath": "/home/user/aigambitkg/rosetta/windows/app/Rosetta.csproj",
   "expectedPackageFiles": [
     "/root/.nuget/packages/microsoft.netframework.referenceassemblies/1.0.3/microsoft.netframework.referenceassemblies.1.0.3.nupkg.sha512",
     "/root/.nuget/packages/microsoft.netframework.referenceassemblies.net48/1.0.3/microsoft.netframework.referenceassemblies.net48.1.0.3.nupkg.sha512"
