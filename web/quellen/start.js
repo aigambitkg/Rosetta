@@ -37,6 +37,38 @@ function installPack(id){
   return {flows:nf,standards:ns};
 }
 
+/* ---------- Datenhoheit: wo die Daten liegen und ob ein Cloud-Dienst den Ordner abgleicht ----------
+   Rosetta sendet nichts. Liegt der Datenordner aber in OneDrive, iCloud, Dropbox & Co., kopiert dieser Dienst ihn in die Cloud.
+   Die App nennt den Dienst (boot.datenordner); ältere Apps und der Browser liefern nur den Pfad, dann helfen die Ordnernamen. */
+const SYNC_HINTS=[[/onedrive/i,"OneDrive"],[/mobile documents|icloud/i,"iCloud"],[/dropbox/i,"Dropbox"],[/nextcloud/i,"Nextcloud"],[/owncloud/i,"ownCloud"],
+  [/google ?drive|my drive|meine ablage/i,"Google Drive"],[/pcloud/i,"pCloud"],[/seafile/i,"Seafile"]];
+function dataHome(){
+  const b=window.__COCKPIT_APP||{},d=b.datenordner&&typeof b.datenordner==="object"?b.datenordner:null;
+  const path=str(d?d.pfad:b.dataDir);
+  let sync=d?str(d.abgleich):"";
+  if(!d&&path){const h=SYNC_HINTS.find(([re])=>path.split(/[\\/]/).some(x=>re.test(x)));sync=h?h[1]:"";}
+  return {path,sync,canMove:!!d&&APP,suggest:d?str(d.vorschlag):"",old:d&&d.alt?str(d.alt):"",oldSync:d&&d.alt_abgleich?str(d.alt_abgleich):""};
+}
+function syncOpen(){const h=dataHome();return !!h.sync&&state.prefs.syncOk!==h.sync;}
+function dataHomeHtml(){
+  const h=dataHome();
+  if(h.old)return `<section class="team-card news trust-card" role="status"><div><b>Umzug fertig: Deine Daten liegen jetzt lokal.</b><p>Neuer Ordner: „${esc(h.path)}“. Der alte Ordner liegt noch ${h.oldSync?`in ${esc(h.oldSync)}`:"an seinem Platz"}: „${esc(h.old)}“.</p></div>
+    <div class="team-acts"><button class="btn primary" type="button" data-home="oldRemove">Alten Ordner löschen</button><button class="btn" type="button" data-home="oldKeep">Behalten</button></div></section>`;
+  if(!syncOpen())return "";
+  return `<section class="team-card warn trust-card" role="status"><div><b>Dein Datenordner wird mit ${esc(h.sync)} abgeglichen.</b><p>Rosetta sendet nichts. ${esc(h.sync)} kopiert diesen Ordner aber automatisch in die Cloud: „${esc(h.path)}“.</p>
+    ${h.canMove?`<p>Rosetta kopiert alles nach „${esc(h.suggest)}“, prüft jede Datei und fragt erst danach, ob der alte Ordner weg soll.</p>`:`<p>Wähle einen Datenordner außerhalb von ${esc(h.sync)}, zum Beispiel im Menü unter „Datenordner wählen …“.</p>`}</div>
+    <div class="team-acts">${h.canMove?`<button class="btn primary" type="button" data-home="move">In lokalen Ordner umziehen</button>`:""}<button class="btn" type="button" data-home="keep">So lassen, ${esc(h.sync)} ist bei uns freigegeben</button></div></section>`;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-home]");if(!b)return;
+  const h=dataHome(),act=b.dataset.home,obj=L("Datenordner","Data folder");
+  if(act==="move"){audit("einstellung",obj,L(`Umzug aus ${h.sync} in einen lokalen Ordner gewählt.`,`Chose to move out of ${h.sync} into a local folder.`));
+    b.disabled=true;toast("Rosetta zieht um und prüft jede Datei …");try{await auditQueue;}catch(err){}appPost({type:"dataMove"});}
+  else if(act==="keep"){state.prefs.syncOk=h.sync;audit("einstellung",obj,L(`Abgleich mit ${h.sync} bewusst beibehalten.`,`Kept the sync with ${h.sync} on purpose.`));commit();}
+  else if(act==="oldRemove"){audit("einstellung",obj,L("Alten Datenordner zum Löschen freigegeben.","Approved deleting the old data folder."));try{await auditQueue;}catch(err){}appPost({type:"dataOldRemove"});}
+  else if(act==="oldKeep"){audit("einstellung",obj,L("Alten Datenordner behalten.","Kept the old data folder."));try{await auditQueue;}catch(err){}appPost({type:"dataOldKeep"});}
+});
+
 /* ---------- area "start" ---------- */
 let startQuery="";
 function startFlows(){
@@ -46,6 +78,7 @@ function startFlows(){
 }
 function renderStart(){
   const el=$("#startArea");if(!el)return;
+  {const w=$("#work");if(w)w.classList.toggle("onb",area==="start"&&!onb().done);}
   if(area!=="start"){el.hidden=true;return;}
   el.hidden=false;
   if(!onb().done){renderOnboarding(el);return;}
@@ -60,13 +93,14 @@ function renderStart(){
   }
   $("#startInput").value=startQuery;renderStartHits();
   const flows=startFlows(),open=(state.tasks||[]).filter(t=>!t.done&&t.week<=todayKey()).length,teamHtml=typeof teamStartHtml==="function"?teamStartHtml():"";
-  $("#startBody").innerHTML=teamHtml+
+  $("#startBody").innerHTML=dataHomeHtml()+teamHtml+
     (flows.length?`<div class="tgroup"><h3 class="tgroup-h">Deine Abläufe</h3><div class="fgrid">${flows.map(flowCard).join("")}</div>
       <p class="hint"><button class="link-btn" type="button" data-area="flow">Alle ${(state.flows||[]).length} Abläufe</button></p></div>`
       :`<div class="empty-big"><strong>Noch keine Abläufe</strong>Hol dir ein Startpaket für deinen Bereich, dann hast du sofort fertige Abläufe und Regeln.<div class="ser-actions"><button class="btn primary" type="button" data-start-act="packs">Startpaket wählen</button></div></div>`)+
     `<div class="start-row">
       <button class="start-tile" type="button" data-area="todo"><b>${open}</b><span>offene Aufgabe${open===1?"":"n"} diese Woche</span></button>
       <button class="start-tile" type="button" data-area="std"><b>${allStandards(state).length}</b><span>Standards, die für dich gelten</span></button>
+      <button class="start-tile" type="button" data-start-act="audit"><b>✓</b><span>Freigabe-Protokoll: wer hat was freigegeben</span></button>
       <button class="start-tile" type="button" data-start-act="packs"><b>+</b><span>Startpaket hinzufügen</span></button>
       ${typeof APP_TEAM!=="undefined"&&APP_TEAM?`<button class="start-tile" type="button" data-start-act="team"><b>${team().role?"✓":"Team"}</b><span>${team().role==="gestalten"?"Team-Standard veröffentlichen":team().role==="nutzen"?"Dein Team-Standard":"Mit dem Team teilen"}</span></button>`:""}
     </div>`;
@@ -85,11 +119,12 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
   const a=e.target.closest("[data-start-act]");if(!a)return;
   if(a.dataset.startAct==="packs")openPacks();
   if(a.dataset.startAct==="team")openTeamBox();
+  if(a.dataset.startAct==="audit"&&typeof openAudit==="function")openAudit();
   if(a.dataset.startAct==="newflow"){const t=startQuery.trim();startQuery="";openFlowDlg(null,{title:t.charAt(0).toUpperCase()+t.slice(1)});}
 });
 
 /* ---------- "Mehr": Vorlagen, Prompts, Protokolle sind da, aber nicht im Weg ---------- */
-const MORE_AREAS={tpl:"Vorlagen",prompt:"Prompts",notes:"Protokolle"};
+const MORE_AREAS={tpl:"Vorlagen",prompt:"Prompts",notes:"Notizen"};
 function renderMore(){
   const b=$("#moreBtn");if(!b)return;const inMore=!!MORE_AREAS[area];
   b.setAttribute("aria-selected",String(inMore));b.firstChild.textContent=inMore?MORE_AREAS[area]+" ":"Mehr ";
@@ -105,11 +140,31 @@ const ONB_STEPS=5;
 function onbNav(next,label){return `<div class="onb-nav">${onbStep>0?`<button class="btn" type="button" data-onb="back">Zurück</button>`:""}<span class="spacer"></span>
   <button class="link-btn" type="button" data-onb="skip">Überspringen</button>${next?`<button class="btn primary" type="button" data-onb="next">${label||"Weiter"}</button>`:""}</div>`;}
 function onbChoice(name,val,label,hint,sel){return `<button type="button" class="onb-choice" data-onb-pick="${name}" data-val="${esc(val)}" aria-pressed="${!!sel}"><b>${esc(label)}</b>${hint?`<small>${esc(hint)}</small>`:""}</button>`;}
+/* the first screen says what matters most to careful people: where the data stays and what Rosetta never does */
+function trustHtml(){
+  const h=dataHome();
+  return `<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div>
+    <div class="onb-hero"><img alt="" src="${esc((document.querySelector(".brand .logo img")||{}).src||"")}"><h2>Willkommen bei Rosetta</h2></div>
+    <p class="onb-lead">Rosetta führt dich Schritt für Schritt durch wiederkehrende Aufgaben und achtet dabei auf eure Regeln. Vorher das Wichtigste:</p>
+    <ol class="trust-list">
+      <li><b>Deine Daten bleiben auf diesem Rechner.</b><span>Alles liegt als lesbare Dateien in deinem Datenordner${h.path?`: „${esc(h.path)}“`:""}. Es gibt kein Konto und keinen Rosetta-Server.</span></li>
+      <li><b>Rosetta sendet nichts ohne dein OK.</b><span>Keine Werbung, keine Nutzungsstatistik, nichts wird aus dem Internet nachgeladen. Eine KI bleibt aus, bis du sie selbst einschaltest.</span></li>
+      <li><b>Jede Freigabe wird nachvollziehbar festgehalten.</b><span>Im Freigabe-Protokoll steht, wer wann was freigegeben hat, ohne Inhalte. Es bleibt bei dir.</span></li>
+    </ol>
+    ${dataHomeHtml()}
+    <details class="onb-more"><summary>Was genau passiert mit meinen Daten?</summary>
+      <p>Öffnest du ein Tool wie Outlook oder HubSpot, gehen deine Eingaben dort an dieses Tool, so wie im Browser auch. Rosetta selbst liest dabei nicht mit.</p>
+      <p>Arbeitet ihr im Team, liegen im gemeinsamen Ordner nur Regeln, Abläufe und Vorlagen. Deine Aufgaben, Notizen, Eingaben und Angaben bleiben immer bei dir.</p>
+      <p>Schaltest du später eine KI ein, geht nur das an sie, was du in dem Moment freigibst. Namen und Kontaktdaten werden vorher ersetzt. Deinstallierst du Rosetta, bleiben deine Daten im Datenordner erhalten.</p>
+    </details>
+    <div class="onb-nav"><span class="spacer"></span><button class="btn primary" type="button" data-onb="trusted">Verstanden, weiter</button></div>`;
+}
 function renderOnboarding(el){
   el.dataset.view="onb";if(!onbAns)onbStart();const a=onbAns;
+  if(!a.trusted){el.innerHTML=`<div class="onb">${trustHtml()}</div>`;return;}
   const dots=Array.from({length:ONB_STEPS},(_,i)=>`<span class="${i<onbStep?"done":i===onbStep?"cur":""}"></span>`).join("");
   let body="";
-  if(onbStep===0)body=`<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div><div class="onb-hero"><img alt="" src="${esc((document.querySelector(".brand .logo img")||{}).src||"")}"><h2>Willkommen bei Rosetta</h2></div><p class="onb-lead">Fünf kurze Fragen, dann ist Rosetta für dich eingerichtet. Alles lässt sich später ändern.</p>
+  if(onbStep===0)body=`<div class="seg onb-lang" data-no-i18n><button type="button" data-onb-lang="de" aria-pressed="${!window.RosettaI18n||RosettaI18n.lang==="de"}">Deutsch</button><button type="button" data-onb-lang="en" aria-pressed="${!!window.RosettaI18n&&RosettaI18n.lang==="en"}">English</button></div><p class="onb-lead">Fünf kurze Fragen, dann ist Rosetta für dich eingerichtet. Alles lässt sich später ändern.</p>
     <h3>Wie nutzt du Rosetta?</h3><div class="onb-grid">${onbChoice("use","allein","Allein","Ich richte mir meinen Arbeitsplatz ein",a.use==="allein")}
     ${onbChoice("use","team","Ich richte es für mein Team ein","Ich lege den Standard fest, den andere nutzen",a.use==="team")}
     ${onbChoice("use","beitreten","Mein Team nutzt es schon","Den Team-Standard übernehmen, fertig",a.use==="beitreten")}</div>`+onbNav(!!a.use);
@@ -122,8 +177,8 @@ function renderOnboarding(el){
       <details class="onb-more"><summary>Weitere Bereiche</summary><div class="onb-grid">${other.map(card).join("")}</div></details>`+onbNav(true);}
   else if(onbStep===4)body=`<h3>Soll Rosetta eine KI nutzen?</h3><p class="onb-lead">Ohne KI funktioniert alles genauso. Freigeben, Absenden und Löschen macht immer ein Mensch.</p><div class="onb-grid">
     ${onbChoice("ai","aus","Aus","Kein KI-Zugriff. Später jederzeit einschaltbar.",a.ai==="aus")}
-    ${onbChoice("ai","lokal","Lokal auf diesem Rechner","Ein Modell über Ollama. Nichts verlässt den Rechner.",a.ai==="lokal")}
-    ${onbChoice("ai","claude","Claude über mein Abo oder meinen Schlüssel","Abo über Claude Desktop (MCP), Schlüssel im Rosetta-Chat. Senden nur nach Freigabe, Namen werden vorher ersetzt.",a.ai==="claude")}</div>`+onbNav(true,"Fertig einrichten");
+    ${onbChoice("ai","lokal","Lokal auf diesem Rechner","Ein KI-Programm, das auf diesem Rechner läuft (z. B. Ollama). Nichts verlässt den Rechner.",a.ai==="lokal")}
+    ${onbChoice("ai","claude","Claude von Anthropic","Senden nur nach deiner Freigabe, Namen und Kontaktdaten werden vorher ersetzt. Die Einrichtung erklärt dir Schritt für Schritt, was du brauchst.",a.ai==="claude")}</div>`+onbNav(true,"Fertig einrichten");
   el.innerHTML=`<div class="onb"><div class="onb-dots" aria-label="Frage ${onbStep+1} von ${ONB_STEPS}">${dots}</div>${body}</div>`;
   if(window.RosettaFx&&RosettaFx.stagger)RosettaFx.stagger("#startArea .onb-choice,#startArea .onb-tool,#startArea .onb-pack");
 }
@@ -160,6 +215,7 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
   const t=e.target.closest("[data-onb-tool]");if(t){const id=t.dataset.onbTool;a.tools.has(id)?a.tools.delete(id):a.tools.add(id);t.setAttribute("aria-pressed",String(a.tools.has(id)));return;}
   const k=e.target.closest("[data-onb-pack]");if(k){const id=k.dataset.onbPack;a.packs.has(id)?a.packs.delete(id):a.packs.add(id);k.setAttribute("aria-pressed",String(a.packs.has(id)));return;}
   const n=e.target.closest("[data-onb]");if(!n)return;
+  if(n.dataset.onb==="trusted"){a.trusted=true;renderStart();return;}
   if(n.dataset.onb==="back"){onbStep=a.use==="beitreten"&&onbStep===4?0:Math.max(0,onbStep-1);renderStart();}
   else if(n.dataset.onb==="next"){if(onbStep>=ONB_STEPS-1)onbFinish(false);else{onbStep++;renderStart();}}
   else if(n.dataset.onb==="skip")onbFinish(true);

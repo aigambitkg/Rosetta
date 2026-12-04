@@ -54,7 +54,7 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 | **Team-Standard** | Eine Person gestaltet, alle anderen übernehmen per Code. Verteilt über einen Ordner, den die Firma schon teilt (OneDrive, SharePoint, Google Drive, Netzlaufwerk), jede Version digital signiert (ECDSA P-256). |
 | **Freigabe-Protokoll** | SHA-256-verkettet, nachträgliche Änderungen fallen auf. Export als PDF und CSV, einstellbare Aufbewahrung, fertige Beschreibung für Datenschutzbeauftragte. |
 | **Übersicht für die Leitung** | Kennzahlen zur Einhaltung der Standards, bewusst ohne Zahlen je Person. |
-| **Vorlagen, Aufgaben, Protokolle** | Textvorlagen mit Feldern, Aufgaben je Kalenderwoche, Meeting-Protokolle, Abwesenheiten mit Vertretung und Übergabe. |
+| **Vorlagen, Aufgaben, Notizen** | Textvorlagen mit Feldern, Aufgaben je Kalenderwoche, Besprechungsnotizen, Abwesenheiten mit Vertretung und Übergabe. |
 | **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. |
 | **Zweisprachig** | Deutsch und Englisch, beim ersten Start wählbar. |
 

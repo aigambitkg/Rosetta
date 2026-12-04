@@ -111,6 +111,69 @@ def save_config(cfg):
     write_atomic(CONFIG_FILE, json.dumps(cfg, indent=2, ensure_ascii=False))
 
 
+# ---------- data folder and cloud sync ----------
+# A folder that a sync program mirrors to the cloud (OneDrive, Dropbox, Nextcloud …) would move Rosetta's data off this
+# computer without Rosetta sending anything. Rosetta names the service it recognizes and offers a local folder instead.
+SYNC_NAMES = (("onedrive", "OneDrive"), ("dropbox", "Dropbox"), ("nextcloud", "Nextcloud"), ("owncloud", "ownCloud"),
+              ("google drive", "Google Drive"), ("googledrive", "Google Drive"), ("my drive", "Google Drive"),
+              ("meine ablage", "Google Drive"), ("pcloud", "pCloud"), ("seafile", "Seafile"), ("megasync", "MEGA"),
+              ("icloud", "iCloud"), ("mobile documents", "iCloud"))
+
+
+def cloud_sync(path):
+    """Name of the sync service whose folder holds path, or "" (recognized by the folder names on the way)."""
+    parts = [x.lower() for x in os.path.abspath(path).replace("\\", "/").split("/") if x]
+    for part in parts:
+        for key, name in SYNC_NAMES:
+            if key in part:
+                return name
+    return ""
+
+
+def local_data_dir():
+    """Suggested local folder outside any synced area: ~/Rosetta/daten."""
+    return os.path.join(os.path.expanduser("~"), "Rosetta", "daten")
+
+
+def same_files(src, dst):
+    """True if every file below src exists below dst with the same content."""
+    import hashlib
+
+    def digest(f):
+        h = hashlib.sha256()
+        with open(f, "rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                h.update(block)
+        return h.hexdigest()
+    for root, _dirs, files in os.walk(src):
+        for n in files:
+            a = os.path.join(root, n)
+            b = os.path.join(dst, os.path.relpath(a, src))
+            if not os.path.isfile(b) or os.path.getsize(a) != os.path.getsize(b) or digest(a) != digest(b):
+                return False
+    return True
+
+
+def copy_data(src, dst):
+    """Copies the data folder to dst and checks every file. Returns "" or a reason in plain words. Never deletes."""
+    src, dst = os.path.abspath(src), os.path.abspath(dst)
+    if dst == src or dst.startswith(src + os.sep):
+        return "Der neue Ordner liegt im alten Ordner."
+    if os.path.isdir(dst) and os.listdir(dst):
+        return "Am Ziel liegen schon Dateien: " + dst
+    if cloud_sync(dst):
+        return "Der neue Ordner wird ebenfalls abgeglichen (" + cloud_sync(dst) + ")."
+    try:
+        if os.path.isdir(dst):
+            os.rmdir(dst)
+        shutil.copytree(src, dst)
+    except OSError as e:
+        return "Kopieren fehlgeschlagen: " + str(e)
+    if not same_files(src, dst):
+        return "Die Kopie stimmt nicht mit dem Original überein. Der alte Ordner bleibt in Gebrauch."
+    return ""
+
+
 class RosettaApp:
     def __init__(self):
         self.config = load_config()
@@ -171,6 +234,58 @@ class RosettaApp:
             except OSError:
                 pass
         return target
+
+    def data_dir_info(self):
+        info = {"pfad": self.data_dir, "abgleich": cloud_sync(self.data_dir), "vorschlag": local_data_dir()}
+        old = self.config.get("alter_datenordner")
+        if old and os.path.isdir(old):
+            info["alt"] = old
+            info["alt_abgleich"] = cloud_sync(old)
+        return info
+
+    def data_move(self):
+        """Moves the data to the local folder: copy, check every file, switch. The old folder stays until the person removes it."""
+        if not cloud_sync(self.data_dir):
+            self.toast("Der Datenordner wird nicht abgeglichen. Es gibt nichts umzuziehen.")
+            return
+        target = local_data_dir()
+        reason = copy_data(self.data_dir, target)
+        if reason:
+            self.toast(reason)
+            return
+        self.config["alter_datenordner"] = self.data_dir
+        self.config["datenordner"] = target
+        save_config(self.config)
+        self.data_dir = target
+        self.ensure_folders()
+        self.load_page()
+
+    def data_old_remove(self):
+        old = self.config.get("alter_datenordner")
+        if not old or not os.path.isdir(old) or os.path.abspath(old) == os.path.abspath(self.data_dir):
+            return
+        if not same_files(old, self.data_dir):
+            self.toast("Im alten Ordner gibt es Dateien, die im neuen fehlen. Er bleibt erhalten.")
+            return
+        msg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                buttons=Gtk.ButtonsType.OK_CANCEL, text="Alten Datenordner löschen?")
+        msg.format_secondary_text(old + "\n\nAlle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie "
+                                  "in seinem Papierkorb behalten.")
+        ok = msg.run() == Gtk.ResponseType.OK
+        msg.destroy()
+        if not ok:
+            return
+        try:
+            shutil.rmtree(old)
+            parent = os.path.dirname(old)
+            if os.path.basename(parent) == "Rosetta" and not os.listdir(parent):
+                os.rmdir(parent)
+        except OSError as e:
+            self.toast("Löschen fehlgeschlagen: " + str(e))
+            return
+        self.config.pop("alter_datenordner", None)
+        save_config(self.config)
+        self.load_page()
 
     def ensure_folders(self):
         for f in ALL_FOLDERS:
@@ -240,7 +355,8 @@ class RosettaApp:
         self.last_sent = time.time()
         boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
                 "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"], "team": self.read_team(),
-                "konto": self.account(), "protokoll": self.audit_files(os.path.join(self.data_dir, AUDIT_DIR))}
+                "konto": self.account(), "protokoll": self.audit_files(os.path.join(self.data_dir, AUDIT_DIR)),
+                "datenordner": self.data_dir_info()}
         script = WebKit2.UserScript.new(
             "window.__COCKPIT_APP=" + json.dumps(boot, ensure_ascii=False) + ";",
             WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START, None, None)
@@ -450,6 +566,14 @@ class RosettaApp:
             folder = str(body.get("folder") or "")
             self.reveal(folder if folder in ALL_FOLDERS else "")
         elif kind == "reload":
+            self.load_page()
+        elif kind == "dataMove":
+            self.data_move()
+        elif kind == "dataOldRemove":
+            self.data_old_remove()
+        elif kind == "dataOldKeep":
+            self.config.pop("alter_datenordner", None)
+            save_config(self.config)
             self.load_page()
         elif kind == "audit":
             self.audit_append(body)

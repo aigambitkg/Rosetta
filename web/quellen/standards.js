@@ -7,7 +7,7 @@ function renderStandards(){
   el.hidden=false;const q=normKey(query||"");
   const list=allStandards(state).filter(s=>(!stdKind||s.kind===stdKind)&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
-  el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich, dein Team und die KI. <b>Pflicht</b>-Regeln hält der Rosetta-Chat bei jeder Aufgabe ein, und jede Freigabe zeigt sie dir zum Abhaken.</p>
+  el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
     <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}</div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>

@@ -257,7 +257,7 @@ function tplPreview(st,p,vals,fmtId){
   if(p.kind==="prompt"){const f=formatById(st,fmtId===undefined?p.format:fmtId);if(f&&f.instruction)html=html.replace(/\s+$/,"")+`\n\n<span class="fmt-note">Ausgabeformat: ${esc(fmtInstruction(f))}</span>`;}
   return html;
 }
-const kindLabel=p=>p.kind==="prompt"?"Prompt":p.kind==="filename"?"Dateiname":p.kind==="protokoll"?"Protokoll":p.subject?"E-Mail":"";
+const kindLabel=p=>p.kind==="prompt"?"Prompt":p.kind==="filename"?"Dateiname":p.kind==="protokoll"?"Besprechungsnotiz":p.subject?"E-Mail":"";
 
 /* Markdown files: front matter with title, tool, type, output format; body is the template text */
 function tplToMd(st,p,full){
@@ -414,7 +414,7 @@ function stateToFiles(st){
   /* what the AI (MCP server) may read and propose beyond tools, flows and templates; the server only reads this file */
   add("einstellungen/ki-zugriff.json",JSON.stringify({aufgaben:!!st.prefs.kiTasks,protokolle:!!st.prefs.kiNotes,hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Zugriff festgelegt. Anhänge liest die KI nur, wenn sie einzeln freigegeben sind."},null,2)+"\n");
   add("einstellungen/ki-modelle.json",aiToJson(st.prefs.ai));
-  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
+  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
   add("einstellungen/prompt-raster.json",JSON.stringify(raster,null,2)+"\n");
   add("einstellungen/meine-angaben.json",JSON.stringify(st.prefs.me,null,2)+"\n");
   add("einstellungen/nutzung.json",JSON.stringify(use,null,2)+"\n");
@@ -439,7 +439,7 @@ function filesToState(files){
   const st=defaults();
   const cfg=json("einstellungen/cockpit.json");
   st.prefs.seeds=cfg&&Array.isArray(cfg.eingespielt)?cfg.eingespielt.map(String):[];
-  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;}
+  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;}
   const me=json("einstellungen/meine-angaben.json");if(Array.isArray(me))st.prefs.me=me;
   const raster=json("einstellungen/prompt-raster.json")||{},use=json("einstellungen/nutzung.json")||{};
   const tools=[];
@@ -503,7 +503,7 @@ const dm=d=>`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).pad
 function weekRange(key){const m=weekMonday(key),s=new Date(m);s.setDate(m.getDate()+6);return `${dm(m)}–${dm(s)}${s.getFullYear()}`;}
 const isIsoDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
 const isoToDate=v=>{const [y,m,d]=String(v).split("-").map(Number);return new Date(y,m-1,d);};
-const NOTE_KINDS={protokoll:"Protokoll",uebergabe:"Übergabe",notiz:"Notiz"};
+const NOTE_KINDS={protokoll:"Besprechungsnotiz",uebergabe:"Übergabe",notiz:"Notiz"};
 function normTasks(a){return Array.isArray(a)?a.filter(t=>t&&String(t.text||"").trim()).map(t=>({id:String(t.id||uid()),text:String(t.text).replace(/\s*\n\s*/g," ").replace(/<!--/g,"< !--").replace(/-->/g,"-- >").trim(),week:isWeekKey(t.week)?t.week:weekKey(new Date()),done:!!t.done,doneAt:Number(t.doneAt)||0,flowId:/^[\w.-]{1,80}$/.test(String(t.flowId||""))?String(t.flowId):""})):[];}
 function normNotes(a){return Array.isArray(a)?a.filter(n=>n&&(String(n.title||"").trim()||String(n.text||"").trim())).map(n=>({id:String(n.id||uid()),kind:NOTE_KINDS[n.kind]?n.kind:"notiz",title:String(n.title||"").trim()||"Ohne Titel",date:isIsoDay(n.date)?n.date:iso(new Date()),text:String(n.text||""),absenceId:String(n.absenceId||""),flowId:String(n.flowId||""),vals:normVals(n.vals)})):[];}
 /* field values of a note ({{Feld}} in its text), kept so the note stays fillable like a template */
@@ -3221,7 +3221,10 @@ const tplsOf=id=>state.templates.filter(p=>p.toolId===id);
 function renderSummary(){
   const n=state.templates.length,f=state.templates.filter(p=>p.fav).length;
   const fl=(state.flows||[]).length;
-  $("#summary").textContent=`${state.tools.length} Tools, ${fl} Ablä${fl===1?"uf":"ufe"}, ${n} Vorlage${n===1?"":"n"}${f?`, ${f} Favorit${f===1?"":"en"}`:""}, ${state.quick.length} Schnellzugriff${state.quick.length===1?"":"e"}`;
+  /* the line under the name says where the data is, not how many things exist */
+  let sync="";try{sync=syncOpen()?dataHome().sync:"";}catch(e){}
+  const el=$("#summary");el.textContent=sync?`Achtung: Der Datenordner wird mit ${sync} abgeglichen`:"Lokal auf diesem Rechner · sendet nichts ohne dein OK";
+  el.classList.toggle("warn-line",!!sync);el.title=`${state.tools.length} Tools, ${fl} Abläufe, ${n} Vorlagen${f?`, ${f} Favoriten`:""}, ${state.quick.length} Schnellzugriffe`;
 }
 function renderKeys(){
   $("#keys").innerHTML=state.tools.map((t,i)=>{
@@ -3397,9 +3400,9 @@ function renderArea(){
   $("#tplOverview").hidden=area!=="tpl";$("#promptArea").hidden=!pr;$("#boardSort").hidden=!pr;
   $("#stdArea").hidden=area!=="std";$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
   $("#work").classList.toggle("wide",pr||area==="notes");
-  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neues Protokoll",std:"Neuer Standard"}[area];
+  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard"}[area];
   $("#newTplBtn").hidden=area==="flow"||area==="todo";
-  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Protokolle durchsuchen …",std:"Standards durchsuchen …"}[area];
+  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …"}[area];
   $("#tplSearch").setAttribute("aria-label",area==="flow"?"Abläufe und Tools finden":"Suchen");
   if(window.RosettaFx)RosettaFx.tabLine();
 }
@@ -3516,7 +3519,7 @@ function renderUsePreview(){
   const n=p.rows.length;if(!n)pvMode="form";
   $("#prevSeg").hidden=!n;
   $("#prevSeg").innerHTML=`<button type="button" data-pv="form" aria-pressed="${pvMode==="form"}">Formular</button><button type="button" data-pv="table" aria-pressed="${pvMode==="table"}">Tabelle (${n})</button>`;
-  $("#usePrevLbl").textContent=p.kind==="protokoll"?"Protokoll":p.kind==="filename"?(n&&pvMode==="table"?"Dateinamen":"Dateiname"):p.kind==="prompt"?(n&&pvMode==="table"?"Prompts":"Prompt"):"Vorschau";
+  $("#usePrevLbl").textContent=p.kind==="protokoll"?"Besprechungsnotiz":p.kind==="filename"?(n&&pvMode==="table"?"Dateinamen":"Dateiname"):p.kind==="prompt"?(n&&pvMode==="table"?"Prompts":"Prompt"):"Vorschau";
   $("#prevForm").hidden=pvMode!=="form";$("#prevTable").hidden=pvMode!=="table";
   $("#footForm").hidden=pvMode!=="form";$("#footTable").hidden=pvMode!=="table";
   $("#tblCopyAll").textContent=n===1?"Kopieren":`Alle ${n} kopieren`;
@@ -3576,7 +3579,7 @@ function saveAsProtocol(p,vals){
 }
 $("#useSaveNote").addEventListener("click",()=>{
   const p=tplById(usingTpl);if(!p)return;const n=saveAsProtocol(p,useVals);
-  $("#useDlg").close();area="notes";render();openNoteDlg(n.id);toast("Als Protokoll gespeichert");
+  $("#useDlg").close();area="notes";render();openNoteDlg(n.id);toast("Als Notiz gespeichert");
 });
 $("#prevTable").addEventListener("click",async e=>{
   const p=tplById(usingTpl);if(!p)return;const b=e.target.closest("[data-pcopy],[data-pmail]");if(!b)return;
@@ -3632,7 +3635,7 @@ function draftTpl(){const k=$("#pKind").value;return normTpl({title:$("#pTitle")
 function syncKindUi(){
   const k=$("#pKind").value;
   $("#pFormatWrap").hidden=k!=="prompt";syncStarterLink();$("#pFnWrap").hidden=k!=="filename";$("#pSubjectWrap").hidden=k!=="";
-  $("#pTextLbl").textContent=k==="prompt"?"Prompt":k==="filename"?"Muster für den Dateinamen":k==="protokoll"?"Protokoll (ein Feld allein in einer Zeile wird ein großes Textfeld)":"Text";
+  $("#pTextLbl").textContent=k==="prompt"?"Prompt":k==="filename"?"Muster für den Dateinamen":k==="protokoll"?"Besprechungsnotiz (ein Feld allein in einer Zeile wird ein großes Textfeld)":"Text";
   $("#pText").style.minHeight=k==="filename"?"70px":"200px";
   $("#pText").placeholder=k==="filename"?"z. B. {{Datum:JJJJ-MM-TT}}_{{Kurs}}_{{Dokumenttyp}}_v{{Version}}":k==="prompt"?"z. B. Formuliere {{Anzahl=3}} Lernziele für {{Thema}} für {{Zielgruppe|Einsteiger,Fortgeschrittene}}.":"";
   renderAnalysis();
@@ -4151,7 +4154,7 @@ $("#aiLocalUrl").addEventListener("change",e=>{const v=e.target.value.trim();if(
 $("#aiKeySave").addEventListener("click",()=>{const k=$("#aiKey").value.trim();if(!k){toast("Bitte den Schlüssel einfügen");return;}audit("einstellung",L("KI-Modelle","AI models"),L("Anthropic-Schlüssel hinterlegt (der Schlüssel selbst steht nicht im Protokoll).","Anthropic key stored (the key itself is not in the log)."));appPost({type:"secretSet",provider:"anthropic",key:k});$("#aiKey").value="";});
 $("#aiKeyDrop").addEventListener("click",()=>{audit("einstellung",L("KI-Modelle","AI models"),L("Anthropic-Schlüssel entfernt.","Anthropic key removed."));appPost({type:"secretSet",provider:"anthropic",key:""});});
 $("#kiTasks").addEventListener("change",e=>{state.prefs.kiTasks=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Aufgaben lesen und vorschlagen":"Aufgaben sind für die KI wieder gesperrt");});
-$("#kiNotes").addEventListener("change",e=>{state.prefs.kiNotes=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Protokolle lesen und Entwürfe vorschlagen":"Protokolle sind für die KI wieder gesperrt");});
+$("#kiNotes").addEventListener("change",e=>{state.prefs.kiNotes=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Notizen lesen und Entwürfe vorschlagen":"Notizen sind für die KI wieder gesperrt");});
 $("#tabSeg").addEventListener("click",e=>{const b=e.target.closest("[data-tabs-set]");if(!b)return;state.prefs.inTabs=b.dataset.tabsSet==="in";commit();});
 $("#themeSeg").addEventListener("click",e=>{const b=e.target.closest("[data-theme-set]");if(!b)return;state.prefs.theme=b.dataset.themeSet;commit();});
 $("#langSeg")&&$("#langSeg").addEventListener("click",e=>{const b=e.target.closest("[data-lang-set]");if(!b||!window.RosettaI18n)return;state.prefs.lang=b.dataset.langSet;commit();RosettaI18n.set(b.dataset.langSet);});
@@ -4280,11 +4283,11 @@ function renderNotes(){
   $("#absList").innerHTML=(act.length?act.map(card).join(""):`<p class="abs-empty">Keine Abwesenheit geplant. Trag deinen Urlaub ein, dann ist klar, wer wann zuständig ist.</p>`)+
     (past.length?`<details class="box" style="margin-top:8px"><summary><span class="chev" aria-hidden="true"></span><span>Vergangene</span><span class="cnt">(${past.length})</span></summary><div class="box-body" style="display:grid;gap:8px">${past.map(card).join("")}</div></details>`:"");
   const prts=state.templates.filter(p=>p.kind==="protokoll").sort((a,b)=>(b.fav-a.fav)||a.title.localeCompare(b.title,"de"));
-  $("#prtRow").innerHTML=`<span class="hint" style="margin:0">Neues Protokoll aus Vorlage:</span>`+prts.map(p=>`<button class="prt-chip" type="button" data-use="${esc(p.id)}">${p.fav?"★ ":""}${esc(p.title)}</button>`).join("")+
+  $("#prtRow").innerHTML=`<span class="hint" style="margin:0">Neue Notiz aus Vorlage:</span>`+prts.map(p=>`<button class="prt-chip" type="button" data-use="${esc(p.id)}">${p.fav?"★ ":""}${esc(p.title)}</button>`).join("")+
     `<button class="prt-chip ghost" type="button" data-prt-blank>Leer</button><button class="prt-chip ghost" type="button" data-prt-new>Eigene Vorlage</button>`;
   const notes=state.notes.filter(n=>qMatch(n.title+" "+noteOutput(state,n,false)+" "+NOTE_KINDS[n.kind])).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,"de"));
   $("#noteList").innerHTML=notes.length?notes.map(n=>{const first=noteOutput(state,n,true).split("\n").map(s=>s.trim()).find(Boolean)||"";return `<li><button class="note-item" type="button" data-note="${esc(n.id)}"><b>${esc(n.title)}</b><span class="meta"><span class="note-kind ${n.kind}">${NOTE_KINDS[n.kind]}</span>${esc(fmtDay(n.date))}${n.flowId&&flowById(n.flowId)?` · Ablauf: ${esc(flowById(n.flowId).title)}`:""}${attCount("protokoll",n.id)}</span>${first?`<span class="prev">${esc(first)}</span>`:""}</button></li>`;}).join("")
-    :`<li class="note-empty">${query?"Kein passendes Protokoll.":"Noch keine Protokolle. Lege eins an, oder erstelle links eine Übergabe."}</li>`;
+    :`<li class="note-empty">${query?"Keine passende Notiz.":"Noch keine Notizen. Lege eine an, oder erstelle links eine Übergabe."}</li>`;
 }
 $("#notesArea").addEventListener("click",e=>{
   if(e.target.closest("[data-prt-blank]")){openNoteDlg(null);return;}
@@ -4322,7 +4325,7 @@ $("#aSave").addEventListener("click",()=>{if(saveAbs())toast("Abwesenheit gespei
 $("#aHandover").addEventListener("click",()=>{const a=saveAbs();if(a)openHandover(a.id);});
 $("#aDelete").addEventListener("click",async()=>{
   const a=state.absences.find(x=>x.id===editingAbs);if(!a)return;
-  if(!(await askConfirm(`${a.reason} ${fmtShort(a.from)}–${fmtShort(a.to)} löschen?`,"Eine bereits erstellte Übergabe bleibt als Protokoll erhalten.","Löschen")))return;
+  if(!(await askConfirm(`${a.reason} ${fmtShort(a.from)}–${fmtShort(a.to)} löschen?`,"Eine bereits erstellte Übergabe bleibt als Notiz erhalten.","Löschen")))return;
   state.absences=state.absences.filter(x=>x!==a);commit();$("#absDlg").close();toast("Abwesenheit gelöscht");
 });
 
@@ -4360,7 +4363,7 @@ function renderNotePreview(){const n=curNote(),vals={};noteFields(n).forEach(f=>
 function openNoteDlg(id,preset){
   const n=id?state.notes.find(x=>x.id===id):null;editingNote=n?n.id:null;notePreset=preset||null;
   const p=n||preset||{kind:"protokoll",title:"",date:iso(new Date()),text:PROTOCOL_START,vals:{}};
-  $("#noteH").textContent=n?NOTE_KINDS[n.kind]:preset&&preset.kind==="uebergabe"?"Übergabe":"Neues Protokoll";
+  $("#noteH").textContent=n?NOTE_KINDS[n.kind]:preset&&preset.kind==="uebergabe"?"Übergabe":"Neue Notiz";
   $("#nTitle").value=p.title;$("#nKind").value=p.kind;$("#nDate").value=p.date;$("#nText").value=p.text;
   /* new notes get date and own details filled once; saved values are kept as they are */
   nVals=n?Object.assign({},n.vals||{}):autoNoteVals(p.text,p.vals);
@@ -4394,8 +4397,8 @@ $("#nMail").addEventListener("click",()=>{const d=noteData(),txt=noteOutput(stat
 $("#nMd").addEventListener("click",()=>{const d=noteData();downloadFile(`${d.date}_${fileSafe(d.title)}.md`,`# ${d.title}\n\n${noteOutput(state,d,true)}\n`,"text/markdown;charset=utf-8");});
 $("#nDelete").addEventListener("click",async()=>{
   const n=state.notes.find(x=>x.id===editingNote);if(!n)return;
-  if(!(await askConfirm(`„${n.title}“ löschen?`,"Das Protokoll wird endgültig entfernt.","Löschen")))return;
-  state.notes=state.notes.filter(x=>x!==n);noteDirty=false;commit();$("#noteDlg").close();toast("Protokoll gelöscht");
+  if(!(await askConfirm(`„${n.title}“ löschen?`,"Die Notiz wird endgültig entfernt.","Löschen")))return;
+  state.notes=state.notes.filter(x=>x!==n);noteDirty=false;commit();$("#noteDlg").close();toast("Notiz gelöscht");
 });
 async function closeNote(){if(!noteDirty){$("#noteDlg").close();return;}if(await askConfirm("Änderungen speichern?","Sonst gehen sie verloren.","Speichern"))saveNote(true);else{noteDirty=false;$("#noteDlg").close();}}
 $("#noteDlg").addEventListener("cancel",e=>{e.preventDefault();closeNote();});
@@ -4458,11 +4461,11 @@ function buildPalette(q){
   items.push({label:"Neuer Ablauf",sub:"Tools zu festen Schritten verbinden",kind:"Aktion",act:()=>openFlowDlg(null),hay:"neuer ablauf kette automatisierung workflow anlegen"});
   items.push({label:"Neue Vorlage",sub:"Standardformulierung anlegen",kind:"Aktion",act:()=>openTplDlg(),hay:"neue vorlage anlegen"});
   items.push({label:"Neue Aufgabe",sub:"Für diese Kalenderwoche",kind:"Aktion",act:()=>{area="todo";viewWeek=todayKey();render();$("#todoInput").focus();},hay:"neue aufgabe todo woche kw"});
-  items.push({label:"Neues Protokoll",sub:"Protokoll oder Notiz anlegen",kind:"Aktion",act:()=>{area="notes";render();openNoteDlg(null);},hay:"neues protokoll notiz besprechung"});
+  items.push({label:"Neue Notiz",sub:"Besprechungsnotiz, Übergabe oder Notiz anlegen",kind:"Aktion",act:()=>{area="notes";render();openNoteDlg(null);},hay:"neues protokoll notiz besprechung"});
   items.push({label:"Abwesenheit eintragen",sub:"Urlaub mit Vertretungen",kind:"Aktion",act:()=>{area="notes";render();openAbsDlg(null);},hay:"abwesenheit urlaub vertretung eintragen"});
   {const nx=state.absences.filter(x=>absState(x)!=="past").sort((x,y)=>x.from.localeCompare(y.from))[0];if(nx)items.push({label:"Übergabe erstellen",sub:`${nx.reason} ${fmtShort(nx.from)}–${fmtShort(nx.to)}`,kind:"Aktion",act:()=>{area="notes";render();openHandover(nx.id);},hay:"übergabe protokoll urlaub vertretung"});}
   items.push({label:"Aufgaben dieser Woche",sub:`KW ${weekNum(todayKey())}`,kind:"Bereich",act:()=>{area="todo";viewWeek=todayKey();render();},hay:"aufgaben woche kw todo"});
-  items.push({label:"Protokolle und Vertretungen",sub:"Abwesenheiten, Übergaben, Notizen",kind:"Bereich",act:()=>{area="notes";render();},hay:"protokolle vertretungen übergaben notizen"});
+  items.push({label:"Notizen und Vertretungen",sub:"Abwesenheiten, Übergaben, Notizen",kind:"Bereich",act:()=>{area="notes";render();},hay:"protokolle vertretungen übergaben notizen"});
   items.push({label:"Neuer Prompt",sub:"KI-Prompt-Vorlage anlegen",kind:"Aktion",act:()=>{area="prompt";render();openTplDlg(null,{kind:"prompt"});},hay:"neuer prompt ki ai anlegen"});
   items.push({label:"Prompt-Raster",sub:"Alle Prompts im 10×10-Raster",kind:"Bereich",act:()=>{area="prompt";render();},hay:"prompts raster bereich ki ai"});
   items.push({label:"Button anlegen",sub:"Schnellzugriff hinzufügen",kind:"Aktion",act:()=>openQuickDlg(),hay:"button schnellzugriff anlegen link"});

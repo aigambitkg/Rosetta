@@ -23,6 +23,8 @@ async function open(opts = {}) {
   page.on("pageerror", e => errors.push(String(e)));
   const boot = { dataDir: "/test/daten", files: opts.files || [{ path: "einstellungen/cockpit.json", content: JSON.stringify({ sprache: opts.lang || "de", eingespielt: [] }) }, { path: "einstellungen/start.json", content: JSON.stringify({ fertig: true }) }, { path: "einstellungen/meine-angaben.json", content: JSON.stringify([{ key: "Mein Name", value: opts.name || "Anna Test" }]) }].concat(opts.extraFiles || []),
     folders: MANAGED, platform: "linux", features: opts.features || ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"], team: opts.team || null, konto: opts.konto === undefined ? "anna@pc" : opts.konto, protokoll: opts.protokoll || [] };
+  if (opts.dataDir) boot.dataDir = opts.dataDir;
+  if (opts.datenordner) boot.datenordner = opts.datenordner;
   await page.addInitScript(b => {
     window.__posts = [];
     window.webkit = { messageHandlers: { cockpitApp: { postMessage: o => window.__posts.push(JSON.parse(JSON.stringify(o))) } } };

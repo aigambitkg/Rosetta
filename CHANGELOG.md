@@ -8,6 +8,27 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Datenhoheit und Klarheit
+- **Datenordner nicht mehr ungefragt in der Cloud.** Neue Installationen auf Mac und Windows legen die Daten unter
+  `~/Rosetta/daten` bzw. `%USERPROFILE%\Rosetta\daten` ab, nicht mehr unter „Dokumente“, den OneDrive und iCloud
+  oft automatisch abgleichen. Bestehende Ordner bleiben, wo sie sind.
+- **Hinweis und Umzug mit einem Klick.** Liegt der Datenordner in OneDrive, iCloud, Dropbox, Nextcloud o. Ä., zeigen
+  Startseite und Kopfzeile das an. „In lokalen Ordner umziehen“ kopiert alles, prüft jede Datei und schaltet erst
+  dann um. Der alte Ordner wird nur nach eigener Rückfrage gelöscht. Wer den Abgleich bewusst will, wählt
+  „So lassen“; die Wahl wird gespeichert. Jede Entscheidung steht im Freigabe-Protokoll.
+- **Vertrauensseite beim ersten Start.** Vor den Einrichtungsfragen stehen drei Zusagen: Daten bleiben auf diesem
+  Rechner, Rosetta sendet nichts ohne dein OK, jede Freigabe wird nachvollziehbar festgehalten. Dazu der Pfad des
+  Datenordners und „Was genau passiert mit meinen Daten?“. Die Seitenleiste ist beim ersten Start ausgeblendet.
+- **Kopfzeile sagt, wo die Daten liegen** („Lokal auf diesem Rechner · sendet nichts ohne dein OK“) statt Zahlen.
+- **Klarere Begriffe.** Besprechungsprotokolle heißen jetzt „Notizen“ bzw. „Besprechungsnotiz“; „Protokoll“ meint
+  nur noch das Freigabe-Protokoll, das jetzt direkt auf der Startseite erreichbar ist. KI-Frage und Standards-Text
+  ohne Fachbegriffe (kein „MCP“, keine Zusage, die nur mit KI gilt).
+- **Prüfungen:** 8 neue Fälle (`tests/datenhoheit.test.js`, jetzt 39) und `tests/datenordner_test.py` für die
+  Umzugs-Hilfen der Linux-App.
+- Datenformat nur erweitert (`datenordner_abgleich_bestaetigt` in `cockpit.json`); ältere Versionen ignorieren es.
+- *EN: Data folder no longer in “Documents” on new installs; synced folders are flagged with a one-click, verified
+  move; trust page on first start; header shows where data lives; meeting “records” renamed to notes.*
+
 ### Produktionsreife: Nachweis und Regeln
 - **Freigabe-Protokoll, persönliche Signatur.** Jede Person bekommt beim ersten Start einen eigenen Schlüssel
   (ECDSA P-256). Jeder neue Eintrag ist damit signiert; das Protokoll zeigt je Eintrag den Schlüssel-Code.

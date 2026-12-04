@@ -216,9 +216,104 @@ namespace Rosetta
         {
             var p = Json.Str(config, "datenordner");
             if (p != "" && Directory.Exists(p)) return p;
+            // earlier versions kept the data in Documents; it stays there until the person moves it
             var docs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Rosetta", "daten");
-            if (!Directory.Exists(docs)) SeedData(docs);
-            return docs;
+            if (Directory.Exists(docs)) return docs;
+            // new: a local folder in the user profile. Windows mirrors Documents to OneDrive on many PCs, the profile folder itself not.
+            var local = LocalDataDir();
+            if (!Directory.Exists(local)) SeedData(local);
+            return local;
+        }
+        static string LocalDataDir()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Rosetta", "daten");
+        }
+        // Name of the sync service whose folder holds the path, or "". OneDrive by its own environment variables, the others by folder names.
+        static string CloudSync(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "";
+            var full = Path.GetFullPath(path).TrimEnd('\\') + "\\";
+            foreach (var v in new[] { "OneDrive", "OneDriveCommercial", "OneDriveConsumer" })
+            {
+                var root = Environment.GetEnvironmentVariable(v);
+                if (!string.IsNullOrEmpty(root) && full.StartsWith(root.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return "OneDrive";
+            }
+            var names = new[] { new[] { "onedrive", "OneDrive" }, new[] { "dropbox", "Dropbox" }, new[] { "nextcloud", "Nextcloud" }, new[] { "owncloud", "ownCloud" },
+                new[] { "google drive", "Google Drive" }, new[] { "googledrive", "Google Drive" }, new[] { "my drive", "Google Drive" }, new[] { "meine ablage", "Google Drive" },
+                new[] { "icloud", "iCloud" }, new[] { "pcloud", "pCloud" }, new[] { "seafile", "Seafile" }, new[] { "megasync", "MEGA" } };
+            foreach (var part in full.ToLowerInvariant().Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries))
+                foreach (var n in names) if (part.Contains(n[0])) return n[1];
+            return "";
+        }
+        static string FileHash(string f)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            using (var fs = File.OpenRead(f)) return Convert.ToBase64String(sha.ComputeHash(fs));
+        }
+        // true if every file below src exists below dst with the same content
+        static bool SameFiles(string src, string dst)
+        {
+            foreach (var a in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+            {
+                var b = Path.Combine(dst, a.Substring(src.TrimEnd('\\').Length).TrimStart('\\', '/'));
+                if (!File.Exists(b) || new FileInfo(a).Length != new FileInfo(b).Length || FileHash(a) != FileHash(b)) return false;
+            }
+            return true;
+        }
+        // copies the data folder and checks every file; returns "" or a reason in plain words; never deletes
+        static string CopyData(string src, string dst)
+        {
+            src = Path.GetFullPath(src).TrimEnd('\\'); dst = Path.GetFullPath(dst).TrimEnd('\\');
+            if (string.Equals(src, dst, StringComparison.OrdinalIgnoreCase) || dst.StartsWith(src + "\\", StringComparison.OrdinalIgnoreCase)) return "Der neue Ordner liegt im alten Ordner.";
+            if (Directory.Exists(dst) && Directory.EnumerateFileSystemEntries(dst).Any()) return "Am Ziel liegen schon Dateien: " + dst;
+            if (CloudSync(dst) != "") return "Der neue Ordner wird ebenfalls abgeglichen (" + CloudSync(dst) + ").";
+            try
+            {
+                foreach (var d in Directory.GetDirectories(src, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(Path.Combine(dst, d.Substring(src.Length + 1)));
+                Directory.CreateDirectory(dst);
+                foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(dst, f.Substring(src.Length + 1)), false);
+            }
+            catch (Exception e) { return "Kopieren fehlgeschlagen: " + e.Message; }
+            return SameFiles(src, dst) ? "" : "Die Kopie stimmt nicht mit dem Original überein. Der alte Ordner bleibt in Gebrauch.";
+        }
+        Dictionary<string, object> DataDirInfo()
+        {
+            var info = new Dictionary<string, object> { { "pfad", dataDir }, { "abgleich", CloudSync(dataDir) }, { "vorschlag", LocalDataDir() } };
+            var old = Json.Str(config, "alter_datenordner");
+            if (old != "" && Directory.Exists(old)) { info["alt"] = old; info["alt_abgleich"] = CloudSync(old); }
+            return info;
+        }
+        async void DataMove()
+        {
+            if (CloudSync(dataDir) == "") { Toast("Der Datenordner wird nicht abgeglichen. Es gibt nichts umzuziehen."); return; }
+            var target = LocalDataDir();
+            var reason = CopyData(dataDir, target);
+            if (reason != "") { Toast(reason); return; }
+            config["alter_datenordner"] = dataDir;
+            config["datenordner"] = target;
+            SaveConfig();
+            dataDir = target;
+            EnsureFolders();
+            await LoadPage();
+        }
+        async void DataOldRemove()
+        {
+            var old = Json.Str(config, "alter_datenordner");
+            if (old == "" || !Directory.Exists(old) || string.Equals(Path.GetFullPath(old).TrimEnd('\\'), Path.GetFullPath(dataDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
+            if (!SameFiles(old, dataDir)) { Toast("Im alten Ordner gibt es Dateien, die im neuen fehlen. Er bleibt erhalten."); return; }
+            var ok = MessageBox.Show(this, old + "\n\nAlle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie in seinem Papierkorb behalten.",
+                "Alten Datenordner löschen?", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK;
+            if (!ok) return;
+            try
+            {
+                Directory.Delete(old, true);
+                var parent = Path.GetDirectoryName(old.TrimEnd('\\'));
+                if (parent != null && Path.GetFileName(parent) == "Rosetta" && !Directory.EnumerateFileSystemEntries(parent).Any()) Directory.Delete(parent);
+            }
+            catch (Exception e) { Toast("Löschen fehlgeschlagen: " + e.Message); return; }
+            config.Remove("alter_datenordner");
+            SaveConfig();
+            await LoadPage();
         }
         // first start: the starter data shipped with the app is copied once; existing files are never overwritten
         static void SeedData(string target)
@@ -368,7 +463,7 @@ namespace Rosetta
             var boot = new Dictionary<string, object> {
                 { "dataDir", dataDir }, { "files", ReadFiles() }, { "folders", Managed }, { "platform", "windows" },
                 { "features", new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll" } }, { "team", ReadTeam() },
-                { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) } };
+                { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) }, { "datenordner", DataDirInfo() } };
             // the page talks to the desktop apps through window.webkit.messageHandlers.cockpitApp; WebView2 gets the same door
             var script = "window.webkit=window.webkit||{};window.webkit.messageHandlers={cockpitApp:{postMessage:function(o){window.chrome.webview.postMessage(o);}}};"
                 + "window.__COCKPIT_APP=" + Json.Enc(boot) + ";";
@@ -545,6 +640,9 @@ namespace Rosetta
                 case "pick": Pick(body); break;
                 case "reveal": { var f = Json.Str(body, "folder"); Reveal(AllFolders.Contains(f) ? f : ""); break; }
                 case "reload": _ = LoadPage(); break;
+                case "dataMove": DataMove(); break;
+                case "dataOldRemove": DataOldRemove(); break;
+                case "dataOldKeep": config.Remove("alter_datenordner"); SaveConfig(); _ = LoadPage(); break;
                 case "audit": AuditAppend(body); break;
                 case "auditPurge": AuditPurge(body); break;
                 case "ai": _ = AiRequest(body); break;

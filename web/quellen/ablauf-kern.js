@@ -217,7 +217,7 @@ function flowIssues(st,f){
     if(s.invalid){say(`Unbekannte Schrittart „${s.kind}“. Erlaubt: ${STEP_ORDER.join(", ")}.`);return;}
     const need=(v,what)=>{if(!str(v).trim())say(`${STEP_KINDS[s.kind].label}: ${what} fehlt.`);};
     if(["text","kopieren","aufgabe","ki"].includes(s.kind)||(s.kind==="protokoll"&&!s.tplId))need(s.text,"Text");
-    if(s.kind==="protokoll"&&s.tplId&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Protokoll-Vorlage gibt es nicht (mehr).");
+    if(s.kind==="protokoll"&&s.tplId&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Vorlage für die Notiz gibt es nicht (mehr).");
     if(s.kind==="vorlage"&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Vorlage gibt es nicht (mehr).");
     if(s.kind==="oeffnen"){
       if(s.toolId){const t=tool(s.toolId);if(!t)say(`Das Tool „${s.toolId}“ gibt es nicht.`);else if(s.page&&!toolPage(t,s.page))say(`${t.name} hat keine Unterseite „${s.page}“.`);else if(!s.page&&!safeUrl(t.web)&&!s.url)say(`${t.name} hat noch keine Adresse.`);}
@@ -343,7 +343,7 @@ function attachmentsToJson(list){
 
 /* ---- proposals of the AI (MCP): vorschlaege/<id>.json; a person accepts or discards them in Rosetta.
    art: vorlage | prompt | tool | aufgabe | protokoll; daten: the proposed object with German keys */
-const PROPOSAL_KINDS={vorlage:"Vorlage",prompt:"Prompt",tool:"Tool",aufgabe:"Aufgabe",protokoll:"Protokoll",standard:"Standard"};
+const PROPOSAL_KINDS={vorlage:"Vorlage",prompt:"Prompt",tool:"Tool",aufgabe:"Aufgabe",protokoll:"Notiz",standard:"Standard"};
 function normProposals(a){
   const seen=new Set();
   return (Array.isArray(a)?a:[]).filter(o=>o&&PROPOSAL_KINDS[str(o.kind||o.art)]&&o.data!==null).map(o=>{

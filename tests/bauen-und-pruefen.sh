@@ -4,4 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 python3 web/quellen/build.py
 cp web/quellen/rosetta-offline.html web/rosetta.html
+python3 tests/datenordner_test.py
 node tests/alle.js "$@"

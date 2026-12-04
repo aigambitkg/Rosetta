@@ -43,6 +43,11 @@ Alle Änderungen je Version stehen im [Changelog](../CHANGELOG.md), die Hinweise
 
 Wichtig im Überblick:
 
+- **Erster Start:** zuerst eine Vertrauensseite mit drei Zusagen (Daten bleiben auf diesem Rechner, Rosetta sendet
+  nichts ohne dein OK, jede Freigabe wird festgehalten) und dem Pfad des Datenordners.
+- **Datenordner:** auf Mac und Windows bei neuen Installationen `~/Rosetta/daten` bzw. `%USERPROFILE%\Rosetta\daten`,
+  bewusst außerhalb von „Dokumente“. Liegt er in OneDrive, iCloud, Dropbox o. Ä., warnt Rosetta auf der Startseite
+  und bietet „In lokalen Ordner umziehen“ an (kopieren, jede Datei prüfen, alten Ordner nur nach Rückfrage löschen).
 - **Start-Seite** mit einer Frage („Was möchtest du tun?“), Einrichtung mit fünf Fragen beim ersten Start und
   **Startpakete** je Bereich (Vertrieb, Marketing, Personal, Buchhaltung, Projekte, Service, Leitung, „KI sicher nutzen“).
 - **Team-Standard:** Eine Person gestaltet und veröffentlicht in einen Ordner, den die Firma schon teilt (OneDrive,
@@ -113,20 +118,20 @@ jede Zeile hat eine feste ID, die nie neu vergeben wird, sowie Datum und Uhrzeit
 - Tabellen sind standardmäßig nicht im Repo (`.gitignore`), weil sie oft Personendaten enthalten,
   und sie reisen nie in Vorlagenpaketen mit.
 
-## Aufgaben, Protokolle und Vertretungen
+## Aufgaben, Notizen und Vertretungen
 
 - **Aufgaben:** je Kalenderwoche, abhaken, auf die nächste KW schieben; offene Aufgaben aus Vorwochen
   lassen sich mit einem Klick übernehmen. Die Wochendatei ist eine normale Checkliste (`- [ ] Text`)
   und kann auch im Editor bearbeitet werden.
 - **Abwesenheiten:** Zeitraum und Vertretungen (wer ist wofür zuständig, mit Kontakt). Eine anstehende
   Abwesenheit erscheint klein im Kopf von Rosetta.
-- **Protokoll-Vorlagen:** Teammeeting, 1:1-Gespräch, Kick-off, Workshop, Telefonnotiz, Kursdurchführung
+- **Vorlagen für Besprechungsnotizen** (früher „Protokoll-Vorlagen“): Teammeeting, 1:1-Gespräch, Kick-off, Workshop, Telefonnotiz, Kursdurchführung
   und Entscheidung sind fertig enthalten. Sie lassen sich wie Vorlagen ausfüllen (Maske mit Feldern) und werden
-  mit „Als Protokoll speichern“ zu einem Protokoll. Eigene Protokoll-Vorlagen: Art „Protokoll“; ein Feld allein
+  mit „Als Notiz speichern“ zu einer Besprechungsnotiz im Bereich „Notizen“. Eigene Vorlagen: Art „Besprechungsnotiz“; ein Feld allein
   in einer Zeile wird ein großes Textfeld. Gespeichert als `.md` in `daten/vorlagen/` (Typ `protokoll`).
 - **Übergabe erstellen:** baut aus Zeitraum, Vertretungen und den offenen Aufgaben der Kalenderwochen
   im Abwesenheitszeitraum ein Übergabeprotokoll, das kopiert, gemailt oder als .md gespeichert werden kann.
-- **Protokolle, Notizen und Übergaben sind ausfüllbar wie Vorlagen:** `{{Feld}}` im Text wird ein Eingabefeld
+- **Notizen, Besprechungsnotizen und Übergaben sind ausfüllbar wie Vorlagen:** `{{Feld}}` im Text wird ein Eingabefeld
   („Felder ausfüllen“), die Vorschau zeigt den fertigen Text. Die Werte bleiben gespeichert und lassen sich
   jederzeit ändern (in der Datei im Dateikopf unter `werte`).
 
