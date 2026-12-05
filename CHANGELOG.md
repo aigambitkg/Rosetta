@@ -8,6 +8,18 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Geteilte Ansicht: ganze Seiten, alle Tabs oben, jeder Tab schließbar (05.12.2026, Risiko klein)
+- **Ganze Seiten:** In der Ansicht mit 2 oder 4 Tabs zeigt jedes Feld seine Seite so, wie sie im großen Fenster
+  aussähe, nur verkleinert (bei 4 Tabs etwa auf die Hälfte, nie unter 30 %). Knopf „Ganze Seiten“ neben 1/2/4, an ab
+  Werk, die Wahl bleibt gespeichert. Dieselbe Regel in allen drei Apps (`fit_zoom`, geprüft in `tests/ansicht_test.py`).
+- **Mac: alle Tabs in der Tab-Leiste.** Die Tab-Leiste der Mac-App ordnet ihre Knöpfe jetzt selbst an; jeder offene
+  Tab hat immer seinen Knopf. Passen nicht alle hin, werden die Knöpfe schmaler (Titel enden mit „…“).
+- **Jeder Tab außer Rosetta schließbar, auch im Feld:** Die Leiste über jeder Seite hat jetzt „×“ (Mac, Linux; Windows
+  hatte „Tab schließen“ schon). Rosetta selbst bleibt immer offen.
+
+*EN: Split view: "Whole pages" (on by default) shows each pane's page as in the full window, scaled down; the Mac tab
+bar now always shows every open tab; every tab except Rosetta can be closed from its pane.*
+
 ### Mac: Dateidialoge ohne veraltete Aufrufe (05.12.2026, Risiko klein)
 - Die Dateiauswahl der Mac-App (Sicherung einspielen, Datei für „KI fragen“) nutzt `allowedContentTypes` statt des
   seit macOS 12 veralteten `allowedFileTypes`. Erlaubt sind dieselben Dateiarten. Auf dem Mac gebaut und gestartet;

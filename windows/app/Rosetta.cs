@@ -184,6 +184,9 @@ namespace Rosetta
         readonly Label[] emptyPanes = new Label[4];
         readonly Panel[] focusMarks = new Panel[4];
         readonly Dictionary<int, ToolStripButton> layoutButtons = new Dictionary<int, ToolStripButton>();
+        // "Ganze Seiten": in 2 or 4 panes each page is laid out at the full window size and scaled down to its pane
+        bool fit = true;
+        ToolStripButton fitButton;
         readonly ToolStrip strip = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, RenderMode = ToolStripRenderMode.System, Padding = new Padding(6, 2, 6, 2) };
         ToolStripButton homeButton;
         readonly Timer watchTimer = new Timer { Interval = 2000 };
@@ -220,6 +223,7 @@ namespace Rosetta
             host.Resize += (s, e) => Arrange();
             web.GotFocus += (s, e) => FocusPage(homeTab);
             int saved; layout = int.TryParse(Json.Str(config, "ansicht"), out saved) && (saved == 2 || saved == 4) ? saved : 1;
+            fit = Json.Str(config, "einpassen").ToLowerInvariant() != "false";
             Controls.Add(host);
             Controls.Add(strip);
             KeyPreview = true;
@@ -810,6 +814,29 @@ namespace Rosetta
                 layoutButtons[n] = b;
                 strip.Items.Add(b);
             }
+            fitButton = new ToolStripButton("") { Alignment = ToolStripItemAlignment.Right, ForeColor = Color.White, CheckOnClick = true };
+            Loc(langTexts, fitButton, "Ganze Seiten", "Whole pages", "Jedes Feld zeigt die ganze Seite, verkleinert wie im großen Fenster",
+                "Each pane shows the whole page, scaled down as in the full window");
+            fitButton.Click += (s, e) => SetFit(fitButton.Checked);
+            strip.Items.Add(fitButton);
+        }
+
+        // Zoom for a page in the split view, the same rule as fit_zoom in linux/rosetta_app.py (tests/ansicht_test.py):
+        // steps of 5 %, never below 30 % or above 100 %.
+        static double FitZoom(int layout, bool on, double pw, double ph, double fw, double fh)
+        {
+            if (layout == 1 || !on || pw <= 0 || ph <= 0 || fw <= 0 || fh <= 0) return 1.0;
+            var z = Math.Min(Math.Min(pw / fw, ph / fh), 1.0);
+            return Math.Max(0.3, Math.Floor(z * 20 + 0.5) / 20);
+        }
+        void SetFit(bool on)
+        {
+            if (on != fit) { fit = on; config["einpassen"] = on; try { SaveConfig(); } catch { } }
+            Arrange();
+        }
+        static void SetZoom(WebView2 v, double z)
+        {
+            try { if (Math.Abs(v.ZoomFactor - z) > 0.001) v.ZoomFactor = z; } catch { }
         }
 
         string TabTitle(WebTab t)
@@ -915,7 +942,9 @@ namespace Rosetta
                 {
                     var b = rects[at];
                     t.Page.Bounds = layout > 1 ? new Rectangle(b.X, b.Y + mark, b.Width, b.Height - mark) : b;
+                    SetZoom(t.View, FitZoom(layout, fit, b.Width, b.Height, r.Width, r.Height));
                 }
+                else SetZoom(t.View, 1.0);
                 t.Page.Visible = on;
                 t.Button.Checked = on;
             }
@@ -932,6 +961,7 @@ namespace Rosetta
                 focusMarks[i].BringToFront();
             }
             foreach (var kv in layoutButtons) kv.Value.Checked = kv.Key == layout;
+            if (fitButton != null) { fitButton.Visible = layout > 1; fitButton.Checked = fit; }
             var f = slots[focusSlot];
             Text = f == null || f == homeTab ? "Rosetta" : TabTitle(f) + " · Rosetta";
         }
@@ -1040,6 +1070,7 @@ namespace Rosetta
                 def.Complete();
             };
             cw.WindowCloseRequested += (s, e) => CloseTab(t);
+            cw.NavigationCompleted += (s, e) => { if (tabs.Contains(t)) Arrange(); };   // keeps the zoom of "Ganze Seiten" after a new page
             cw.PermissionRequested += (s, e) =>
             {
                 string what;

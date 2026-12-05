@@ -125,6 +125,16 @@ PANE_CSS = b"""
 LAYOUTS = {1: [(0, 0)], 2: [(0, 0), (1, 0)], 4: [(0, 0), (1, 0), (0, 1), (1, 1)]}
 
 
+def fit_zoom(layout, on, pane_w, pane_h, full_w, full_h):
+    """Zoom for a page in the split view: with "Ganze Seiten" on, each pane shows its page as in the full window, only
+    smaller (the page lays out at the full size and is scaled down to the pane). The same rule in all three apps
+    (Mac fitZoom, Windows FitZoom), checked by tests/ansicht_test.py. Steps of 5 %, never below 30 % or above 100 %."""
+    if layout == 1 or not on or pane_w <= 0 or pane_h <= 0 or full_w <= 0 or full_h <= 0:
+        return 1.0
+    z = min(pane_w / full_w, pane_h / full_h, 1.0)
+    return max(0.3, int(z * 20 + 0.5) / 20)
+
+
 class SplitRule:
     """Which tab shows in which pane. Pure logic without GTK (tests/ansicht_test.py); the same rules in all three apps:
     a tab already on screen gets the focus; otherwise it goes into an empty pane, else into the focused pane,
@@ -208,6 +218,34 @@ class Panes:
             f.empty.get_style_context().add_class("rosetta-empty")
             self.frames.append(f)
         self.busy = False
+        self.fit = app.config.get("einpassen", True) is not False
+        self.grid.connect("size-allocate", lambda *_: GLib.idle_add(self.update_zoom))
+
+    def set_fit(self, on):
+        """Turns "Ganze Seiten" on or off and remembers the choice."""
+        if on != self.fit:
+            self.fit = on
+            self.app.config["einpassen"] = on
+            save_config(self.app.config)
+        self.update_zoom()
+
+    def update_zoom(self):
+        """Each shown page gets the zoom of its pane (fit_zoom); pages not on screen go back to 100 %."""
+        full = self.grid.get_allocation()
+        shown = set()
+        for i in range(self.layout):
+            rec = self.slots[i]
+            if rec is None:
+                continue
+            shown.add(id(rec))
+            a = self.frames[i].get_allocation()
+            z = fit_zoom(self.layout, self.fit, a.width, a.height, full.width, full.height)
+            if abs(rec.view.get_zoom_level() - z) > 0.001:
+                rec.view.set_zoom_level(z)
+        for rec in [self.app.home] + self.app.web_tabs():
+            if id(rec) not in shown and abs(rec.view.get_zoom_level() - 1.0) > 0.001:
+                rec.view.set_zoom_level(1.0)
+        return False
 
     @property
     def layout(self):
@@ -282,6 +320,12 @@ class Panes:
             for k, b in self.app.layout_buttons.items():
                 if b.get_active() != (k == n):
                     b.set_active(k == n)
+            fb = getattr(self.app, "fit_button", None)
+            if fb is not None:
+                fb.set_visible(n > 1)
+                if fb.get_active() != self.fit:
+                    fb.set_active(self.fit)
+            GLib.idle_add(self.update_zoom)
         finally:
             self.busy = False
 
@@ -1027,6 +1071,10 @@ class RosettaApp:
         addr.set_selectable(True)
         addr.get_style_context().add_class("dim-label")
         bar.pack_start(addr, True, True, 6)
+        close = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.BUTTON)
+        self.loc(page, close.set_tooltip_text, "Tab schließen (Strg+W)", "Close tab (Ctrl+W)")
+        close.connect("clicked", lambda *_: self.close_tab(page))
+        bar.pack_end(close, False, False, 0)
         ext = Gtk.Button()
         self.loc(page, ext.set_label, "Im Browser öffnen", "Open in browser")
         ext.connect("clicked", lambda *_: self.open_safely(view.get_uri() or ""))
@@ -1915,6 +1963,12 @@ class RosettaApp:
         self.loc(None, button.set_tooltip_text, "Menü", "Menu")
         bar.pack_end(button)
         bar.pack_end(self.build_layout_buttons())
+        self.fit_button = Gtk.ToggleButton(active=self.config.get("einpassen", True) is not False, no_show_all=True)
+        self.loc(None, self.fit_button.set_label, "Ganze Seiten", "Whole pages")
+        self.loc(None, self.fit_button.set_tooltip_text, "Jedes Feld zeigt die ganze Seite, verkleinert wie im großen Fenster",
+                 "Each pane shows the whole page, scaled down as in the full window")
+        self.fit_button.connect("toggled", lambda b: self.panes.set_fit(b.get_active()) if getattr(self, "panes", None) and not self.panes.busy else None)
+        bar.pack_end(self.fit_button)
         return bar
 
     def reveal(self, folder):

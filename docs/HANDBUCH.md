@@ -72,6 +72,9 @@ Wichtig im Überblick:
 - **Ansicht mit 1, 2 oder 4 Tabs** (rechts in der Tab-Leiste, Strg/⌘ + 1, 2, 4): Rosetta und Tools nebeneinander
   oder im Raster. Ein Klick in ein Feld macht es zum Ziel für den nächsten Tab; ein Tab, der schon zu sehen ist, wird
   nur hervorgehoben (goldene Linie); ein neues Tool ersetzt Rosetta nie ungefragt. Die Wahl bleibt gespeichert.
+  **Ganze Seiten** (Knopf neben 1/2/4, an ab Werk): Jedes Feld zeigt seine Seite wie im großen Fenster, nur
+  verkleinert, damit nichts abgeschnitten ist. Ausschalten zeigt die Seiten wieder in normaler Größe. Jeder Tab außer
+  Rosetta lässt sich mit „×“ in der Tab-Leiste oder in der Leiste seines Feldes schließen (oder Strg/⌘ + W).
 - **Compliance-Verweise an Standards** (optional): Regelwerk und Artikel, z. B. „DSGVO Art. 30“ oder
   „EU AI Act Art. 4“, per Klick aus Vorschlägen oder als Freitext. Sichtbar am Standard, filterbar nach Regelwerk und
   im Freigabe-Protokoll jedes Laufs, der die Regeln des Standards nutzt (auch im PDF- und CSV-Export).
