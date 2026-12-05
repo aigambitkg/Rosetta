@@ -348,9 +348,30 @@ def copy_data(src, dst):
     return ""
 
 
+def host_language(data_dir, system=None):
+    """Language of the window's own texts. Same order as the page (sprache.js): the choice in the data folder, German for
+    a folder set up before there was a choice, otherwise (first start) the language of the system."""
+    if data_dir:
+        folder = os.path.join(data_dir, "einstellungen")
+        try:
+            with open(os.path.join(folder, "cockpit.json"), encoding="utf-8") as fh:
+                lang = json.load(fh).get("sprache")
+            if lang in ("de", "en"):
+                return lang
+        except (OSError, ValueError, AttributeError):
+            pass
+        if os.path.exists(os.path.join(folder, "start.json")):
+            return "de"
+    if system is None:
+        env = os.environ
+        system = env.get("LANGUAGE") or env.get("LC_ALL") or env.get("LC_MESSAGES") or env.get("LANG") or ""
+    return "de" if system.lower().startswith("de") else "en"
+
+
 class RosettaApp:
     def __init__(self):
         self.config = load_config()
+        self.lang_texts = []  # texts of the window (setter, German, English), set again after a language change
         self.data_dir = self.resolve_data_dir()
         self.ensure_folders()
         self.last_write = 0.0
@@ -454,9 +475,11 @@ class RosettaApp:
             self.toast("Im alten Ordner gibt es Dateien, die im neuen fehlen. Er bleibt erhalten.")
             return
         msg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
-                                buttons=Gtk.ButtonsType.OK_CANCEL, text="Alten Datenordner löschen?")
-        msg.format_secondary_text(old + "\n\nAlle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie "
-                                  "in seinem Papierkorb behalten.")
+                                buttons=Gtk.ButtonsType.NONE, text=self.tr("Alten Datenordner löschen?", "Delete the old data folder?"))
+        msg.format_secondary_text(old + "\n\n" + self.tr(
+            "Alle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie in seinem Papierkorb behalten.",
+            "All files are checked and in the new folder. The sync service may still keep a copy in its trash."))
+        msg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Löschen", "Delete"), Gtk.ResponseType.OK)
         ok = msg.run() == Gtk.ResponseType.OK
         msg.destroy()
         if not ok:
@@ -537,6 +560,7 @@ class RosettaApp:
         store.save("rosetta-offline", GLib.Bytes.new(CONTENT_RULES.encode()), None, done)
 
     def load_page(self):
+        self.apply_language()   # Rosetta reloads after the person picks another language
         self.ucm.remove_all_scripts()
         self.last_sent = time.time()
         boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
@@ -631,9 +655,10 @@ class RosettaApp:
 
     def team_pick(self, body):
         publish = body.get("mode") == "publish"
-        dlg = Gtk.FileChooserDialog(title="Ordner für den Team-Standard wählen" if publish else "Geteilten Ordner des Teams wählen",
+        dlg = Gtk.FileChooserDialog(title=self.tr("Ordner für den Team-Standard wählen", "Choose the folder for the team standard") if publish
+                                    else self.tr("Geteilten Ordner des Teams wählen", "Choose the team's shared folder"),
                                     transient_for=self.window, action=Gtk.FileChooserAction.SELECT_FOLDER)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Wählen", Gtk.ResponseType.ACCEPT)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Wählen", "Choose"), Gtk.ResponseType.ACCEPT)
         path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else ""
         dlg.destroy()
         if not path:
@@ -684,10 +709,10 @@ class RosettaApp:
         self.send_team()
 
     def team_import(self):
-        dlg = Gtk.FileChooserDialog(title="Team-Datei einlesen", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Einlesen", Gtk.ResponseType.ACCEPT)
+        dlg = Gtk.FileChooserDialog(title=self.tr("Team-Datei einlesen", "Read in a team file"), transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Einlesen", "Read in"), Gtk.ResponseType.ACCEPT)
         flt = Gtk.FileFilter()
-        flt.set_name("Team-Datei (.json)")
+        flt.set_name(self.tr("Team-Datei (.json)", "Team file (.json)"))
         flt.add_pattern("*.json")
         dlg.add_filter(flt)
         path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else ""
@@ -880,10 +905,10 @@ class RosettaApp:
                 self.toast("Kein Programm für diesen Link gefunden.")
             return
         dlg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
-                                buttons=Gtk.ButtonsType.NONE, text="Anderes Programm öffnen?")
-        dlg.format_secondary_text(f"Der Link „{url[:140]}“ öffnet ein Programm auf diesem Rechner. "
-                                  "Nur öffnen, wenn du dem Link vertraust.")
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Öffnen", Gtk.ResponseType.OK)
+                                buttons=Gtk.ButtonsType.NONE, text=self.tr("Anderes Programm öffnen?", "Open another program?"))
+        dlg.format_secondary_text(self.tr(f"Der Link „{url[:140]}“ öffnet ein Programm auf diesem Rechner. Nur öffnen, wenn du dem Link vertraust.",
+                                          f"The link “{url[:140]}” opens a program on this computer. Only open it if you trust the link."))
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Öffnen", "Open"), Gtk.ResponseType.OK)
         if dlg.run() == Gtk.ResponseType.OK:
             self.confirmed_schemes.add(scheme)
             try:
@@ -911,7 +936,7 @@ class RosettaApp:
     # ---------- tabs ----------
     def tab_label(self, title, close_cb):
         box = Gtk.Box(spacing=6)
-        label = Gtk.Label(label=title[:28] or "Seite")
+        label = Gtk.Label(label=title[:28] or self.tr("Seite", "Page"))
         label.set_ellipsize(3)
         label.set_width_chars(min(max(len(title), 6), 18))
         label.set_max_width_chars(24)
@@ -919,7 +944,7 @@ class RosettaApp:
         if close_cb:
             btn = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
             btn.set_relief(Gtk.ReliefStyle.NONE)
-            btn.set_tooltip_text("Tab schließen (Strg+W)")
+            self.loc(box, btn.set_tooltip_text, "Tab schließen (Strg+W)", "Close tab (Ctrl+W)")
             btn.connect("clicked", lambda *_: close_cb())
             box.pack_start(btn, False, False, 0)
         box.label = label
@@ -979,11 +1004,15 @@ class RosettaApp:
         page.site = urlsplit(url).netloc.lower() if url else ""
         page.title = title
         bar = Gtk.Box(spacing=4, margin=4)
-        for icon, tip, fn in (("go-previous-symbolic", "Zurück", lambda *_: view.go_back()),
-                              ("go-next-symbolic", "Vor", lambda *_: view.go_forward()),
-                              ("view-refresh-symbolic", "Neu laden", lambda *_: view.reload())):
+        for icon, fn in (("go-previous-symbolic", lambda *_: view.go_back()), ("go-next-symbolic", lambda *_: view.go_forward()),
+                         ("view-refresh-symbolic", lambda *_: view.reload())):
             b = Gtk.Button.new_from_icon_name(icon, Gtk.IconSize.BUTTON)
-            b.set_tooltip_text(tip)
+            if icon == "go-previous-symbolic":
+                self.loc(page, b.set_tooltip_text, "Zurück", "Back")
+            elif icon == "go-next-symbolic":
+                self.loc(page, b.set_tooltip_text, "Vor", "Forward")
+            else:
+                self.loc(page, b.set_tooltip_text, "Neu laden", "Reload")
             b.connect("clicked", fn)
             bar.pack_start(b, False, False, 0)
         addr = Gtk.Label(label=url or "", xalign=0)
@@ -991,16 +1020,18 @@ class RosettaApp:
         addr.set_selectable(True)
         addr.get_style_context().add_class("dim-label")
         bar.pack_start(addr, True, True, 6)
-        ext = Gtk.Button(label="Im Browser öffnen")
+        ext = Gtk.Button()
+        self.loc(page, ext.set_label, "Im Browser öffnen", "Open in browser")
         ext.connect("clicked", lambda *_: self.open_safely(view.get_uri() or ""))
         bar.pack_end(ext, False, False, 0)
-        home = Gtk.Button(label="Zu Rosetta")
+        home = Gtk.Button()
+        self.loc(page, home.set_label, "Zu Rosetta", "Go to Rosetta")
         home.connect("clicked", lambda *_: self.panes.show(self.home))
         bar.pack_end(home, False, False, 0)
         content.pack_start(bar, False, False, 0)
         content.pack_start(view, True, True, 0)
         view.connect("focus-in-event", lambda *_: self.panes.focus_rec(page) or False)
-        label = self.tab_label(title or page.site or "Seite", lambda: self.close_tab(page))
+        label = self.tab_label(title or page.site or self.tr("Seite", "Page"), lambda: self.close_tab(page))
         page.show_all()
         content.show_all()
         idx = self.tabs.append_page(page, label)
@@ -1023,7 +1054,7 @@ class RosettaApp:
         view.connect("notify::title", on_title)
         view.connect("notify::uri", on_uri)
         view.connect("decide-policy", self.on_tab_policy)
-        view.connect("create", lambda v, action: self.add_tab(related=v, title="Anmeldung"))
+        view.connect("create", lambda v, action: self.add_tab(related=v, title=self.tr("Anmeldung", "Sign-in")))
         view.connect("close", lambda v: self.close_tab(page))
         if url:
             view.load_uri(url)
@@ -1035,20 +1066,23 @@ class RosettaApp:
 
     def on_permission(self, view, request):
         """Camera, microphone, location or notifications: the person decides, like in a normal browser."""
-        site = urlsplit(view.get_uri() or "").netloc or "Diese Seite"
+        site = urlsplit(view.get_uri() or "").netloc or self.tr("Diese Seite", "This page")
         if isinstance(request, WebKit2.UserMediaPermissionRequest):
             cam = WebKit2.user_media_permission_is_for_video_device(request)
             mic = WebKit2.user_media_permission_is_for_audio_device(request)
-            what = "Kamera und Mikrofon" if cam and mic else "die Kamera" if cam else "das Mikrofon"
+            what = (self.tr("Kamera und Mikrofon", "camera and microphone") if cam and mic else self.tr("die Kamera", "the camera") if cam
+                    else self.tr("das Mikrofon", "the microphone"))
         elif isinstance(request, WebKit2.GeolocationPermissionRequest):
-            what = "deinen Standort"
+            what = self.tr("deinen Standort", "your location")
         elif isinstance(request, WebKit2.NotificationPermissionRequest):
-            what = "Mitteilungen"
+            what = self.tr("Mitteilungen", "notifications")
         else:
             request.deny()
             return True
         dlg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
-                                buttons=Gtk.ButtonsType.YES_NO, text=f"{site} möchte {what} nutzen. Erlauben?")
+                                buttons=Gtk.ButtonsType.NONE,
+                                text=self.tr(f"{site} möchte {what} nutzen. Erlauben?", f"{site} wants to use {what}. Allow?"))
+        dlg.add_buttons(self.tr("Nein", "No"), Gtk.ResponseType.NO, self.tr("Ja", "Yes"), Gtk.ResponseType.YES)
         ok = dlg.run() == Gtk.ResponseType.YES
         dlg.destroy()
         (request.allow if ok else request.deny)()
@@ -1070,20 +1104,46 @@ class RosettaApp:
             self.panes.show(page)
 
     def tr(self, de, en):
-        """German or English for the few texts of the window itself, after the language chosen in Rosetta."""
-        try:
-            with open(os.path.join(self.data_dir, "einstellungen", "cockpit.json"), encoding="utf-8") as fh:
-                return en if json.load(fh).get("sprache") == "en" else de
-        except (OSError, ValueError, AttributeError):
-            return de
+        """German or English for the texts of the window itself (menu, dialogs, tab bar), after the language chosen in Rosetta."""
+        return en if self.language() == "en" else de
+
+    def language(self):
+        """Same order as the page (sprache.js): the choice in the data folder, German for a folder set up before there was
+        a choice, otherwise (first start) the language of the system."""
+        return host_language(getattr(self, "data_dir", None))
+
+    def loc(self, owner, setter, de, en):
+        """Sets a text of the window now and again after a language change. owner is the window itself (None) or the
+        widget of a tab, so the entries go away with the tab."""
+        if owner is None:
+            texts = self.lang_texts
+        else:
+            texts = getattr(owner, "lang_texts", None)
+            if texts is None:
+                texts = owner.lang_texts = []
+        texts.append((setter, de, en))
+        setter(self.tr(de, en))
+
+    def apply_language(self):
+        lang = self.language()
+        pages = self.web_tabs() if getattr(self, "tabs", None) else []
+        owners = pages + [self.tabs.get_tab_label(p) for p in pages]
+        for texts in [self.lang_texts] + [getattr(o, "lang_texts", []) for o in owners if o is not None]:
+            for setter, de, en in texts:
+                setter(en if lang == "en" else de)
 
     def build_layout_buttons(self):
         box = Gtk.Box(spacing=0)
         box.get_style_context().add_class("linked")
         self.layout_buttons = {}
-        for n, de, en in ((1, "Ein Tab", "One tab"), (2, "Zwei Tabs nebeneinander", "Two tabs side by side"), (4, "Vier Tabs im Raster", "Four tabs in a grid")):
+        for n in (1, 2, 4):
             b = Gtk.ToggleButton(label=f"{n} Tab" + ("" if n == 1 else "s"))
-            b.set_tooltip_text(self.tr(de, en) + " (Strg+" + str(n) + ")")
+            if n == 1:
+                self.loc(None, b.set_tooltip_text, "Ein Tab (Strg+1)", "One tab (Ctrl+1)")
+            elif n == 2:
+                self.loc(None, b.set_tooltip_text, "Zwei Tabs nebeneinander (Strg+2)", "Two tabs side by side (Ctrl+2)")
+            else:
+                self.loc(None, b.set_tooltip_text, "Vier Tabs im Raster (Strg+4)", "Four tabs in a grid (Ctrl+4)")
             b.connect("toggled", lambda btn, k=n: (btn.get_active() and not self.panes.busy and self.panes.set_layout(k)) or
                       (not btn.get_active() and not self.panes.busy and self.panes.layout == k and btn.set_active(True)))
             self.layout_buttons[n] = b
@@ -1166,10 +1226,10 @@ class RosettaApp:
         return False
 
     def ai_pick(self):
-        dlg = Gtk.FileChooserDialog(title="Foto oder PDF für die KI", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Senden", Gtk.ResponseType.ACCEPT)
+        dlg = Gtk.FileChooserDialog(title=self.tr("Foto oder PDF für die KI", "Photo or PDF for the AI"), transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Senden", "Send"), Gtk.ResponseType.ACCEPT)
         flt = Gtk.FileFilter()
-        flt.set_name("Fotos und PDFs")
+        flt.set_name(self.tr("Fotos und PDFs", "Photos and PDFs"))
         for ext in AI_FILE_TYPES:
             flt.add_pattern("*" + ext)
             flt.add_pattern("*" + ext.upper())
@@ -1361,7 +1421,7 @@ class RosettaApp:
                     else:
                         text = "".join(b.get("text", "") for b in data.get("content") or [] if b.get("type") == "text").strip()
                         if data.get("stop_reason") == "max_tokens":
-                            text += "\n\n[Antwort gekürzt]"
+                            text += "\n\n" + self.tr("[Antwort gekürzt]", "[Answer cut short]")
                 else:
                     text = str((data.get("message") or {}).get("content") or "").strip()
                 if text is not None and not text and not err:
@@ -1641,8 +1701,8 @@ class RosettaApp:
                 + "," + json.dumps(error) + ");")
 
     def attach_pick(self, rid):
-        dlg = Gtk.FileChooserDialog(title="Datei anhängen", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Anhängen", Gtk.ResponseType.ACCEPT)
+        dlg = Gtk.FileChooserDialog(title=self.tr("Datei anhängen", "Attach a file"), transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Anhängen", "Attach"), Gtk.ResponseType.ACCEPT)
         dlg.set_select_multiple(True)
         items, error = [], ""
         if dlg.run() == Gtk.ResponseType.ACCEPT:
@@ -1703,8 +1763,8 @@ class RosettaApp:
             data = GLib.base64_decode(str(body.get("base64") or ""))
         else:
             data = str(body.get("text", "")).encode("utf-8")
-        dlg = Gtk.FileChooserDialog(title="Speichern unter", transient_for=self.window, action=Gtk.FileChooserAction.SAVE)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Speichern", Gtk.ResponseType.ACCEPT)
+        dlg = Gtk.FileChooserDialog(title=self.tr("Speichern unter", "Save as"), transient_for=self.window, action=Gtk.FileChooserAction.SAVE)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Speichern", "Save"), Gtk.ResponseType.ACCEPT)
         dlg.set_do_overwrite_confirmation(True)
         dlg.set_current_folder(os.path.join(self.data_dir, "export"))
         dlg.set_current_name(os.path.basename(name))
@@ -1718,8 +1778,8 @@ class RosettaApp:
 
     def pick(self, body):
         field = str(body.get("id") or "")
-        dlg = Gtk.FileChooserDialog(title="Datei wählen", transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Öffnen", Gtk.ResponseType.ACCEPT)
+        dlg = Gtk.FileChooserDialog(title=self.tr("Datei wählen", "Choose a file"), transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Öffnen", "Open"), Gtk.ResponseType.ACCEPT)
         dlg.set_select_multiple(bool(body.get("multiple")))
         if dlg.run() == Gtk.ResponseType.ACCEPT:
             files = []
@@ -1759,21 +1819,24 @@ class RosettaApp:
     def build_header(self):
         bar = Gtk.HeaderBar(title="Rosetta", show_close_button=True)
         menu = Gtk.Menu()
-        for label, handler in (("Datenordner im Dateimanager zeigen", lambda *_: self.reveal("")),
-                               ("Archiv öffnen", lambda *_: self.reveal("archiv")),
-                               ("Datenordner wählen …", self.choose_data_dir),
-                               (None, None),
-                               ("Neu einlesen (Strg+R)", lambda *_: self.load_page()),
-                               (None, None),
-                               ("Rosetta entfernen …", self.uninstall)):
-            item = Gtk.SeparatorMenuItem() if label is None else Gtk.MenuItem(label=label)
-            if handler:
-                item.connect("activate", handler)
+
+        def entry(de, en, handler):
+            item = Gtk.MenuItem()
+            self.loc(None, item.set_label, de, en)
+            item.connect("activate", handler)
             menu.append(item)
+
+        entry("Datenordner im Dateimanager zeigen", "Show data folder in file manager", lambda *_: self.reveal(""))
+        entry("Archiv öffnen", "Open archive", lambda *_: self.reveal("archiv"))
+        entry("Datenordner wählen …", "Choose data folder …", self.choose_data_dir)
+        menu.append(Gtk.SeparatorMenuItem())
+        entry("Neu einlesen (Strg+R)", "Reload (Ctrl+R)", lambda *_: self.load_page())
+        menu.append(Gtk.SeparatorMenuItem())
+        entry("Rosetta entfernen …", "Remove Rosetta …", self.uninstall)
         menu.show_all()
         button = Gtk.MenuButton(popup=menu)
         button.add(Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
-        button.set_tooltip_text("Menü")
+        self.loc(None, button.set_tooltip_text, "Menü", "Menu")
         bar.pack_end(button)
         bar.pack_end(self.build_layout_buttons())
         return bar
@@ -1792,9 +1855,9 @@ class RosettaApp:
             pass
 
     def choose_data_dir(self, *_):
-        dlg = Gtk.FileChooserDialog(title="Datenordner für Rosetta wählen", transient_for=self.window,
+        dlg = Gtk.FileChooserDialog(title=self.tr("Datenordner für Rosetta wählen", "Choose the data folder for Rosetta"), transient_for=self.window,
                                     action=Gtk.FileChooserAction.SELECT_FOLDER)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Wählen", Gtk.ResponseType.ACCEPT)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Wählen", "Choose"), Gtk.ResponseType.ACCEPT)
         dlg.set_current_folder(self.data_dir)
         if dlg.run() == Gtk.ResponseType.ACCEPT:
             self.data_dir = dlg.get_filename()
@@ -1808,9 +1871,12 @@ class RosettaApp:
         script = os.path.join(APP_DIR, "deinstallieren.py")
         if not os.access(APP_DIR, os.W_OK):
             msg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.INFO,
-                                    buttons=Gtk.ButtonsType.OK, text="Rosetta entfernen")
-            msg.format_secondary_text("Rosetta wurde als Programmpaket installiert. Entfernen geht über die Software-Verwaltung "
-                                      "oder im Terminal mit: sudo apt remove rosetta\n\nDeine Daten in Dokumente/Rosetta bleiben erhalten.")
+                                    buttons=Gtk.ButtonsType.OK, text=self.tr("Rosetta entfernen", "Remove Rosetta"))
+            msg.format_secondary_text(self.tr(
+                "Rosetta wurde als Programmpaket installiert. Entfernen geht über die Software-Verwaltung "
+                "oder im Terminal mit: sudo apt remove rosetta\n\nDeine Daten in Dokumente/Rosetta bleiben erhalten.",
+                "Rosetta was installed as a package. Remove it in your software manager "
+                "or in the terminal with: sudo apt remove rosetta\n\nYour data in Documents/Rosetta stays."))
             msg.run()
             msg.destroy()
             return

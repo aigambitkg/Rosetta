@@ -2,7 +2,8 @@
    Die Oberfläche ist auf Deutsch geschrieben. Ist Englisch gewählt, übersetzt diese Schicht jeden sichtbaren Text
    (Textknoten und die Attribute placeholder, title, aria-label, alt) über das Wörterbuch ROSETTA_EN.
    Einträge mit {} sind Muster: {} steht für einen beliebigen Teil (Zahl, Name), {s} für eine deutsche Pluralendung
-   (wird im Englischen zu "s"), {_} für einen Teil, der im Englischen wegfällt, {1}/{2} für vertauschte Reihenfolge.
+   (wird im Englischen zu "s"), {_} für einen Teil, der im Englischen wegfällt, {1}/{2} für vertauschte Reihenfolge,
+   {*} für einen beliebig langen Rest (Meldungen der App mit technischem Zusatz, z. B. "Kopieren fehlgeschlagen: {*}").
    Eigene Inhalte (Titel deiner Abläufe usw.) bleiben, wie du sie geschrieben hast, außer sie stimmen genau mit einem
    Text der Oberfläche überein. Gewählt wird die Sprache beim ersten Start oder unter Speichern und Einstellungen. */
 (()=>{
@@ -23,13 +24,13 @@
   const DICT=new Map(),PATS=[];
   const esc=s=>s.replace(/[.*+?^$()|[\]\\]/g,"\\$&");
   for(const [de,en] of Object.entries(window.ROSETTA_EN||{})){
-    if(!de.includes("{}"))DICT.set(de,en);
+    if(!/\{\*?\}/.test(de))DICT.set(de,en);
     else{
-      const parts=de.split("{}");
+      const parts=de.split(/\{\*?\}/);
       const key=parts.reduce((a,b)=>b.length>a.length?b:a,"");
       if(key.trim().length<4)continue; // too generic (e.g. "{} bis {}"), would change people's own texts
       // plural endings ({s}, {_}) are short letter groups and taken greedily, so "Vorlage{}{}" splits "n" from what follows
-      const kinds=/\{\d\}/.test(en)?[]:(en.match(/\{(s|_)?\}/g)||[]);
+      const kinds=/\{\d\}/.test(en)?[]:(en.match(/\{(s|_|\*)?\}/g)||[]);
       let src="^"+esc(parts[0]);for(let i=1;i<parts.length;i++)src+=(kinds[i-1]==="{s}"||kinds[i-1]==="{_}"?"([a-zäöü]{0,3})":"([\\s\\S]*?)")+esc(parts[i]);
       PATS.push({re:new RegExp(src+"$"),en,key:key.trim(),len:de.length});
     }
@@ -37,14 +38,15 @@
   PATS.sort((a,b)=>b.len-a.len);
   /* texts of the starter packs (area hints, tool groups, …) also appear as UI text, e.g. in the setup questions */
   {const P=window.ROSETTA_PACKS_EN&&window.ROSETTA_PACKS_EN.text;if(P)for(const [de,en] of Object.entries(P))if(!DICT.has(de))DICT.set(de,en);}
-  const fill=(en,g)=>{let i=0;return en.replace(/\{(s|_|\d)?\}/g,(m,k)=>{
+  const fill=(en,g)=>{let i=0;return en.replace(/\{(s|_|\*|\d)?\}/g,(m,k)=>{
     if(k==="s"){const v=g[i++]||"";return v&&v!=="uf"?"s":"";}
     if(k==="_"){i++;return "";}
     if(k&&/\d/.test(k))return tr(g[Number(k)-1]||"");
     return tr(g[i++]||"");});};
-  // a placeholder stands for a number, a name or a short phrase, never for whole sentences; plural endings are short
-  const fits=(p,g)=>{const kinds=(p.en.match(/\{(s|_|\d)?\}/g)||[]);
-    return g.every((v,i)=>{const k=kinds[i]||"{}";if(k==="{s}"||k==="{_}")return v.length<=3&&!/\s/.test(v);return v.length<=60&&!/[.!?:]\s/.test(v);});};
+  // a placeholder stands for a number, a name or a short phrase, never for whole sentences; plural endings are short;
+  // only {*} takes a rest of any length (messages of the app with a technical addition)
+  const fits=(p,g)=>{const kinds=(p.en.match(/\{(s|_|\*|\d)?\}/g)||[]);
+    return g.every((v,i)=>{const k=kinds[i]||"{}";if(k==="{*}")return true;if(k==="{s}"||k==="{_}")return v.length<=3&&!/\s/.test(v);return v.length<=60&&!/[.!?:]\s/.test(v);});};
   const cache=new Map();
   function tr(s){
     if(lang!=="en"||!s)return s;

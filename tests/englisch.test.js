@@ -73,4 +73,34 @@ module.exports = async function () {
     ok(texts.includes("No workflow"), "Aufgaben: ohne Ablauf");
     eq(p.errors, []);
   });
+  await test("Meldungen der Programme (Mac, Windows, Linux) erscheinen auf Englisch, auch mit technischem Zusatz", async () => {
+    const p = await open({ lang: "en", files: shipped("en") });
+    const long = "The request to http://127.0.0.1:11434/api/chat could not be completed. Connection refused: is the service down?";
+    const samples = [
+      "Schlüssel entfernt", "Der Schlüssel wurde abgelehnt.", "Zu viele Anfragen. Bitte gleich noch einmal. (rate_limit_error: slow down)",
+      "Keine Verbindung zum lokalen Modell. Läuft Ollama? (" + long + ")", "Keine Verbindung. (timed out)", "Fehler 500 (overloaded)",
+      "Kopieren fehlgeschlagen: " + long, "Am Ziel liegen schon Dateien: /Users/anna/Library/CloudStorage/OneDrive-Firma/Rosetta/daten/noch/tiefer/im/Baum",
+      "Download: Quartalsbericht 2026 final.pdf landet in „Downloads“.", "3 Datei(en) aus dem Archiv gelöscht.", "„Angebot.pdf“ ließ sich nicht kopieren.",
+      "Keine Verbindung zu GitHub (" + long.slice(0, 100) + ").", "GitHub antwortet mit Fehler 503.", "Die Update-Datei ist nicht von Rosetta signiert. Es wird nichts installiert.",
+      "Rosetta darf sich in diesem Ordner nicht selbst ersetzen. Die geprüfte Datei ist geöffnet: Rosetta in den Programme-Ordner ziehen und ersetzen.",
+      "Geprüft und gespeichert: /home/anna/.cache/rosetta/rosetta_2026.12.6.1_all.deb. Installieren im Terminal mit: sudo apt install /home/anna/.cache/rosetta/rosetta_2026.12.6.1_all.deb",
+      "Fehler: Zu viele Anfragen. Bitte gleich noch einmal.",
+      "Freigabe-Protokoll konnte nicht geschrieben werden: Access to the path is denied."];
+    const out = await p.run(list => list.map(x => RosettaI18n.t(x)), samples);
+    eq(germanIn(out), [], "deutsche Reste");
+    ok(out[3] === "No connection to the local model. Is Ollama running? (" + long + ")", out[3]);
+    ok(out[15].startsWith("Checked and saved: /home/anna/.cache/rosetta/rosetta_2026.12.6.1_all.deb. Install in the terminal with: sudo apt install /home/"), out[15]);
+    eq(out[16], "Error: Too many requests. Please try again in a moment.");
+    // answer of the app to an AI step that fills the form: the toast names the reason in English
+    await p.run(() => { openRun("abl-lead"); aiPending.set("t1", { run, fill: true }); window.__appAi("t1", { error: "Keine Verbindung zum lokalen Modell. Läuft Ollama? (Connection refused)" }); });
+    await p.waitForFunction(() => document.querySelector("#toast").textContent === "AI: No connection to the local model. Is Ollama running? (Connection refused)");
+    // as the app sends it: a toast
+    await p.evaluate(() => window.__appToast("Schlüssel im Schlüsselbund gespeichert"));
+    await p.waitForFunction(() => document.querySelector("#toast").textContent === "Key saved in the keychain");
+    // own texts stay as they are
+    eq(await p.run(() => ["Fehler beheben", "Kopieren fehlgeschlagen", "Mein Schlüssel wurde abgelehnt."].map(x => RosettaI18n.t(x))), ["Fehler beheben", "Kopieren fehlgeschlagen", "Mein Schlüssel wurde abgelehnt."]);
+    const de = await open({ lang: "de", files: shipped("de") });
+    eq(await de.run(list => list.map(x => RosettaI18n.t(x)), samples.slice(0, 3)), samples.slice(0, 3));
+    eq(p.errors.concat(de.errors), []);
+  });
 };

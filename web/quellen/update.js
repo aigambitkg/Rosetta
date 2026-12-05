@@ -96,7 +96,7 @@ window.__appUpdate=s=>{
   if("angebot" in s)upd.angebot=s.angebot;
   if(s.status==="geladen"){upd.status="installiert";renderUpdate();updReady(s);return;}
   renderUpdate();
-  if(s.status==="fehler"&&(prev==="laedt"||prev==="prueft"))toast(updL("Update nicht installiert: ","Update not installed: ")+(s.fehler||""));
+  if(s.status==="fehler"&&(prev==="laedt"||prev==="prueft"))toast(updL("Update nicht installiert: ","Update not installed: ")+tUI(s.fehler||""));
 };
 if(UPD_ON){
   $("#updOn").addEventListener("change",e=>updSet(e.target.checked));

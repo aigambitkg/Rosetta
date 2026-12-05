@@ -125,6 +125,7 @@ namespace Rosetta
         public Panel Page;
         public WebView2 View;
         public ToolStripButton Button;
+        public readonly List<Action> Texts = new List<Action>();   // sets the texts of the tab's bar again after a language change
     }
 
     partial class MainForm : Form
@@ -328,8 +329,9 @@ namespace Rosetta
             var old = Json.Str(config, "alter_datenordner");
             if (old == "" || !Directory.Exists(old) || string.Equals(Path.GetFullPath(old).TrimEnd('\\'), Path.GetFullPath(dataDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
             if (!SameFiles(old, dataDir)) { Toast("Im alten Ordner gibt es Dateien, die im neuen fehlen. Er bleibt erhalten."); return; }
-            var ok = MessageBox.Show(this, old + "\n\nAlle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie in seinem Papierkorb behalten.",
-                "Alten Datenordner löschen?", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK;
+            var ok = MessageBox.Show(this, old + "\n\n" + Tr("Alle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie in seinem Papierkorb behalten.",
+                    "All files are checked and in the new folder. The sync service may still keep a copy in its recycle bin."),
+                Tr("Alten Datenordner löschen?", "Delete the old data folder?"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK;
             if (!ok) return;
             try
             {
@@ -437,8 +439,10 @@ namespace Rosetta
             }
             catch (Exception ex)
             {
-                var r = MessageBox.Show(this, "Rosetta braucht die Microsoft Edge WebView2 Runtime. Sie ist auf Windows 11 schon da, "
-                    + "auf manchen Windows-10-Rechnern fehlt sie.\n\nJetzt die Download-Seite von Microsoft öffnen?\n\n(" + ex.Message + ")",
+                var r = MessageBox.Show(this, Tr("Rosetta braucht die Microsoft Edge WebView2 Runtime. Sie ist auf Windows 11 schon da, "
+                    + "auf manchen Windows-10-Rechnern fehlt sie.\n\nJetzt die Download-Seite von Microsoft öffnen?",
+                    "Rosetta needs the Microsoft Edge WebView2 Runtime. Windows 11 already has it, "
+                    + "some Windows 10 computers do not.\n\nOpen Microsoft's download page now?") + "\n\n(" + ex.Message + ")",
                     "Rosetta", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (r == DialogResult.Yes) Shell("https://developer.microsoft.com/microsoft-edge/webview2/");
                 Close();
@@ -485,6 +489,7 @@ namespace Rosetta
         {
             var cw = web.CoreWebView2;
             if (cw == null) return;
+            ApplyLanguage();   // Rosetta reloads after the person picks another language
             if (bootScriptId != null) { cw.RemoveScriptToExecuteOnDocumentCreated(bootScriptId); bootScriptId = null; }
             lastSent = Now();
             var boot = new Dictionary<string, object> {
@@ -580,7 +585,7 @@ namespace Rosetta
         void TeamPick(Dictionary<string, object> body)
         {
             var publish = Json.Str(body, "mode") == "publish";
-            using (var dlg = new FolderBrowserDialog { Description = publish ? "Ordner für den Team-Standard wählen (z. B. in OneDrive oder SharePoint)" : "Geteilten Ordner des Teams wählen", ShowNewFolderButton = publish })
+            using (var dlg = new FolderBrowserDialog { Description = publish ? Tr("Ordner für den Team-Standard wählen (z. B. in OneDrive oder SharePoint)", "Choose the folder for the team standard (e.g. in OneDrive or SharePoint)") : Tr("Geteilten Ordner des Teams wählen", "Choose the team's shared folder"), ShowNewFolderButton = publish })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 var full = Path.GetFullPath(dlg.SelectedPath);
@@ -626,7 +631,7 @@ namespace Rosetta
         void TeamImport()
         {
             string path;
-            using (var dlg = new OpenFileDialog { Title = "Team-Datei einlesen", Filter = "Team-Datei (*.json)|*.json" })
+            using (var dlg = new OpenFileDialog { Title = Tr("Team-Datei einlesen", "Read in a team file"), Filter = Tr("Team-Datei", "Team file") + " (*.json)|*.json" })
                 path = dlg.ShowDialog(this) == DialogResult.OK ? dlg.FileName : "";
             if (path == "") return;
             Dictionary<string, object> bundle = null;
@@ -767,8 +772,9 @@ namespace Rosetta
             if (scheme == "" || BlockedSchemes.Contains(scheme) || scheme.Length == 1) { Toast("Dieser Link wird aus Sicherheitsgründen nicht geöffnet."); return; }
             if (confirmedSchemes.Contains(scheme)) { Shell(url); return; }
             var shown = url.Length > 140 ? url.Substring(0, 140) : url;
-            var r = MessageBox.Show(this, "Der Link „" + shown + "“ öffnet ein Programm auf diesem Rechner. Nur öffnen, wenn du dem Link vertraust.",
-                "Anderes Programm öffnen?", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+            var r = MessageBox.Show(this, Tr("Der Link „" + shown + "“ öffnet ein Programm auf diesem Rechner. Nur öffnen, wenn du dem Link vertraust.",
+                    "The link “" + shown + "” opens a program on this computer. Only open it if you trust the link."),
+                Tr("Anderes Programm öffnen?", "Open another program?"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
             if (r == DialogResult.OK) { confirmedSchemes.Add(scheme); Shell(url); }
         }
 
@@ -782,21 +788,23 @@ namespace Rosetta
             homeButton.Click += (s, e) => ShowHome();
             strip.Items.Add(homeButton);
             var menu = new ToolStripDropDownButton("Menü") { Alignment = ToolStripItemAlignment.Right, ForeColor = Color.White };
-            menu.DropDownItems.Add("Datenordner im Explorer zeigen", null, (s, e) => Reveal(""));
-            menu.DropDownItems.Add("Archiv öffnen", null, (s, e) => Reveal("archiv"));
-            menu.DropDownItems.Add("Datenordner wählen …", null, (s, e) => ChooseDataDir());
+            Loc(langTexts, menu, "Menü", "Menu");
+            Loc(langTexts, menu.DropDownItems.Add("", null, (s, e) => Reveal("")), "Datenordner im Explorer zeigen", "Show data folder in Explorer");
+            Loc(langTexts, menu.DropDownItems.Add("", null, (s, e) => Reveal("archiv")), "Archiv öffnen", "Open archive");
+            Loc(langTexts, menu.DropDownItems.Add("", null, (s, e) => ChooseDataDir()), "Datenordner wählen …", "Choose data folder …");
             menu.DropDownItems.Add(new ToolStripSeparator());
-            menu.DropDownItems.Add("Neu einlesen (F5)", null, async (s, e) => await LoadPage());
+            Loc(langTexts, menu.DropDownItems.Add("", null, async (s, e) => await LoadPage()), "Neu einlesen (F5)", "Reload (F5)");
             menu.DropDownItems.Add(new ToolStripSeparator());
-            menu.DropDownItems.Add("Rosetta entfernen …", null, (s, e) => Uninstall());
-            menu.DropDownItems.Add("Beenden", null, (s, e) => Close());
+            Loc(langTexts, menu.DropDownItems.Add("", null, (s, e) => Uninstall()), "Rosetta entfernen …", "Remove Rosetta …");
+            Loc(langTexts, menu.DropDownItems.Add("", null, (s, e) => Close()), "Beenden", "Quit");
             strip.Items.Add(menu);
             // right-aligned items line up from the right: menu, then 4, 2, 1
             foreach (var n in new[] { 4, 2, 1 })
             {
                 var k = n;
-                var b = new ToolStripButton(n == 1 ? "1 Tab" : n + " Tabs") { Alignment = ToolStripItemAlignment.Right, ForeColor = Color.White,
-                    ToolTipText = (n == 1 ? Tr("Ein Tab", "One tab") : n == 2 ? Tr("Zwei Tabs nebeneinander", "Two tabs side by side") : Tr("Vier Tabs im Raster", "Four tabs in a grid")) + " (Strg+" + n + ")" };
+                var b = new ToolStripButton(n == 1 ? "1 Tab" : n + " Tabs") { Alignment = ToolStripItemAlignment.Right, ForeColor = Color.White };
+                langTexts.Add(() => b.ToolTipText = (k == 1 ? Tr("Ein Tab", "One tab") : k == 2 ? Tr("Zwei Tabs nebeneinander", "Two tabs side by side") : Tr("Vier Tabs im Raster", "Four tabs in a grid")) + Tr(" (Strg+", " (Ctrl+") + k + ")");
+                langTexts[langTexts.Count - 1]();
                 b.Click += (s, e) => SetLayout(k);
                 layoutButtons[n] = b;
                 strip.Items.Add(b);
@@ -926,15 +934,37 @@ namespace Rosetta
             var f = slots[focusSlot];
             Text = f == null || f == homeTab ? "Rosetta" : TabTitle(f) + " · Rosetta";
         }
-        // German or English for the few texts of the window itself, after the language chosen in Rosetta
-        string Tr(string de, string en)
+        // German or English for the texts of the window itself (menu, dialogs, tab bar), after the language chosen in Rosetta
+        string Tr(string de, string en) { return Language() == "en" ? en : de; }
+        // Same order as the page (sprache.js): the choice in the data folder, German for a folder set up before there was a choice,
+        // otherwise (first start) the language of the system.
+        string Language()
         {
             try
             {
-                var c = Json.Obj(Json.Dec(File.ReadAllText(Path.Combine(dataDir ?? "", "einstellungen", "cockpit.json"), Encoding.UTF8)));
-                return Json.Str(c, "sprache") == "en" ? en : de;
+                var dir = Path.Combine(dataDir ?? "", "einstellungen");
+                try
+                {
+                    var l = Json.Str(Json.Obj(Json.Dec(File.ReadAllText(Path.Combine(dir, "cockpit.json"), Encoding.UTF8))), "sprache");
+                    if (l == "en" || l == "de") return l;
+                }
+                catch { }
+                if (dataDir != null && File.Exists(Path.Combine(dir, "start.json"))) return "de";
             }
-            catch { return de; }
+            catch { }
+            return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" ? "de" : "en";
+        }
+        // texts of the window that are set again after a language change (Rosetta reloads the page then)
+        readonly List<Action> langTexts = new List<Action>();
+        void Loc(List<Action> list, ToolStripItem item, string de, string en, string tipDe = null, string tipEn = null)
+        {
+            Action set = () => { item.Text = Tr(de, en); if (tipDe != null) item.ToolTipText = Tr(tipDe, tipEn); };
+            list.Add(set); set();
+        }
+        void ApplyLanguage()
+        {
+            foreach (var a in langTexts) a();
+            foreach (var t in tabs) foreach (var a in t.Texts) a();
         }
 
         void OpenTab(string url, string title)
@@ -959,18 +989,18 @@ namespace Rosetta
             t.Page = new Panel { Visible = false, BackColor = Color.White };
             var bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, RenderMode = ToolStripRenderMode.System, Dock = DockStyle.Top };
             t.View = new WebView2 { Dock = DockStyle.Fill };
-            var back = new ToolStripButton("◀") { ToolTipText = "Zurück" };
-            var fwd = new ToolStripButton("▶") { ToolTipText = "Vor" };
-            var rel = new ToolStripButton("⟳") { ToolTipText = "Neu laden" };
+            var back = new ToolStripButton("◀"); Loc(t.Texts, back, "◀", "◀", "Zurück", "Back");
+            var fwd = new ToolStripButton("▶"); Loc(t.Texts, fwd, "▶", "▶", "Vor", "Forward");
+            var rel = new ToolStripButton("⟳"); Loc(t.Texts, rel, "⟳", "⟳", "Neu laden", "Reload");
             back.Click += (s, e) => { if (t.View.CoreWebView2 != null && t.View.CoreWebView2.CanGoBack) t.View.CoreWebView2.GoBack(); };
             fwd.Click += (s, e) => { if (t.View.CoreWebView2 != null && t.View.CoreWebView2.CanGoForward) t.View.CoreWebView2.GoForward(); };
             rel.Click += (s, e) => { if (t.View.CoreWebView2 != null) t.View.CoreWebView2.Reload(); };
             var addr = new ToolStripLabel(url ?? "") { ForeColor = Color.DimGray };
-            var ext = new ToolStripButton("Im Browser öffnen") { Alignment = ToolStripItemAlignment.Right };
+            var ext = new ToolStripButton("") { Alignment = ToolStripItemAlignment.Right }; Loc(t.Texts, ext, "Im Browser öffnen", "Open in browser");
             ext.Click += (s, e) => OpenSafely(t.View.CoreWebView2 != null ? t.View.CoreWebView2.Source : url);
-            var home = new ToolStripButton("Zu Rosetta") { Alignment = ToolStripItemAlignment.Right };
+            var home = new ToolStripButton("") { Alignment = ToolStripItemAlignment.Right }; Loc(t.Texts, home, "Zu Rosetta", "Go to Rosetta");
             home.Click += (s, e) => ShowHome();
-            var close = new ToolStripButton("Tab schließen") { Alignment = ToolStripItemAlignment.Right };
+            var close = new ToolStripButton("") { Alignment = ToolStripItemAlignment.Right }; Loc(t.Texts, close, "Tab schließen", "Close tab");
             close.Click += (s, e) => CloseTab(t);
             bar.Items.AddRange(new ToolStripItem[] { back, fwd, rel, addr, close, ext, home });
             bar.MouseDown += (s, e) => FocusPage(t);
@@ -978,7 +1008,9 @@ namespace Rosetta
             t.Page.Controls.Add(t.View);
             t.Page.Controls.Add(bar);
             host.Controls.Add(t.Page);
-            t.Button = new ToolStripButton(Short(title != "" ? title : t.Site)) { ForeColor = Color.White, ToolTipText = "Rechtsklick schließt den Tab" };
+            t.Button = new ToolStripButton(Short(title != "" ? title : t.Site)) { ForeColor = Color.White };
+            t.Texts.Add(() => t.Button.ToolTipText = Tr("Rechtsklick schließt den Tab", "Right-click closes the tab"));
+            t.Texts[t.Texts.Count - 1]();
             t.Button.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right || e.Button == MouseButtons.Middle) CloseTab(t); else ShowTab(t); };
             strip.Items.Insert(1 + tabs.Count, t.Button);
             tabs.Add(t);
@@ -1012,22 +1044,22 @@ namespace Rosetta
                 string what;
                 switch (e.PermissionKind)
                 {
-                    case CoreWebView2PermissionKind.Camera: what = "die Kamera"; break;
-                    case CoreWebView2PermissionKind.Microphone: what = "das Mikrofon"; break;
-                    case CoreWebView2PermissionKind.Geolocation: what = "deinen Standort"; break;
-                    case CoreWebView2PermissionKind.Notifications: what = "Mitteilungen"; break;
-                    case CoreWebView2PermissionKind.ClipboardRead: what = "die Zwischenablage"; break;
+                    case CoreWebView2PermissionKind.Camera: what = Tr("die Kamera", "the camera"); break;
+                    case CoreWebView2PermissionKind.Microphone: what = Tr("das Mikrofon", "the microphone"); break;
+                    case CoreWebView2PermissionKind.Geolocation: what = Tr("deinen Standort", "your location"); break;
+                    case CoreWebView2PermissionKind.Notifications: what = Tr("Mitteilungen", "notifications"); break;
+                    case CoreWebView2PermissionKind.ClipboardRead: what = Tr("die Zwischenablage", "the clipboard"); break;
                     default: e.State = CoreWebView2PermissionState.Deny; return;
                 }
-                var site = HostOf(e.Uri); if (site == "") site = "Diese Seite";
-                var ok = MessageBox.Show(this, site + " möchte " + what + " nutzen. Erlauben?", "Rosetta", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+                var site = HostOf(e.Uri); if (site == "") site = Tr("Diese Seite", "This page");
+                var ok = MessageBox.Show(this, Tr(site + " möchte " + what + " nutzen. Erlauben?", site + " wants to use " + what + ". Allow?"), "Rosetta", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
                 e.State = ok ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
             };
             cw.DownloadStarting += (s, e) => Toast("Download: " + Path.GetFileName(e.ResultFilePath) + " landet in „Downloads“.");
             if (opener == null && !string.IsNullOrEmpty(url)) cw.Navigate(url);
             return t;
         }
-        static string Short(string s) { s = s ?? ""; return s.Length > 26 ? s.Substring(0, 25) + "…" : (s == "" ? "Seite" : s); }
+        string Short(string s) { s = s ?? ""; return s.Length > 26 ? s.Substring(0, 25) + "…" : (s == "" ? Tr("Seite", "Page") : s); }
 
         void CloseTab(WebTab t)
         {
@@ -1221,7 +1253,7 @@ namespace Rosetta
             if (Json.Str(body, "file") == "pick")
             {
                 string path;
-                using (var dlg = new OpenFileDialog { Title = "Foto oder PDF für die KI", Filter = "Fotos und PDFs|*.jpg;*.jpeg;*.png;*.gif;*.webp;*.pdf" })
+                using (var dlg = new OpenFileDialog { Title = Tr("Foto oder PDF für die KI", "Photo or PDF for the AI"), Filter = Tr("Fotos und PDFs", "Photos and PDFs") + "|*.jpg;*.jpeg;*.png;*.gif;*.webp;*.pdf" })
                     path = dlg.ShowDialog(this) == DialogResult.OK ? dlg.FileName : "";
                 if (path == "") { AiReply(rid, null, "Keine Datei gewählt.", ""); return; }
                 var ext = Path.GetExtension(path).ToLowerInvariant();
@@ -1289,7 +1321,7 @@ namespace Rosetta
                             var blocks = data.ContainsKey("content") ? data["content"] as IList : null;
                             if (blocks != null) foreach (var b in blocks) { var bd = Json.Obj(b); if (Json.Str(bd, "type") == "text") sb.Append(Json.Str(bd, "text")); }
                             text = sb.ToString().Trim();
-                            if (Json.Str(data, "stop_reason") == "max_tokens") text += "\n\n[Antwort gekürzt]";
+                            if (Json.Str(data, "stop_reason") == "max_tokens") text += "\n\n" + Tr("[Antwort gekürzt]", "[Answer cut short]");
                         }
                     }
                     else text = Json.Str(Json.Sub(data, "message"), "content").Trim();
@@ -1396,7 +1428,7 @@ namespace Rosetta
         void AttachPick(string rid)
         {
             var items = new List<Dictionary<string, object>>(); var error = "";
-            using (var dlg = new OpenFileDialog { Title = "Datei anhängen", Multiselect = true })
+            using (var dlg = new OpenFileDialog { Title = Tr("Datei anhängen", "Attach a file"), Multiselect = true })
             {
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                     foreach (var path in dlg.FileNames)
@@ -1449,7 +1481,7 @@ namespace Rosetta
             byte[] data;
             try { data = body.ContainsKey("base64") ? Convert.FromBase64String(Json.Str(body, "base64")) : new UTF8Encoding(false).GetBytes(Json.Str(body, "text")); }
             catch { Toast("Speichern hat nicht geklappt."); return; }
-            using (var dlg = new SaveFileDialog { Title = "Speichern unter", FileName = CleanName(name), InitialDirectory = Path.Combine(dataDir, "export"), OverwritePrompt = true })
+            using (var dlg = new SaveFileDialog { Title = Tr("Speichern unter", "Save as"), FileName = CleanName(name), InitialDirectory = Path.Combine(dataDir, "export"), OverwritePrompt = true })
             {
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                     try { File.WriteAllBytes(dlg.FileName, data); } catch { Toast("Speichern hat nicht geklappt."); }
@@ -1458,7 +1490,7 @@ namespace Rosetta
         void Pick(Dictionary<string, object> body)
         {
             var field = Json.Str(body, "id");
-            using (var dlg = new OpenFileDialog { Title = "Datei wählen", Multiselect = Json.True(body, "multiple") })
+            using (var dlg = new OpenFileDialog { Title = Tr("Datei wählen", "Choose a file"), Multiselect = Json.True(body, "multiple") })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 var files = new List<Dictionary<string, object>>();
@@ -1492,7 +1524,7 @@ namespace Rosetta
         }
         async void ChooseDataDir()
         {
-            using (var dlg = new FolderBrowserDialog { Description = "Datenordner für Rosetta wählen", SelectedPath = dataDir, ShowNewFolderButton = true })
+            using (var dlg = new FolderBrowserDialog { Description = Tr("Datenordner für Rosetta wählen", "Choose the data folder for Rosetta"), SelectedPath = dataDir, ShowNewFolderButton = true })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 dataDir = dlg.SelectedPath;

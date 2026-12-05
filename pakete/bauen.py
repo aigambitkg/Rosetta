@@ -149,7 +149,8 @@ def linux_deb(ver):
     os.chmod(os.path.join(root, "usr", "bin", "rosetta"), 0o755)
     os.makedirs(os.path.join(root, "usr", "share", "applications"))
     with open(os.path.join(root, "usr", "share", "applications", "rosetta.desktop"), "w") as fh:
-        fh.write("[Desktop Entry]\nType=Application\nName=Rosetta\nComment=Abläufe, Tools und Regeln an einem Ort\n"
+        fh.write("[Desktop Entry]\nType=Application\nName=Rosetta\nComment=Workflows, tools and rules in one place\n"
+                 "Comment[de]=Abläufe, Tools und Regeln an einem Ort\n"
                  "Exec=rosetta\nIcon=rosetta\nTerminal=false\nCategories=Office;\nStartupWMClass=rosetta\n")
     os.makedirs(os.path.join(root, "DEBIAN"))
     size = sum(os.path.getsize(os.path.join(b, n)) for b, _, fs in os.walk(root) for n in fs) // 1024

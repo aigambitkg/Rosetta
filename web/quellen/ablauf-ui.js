@@ -239,11 +239,11 @@ async function aiSend(a){
 window.__appAi=(rid,res)=>{
   const p=aiPending.get(rid);aiPending.delete(rid);if(!p||p.run!==run)return;run.aiWait=null;
   if(p.fill){res=res||{};run.filling=false;
-    if(res.error||typeof res.text!=="string"){toast(`KI: ${res.error||"keine Antwort"}`);renderRun();return;}
+    if(res.error||typeof res.text!=="string"){toast(`${window.RosettaI18n&&RosettaI18n.lang==="en"?"AI":"KI"}: ${tUI(res.error||"keine Antwort")}`);renderRun();return;}
     const got=parseFormFill(res.text,run.fields),keys=Object.keys(got).filter(k=>!str(run.vals[k]).trim()||run.autoVals.has(k));
     keys.forEach(k=>{run.vals[k]=got[k];run.filled.add(k);});
     renderRun();toast(keys.length?`${keys.length} Feld${keys.length===1?"":"er"} aus der Datei vorausgefüllt. Bitte prüfen.`:"In der Datei war nichts Passendes zu finden.");return;}
-  res=res||{};if(res.error||typeof res.text!=="string"){toast(`KI: ${res.error||"keine Antwort"}`);renderRun();return;}
+  res=res||{};if(res.error||typeof res.text!=="string"){toast(`${window.RosettaI18n&&RosettaI18n.lang==="en"?"AI":"KI"}: ${tUI(res.error||"keine Antwort")}`);renderRun();return;}
   if(p.P)res.text=p.P.unmask(res.text);
   run.answers[p.step]=res.text;run.actions=runResolve();
   run.log.push(`KI-Antwort erhalten (${res.text.length} Zeichen, ${res.via||"Modell"})`);
