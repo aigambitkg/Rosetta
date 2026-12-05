@@ -50,6 +50,12 @@ Wichtig im Überblick:
   und bietet „In lokalen Ordner umziehen“ an (kopieren, jede Datei prüfen, alten Ordner nur nach Rückfrage löschen).
 - **Start-Seite** mit einer Frage („Was möchtest du tun?“), Einrichtung mit fünf Fragen beim ersten Start und
   **Startpakete** je Bereich (Vertrieb, Marketing, Personal, Buchhaltung, Projekte, Service, Leitung, „KI sicher nutzen“).
+- **Compliance-Paket „Datenschutz (DSGVO)“** (bei den Startpaketen oder unter Standards > „Abdeckung zeigen“):
+  10 Standards mit Verweisen und 7 Abläufe für Verzeichnis (Art. 30), Anfragen Betroffener, Auskunft (Art. 15),
+  Löschung (Art. 17), Datenpanne (Art. 33/34), Dienstleister mit AV-Vertrag (Art. 28) und neue Vorhaben.
+  Die **Abdeckung** zeigt je Pflicht, ob Regeln hinterlegt sind, ob ein Ablauf daran hängt und wie viele Nachweise
+  im Freigabe-Protokoll stehen. Sie ist eine Hilfe zur Umsetzung, keine Rechtsberatung und keine Bestätigung,
+  dass die DSGVO eingehalten wird; die Liste der Pflichten ist nicht vollständig.
 - **Team-Standard:** Eine Person gestaltet und veröffentlicht in einen Ordner, den die Firma schon teilt (OneDrive,
   SharePoint, Google Drive, Netzlaufwerk). Alle anderen treten per Code bei und sehen eine einfache Ansicht.
   Jede Version ist unterschrieben (ECDSA); persönliche Daten bleiben lokal. Ohne geteilten Ordner geht es per Team-Datei.

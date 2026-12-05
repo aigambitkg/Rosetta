@@ -8,6 +8,33 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### DSGVO-Paket und Abdeckungsansicht (05.12.2026, Risiko mittel)
+- **Neues Compliance-Paket „Datenschutz (DSGVO)“** bei den Startpaketen (als „Compliance-Paket“ markiert, nie vorausgewählt):
+  10 Standards mit Verweisen auf die Artikel und 7 Abläufe: Verarbeitung ins Verzeichnis aufnehmen (Art. 30), Anfrage zum
+  Datenschutz aufnehmen (Art. 12, 16, 18, 20, 21), Auskunftsersuchen beantworten (Art. 15), Löschanfrage bearbeiten (Art. 17),
+  Datenpanne melden und dokumentieren (Art. 33/34), Dienstleister freigeben mit AV-Vertrag (Art. 28, 44), Datenschutz-Check
+  für ein neues Vorhaben (Art. 13, 14, 25, 35). 15 Pflicht-Regeln prüft Rosetta selbst (Feld `pruefung`), zum Beispiel
+  startet „Dienstleister freigeben“ nicht ohne unterschriebenen AV-Vertrag. Das Paket überschreibt nichts und ist an keine
+  Lizenz gebunden.
+- **Abdeckung je Regelwerk** unter Standards > „Abdeckung zeigen“: je Pflicht in einfachen Worten, ob Regeln hinterlegt
+  sind, ob ein Ablauf daran hängt und wie viele Nachweise im Freigabe-Protokoll stehen (zuletzt am …). Offene Zeilen
+  bieten „Standard anlegen“ mit vorausgefülltem Verweis. Für die DSGVO gibt es eine Liste mit 16 Pflichten
+  (`COVERAGE` in `web/quellen/ablauf-kern.js`); andere Regelwerke zeigen bis zu ihrem Paket die Stellen aus dem Katalog.
+  Eigene Standards zählen genauso wie die aus dem Paket; „Art. 30 Abs. 1“ und „Artikel 30“ treffen „Art. 30“, DSGVO und
+  GDPR gelten als dasselbe Regelwerk.
+- **Keine Rechtsberatung:** Paket und Ansicht sagen das ausdrücklich. Die Abdeckung zeigt, wofür Regeln, Abläufe und
+  Nachweise in Rosetta vorhanden sind, nicht, ob ein Unternehmen die DSGVO einhält. Die Liste ist nicht vollständig.
+- Katalog der DSGVO-Verweise um Art. 7, 12, 14, 16, 18, 19, 20, 21, 24, 34, 37 und 44 ergänzt.
+- Englisch: Paket, Prüfungen und Ansicht vollständig übersetzt; Prüfungen folgen den übersetzten Feldnamen, Verweise
+  heißen dort „GDPR“. Dateinamen in Paket-Abläufen werden jetzt ebenfalls übersetzt.
+- Datenformat nur erweitert: keine neuen Dateien, keine neuen Felder; nichts wird gesendet.
+- Neue Prüfungen: `tests/dsgvo.test.js` (9), gesamt 65 Oberflächen-Prüfungen.
+
+*EN: New compliance pack “Data protection (GDPR)”: 10 standards with article references and 7 workflows (records of
+processing, data subject requests, access, erasure, data breach, processors, check for new projects), 15 mandatory rules
+checked by Rosetta itself. New coverage view per regulation under Standards: for each duty whether rules, a workflow and
+records in the approval log exist. Explicitly no legal advice and no confirmation of compliance.*
+
 ### Update-Schlüssel und Mac-Build (05.12.2026)
 - **Öffentlicher Update-Schlüssel eingebaut** (`pakete/update-schluessel.pub`, gleich in allen drei Apps). Kev hat ihn auf
   dem Release-Mac erzeugt; der private Teil liegt nur dort. Damit erscheinen die automatischen Updates ab dem nächsten

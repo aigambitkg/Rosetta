@@ -408,3 +408,26 @@ dialog.docked.under{display:none!important}
 .mt-more{padding:2px 0}
 .mt-add .field{width:100%;box-sizing:border-box;padding:6px 10px;font-size:.9rem}
 #myTasksAll{justify-self:start;font-size:.85rem}
+/* Abdeckung je Regelwerk (Standards > Abdeckung): kantig, Zustand als Balken links */
+.std-chips .cov-open{margin-left:auto;border-color:var(--brand);font-weight:650}
+.cov-sum{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:10px 12px;margin:0 0 10px}
+.cov-sum-top{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.cov-sum-top b{font-family:var(--font-display);font-size:1.05rem}
+.cov-sum-top span{color:var(--muted);font-size:.85rem}
+.cov-sum .hint{margin:8px 0 0}
+.cov-meter{height:6px;background:var(--panel-2);margin-top:8px;border-radius:var(--r-sm);overflow:hidden}
+.cov-meter i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.cov-pack{margin:0 0 10px}
+.cov-list{display:grid;gap:8px}
+.cov-row{border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:var(--r-sm);background:var(--panel);padding:8px 12px;display:grid;gap:4px}
+.cov-row.regeln{border-left-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.cov-row.ablauf{border-left-color:var(--brand)}
+.cov-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cov-top .ref-tags{margin:0 0 0 auto}
+.cov-state{font-family:var(--font-display);font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--line-strong);border-radius:var(--r-sm);color:var(--muted);white-space:nowrap}
+.cov-state.regeln{color:var(--ink);border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.cov-state.ablauf{color:#fff;background:var(--brand);border-color:var(--brand)}
+.cov-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
+.cov-line .hint{margin:0}
+.cov-k{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.cov-meter i{transition:none}}

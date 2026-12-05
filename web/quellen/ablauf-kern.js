@@ -401,7 +401,7 @@ function normStandards(a){
 /* ---- Compliance-Verweise: optional, for which regulation and article a standard serves (e.g. DSGVO Art. 30).
    Stored as {regelwerk, stelle}; only a label, nothing is checked against the law text. ---- */
 const REF_LAWS=[
-  {law:"DSGVO",en:"GDPR",refs:[["Art. 5","Grundsätze der Verarbeitung","Principles of processing"],["Art. 6","Rechtmäßigkeit der Verarbeitung","Lawfulness of processing"],["Art. 13","Informationspflichten","Information to be provided"],["Art. 15","Auskunftsrecht","Right of access"],["Art. 17","Recht auf Löschung","Right to erasure"],["Art. 25","Datenschutz durch Technikgestaltung","Data protection by design"],["Art. 28","Auftragsverarbeitung","Processor"],["Art. 30","Verzeichnis von Verarbeitungstätigkeiten","Records of processing activities"],["Art. 32","Sicherheit der Verarbeitung","Security of processing"],["Art. 33","Meldung von Datenschutzverletzungen","Notification of a personal data breach"],["Art. 35","Datenschutz-Folgenabschätzung","Data protection impact assessment"]]},
+  {law:"DSGVO",en:"GDPR",refs:[["Art. 5","Grundsätze der Verarbeitung","Principles of processing"],["Art. 6","Rechtmäßigkeit der Verarbeitung","Lawfulness of processing"],["Art. 7","Einwilligung","Conditions for consent"],["Art. 12","Fristen und Form der Antwort","Time limits and form of replies"],["Art. 13","Informationspflichten","Information to be provided"],["Art. 14","Information bei Daten aus anderer Quelle","Information when data come from another source"],["Art. 15","Auskunftsrecht","Right of access"],["Art. 16","Recht auf Berichtigung","Right to rectification"],["Art. 17","Recht auf Löschung","Right to erasure"],["Art. 18","Einschränkung der Verarbeitung","Restriction of processing"],["Art. 19","Mitteilung an Empfänger","Notification of recipients"],["Art. 20","Datenübertragbarkeit","Data portability"],["Art. 21","Widerspruchsrecht","Right to object"],["Art. 24","Verantwortung des Verantwortlichen","Responsibility of the controller"],["Art. 25","Datenschutz durch Technikgestaltung","Data protection by design"],["Art. 28","Auftragsverarbeitung","Processor"],["Art. 30","Verzeichnis von Verarbeitungstätigkeiten","Records of processing activities"],["Art. 32","Sicherheit der Verarbeitung","Security of processing"],["Art. 33","Meldung von Datenschutzverletzungen","Notification of a personal data breach"],["Art. 34","Benachrichtigung der Betroffenen","Communication to the data subject"],["Art. 35","Datenschutz-Folgenabschätzung","Data protection impact assessment"],["Art. 37","Datenschutzbeauftragte","Data protection officer"],["Art. 44","Übermittlung in Drittländer","Transfers to third countries"]]},
   {law:"EU AI Act",en:"EU AI Act",refs:[["Art. 4","KI-Kompetenz","AI literacy"],["Art. 5","Verbotene Praktiken","Prohibited practices"],["Art. 6","Einstufung als Hochrisiko","Classification as high-risk"],["Art. 9","Risikomanagement","Risk management"],["Art. 12","Aufzeichnungspflichten","Record-keeping"],["Art. 13","Transparenz für Betreiber","Transparency for deployers"],["Art. 14","Menschliche Aufsicht","Human oversight"],["Art. 26","Pflichten der Betreiber","Obligations of deployers"],["Art. 50","Transparenzpflichten","Transparency obligations"]]},
   {law:"ISO/IEC 42001",en:"ISO/IEC 42001",refs:[["Kap. 5","Führung und KI-Politik","Leadership and AI policy"],["Kap. 6","Planung, Risiken","Planning, risks"],["Kap. 7","Unterstützung, Kompetenz","Support, competence"],["Kap. 8","Betrieb","Operation"],["Kap. 9","Bewertung der Leistung","Performance evaluation"],["A.2","KI-Richtlinien","Policies related to AI"],["A.3","Interne Organisation","Internal organization"],["A.5","Folgen abschätzen","Assessing impacts"],["A.6","Lebenszyklus von KI-Systemen","AI system life cycle"],["A.7","Daten für KI-Systeme","Data for AI systems"],["A.8","Informationen für Beteiligte","Information for interested parties"],["A.9","Nutzung von KI-Systemen","Use of AI systems"],["A.10","Dritte und Kunden","Third parties and customers"]]},
   {law:"ISO/IEC 27001",en:"ISO/IEC 27001",refs:[["A.5","Organisatorische Maßnahmen","Organizational controls"],["A.6","Personelle Maßnahmen","People controls"],["A.7","Physische Maßnahmen","Physical controls"],["A.8","Technologische Maßnahmen","Technological controls"]]},
@@ -421,6 +421,50 @@ function refsOfRules(items){const out=[];items.forEach(it=>(it.refs||[]).forEach
 const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
   s.keywords.length?{stichworte:s.keywords}:{},(s.refs||[]).length?{verweise:s.refs.map(r=>({regelwerk:r.law,stelle:r.ref}))}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
   hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
+/* ---- Abdeckung: which duties of a regulation have rules, a workflow and evidence. A duty counts as covered when a standard
+   with at least one mandatory rule refers to one of its places. COVERAGE lists the duties in plain words (most common ones for
+   small and medium companies, not the whole law); a regulation without such a list falls back to the places in REF_LAWS.
+   The view says what is on file in Rosetta. It is no legal advice and no confirmation of compliance. ---- */
+const COVERAGE={DSGVO:{pack:"dsgvo",duties:[
+  {id:"grundsaetze",refs:["Art. 5","Art. 6"],de:"Daten nur mit Zweck und Rechtsgrundlage verarbeiten",en:"Process data only with a purpose and a legal basis"},
+  {id:"einwilligung",refs:["Art. 7"],de:"Einwilligungen nachweisen, Widerruf möglich machen",en:"Be able to prove consent and make withdrawal possible"},
+  {id:"anfragen",refs:["Art. 12"],de:"Anfragen von Betroffenen innerhalb eines Monats beantworten",en:"Answer requests from data subjects within one month"},
+  {id:"information",refs:["Art. 13","Art. 14"],de:"Betroffene informieren (Datenschutzhinweis)",en:"Inform data subjects (privacy notice)"},
+  {id:"auskunft",refs:["Art. 15"],de:"Auskunft geben, welche Daten gespeichert sind",en:"Tell people which data is stored about them"},
+  {id:"berichtigung",refs:["Art. 16","Art. 18","Art. 20"],de:"Daten berichtigen, einschränken oder herausgeben",en:"Correct, restrict or hand over data"},
+  {id:"loeschung",refs:["Art. 17"],de:"Daten auf Verlangen löschen",en:"Erase data on request"},
+  {id:"widerspruch",refs:["Art. 21"],de:"Widerspruch beachten, z. B. gegen Werbung",en:"Respect objections, e.g. to advertising"},
+  {id:"zustaendigkeit",refs:["Art. 24","Art. 37"],de:"Zuständigkeit klären, Datenschutzbeauftragte prüfen",en:"Clarify responsibility, check the need for a data protection officer"},
+  {id:"voreinstellungen",refs:["Art. 25"],de:"Datensparsame Voreinstellungen",en:"Data-saving default settings"},
+  {id:"dienstleister",refs:["Art. 28"],de:"Dienstleister nur mit AV-Vertrag",en:"Service providers only with a data processing agreement"},
+  {id:"verzeichnis",refs:["Art. 30"],de:"Verzeichnis der Verarbeitungen führen",en:"Keep the records of processing activities"},
+  {id:"sicherheit",refs:["Art. 32"],de:"Daten schützen (Zugriff, Verschlüsselung)",en:"Protect data (access, encryption)"},
+  {id:"panne",refs:["Art. 33","Art. 34"],de:"Datenpannen melden und dokumentieren",en:"Report and document data breaches"},
+  {id:"folgenabschaetzung",refs:["Art. 35"],de:"Folgenabschätzung bei hohem Risiko",en:"Impact assessment when the risk is high"},
+  {id:"drittland",refs:["Art. 44"],de:"Daten außerhalb der EU nur mit Garantien",en:"Data outside the EU only with safeguards"}]}};
+const lawOf=name=>{const k=normKey(name);return k?REF_LAWS.find(x=>normKey(x.law)===k||normKey(x.en)===k)||null:null;};
+/* "Art. 30 Abs. 1" and "Artikel 30" hit the place "Art. 30"; "Art. 3" does not */
+const refNorm=r=>str(r).trim().toLowerCase().replace(/\s+/g," ").replace(/^art(ikel|icle|\.)?\s*(?=\d)/,"art. ");
+function refHits(ref,place){const a=refNorm(ref),b=refNorm(place);return !!b&&(a===b||(a.startsWith(b)&&!/[0-9a-z]/.test(a.charAt(b.length))));}
+const coverLaws=()=>REF_LAWS.filter(x=>COVERAGE[x.law]||x.refs.length);
+/* entries: lines of the approval log (runs note the references they served in daten.verweise) */
+function coverage(st,lawName,entries){
+  const cat=lawOf(lawName);if(!cat)return null;
+  const names=[cat.law,cat.en],keys=names.map(normKey),cov=COVERAGE[cat.law]||null;
+  const duties=cov?cov.duties:cat.refs.map(([r,de,en])=>({id:r,refs:[r],de,en}));
+  const stds=(st.standards||[]).filter(s=>(s.refs||[]).some(r=>keys.includes(normKey(r.law))));
+  const runs=(entries||[]).filter(e=>e&&(e.art==="lauf"||e.art==="lauf-ohne-klick")&&e.daten&&Array.isArray(e.daten.verweise));
+  const labelHits=(label,place)=>names.some(n=>{const l=str(label).trim();return l.toLowerCase().startsWith(n.toLowerCase()+" ")&&refHits(l.slice(n.length+1),place);});
+  const rows=duties.map(d=>{
+    const ss=stds.filter(s=>s.rules.some(r=>r.required)&&s.refs.some(r=>keys.includes(normKey(r.law))&&d.refs.some(p=>refHits(r.ref,p))));
+    const flows=[];ss.forEach(s=>{const f=s.flowId&&(st.flows||[]).find(x=>x.id===s.flowId&&x.status!=="entwurf");if(f&&!flows.includes(f))flows.push(f);});
+    const must=ss.flatMap(s=>s.rules.filter(r=>r.required));
+    const ev=runs.filter(e=>e.daten.verweise.some(l=>d.refs.some(p=>labelHits(l,p))));
+    return {id:d.id,refs:d.refs,de:d.de,en:d.en,state:!ss.length?"offen":flows.length?"ablauf":"regeln",standards:ss,flows,rules:must.length,checked:must.filter(r=>r.check).length,
+      proofs:ev.length,last:ev.length?ev.map(e=>str(e.zeit)).sort().pop():""};});
+  return {law:cat.law,en:cat.en,catalog:!!cov,pack:cov?cov.pack:"",rows,total:rows.length,covered:rows.filter(r=>r.state!=="offen").length,
+    withFlow:rows.filter(r=>r.state==="ablauf").length,withProof:rows.filter(r=>r.proofs).length};
+}
 /* all standards that apply, including the rules stored at the tools */
 function allStandards(st){
   const own=(st.standards||[]).slice();
