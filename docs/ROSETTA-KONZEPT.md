@@ -234,6 +234,15 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 - **Offen:** Test auf echter Windows-Hardware (Kev, 04.12.2026), signierte Installer, Schlüssel im Schlüsselbund
   des Betriebssystems, weitere KI-Anbieter, ISO-42001-Baustein (Entscheidungen bei Kev).
 
+## Wünsche nach dem Windows-Test (05.12.2026)
+
+- Windows 10 auf echter Hardware getestet (Kev): funktioniert.
+- Umgesetzt (noch unveröffentlicht, siehe Changelog): Compliance-Verweise an Standards (Regelwerk und Artikel, auch im
+  Freigabe-Protokoll), Feld „Meine Aufgaben“ über den Tools, „Vorlagen“ im Hauptfeld und „Aufgaben“ unter „Mehr“,
+  Ansicht mit 1, 2 oder 4 Tabs in allen drei Apps.
+- Naheliegender nächster Schritt, noch nicht geplant: eine Abdeckungsansicht je Regelwerk („welche Artikel sind durch
+  welche Standards belegt“) als Baustein für den ISO-42001-Nachweis.
+
 ## Weitere Ideen (bewusst noch nicht geplant)
 
 1. **API-Modul (opt-in):** Schrittart `senden` für ausgewählte Tools (Slack-Webhook, HubSpot, Notion) mit

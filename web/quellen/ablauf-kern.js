@@ -364,15 +364,35 @@ function normStandards(a){
     const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true,check:null}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false)),check:normCheck(r&&(r.check||r.pruefung))}).filter(r=>r.text);
     return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim().slice(0,120),when:str(s.when||s.wann).trim().slice(0,600),
       toolId:str(s.toolId||s.tool),flowId:str(s.flowId||s.ablauf),keywords:(Array.isArray(s.keywords)?s.keywords:Array.isArray(s.stichworte)?s.stichworte:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
-      rules,updatedAt:Number(s.updatedAt||0)||0};});
+      rules,refs:normRefs(s.refs||s.verweise),updatedAt:Number(s.updatedAt||0)||0};});
 }
+/* ---- Compliance-Verweise: optional, for which regulation and article a standard serves (e.g. DSGVO Art. 30).
+   Stored as {regelwerk, stelle}; only a label, nothing is checked against the law text. ---- */
+const REF_LAWS=[
+  {law:"DSGVO",en:"GDPR",refs:[["Art. 5","Grundsätze der Verarbeitung","Principles of processing"],["Art. 6","Rechtmäßigkeit der Verarbeitung","Lawfulness of processing"],["Art. 13","Informationspflichten","Information to be provided"],["Art. 15","Auskunftsrecht","Right of access"],["Art. 17","Recht auf Löschung","Right to erasure"],["Art. 25","Datenschutz durch Technikgestaltung","Data protection by design"],["Art. 28","Auftragsverarbeitung","Processor"],["Art. 30","Verzeichnis von Verarbeitungstätigkeiten","Records of processing activities"],["Art. 32","Sicherheit der Verarbeitung","Security of processing"],["Art. 33","Meldung von Datenschutzverletzungen","Notification of a personal data breach"],["Art. 35","Datenschutz-Folgenabschätzung","Data protection impact assessment"]]},
+  {law:"EU AI Act",en:"EU AI Act",refs:[["Art. 4","KI-Kompetenz","AI literacy"],["Art. 5","Verbotene Praktiken","Prohibited practices"],["Art. 6","Einstufung als Hochrisiko","Classification as high-risk"],["Art. 9","Risikomanagement","Risk management"],["Art. 12","Aufzeichnungspflichten","Record-keeping"],["Art. 13","Transparenz für Betreiber","Transparency for deployers"],["Art. 14","Menschliche Aufsicht","Human oversight"],["Art. 26","Pflichten der Betreiber","Obligations of deployers"],["Art. 50","Transparenzpflichten","Transparency obligations"]]},
+  {law:"ISO/IEC 42001",en:"ISO/IEC 42001",refs:[["Kap. 5","Führung und KI-Politik","Leadership and AI policy"],["Kap. 6","Planung, Risiken","Planning, risks"],["Kap. 7","Unterstützung, Kompetenz","Support, competence"],["Kap. 8","Betrieb","Operation"],["Kap. 9","Bewertung der Leistung","Performance evaluation"],["A.2","KI-Richtlinien","Policies related to AI"],["A.3","Interne Organisation","Internal organization"],["A.5","Folgen abschätzen","Assessing impacts"],["A.6","Lebenszyklus von KI-Systemen","AI system life cycle"],["A.7","Daten für KI-Systeme","Data for AI systems"],["A.8","Informationen für Beteiligte","Information for interested parties"],["A.9","Nutzung von KI-Systemen","Use of AI systems"],["A.10","Dritte und Kunden","Third parties and customers"]]},
+  {law:"ISO/IEC 27001",en:"ISO/IEC 27001",refs:[["A.5","Organisatorische Maßnahmen","Organizational controls"],["A.6","Personelle Maßnahmen","People controls"],["A.7","Physische Maßnahmen","Physical controls"],["A.8","Technologische Maßnahmen","Technological controls"]]},
+  {law:"NIS2",en:"NIS2",refs:[["Art. 20","Verantwortung der Leitung","Governance"],["Art. 21","Risikomanagement-Maßnahmen","Risk-management measures"],["Art. 23","Meldepflichten","Reporting obligations"]]},
+  {law:"BDSG",en:"BDSG",refs:[["§ 26","Beschäftigtendaten","Employee data"],["§ 38","Datenschutzbeauftragte","Data protection officer"]]},
+  {law:"GoBD",en:"GoBD",refs:[]},
+  {law:"HGB",en:"HGB",refs:[["§ 257","Aufbewahrung von Unterlagen","Retention of records"]]}];
+function normRefs(a){
+  const seen=new Set();
+  return (Array.isArray(a)?a:[]).map(r=>typeof r==="string"?{law:r.trim().slice(0,60),ref:""}:{law:str(r&&(r.law||r.regelwerk)).trim().slice(0,60),ref:str(r&&(r.ref||r.stelle||r.artikel)).trim().slice(0,60)})
+    .filter(r=>r.law&&!seen.has(normKey(r.law+" "+r.ref))&&seen.add(normKey(r.law+" "+r.ref))).slice(0,20);
+}
+const refLabel=r=>(r.law+(r.ref?" "+r.ref:"")).trim();
+/* all compliance references of the standards a set of rules came from, without duplicates */
+const refsText=refs=>refs.map(refLabel).join("; ");
+function refsOfRules(items){const out=[];items.forEach(it=>(it.refs||[]).forEach(r=>out.push(r)));return normRefs(out);}
 const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
-  s.keywords.length?{stichworte:s.keywords}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
+  s.keywords.length?{stichworte:s.keywords}:{},(s.refs||[]).length?{verweise:s.refs.map(r=>({regelwerk:r.law,stelle:r.ref}))}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
   hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
 /* all standards that apply, including the rules stored at the tools */
 function allStandards(st){
   const own=(st.standards||[]).slice();
-  (st.tools||[]).forEach(t=>{if((t.rules||[]).length)own.push({id:"tool:"+t.id,kind:"tool",title:t.name,when:"Immer bei "+t.name,toolId:t.id,flowId:"",keywords:[],rules:t.rules.map(r=>({text:r.text,required:!!r.required,check:r.check||null})),fromTool:true});});
+  (st.tools||[]).forEach(t=>{if((t.rules||[]).length)own.push({id:"tool:"+t.id,kind:"tool",title:t.name,when:"Immer bei "+t.name,toolId:t.id,flowId:"",keywords:[],rules:t.rules.map(r=>({text:r.text,required:!!r.required,check:r.check||null})),refs:[],fromTool:true});});
   return own;
 }
 /* the mandatory rules of a flow: from standards assigned to the flow and, in a guided run (tools=true), from every
@@ -381,7 +401,7 @@ function flowRules(st,f,tools){
   const ids=new Set();if(tools)f.steps.forEach(s=>{[s.kind==="oeffnen"?s.toolId:"",s.kind==="pruefen"?s.toolRules:""].forEach(id=>{const t=id&&(st.tools||[]).find(x=>x.id===id||normKey(x.name)===normKey(id));if(t)ids.add(t.id);});});
   const seen=new Set(),out=[];
   allStandards(st).forEach(s=>{if(!((s.flowId&&s.flowId===f.id)||(s.toolId&&ids.has(s.toolId))))return;
-    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null});});});
+    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null,refs:s.refs||[]});});});
   return out;
 }
 /* short fingerprint of a set of rules: the approval log notes which state of the rules a run was checked against */
@@ -395,7 +415,7 @@ function standardsFor(st,ctx){
 const toolByHost=(st,u)=>{const h=siteOf(u).replace(/^www\./,"");if(!h)return null;return (st.tools||[]).find(t=>{const th=siteOf(t.web||"").replace(/^www\./,"");return th&&(h===th||h.endsWith("."+th)||th.endsWith("."+h));})||null;};
 function standardsText(st){
   const l=allStandards(st);if(!l.length)return "(noch keine Standards hinterlegt)";
-  return l.map(s=>`- ${STD_KINDS[s.kind]} „${s.title}“ (id ${s.id})${s.when?" – gilt: "+s.when:""}${s.toolId&&toolById(s.toolId)?" – Tool "+toolById(s.toolId).name:""}${s.flowId&&flowById(s.flowId)?" – Ablauf "+flowById(s.flowId).title:""}\n`+s.rules.map(r=>`    ${r.required?"[PFLICHT]":"[Empfehlung]"} ${r.text}`).join("\n")).join("\n");
+  return l.map(s=>`- ${STD_KINDS[s.kind]} „${s.title}“ (id ${s.id})${s.when?" – gilt: "+s.when:""}${s.toolId&&toolById(s.toolId)?" – Tool "+toolById(s.toolId).name:""}${s.flowId&&flowById(s.flowId)?" – Ablauf "+flowById(s.flowId).title:""}`+((s.refs||[]).length?`\n    Dient: ${refsText(s.refs)}`:"")+"\n"+s.rules.map(r=>`    ${r.required?"[PFLICHT]":"[Empfehlung]"} ${r.text}`).join("\n")).join("\n");
 }
 
 

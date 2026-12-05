@@ -414,7 +414,7 @@ function stateToFiles(st){
   /* what the AI (MCP server) may read and propose beyond tools, flows and templates; the server only reads this file */
   add("einstellungen/ki-zugriff.json",JSON.stringify({aufgaben:!!st.prefs.kiTasks,protokolle:!!st.prefs.kiNotes,hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Zugriff festgelegt. Anhänge liest die KI nur, wenn sie einzeln freigegeben sind."},null,2)+"\n");
   add("einstellungen/ki-modelle.json",aiToJson(st.prefs.ai));
-  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
+  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,aufgabenfeld:st.prefs.tasksOpen===false?"zu":undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
   add("einstellungen/prompt-raster.json",JSON.stringify(raster,null,2)+"\n");
   add("einstellungen/meine-angaben.json",JSON.stringify(st.prefs.me,null,2)+"\n");
   add("einstellungen/nutzung.json",JSON.stringify(use,null,2)+"\n");
@@ -439,7 +439,7 @@ function filesToState(files){
   const st=defaults();
   const cfg=json("einstellungen/cockpit.json");
   st.prefs.seeds=cfg&&Array.isArray(cfg.eingespielt)?cfg.eingespielt.map(String):[];
-  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;}
+  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;if(cfg.aufgabenfeld==='zu')st.prefs.tasksOpen=false;}
   const me=json("einstellungen/meine-angaben.json");if(Array.isArray(me))st.prefs.me=me;
   const raster=json("einstellungen/prompt-raster.json")||{},use=json("einstellungen/nutzung.json")||{};
   const tools=[];
@@ -3444,7 +3444,7 @@ function movePrompt(id,target){
   const other=promptsOf().find(x=>x.cell===target);
   if(other)other.cell=p.cell;p.cell=target;commit();
 }
-function render(){applyTheme();renderSummary();renderAwayChip();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderToolCard();renderQuick();renderSync();}
+function render(){applyTheme();renderSummary();renderAwayChip();renderMyTasks();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderToolCard();renderQuick();renderSync();}
 
 /* ---------- Toast & confirm ---------- */
 let toastT;
@@ -4260,6 +4260,30 @@ $("#todoArea").addEventListener("click",e=>{
   else if(e.target.closest("[data-ttake]")){t.week=viewWeek;commit();}
   else if(e.target.closest("[data-tdel]")){state.tasks=state.tasks.filter(x=>x!==t);commit();toast("Aufgabe gelöscht");}
 });
+/* ---------- Meine Aufgaben: eigenes Feld über den Tools, auf- und zuklappbar (Wahl in einstellungen/cockpit.json) ----------
+   Zeigt die offenen Aufgaben dieser Woche und offene aus früheren Wochen. Abhaken, neu anlegen, Ablauf starten. */
+const MY_TASKS_MAX=8;
+function renderMyTasks(){
+  const box=$("#myTasks");if(!box)return;
+  box.hidden=!PLAN_OK;if(!PLAN_OK)return;
+  if(box.open!==(state.prefs.tasksOpen!==false))box.open=state.prefs.tasksOpen!==false;
+  const cur=todayKey(),open=state.tasks.filter(t=>!t.done&&t.week<=cur).sort((a,b)=>a.week.localeCompare(b.week));
+  const doneNow=state.tasks.filter(t=>t.done&&t.week===cur).length;
+  $("#myTasksCnt").textContent=open.length?String(open.length):"";
+  $("#myTasksCnt").title=`${open.length} offen${doneNow?`, ${doneNow} erledigt`:""}`;
+  const shown=open.slice(0,MY_TASKS_MAX);
+  $("#myTasksList").innerHTML=shown.length?shown.map(t=>`<li class="mt-item" data-mytask="${esc(t.id)}"><label><input type="checkbox" data-mydone aria-label="Erledigt"><span data-no-i18n>${esc(t.text)}</span></label>${t.week<cur?`<span class="tweek">KW ${weekNum(t.week)}</span>`:""}${taskFlowChip(t)}</li>`).join("")+
+    (open.length>shown.length?`<li class="mt-more"><button class="link-btn" type="button" data-area="todo">+ ${open.length-shown.length} weitere</button></li>`:"")
+    :`<li class="mt-empty">${doneNow?"Alles erledigt für diese Woche.":"Keine offenen Aufgaben."}</li>`;
+}
+if($("#myTasks")){
+  $("#myTasks").addEventListener("toggle",()=>{const o=$("#myTasks").open;if((state.prefs.tasksOpen!==false)!==o){state.prefs.tasksOpen=o;commit();}});
+  $("#myTasksList").addEventListener("change",e=>{if(!e.target.matches("[data-mydone]"))return;const t=state.tasks.find(x=>x.id===e.target.closest("[data-mytask]").dataset.mytask);if(!t)return;
+    t.done=true;t.doneAt=Date.now();const li=e.target.closest("li");li.classList.add("done");setTimeout(commit,250);});
+  $("#myTaskInput").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";return;}if(e.key!=="Enter")return;e.preventDefault();const v=e.target.value.trim();if(!v)return;
+    state.tasks.push(normTasks([{id:uid(),text:v,week:todayKey()}])[0]);e.target.value="";commit();toast("Aufgabe angelegt");});
+  $("#myTasksAll").addEventListener("click",()=>{area="todo";viewWeek=todayKey();render();});
+}
 $("#todoOldAll").addEventListener("click",()=>{const cur=todayKey();let n=0;state.tasks.forEach(t=>{if(!t.done&&t.week<cur){t.week=viewWeek;n++;}});commit();toast(`${n} Aufgabe${n===1?"":"n"} übernommen`);});
 
 /* ---------- Absences, substitutes, protocols, handover ---------- */

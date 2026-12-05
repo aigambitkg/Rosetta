@@ -630,7 +630,8 @@ class Store:
                 continue
             out.append({"id": s_(x.get("id")), "art": s_(x.get("art")) if s_(x.get("art")) in ("prozess", "tool", "szenario") else "prozess",
                         "titel": s_(x.get("titel")).strip(), "wann": s_(x.get("wann")).strip(), "tool": s_(x.get("tool")), "ablauf": s_(x.get("ablauf")),
-                        "stichworte": [s_(k) for k in (x.get("stichworte") or []) if s_(k)], "regeln": norm_rules(x.get("regeln"))})
+                        "stichworte": [s_(k) for k in (x.get("stichworte") or []) if s_(k)], "regeln": norm_rules(x.get("regeln")),
+                        "verweise": norm_refs(x.get("verweise"))})
         return out
 
     def pseudo_config(self):
@@ -1145,6 +1146,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"art": {"type": "string", "enum": ["prozess", "tool", "szenario"]}, "titel": {"type": "string"}, "wann": {"type": "string"},
                                                        "tool": {"type": "string"}, "stichworte": {"type": "array", "items": {"type": "string"}},
                                                        "pflicht": {"type": "array", "items": {"type": "string"}}, "empfehlungen": {"type": "array", "items": {"type": "string"}},
+                                                       "verweise": {"type": "array", "description": "optional: Compliance-Verweise, z. B. {regelwerk: 'DSGVO', stelle: 'Art. 30'}",
+                                                                    "items": {"type": "object", "properties": {"regelwerk": {"type": "string"}, "stelle": {"type": "string"}}}},
                                                        "hinweis": {"type": "string"}}, "required": ["art", "titel", "pflicht"]},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
     {"name": "protokoll_vorschlagen", "description": "Schlägt ein Protokoll oder eine Notiz vor (nur wenn Protokolle erlaubt sind). art: protokoll oder notiz; optional ablauf_id.",
@@ -1664,18 +1667,36 @@ def h_prop_note(srv, c, a):
     return srv.propose("protokoll", {"titel": titel, "text": text, "art": art, "ablauf_id": fid}, a)
 
 
+def norm_refs(raw):
+    """Compliance-Verweise of a standard (e.g. DSGVO Art. 30): only labels, like in the page (normRefs)."""
+    out, seen = [], set()
+    for r in raw if isinstance(raw, list) else []:
+        law, ref = (s_(r), "") if isinstance(r, str) else (s_((r or {}).get("regelwerk")), s_((r or {}).get("stelle"))) if isinstance(r, dict) else ("", "")
+        law, ref = law.strip()[:60], ref.strip()[:60]
+        k = norm_key(law + " " + ref)
+        if law and k not in seen:
+            seen.add(k)
+            out.append({"regelwerk": law, "stelle": ref})
+    return out[:20]
+
+
+def ref_label(r):
+    return (r["regelwerk"] + (" " + r["stelle"] if r["stelle"] else "")).strip()
+
+
 def h_standards(srv, c, a):
     q, tool = norm_key(s_(a.get("thema"))), s_(a.get("tool"))
     t = c.tool(tool) if tool else None
     items = srv.store.standards() + [{"id": "tool:" + x["id"], "art": "tool", "titel": x["name"], "wann": "Immer bei " + x["name"], "tool": x["id"],
-                                      "ablauf": "", "stichworte": [], "regeln": x["rules"]} for x in c.tools if x["rules"]]
+                                      "ablauf": "", "stichworte": [], "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
     if t:
         items = [x for x in items if x["tool"] == t["id"] or x["art"] != "tool"]
     if q:
         items = [x for x in items if q in norm_key(x["titel"] + " " + x["wann"] + " " + " ".join(x["stichworte"]) + " " + " ".join(r["text"] for r in x["regeln"]))] or items
     return as_data({"regel": "Pflicht-Regeln sind immer einzuhalten. Kannst du eine nicht einhalten, frag die Person, statt weiterzumachen.",
                     "standards": [{"id": x["id"], "art": x["art"], "titel": x["titel"], "gilt": x["wann"],
-                                   "pflicht": [r["text"] for r in x["regeln"] if r["pflicht"]], "empfehlungen": [r["text"] for r in x["regeln"] if not r["pflicht"]]} for x in items]})
+                                   "pflicht": [r["text"] for r in x["regeln"] if r["pflicht"]], "empfehlungen": [r["text"] for r in x["regeln"] if not r["pflicht"]],
+                                   **({"dient": [ref_label(r) for r in x["verweise"]]} if x["verweise"] else {})} for x in items]})
 
 
 def h_prop_std(srv, c, a):
@@ -1689,7 +1710,8 @@ def h_prop_std(srv, c, a):
     t = c.tool(s_(a.get("tool"))) if a.get("tool") else None
     return srv.propose("standard", {"art": art, "titel": titel, "wann": s_(a.get("wann")).strip()[:600], "tool": t["id"] if t else "",
                                     "stichworte": [s_(k).strip()[:40] for k in (a.get("stichworte") or []) if s_(k).strip()][:20],
-                                    "regeln": [{"text": x, "pflicht": True} for x in must] + [{"text": x, "pflicht": False} for x in nice]}, a)
+                                    "regeln": [{"text": x, "pflicht": True} for x in must] + [{"text": x, "pflicht": False} for x in nice],
+                                    **({"verweise": norm_refs(a.get("verweise"))} if norm_refs(a.get("verweise")) else {})}, a)
 
 
 EXTRA = {"standards_lesen": h_standards, "standard_vorschlagen": h_prop_std, "ki_zugriff": h_access, "aufgaben_lesen": h_tasks, "protokolle_auflisten": h_notes, "protokoll_lesen": h_note,

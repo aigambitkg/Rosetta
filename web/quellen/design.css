@@ -367,3 +367,44 @@ dialog.docked.under{display:none!important}
 .mgmt-hints{margin:0;padding:0 0 0 18px;display:grid;gap:4px}
 .mgmt-row{grid-template-columns:minmax(160px,2.4fr) 70px 100px 130px minmax(120px,1.2fr)}
 .mgmt-row2{grid-template-columns:minmax(160px,2fr) 90px minmax(160px,2fr)}
+/* Compliance-Verweise an Standards: kantige Marken, Vorschläge zum Anklicken */
+.ref-tags{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}
+.ref-tag{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-display);font-size:.74rem;font-weight:700;letter-spacing:.02em;padding:2px 7px;border:1px solid color-mix(in srgb,var(--brand) 45%,var(--line));border-left:3px solid var(--brand);border-radius:var(--r-sm);background:color-mix(in srgb,var(--brand) 8%,var(--panel));color:var(--ink)}
+.ref-del{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;font-size:.95rem;line-height:1;padding:0 2px}
+.ref-del:hover{color:var(--ink)}
+.ref-add{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ref-add .field{flex:1 1 160px;min-width:0}
+.ref-suggest{display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-height:136px;overflow:auto;padding-right:2px}
+.ref-suggest>.hint{flex-basis:100%}
+.ref-pick{border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);border-radius:var(--r-sm);padding:3px 8px;font:inherit;font-size:.8rem;cursor:pointer;transition:background-color .15s,border-color .15s}
+.ref-pick:hover{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--panel))}
+.ref-pick b{font-family:var(--font-display);font-weight:700}
+.ref-pick span{color:var(--muted)}
+.ref-box summary small{font-weight:400;color:var(--muted)}
+.std-law{width:auto;padding:3px 8px;font-size:.85rem}
+/* Meine Aufgaben: eigenes Feld über den Tools, klappt unterhalb auf */
+.my-tasks{margin-bottom:0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.my-tasks>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;user-select:none}
+.my-tasks>summary::-webkit-details-marker{display:none}
+.my-tasks>summary:hover{background:color-mix(in srgb,var(--line) 30%,transparent)}
+.my-tasks>summary h2{margin:0;display:flex;align-items:center;gap:10px;text-transform:uppercase;font-size:.78rem;letter-spacing:.16em;font-weight:700;color:var(--muted)}
+.my-tasks>summary h2::before{content:"";width:10px;height:10px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 55%,55% 100%,0 100%);flex:none}
+.my-tasks>summary .chev{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin:0 2px}
+.my-tasks[open]>summary .chev{transform:rotate(45deg)}
+.mt-cnt{margin-left:auto;font-family:var(--font-display);font-weight:800;font-size:.78rem;min-width:22px;text-align:center;padding:1px 6px;border-radius:var(--r-sm);background:var(--gold);color:#0B1A1F}
+.mt-cnt:empty{display:none}
+.mt-body{display:grid;gap:8px;padding:0 12px 12px}
+.mt-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mt-item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:.9rem;line-height:1.35;transition:opacity .25s}
+.mt-item:last-child{border-bottom:0}
+.mt-item label{display:flex;gap:8px;align-items:flex-start;flex:1 1 160px;min-width:0;cursor:pointer}
+.mt-item label input{margin-top:3px;flex:none}
+.mt-item label span{overflow-wrap:anywhere}
+.mt-item.done{opacity:.4}
+.mt-item.done span{text-decoration:line-through}
+.mt-item .tweek{font-size:.72rem;color:var(--muted);font-family:var(--font-display);font-weight:700}
+.mt-item .todo-flow{font-size:.78rem;margin-left:22px}
+.mt-empty{color:var(--muted);font-size:.88rem;padding:4px 0}
+.mt-more{padding:2px 0}
+.mt-add .field{width:100%;box-sizing:border-box;padding:6px 10px;font-size:.9rem}
+#myTasksAll{justify-self:start;font-size:.85rem}

@@ -172,6 +172,17 @@ namespace Rosetta
 
         readonly WebView2 web = new WebView2();
         readonly Panel host = new Panel { Dock = DockStyle.Fill };
+        // split view: 1, 2 or 4 tabs at once. All pages stay children of host; Arrange() only sets bounds and visibility,
+        // so no web view is ever moved to another parent.
+        static readonly Color Gold = Color.FromArgb(0xd4, 0xaf, 0x37);
+        static readonly Color Dark = Color.FromArgb(0x0d, 0x23, 0x29);
+        WebTab homeTab;
+        int layout = 1, focusSlot;
+        readonly WebTab[] slots = new WebTab[4];
+        readonly List<WebTab> mru = new List<WebTab>();
+        readonly Label[] emptyPanes = new Label[4];
+        readonly Panel[] focusMarks = new Panel[4];
+        readonly Dictionary<int, ToolStripButton> layoutButtons = new Dictionary<int, ToolStripButton>();
         readonly ToolStrip strip = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, RenderMode = ToolStripRenderMode.System, Padding = new Padding(6, 2, 6, 2) };
         ToolStripButton homeButton;
         readonly Timer watchTimer = new Timer { Interval = 2000 };
@@ -192,12 +203,28 @@ namespace Rosetta
             EnsureFolders();
             BuildStrip();
             web.Dock = DockStyle.Fill;
-            host.Controls.Add(web);
+            var homePage = new Panel { BackColor = Color.FromArgb(0xf6, 0xf3, 0xec) };
+            homePage.Controls.Add(web);
+            homeTab = new WebTab { Id = 0, Title = "Rosetta", Page = homePage, View = web, Button = homeButton };
+            host.Controls.Add(homePage);
+            for (var i = 0; i < 4; i++)
+            {
+                emptyPanes[i] = new Label { Visible = false, TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(0xf6, 0xf3, 0xec),
+                    ForeColor = Color.FromArgb(0x5b, 0x6b, 0x70), Font = new Font("Segoe UI", 10f) };
+                focusMarks[i] = new Panel { Visible = false, BackColor = Dark };
+                host.Controls.Add(emptyPanes[i]);
+                host.Controls.Add(focusMarks[i]);
+            }
+            host.BackColor = Dark;
+            host.Resize += (s, e) => Arrange();
+            web.GotFocus += (s, e) => FocusPage(homeTab);
+            int saved; layout = int.TryParse(Json.Str(config, "ansicht"), out saved) && (saved == 2 || saved == 4) ? saved : 1;
             Controls.Add(host);
             Controls.Add(strip);
             KeyPreview = true;
             KeyDown += OnKey;
             Load += async (s, e) => await InitMain();
+            ShowPage(homeTab);
             watchTimer.Tick += (s, e) => Watch();
         }
 
@@ -762,6 +789,16 @@ namespace Rosetta
             menu.DropDownItems.Add("Rosetta entfernen …", null, (s, e) => Uninstall());
             menu.DropDownItems.Add("Beenden", null, (s, e) => Close());
             strip.Items.Add(menu);
+            // right-aligned items line up from the right: menu, then 4, 2, 1
+            foreach (var n in new[] { 4, 2, 1 })
+            {
+                var k = n;
+                var b = new ToolStripButton(n == 1 ? "1 Tab" : n + " Tabs") { Alignment = ToolStripItemAlignment.Right, ForeColor = Color.White,
+                    ToolTipText = (n == 1 ? Tr("Ein Tab", "One tab") : n == 2 ? Tr("Zwei Tabs nebeneinander", "Two tabs side by side") : Tr("Vier Tabs im Raster", "Four tabs in a grid")) + " (Strg+" + n + ")" };
+                b.Click += (s, e) => SetLayout(k);
+                layoutButtons[n] = b;
+                strip.Items.Add(b);
+            }
         }
 
         string TabTitle(WebTab t)
@@ -771,19 +808,131 @@ namespace Rosetta
         }
         static string HostOf(string url) { try { return new Uri(url).Host.ToLowerInvariant(); } catch { return ""; } }
 
-        void ShowHome()
+        void ShowHome() { ShowPage(homeTab); }
+        void ShowTab(WebTab t) { ShowPage(t); }
+        WebTab FocusedPage() { return slots[focusSlot]; }
+
+        // The same rules in all three apps: a tab already on screen gets the focus; otherwise it goes into an empty pane,
+        // else into the focused pane, but never silently over Rosetta itself (then into the pane used longest ago).
+        void ShowPage(WebTab t)
         {
-            foreach (var t in tabs) { t.Page.Visible = false; t.Button.Checked = false; }
-            web.Visible = true; homeButton.Checked = true;
-            Text = "Rosetta";
-            web.Focus();
+            var at = Array.IndexOf(slots, t);
+            if (at >= 0 && at < layout) focusSlot = at;
+            else
+            {
+                var target = -1;
+                for (var i = 0; i < layout && target < 0; i++) if (slots[i] == null) target = i;
+                if (target < 0 && layout > 1 && slots[focusSlot] == homeTab)
+                {
+                    var worst = -1;
+                    for (var i = 0; i < layout; i++)
+                    {
+                        if (slots[i] == homeTab) continue;
+                        var r = mru.IndexOf(slots[i]); if (r < 0) r = 99;
+                        if (r > worst) { worst = r; target = i; }
+                    }
+                }
+                if (target < 0) target = focusSlot;
+                slots[target] = t; focusSlot = target;
+            }
+            Touch(t);
+            Arrange();
+            if (t.View != null) t.View.Focus();
         }
-        void ShowTab(WebTab t)
+        void Touch(WebTab t) { mru.Remove(t); mru.Insert(0, t); }
+        void FocusPage(WebTab t)
         {
-            web.Visible = false; homeButton.Checked = false;
-            foreach (var o in tabs) { o.Page.Visible = o == t; o.Button.Checked = o == t; }
-            Text = TabTitle(t) + " · Rosetta";
-            t.View.Focus();
+            var at = Array.IndexOf(slots, t);
+            if (at < 0 || at >= layout || at == focusSlot) return;
+            focusSlot = at; Touch(t); Arrange();
+        }
+        void SetLayout(int n)
+        {
+            if (n != 1 && n != 2 && n != 4) return;
+            if (n != layout)
+            {
+                var cur = slots[focusSlot];
+                var order = new List<WebTab>();
+                if (cur != null) order.Add(cur);
+                for (var i = 0; i < layout; i++) if (slots[i] != null && !order.Contains(slots[i])) order.Add(slots[i]);
+                foreach (var t in mru) if (!order.Contains(t)) order.Add(t);
+                layout = n;
+                for (var i = 0; i < 4; i++) slots[i] = i < n && i < order.Count ? order[i] : null;
+                focusSlot = 0;
+                config["ansicht"] = n;
+                try { SaveConfig(); } catch { }
+            }
+            Arrange();
+        }
+        void ForgetPage(WebTab t)
+        {
+            mru.Remove(t);
+            for (var i = 0; i < 4; i++)
+            {
+                if (slots[i] != t) continue;
+                WebTab next = null;
+                foreach (var m in mru) if (Array.IndexOf(slots, m) < 0 || Array.IndexOf(slots, m) >= layout) { next = m; break; }
+                slots[i] = next ?? (layout == 1 ? homeTab : null);
+            }
+            Arrange();
+        }
+        void Arrange()
+        {
+            if (homeTab == null) return;
+            var r = host.ClientRectangle;
+            const int gap = 2, mark = 3;
+            var rects = new Rectangle[layout];
+            if (layout == 1) rects[0] = r;
+            else
+            {
+                int w1 = (r.Width - gap) / 2, w2 = r.Width - gap - w1;
+                int h1 = layout == 4 ? (r.Height - gap) / 2 : r.Height, h2 = r.Height - gap - h1;
+                rects[0] = new Rectangle(r.X, r.Y, w1, h1);
+                rects[1] = new Rectangle(r.X + w1 + gap, r.Y, w2, h1);
+                if (layout == 4)
+                {
+                    rects[2] = new Rectangle(r.X, r.Y + h1 + gap, w1, h2);
+                    rects[3] = new Rectangle(r.X + w1 + gap, r.Y + h1 + gap, w2, h2);
+                }
+            }
+            var all = new List<WebTab> { homeTab }; all.AddRange(tabs);
+            foreach (var t in all)
+            {
+                var at = Array.IndexOf(slots, t);
+                var on = at >= 0 && at < layout;
+                if (on)
+                {
+                    var b = rects[at];
+                    t.Page.Bounds = layout > 1 ? new Rectangle(b.X, b.Y + mark, b.Width, b.Height - mark) : b;
+                }
+                t.Page.Visible = on;
+                t.Button.Checked = on;
+            }
+            for (var i = 0; i < 4; i++)
+            {
+                var on = i < layout;
+                focusMarks[i].Visible = on && layout > 1;
+                emptyPanes[i].Visible = on && slots[i] == null;
+                if (!on) continue;
+                focusMarks[i].Bounds = new Rectangle(rects[i].X, rects[i].Y, rects[i].Width, mark);
+                focusMarks[i].BackColor = i == focusSlot ? Gold : Dark;
+                emptyPanes[i].Bounds = rects[i];
+                emptyPanes[i].Text = Tr("Hier erscheint das nächste Tool, das du öffnest.\nOder wähle oben einen Tab.", "The next tool you open appears here.\nOr choose a tab above.");
+                focusMarks[i].BringToFront();
+            }
+            foreach (var kv in layoutButtons) kv.Value.Checked = kv.Key == layout;
+            var f = slots[focusSlot];
+            Text = f == null || f == homeTab ? "Rosetta" : TabTitle(f) + " · Rosetta";
+        }
+        // German or English for the few texts of the window itself, after the language chosen in Rosetta
+        string Tr(string de, string en)
+        {
+            try
+            {
+                var c = Json.Obj(Json.Dec(File.ReadAllText(Path.Combine(dataDir ?? "", "einstellungen", "cockpit.json"), Encoding.UTF8)));
+                return Json.Str(c, "sprache") == "en" ? en : de;
+            }
+            catch { return de; }
         }
 
         void OpenTab(string url, string title)
@@ -805,7 +954,7 @@ namespace Rosetta
         async Task<WebTab> AddTab(string url, string title, bool show, CoreWebView2NewWindowRequestedEventArgs opener = null)
         {
             var t = new WebTab { Id = ++tabSeq, Site = url != null ? HostOf(url) : "", Title = title ?? "" };
-            t.Page = new Panel { Dock = DockStyle.Fill, Visible = false, BackColor = Color.White };
+            t.Page = new Panel { Visible = false, BackColor = Color.White };
             var bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, RenderMode = ToolStripRenderMode.System, Dock = DockStyle.Top };
             t.View = new WebView2 { Dock = DockStyle.Fill };
             var back = new ToolStripButton("◀") { ToolTipText = "Zurück" };
@@ -822,6 +971,8 @@ namespace Rosetta
             var close = new ToolStripButton("Tab schließen") { Alignment = ToolStripItemAlignment.Right };
             close.Click += (s, e) => CloseTab(t);
             bar.Items.AddRange(new ToolStripItem[] { back, fwd, rel, addr, close, ext, home });
+            bar.MouseDown += (s, e) => FocusPage(t);
+            t.View.GotFocus += (s, e) => FocusPage(t);
             t.Page.Controls.Add(t.View);
             t.Page.Controls.Add(bar);
             host.Controls.Add(t.Page);
@@ -829,14 +980,14 @@ namespace Rosetta
             t.Button.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right || e.Button == MouseButtons.Middle) CloseTab(t); else ShowTab(t); };
             strip.Items.Insert(1 + tabs.Count, t.Button);
             tabs.Add(t);
-            if (show) ShowTab(t);
+            if (show) ShowTab(t); else Arrange();
             await t.View.EnsureCoreWebView2Async(await TabEnvironment());
             var cw = t.View.CoreWebView2;
             cw.Settings.AreDevToolsEnabled = false;
             cw.DocumentTitleChanged += (s, e) =>
             {
                 t.Button.Text = Short(TabTitle(t));
-                if (t.Page.Visible) Text = TabTitle(t) + " · Rosetta";
+                if (FocusedPage() == t) Text = TabTitle(t) + " · Rosetta";
             };
             cw.SourceChanged += (s, e) => { addr.Text = cw.Source; var h = HostOf(cw.Source); if (h != "") t.Site = h; };
             cw.NavigationStarting += (s, e) =>
@@ -879,25 +1030,24 @@ namespace Rosetta
         void CloseTab(WebTab t)
         {
             if (!tabs.Contains(t)) return;
-            var wasVisible = t.Page.Visible;
             tabs.Remove(t);
             strip.Items.Remove(t.Button);
             host.Controls.Remove(t.Page);
             t.View.Dispose();
             t.Page.Dispose();
-            if (wasVisible) ShowHome();
+            ForgetPage(t);
         }
 
         void OnKey(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.F5 && web.Visible) { _ = LoadPage(); e.Handled = true; }
-            else if (e.Control && e.KeyCode == Keys.W) { var t = tabs.FirstOrDefault(x => x.Page.Visible); if (t != null) { CloseTab(t); e.Handled = true; } }
+            if (e.KeyCode == Keys.F5 && FocusedPage() == homeTab) { _ = LoadPage(); e.Handled = true; }
+            else if (e.Control && (e.KeyCode == Keys.D1 || e.KeyCode == Keys.D2 || e.KeyCode == Keys.D4)) { SetLayout(e.KeyCode == Keys.D1 ? 1 : e.KeyCode == Keys.D2 ? 2 : 4); e.Handled = true; }
+            else if (e.Control && e.KeyCode == Keys.W) { var t = FocusedPage(); if (t != null && t != homeTab) { CloseTab(t); e.Handled = true; } }
             else if (e.Control && e.KeyCode == Keys.Tab && tabs.Count > 0)
             {
-                var order = new List<WebTab> { null }; order.AddRange(tabs);
-                var cur = order.FindIndex(x => x == null ? web.Visible : x.Page.Visible);
-                var next = order[(cur + (e.Shift ? order.Count - 1 : 1)) % order.Count];
-                if (next == null) ShowHome(); else ShowTab(next);
+                var order = new List<WebTab> { homeTab }; order.AddRange(tabs);
+                var cur = Math.Max(0, order.IndexOf(FocusedPage()));
+                ShowPage(order[(cur + (e.Shift ? order.Count - 1 : 1)) % order.Count]);
                 e.Handled = true;
             }
         }

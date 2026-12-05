@@ -8,6 +8,29 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Wünsche nach dem Windows-Test (05.12.2026)
+- **Compliance-Verweise an Standards (optional).** Im Standard-Editor unter „Compliance-Verweise“ Regelwerk wählen
+  (DSGVO, EU AI Act, ISO/IEC 42001, ISO/IEC 27001, NIS2, BDSG, GoBD, HGB oder ein eigenes) und den Artikel anklicken
+  oder eintragen, z. B. „DSGVO Art. 30“. Die Verweise stehen an der Karte des Standards, lassen sich nach Regelwerk
+  filtern und erscheinen im **Freigabe-Protokoll** (Text und Daten, damit auch im PDF- und CSV-Export): bei jeder
+  Änderung des Standards und bei jedem Lauf, dessen Pflicht-Regeln aus dem Standard kommen („Dient: DSGVO Art. 33“).
+  Gespeichert als `verweise` in `einstellungen/standards.json`; alte Dateien bleiben gültig. Der MCP-Server gibt
+  die Verweise in `standards_lesen` als `dient` aus und nimmt sie in `standard_vorschlagen` an. Nur Zuordnung:
+  Rosetta prüft nichts gegen den Gesetzestext.
+- **Feld „Meine Aufgaben“ über den Tools.** Zeigt die offenen Aufgaben dieser Woche und liegen gebliebene aus
+  früheren Wochen (mit KW), zum Abhaken, mit Ablauf-Start und Eingabe für neue Aufgaben. Auf- und zuklappbar,
+  die Wahl steht in `einstellungen/cockpit.json` (`aufgabenfeld`).
+- **Hauptfeld:** „Vorlagen“ steht jetzt neben Start, Abläufe und Standards; „Aufgaben“ ist unter „Mehr“.
+- **Ansicht mit 1, 2 oder 4 Tabs** in den Apps für Mac, Windows und Linux: Knöpfe „1 Tab“, „2 Tabs“, „4 Tabs“ in der
+  Tab-Leiste (Tastenkürzel Strg/⌘ + 1, 2, 4). Ein Klick in ein Feld macht es zum Ziel für den nächsten Tab, ein neues
+  Tool ersetzt Rosetta nie ungefragt. Die Wahl bleibt gespeichert. Auf dem Mac hat Rosetta dafür eine eigene
+  Tab-Leiste statt der macOS-Fenster-Tabs (Tabs lassen sich nicht mehr als eigenes Fenster herausziehen).
+- Neue Prüfungen: `tests/verweise-aufgaben.test.js` (7) und `tests/ansicht_test.py` (Regeln der geteilten Ansicht).
+
+*EN: Optional compliance references on standards (regulation and article, shown on the standard, filterable, written to
+the approval log and its exports); a collapsible "My tasks" panel above the tools; Templates in the main tabs, Tasks
+under More; split view with 1, 2 or 4 tabs in the Mac, Windows and Linux apps (remembered; Mac now uses its own tab bar).*
+
 ### Erklärvideo auf der Landingpage
 - **Neuer Bereich „Rosetta in 100 Sekunden“** direkt nach „Was ist Rosetta?“ (`#video`), auf der deutschen Seite das
   deutsche Video (1:40), auf der englischen das englische (1:38), beide mit Stimme und eingeblendeten Untertiteln.
