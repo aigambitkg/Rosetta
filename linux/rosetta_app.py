@@ -11,6 +11,7 @@ internet resources. The only thing this program sends is a "KI fragen" step that
 model (Ollama on this computer) or, if the flow is released for it, to Anthropic. Keys stay in the system keyring.
 Tools and websites can open in tabs inside the window. Each tab is a separate browser view with its own
 storage (logins stay in ~/.local/share/rosetta/web); it never sees Rosetta's data or messages.
+The view shows 1, 2 or 4 tabs at once (buttons "1 Tab", "2 Tabs", "4 Tabs" in the title bar, remembered in the settings).
 """
 import json
 import os
@@ -111,6 +112,144 @@ def save_config(cfg):
     write_atomic(CONFIG_FILE, json.dumps(cfg, indent=2, ensure_ascii=False))
 
 
+# ---------- split view: 1, 2 or 4 tabs side by side ----------
+PANE_CSS = b"""
+.rosetta-pane { border-top: 3px solid transparent; background: #f6f3ec; }
+.rosetta-pane.focus { border-top-color: #d4af37; }
+.rosetta-split { background: #0d2329; }
+.rosetta-empty { color: #5b6b70; }
+"""
+LAYOUTS = {1: [(0, 0)], 2: [(0, 0), (1, 0)], 4: [(0, 0), (1, 0), (0, 1), (1, 1)]}
+
+
+class Panes:
+    """Shows up to four tab records at once. A record is the notebook page (an empty box) that carries
+    .content (the widget to show), .view, .tab_id, .site and .title. The notebook is only the tab bar.
+    Rules, the same in all three apps: a tab already on screen gets the focus; otherwise it goes into an empty pane,
+    else into the focused pane, but never silently over Rosetta itself (then the pane used longest ago)."""
+
+    def __init__(self, app, layout):
+        self.app = app
+        self.layout = layout if layout in LAYOUTS else 1
+        self.grid = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=2, column_spacing=2)
+        self.grid.get_style_context().add_class("rosetta-split")
+        self.frames = []
+        for _ in range(4):
+            f = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
+            f.get_style_context().add_class("rosetta-pane")
+            f.empty = Gtk.Label(label="", wrap=True, justify=Gtk.Justification.CENTER)
+            f.empty.get_style_context().add_class("rosetta-empty")
+            self.frames.append(f)
+        self.slots = [None] * 4
+        self.focus = 0
+        self.mru = []
+        self.busy = False
+
+    def visible(self):
+        return [r for r in self.slots[:self.layout] if r is not None]
+
+    def touch(self, rec):
+        if rec in self.mru:
+            self.mru.remove(rec)
+        self.mru.insert(0, rec)
+
+    def show(self, rec):
+        n, home = self.layout, self.app.home
+        if rec in self.slots[:n]:
+            self.focus = self.slots.index(rec)
+        else:
+            free = [i for i in range(n) if self.slots[i] is None]
+            if free:
+                target = free[0]
+            elif n > 1 and self.slots[self.focus] is home:
+                rank = lambda i: self.mru.index(self.slots[i]) if self.slots[i] in self.mru else 99
+                target = max((i for i in range(n) if self.slots[i] is not home), key=rank)
+            else:
+                target = self.focus
+            self.slots[target] = rec
+            self.focus = target
+        self.touch(rec)
+        self.apply()
+
+    def focus_rec(self, rec):
+        if self.busy or rec not in self.slots[:self.layout]:
+            return
+        i = self.slots.index(rec)
+        if i != self.focus:
+            self.focus = i
+            self.touch(rec)
+            self.apply()
+
+    def set_layout(self, n):
+        if n not in LAYOUTS or n == self.layout:
+            self.apply()
+            return
+        cur = self.slots[self.focus] if self.focus < self.layout else None
+        order = ([cur] if cur else []) + [r for r in self.slots[:self.layout] if r and r is not cur]
+        order += [r for r in self.mru if r not in order]
+        self.layout = n
+        self.slots = (order[:n] + [None] * 4)[:4]
+        self.focus = 0
+        self.apply()
+        self.app.config["ansicht"] = n
+        save_config(self.app.config)
+
+    def forget(self, rec):
+        if rec in self.mru:
+            self.mru.remove(rec)
+        for i in range(4):
+            if self.slots[i] is rec:
+                rest = [r for r in self.mru if r not in self.slots[:self.layout]]
+                self.slots[i] = rest[0] if rest else (self.app.home if self.layout == 1 else None)
+        self.apply()
+
+    def apply(self):
+        self.busy = True
+        try:
+            n = self.layout
+            want = [(self.slots[i].content if self.slots[i] is not None else self.frames[i].empty) if i < n else None for i in range(4)]
+            # only views that change their place are moved; a moved web view is redrawn right after
+            moved = []
+            for i, f in enumerate(self.frames):
+                for child in f.get_children():
+                    if child is not want[i]:
+                        f.remove(child)
+            for i, f in enumerate(self.frames):
+                if want[i] is not None and want[i].get_parent() is not f:
+                    if want[i].get_parent():
+                        want[i].get_parent().remove(want[i])
+                    f.pack_start(want[i], True, True, 0)
+                    moved.append(want[i])
+                attached = f.get_parent() is self.grid
+                pos = LAYOUTS[n][i] if i < n else None
+                if attached and (pos is None or (self.grid.child_get_property(f, "left-attach"), self.grid.child_get_property(f, "top-attach")) != pos):
+                    self.grid.remove(f)
+                    attached = False
+                if pos is not None and not attached:
+                    self.grid.attach(f, pos[0], pos[1], 1, 1)
+                if pos is not None:
+                    if want[i] is f.empty:
+                        f.empty.set_text(self.app.tr("Hier erscheint das nächste Tool, das du öffnest.\nOder wähle oben einen Tab.",
+                                                     "The next tool you open appears here.\nOr choose a tab above."))
+                    ctx = f.get_style_context()
+                    (ctx.add_class if n > 1 and i == self.focus else ctx.remove_class)("focus")
+                    f.show_all()
+            for w in moved:
+                GLib.idle_add(lambda w=w: w.queue_resize() or w.queue_draw() or False)
+            rec = self.slots[self.focus]
+            if rec is not None:
+                num = self.app.tabs.page_num(rec)
+                if num >= 0 and self.app.tabs.get_current_page() != num:
+                    self.app.tabs.set_current_page(num)
+                title = (rec.view.get_title() or rec.title or rec.site) if rec is not self.app.home else ""
+                self.app.window.set_title(f"{title} · Rosetta" if title else "Rosetta")
+            for k, b in self.app.layout_buttons.items():
+                if b.get_active() != (k == n):
+                    b.set_active(k == n)
+        finally:
+            self.busy = False
+
+
 # ---------- data folder and cloud sync ----------
 # A folder that a sync program mirrors to the cloud (OneDrive, Dropbox, Nextcloud …) would move Rosetta's data off this
 # computer without Rosetta sending anything. Rosetta names the service it recognizes and offers a local folder instead.
@@ -202,13 +341,25 @@ class RosettaApp:
         if os.path.exists(icon):
             self.window.set_icon_from_file(icon)
         self.window.set_titlebar(self.build_header())
+        # the notebook is only the tab bar; its pages are empty records, the views themselves sit in self.panes
+        self.home = Gtk.Box()
+        self.home.content, self.home.view, self.home.tab_id, self.home.site, self.home.title = self.web, self.web, 0, "", "Rosetta"
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.tabs.set_show_tabs(False)
-        self.tabs.append_page(self.web, self.tab_label("Rosetta", None))
+        self.tabs.append_page(self.home, self.tab_label("Rosetta", None))
+        self.panes = Panes(self, self.config.get("ansicht", 1))
         self.tabs.connect("switch-page", self.on_switch_tab)
+        self.web.connect("focus-in-event", lambda *_: self.panes.focus_rec(self.home) or False)
+        css = Gtk.CssProvider()
+        css.load_from_data(PANE_CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.web_context = None
         self.tab_seq = 0
-        self.window.add(self.tabs)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        body.pack_start(self.tabs, False, False, 0)
+        body.pack_start(self.panes.grid, True, True, 0)
+        self.window.add(body)
+        self.panes.show(self.home)
         self.window.connect("destroy", Gtk.main_quit)
         self.window.connect("key-press-event", self.on_key)
         self.window.show_all()
@@ -591,7 +742,7 @@ class RosettaApp:
         elif kind == "tabRun":
             self.tab_run(body)
         elif kind == "focus":
-            self.tabs.set_current_page(0)
+            self.panes.show(self.home)
             self.window.present()
         elif kind == "teamPick":
             self.team_pick(body)
@@ -757,7 +908,7 @@ class RosettaApp:
         for page in self.web_tabs():
             if page.site == host:
                 page.view.load_uri(url)
-                self.tabs.set_current_page(self.tabs.page_num(page))
+                self.panes.show(page)
                 return
         self.add_tab(url=url, title=title)
 
@@ -773,7 +924,9 @@ class RosettaApp:
             if hasattr(st, name):
                 getattr(st, name)(True)
         view.connect("permission-request", self.on_permission)
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        page = Gtk.Box()   # the record in the tab bar; the view lives in content, shown by self.panes
+        page.content = content
         page.view = view
         self.tab_seq += 1
         page.tab_id = self.tab_seq
@@ -796,12 +949,14 @@ class RosettaApp:
         ext.connect("clicked", lambda *_: self.open_safely(view.get_uri() or ""))
         bar.pack_end(ext, False, False, 0)
         home = Gtk.Button(label="Zu Rosetta")
-        home.connect("clicked", lambda *_: self.tabs.set_current_page(0))
+        home.connect("clicked", lambda *_: self.panes.show(self.home))
         bar.pack_end(home, False, False, 0)
-        page.pack_start(bar, False, False, 0)
-        page.pack_start(view, True, True, 0)
+        content.pack_start(bar, False, False, 0)
+        content.pack_start(view, True, True, 0)
+        view.connect("focus-in-event", lambda *_: self.panes.focus_rec(page) or False)
         label = self.tab_label(title or page.site or "Seite", lambda: self.close_tab(page))
         page.show_all()
+        content.show_all()
         idx = self.tabs.append_page(page, label)
         self.tabs.set_tab_reorderable(page, True)
         self.tabs.set_show_tabs(True)
@@ -811,7 +966,7 @@ class RosettaApp:
             label.label.set_text(t[:28])
             label.label.set_width_chars(min(max(len(t), 6), 18))
             label.set_tooltip_text(t)
-            if self.tabs.get_current_page() == self.tabs.page_num(page):
+            if self.panes.slots[self.panes.focus] is page:
                 self.window.set_title(f"{t} · Rosetta")
 
         def on_uri(v, _p):
@@ -826,7 +981,10 @@ class RosettaApp:
         view.connect("close", lambda v: self.close_tab(page))
         if url:
             view.load_uri(url)
-        self.tabs.set_current_page(idx)
+        if self.tabs.get_current_page() == idx:
+            self.panes.show(page)
+        else:
+            self.tabs.set_current_page(idx)
         return view
 
     def on_permission(self, view, request):
@@ -853,14 +1011,38 @@ class RosettaApp:
     def close_tab(self, page):
         n = self.tabs.page_num(page)
         if n > 0:
+            self.panes.busy = True
             self.tabs.remove_page(n)
+            self.panes.busy = False
+            self.panes.forget(page)
             page.view.destroy()
         if self.tabs.get_n_pages() == 1:
             self.tabs.set_show_tabs(False)
 
-    def on_switch_tab(self, _nb, page, num):
-        title = (page.view.get_title() or page.title or page.site) if num > 0 else ""
-        self.window.set_title(f"{title} · Rosetta" if title else "Rosetta")
+    def on_switch_tab(self, _nb, page, _num):
+        if not self.panes.busy:
+            self.panes.show(page)
+
+    def tr(self, de, en):
+        """German or English for the few texts of the window itself, after the language chosen in Rosetta."""
+        try:
+            with open(os.path.join(self.data_dir, "einstellungen", "cockpit.json"), encoding="utf-8") as fh:
+                return en if json.load(fh).get("sprache") == "en" else de
+        except (OSError, ValueError, AttributeError):
+            return de
+
+    def build_layout_buttons(self):
+        box = Gtk.Box(spacing=0)
+        box.get_style_context().add_class("linked")
+        self.layout_buttons = {}
+        for n, de, en in ((1, "Ein Tab", "One tab"), (2, "Zwei Tabs nebeneinander", "Two tabs side by side"), (4, "Vier Tabs im Raster", "Four tabs in a grid")):
+            b = Gtk.ToggleButton(label=f"{n} Tab" + ("" if n == 1 else "s"))
+            b.set_tooltip_text(self.tr(de, en) + " (Strg+" + str(n) + ")")
+            b.connect("toggled", lambda btn, k=n: (btn.get_active() and not self.panes.busy and self.panes.set_layout(k)) or
+                      (not btn.get_active() and not self.panes.busy and self.panes.layout == k and btn.set_active(True)))
+            self.layout_buttons[n] = b
+            box.pack_start(b, False, False, 0)
+        return box
 
     def on_tab_policy(self, _web, decision, kind):
         """Inside tabs only web pages load; mail, phone and app links go to the system."""
@@ -1445,6 +1627,7 @@ class RosettaApp:
         button.add(Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
         button.set_tooltip_text("Menü")
         bar.pack_end(button)
+        bar.pack_end(self.build_layout_buttons())
         return bar
 
     def reveal(self, folder):
@@ -1483,6 +1666,9 @@ class RosettaApp:
     def on_key(self, _w, event):
         ctrl = event.state & Gdk.ModifierType.CONTROL_MASK
         name = Gdk.keyval_name(event.keyval)
+        if ctrl and name in ("1", "2", "4"):
+            self.panes.set_layout(int(name))
+            return True
         if ctrl and name in ("w", "W") and self.tabs.get_current_page() > 0:
             self.close_tab(self.tabs.get_nth_page(self.tabs.get_current_page()))
             return True
