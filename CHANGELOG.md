@@ -8,6 +8,40 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+*(noch nichts / nothing yet)*
+
+## [2026.12.05.1] – Release vorbereitet am 05.12.2026
+
+Enthält die Pull Requests #5 (Domain), #6 (Bildschirmfotos), #7 (Erklärvideo), #8 (Verweise, Aufgabenfeld, Ansicht)
+und die Lücken unten. Windows 10 ist seit 05.12.2026 auf echter Hardware getestet (Kev). Installer weiter unsigniert.
+
+### Lücken geschlossen (05.12.2026)
+- **Probelauf zeigt den Schritt „Pflicht-Regeln bestätigen“.** Rosetta hängt diesen Schritt an jeden echten Lauf an,
+  wenn Pflicht-Regeln aus Standards oder Tools noch in keiner Checkliste stehen. Bisher fehlte er im Probelauf, sowohl
+  in der App als auch beim MCP-Werkzeug `ablauf_probelauf`. Jetzt zeigt der Probelauf den ganzen Lauf, inklusive der
+  Regeln und ihrer Compliance-Verweise (`dient`). Im Probelauf hält nichts an: Felder dürfen leer bleiben, nichts wird
+  geprüft, angelegt oder gesendet. Gleiche Logik in `web/quellen/ablauf-kern.js` und `mcp/rosetta_mcp.py`
+  (`flow_rules`, `rule_step`).
+- **Englische Oberfläche ohne deutsche Resttexte.** Übersetzt sind jetzt auch: der Titel „Probelauf“, die Woche bei
+  Aufgaben im Probelauf („next week“), „Ohne Ablauf“ in den Aufgaben, die Liste „Geht nicht, weil …“ und die Fehler
+  „Schritt N: …“ im Ablauf-Editor, die Beispiel-Platzhalter in den Schritt-Feldern des Ablauf-Editors („e.g. Lead
+  {{Company}} via {{Source}}“), die Bereichs-Hinweise in der Einrichtung („Leads, quotes, follow-ups“), zwei Texte,
+  die seit „Notizen“ nicht mehr passten, und die Fehlermeldungen der Apps (KI, Datei, Chat).
+- **Startinhalte auf Englisch.** Wer Rosetta auf Englisch nutzt, bekommt die mitgelieferten Beispielabläufe, Vorlagen,
+  Protokoll-Vorlagen, Ausgabeformate sowie Zwecke und Regeln der Standard-Tools auf Englisch (neu:
+  `web/quellen/startinhalte-en.json`). Rosetta ersetzt nur Einträge, die noch genau dem Auslieferungsstand
+  entsprechen, und nur einmal je Datenordner (`eingespielt`: `startinhalte-en-1`). Eigene Änderungen bleiben,
+  Deutsch bleibt Deutsch. `{{Datum}}`, `{{Mein Name}}` und `{{Telefon}}` behalten als feste Felder ihren Namen.
+- Neue Prüfungen: `tests/mcp_probelauf_test.py` (8), `tests/englisch.test.js` (3); `tests/regeln.test.js` prüft den
+  Probelauf neu. Insgesamt 49 Prüfungen in `node tests/alle.js` plus drei Python-Prüfungen.
+- Version 2026.12.05.1 (App und MCP-Server), Landingpage-Roadmap: Compliance-Verweise unter „Schon da“,
+  Schlüsselbund unter „Jetzt“.
+
+*EN: Test runs (in the app and via MCP `ablauf_probelauf`) now show the "Confirm mandatory rules" step of the real run,
+without stopping anything; the English interface has no German leftovers in test runs, the workflow editor, tasks,
+setup and app error messages; shipped starter content (example workflows, templates, output formats, tool rules)
+appears in English for English users unless it was edited.*
+
 ### Wünsche nach dem Windows-Test (05.12.2026)
 - **Compliance-Verweise an Standards (optional).** Im Standard-Editor unter „Compliance-Verweise“ Regelwerk wählen
   (DSGVO, EU AI Act, ISO/IEC 42001, ISO/IEC 27001, NIS2, BDSG, GoBD, HGB oder ein eigenes) und den Artikel anklicken

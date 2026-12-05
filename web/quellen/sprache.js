@@ -35,6 +35,8 @@
     }
   }
   PATS.sort((a,b)=>b.len-a.len);
+  /* texts of the starter packs (area hints, tool groups, …) also appear as UI text, e.g. in the setup questions */
+  {const P=window.ROSETTA_PACKS_EN&&window.ROSETTA_PACKS_EN.text;if(P)for(const [de,en] of Object.entries(P))if(!DICT.has(de))DICT.set(de,en);}
   const fill=(en,g)=>{let i=0;return en.replace(/\{(s|_|\d)?\}/g,(m,k)=>{
     if(k==="s"){const v=g[i++]||"";return v&&v!=="uf"?"s":"";}
     if(k==="_"){i++;return "";}

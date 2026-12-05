@@ -126,10 +126,14 @@ module.exports = async function () {
     eq(r.geprueft, [0, 1]);
   });
 
-  await test("Probelauf bleibt, wie er war (nichts wird geprüft oder angehängt)", async () => {
+  await test("Probelauf zeigt den Pflicht-Schritt wie der echte Lauf, leere Felder halten ihn nicht auf, nichts wird angelegt", async () => {
     const p = await open(); await setup(p);
-    const t = await p.run(() => { openRun("f-ohne", { dry: true }); document.querySelector("#runGo").click(); return run.actions.map(a => a.title); });
-    eq(t, ["CRM öffnen"]);
+    const t = await p.run(() => { openRun("f-ohne", { dry: true }); document.querySelector("#runGo").click(); return { titles: run.actions.map(a => a.title), phase: run.phase, text: document.querySelector("#runBody").textContent }; });
+    eq(t.titles, ["CRM öffnen", "Pflicht-Regeln bestätigen"]);
+    ok(/Jeder Kontakt bekommt eine Quelle/.test(t.text), "Regel steht im Probelauf");
+    const r = await p.run(() => { const n = state.tasks.length; openRun("f-angebot", { dry: true }); document.querySelector("#runGo").click();
+      return { issues: run.issues.length, titles: run.actions.map(a => a.title), tasks: state.tasks.length - n, stop: !!document.querySelector(".run-checks .rule.fail") }; });
+    eq([r.issues, r.titles.slice(-1)[0], r.tasks], [0, "Pflicht-Regeln bestätigen", 0], "leere Felder blockieren den Probelauf nicht");
   });
 
   await test("Dateien: Prüfungen überstehen Speichern und Laden, alte Dateien ohne Prüfung laden wie bisher", async () => {
