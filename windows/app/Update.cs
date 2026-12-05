@@ -21,7 +21,7 @@ namespace Rosetta
     partial class MainForm
     {
         // Öffentlicher Rosetta-Update-Schlüssel (Base64, 65 Byte). Leer = Updates abgeschaltet. Setzt pakete/update_signieren.py.
-        static readonly string UpdateKey = "";
+        static readonly string UpdateKey = "BFssV9KJnOKqTsvyTCk45CapNJbohtWKn9mi06FzZ2jKdf4Xzt/h7ucAk28wQxszlR9LRA2JAibxjrFLRKFJ60Y=";
         const string UpdateRepo = "https://github.com/aigambitkg/Rosetta";
         const string UpdateManifestUrl = UpdateRepo + "/releases/latest/download/rosetta-update.json";
         static readonly string[] UpdateHosts = { "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com" };
