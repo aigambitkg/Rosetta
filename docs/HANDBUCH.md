@@ -63,6 +63,12 @@ Wichtig im Überblick:
   Signieren ist vorbereitet (`ROSETTA_WIN_SIGN`, `ROSETTA_SIGN_ID`, `ROSETTA_NOTARY_PROFILE`).
 - Tools und Websites öffnen in den Apps **als Tab in Rosetta** (eine Website, ein Tab; Anmeldungen bleiben).
   Nur die Browser-Version ohne App öffnet je Tool ein eigenes Browserfenster. Umschalten unter Einstellungen.
+- **Ansicht mit 1, 2 oder 4 Tabs** (rechts in der Tab-Leiste, Strg/⌘ + 1, 2, 4): Rosetta und Tools nebeneinander
+  oder im Raster. Ein Klick in ein Feld macht es zum Ziel für den nächsten Tab; ein Tab, der schon zu sehen ist, wird
+  nur hervorgehoben (goldene Linie); ein neues Tool ersetzt Rosetta nie ungefragt. Die Wahl bleibt gespeichert.
+- **Compliance-Verweise an Standards** (optional): Regelwerk und Artikel, z. B. „DSGVO Art. 30“ oder
+  „EU AI Act Art. 4“, per Klick aus Vorschlägen oder als Freitext. Sichtbar am Standard, filterbar nach Regelwerk und
+  im Freigabe-Protokoll jedes Laufs, der die Regeln des Standards nutzt (auch im PDF- und CSV-Export).
 - **Anhänge** an Tools, Abläufen, Vorlagen, Prompts und Protokollen (Ordner `anhaenge/`); **Verknüpfungen** zwischen
   Abläufen, Aufgaben und Protokollen.
 - **Landingpage** in `landing/`, live auf https://rosetta.ing.
@@ -120,8 +126,9 @@ jede Zeile hat eine feste ID, die nie neu vergeben wird, sowie Datum und Uhrzeit
 
 ## Aufgaben, Notizen und Vertretungen
 
-- **Aufgaben:** je Kalenderwoche, abhaken, auf die nächste KW schieben; offene Aufgaben aus Vorwochen
-  lassen sich mit einem Klick übernehmen. Die Wochendatei ist eine normale Checkliste (`- [ ] Text`)
+- **Aufgaben:** je Kalenderwoche (unter „Mehr“), abhaken, auf die nächste KW schieben; offene Aufgaben aus Vorwochen
+  lassen sich mit einem Klick übernehmen. Das Feld **„Meine Aufgaben“** über den Tools zeigt immer die offenen
+  Aufgaben dieser und früherer Wochen, zum Abhaken und schnell Anlegen; es lässt sich auf- und zuklappen. Die Wochendatei ist eine normale Checkliste (`- [ ] Text`)
   und kann auch im Editor bearbeitet werden.
 - **Abwesenheiten:** Zeitraum und Vertretungen (wer ist wofür zuständig, mit Kontakt). Eine anstehende
   Abwesenheit erscheint klein im Kopf von Rosetta.

@@ -55,7 +55,8 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 | **Freigabe-Protokoll** | SHA-256-verkettet, nachträgliche Änderungen fallen auf. Export als PDF und CSV, einstellbare Aufbewahrung, fertige Beschreibung für Datenschutzbeauftragte. |
 | **Übersicht für die Leitung** | Kennzahlen zur Einhaltung der Standards, bewusst ohne Zahlen je Person. |
 | **Vorlagen, Aufgaben, Notizen** | Textvorlagen mit Feldern, Aufgaben je Kalenderwoche, Besprechungsnotizen, Abwesenheiten mit Vertretung und Übergabe. |
-| **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. |
+| **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. Mit einem Klick 1, 2 oder 4 Tabs nebeneinander. |
+| **Compliance-Verweise** | Optional je Standard: für welches Regelwerk und welchen Artikel er dient (z. B. DSGVO Art. 30, EU AI Act Art. 4), sichtbar bis ins Freigabe-Protokoll. |
 | **Zweisprachig** | Deutsch und Englisch, beim ersten Start wählbar. |
 
 <p align="center">
@@ -200,6 +201,8 @@ Rosetta runs locally on Windows, macOS and Linux, and your data stays on your co
 - **No-code workflows:** fill in fields once, then go step by step: prepare text, copy, open a tool, draft an email,
   build a file name, checklist, task, minutes. Deterministic: the same input always gives the same result.
 - **Standards per tool:** purpose, owner and rules (mandatory or advisory). Mandatory rules become checkboxes nobody can skip.
+  Optional compliance references (e.g. GDPR Art. 30, EU AI Act Art. 4) show which regulation a standard serves, down to the approval log.
+- **Tools as tabs** in the Windows, Mac and Linux apps, with 1, 2 or 4 tabs side by side in one click.
 - **Starter packs** for sales, marketing, HR, accounting, projects, service, management and “Using AI safely”.
 - **Team standard:** one person designs, everyone else joins with a code, shared through a folder the company already uses
   (OneDrive, SharePoint, Google Drive, network drive), each version signed with ECDSA P-256.
