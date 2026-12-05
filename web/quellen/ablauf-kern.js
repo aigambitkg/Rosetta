@@ -327,6 +327,38 @@ function seedRosetta(st){
   const have=new Set((st.flows||[]).map(f=>f.id));st.flows=(st.flows||[]).concat(exampleFlows().filter(f=>!have.has(f.id)));
   st.prefs.seeds.push(FLOW_SEED);return true;
 }
+/* English starter content: in English, Rosetta replaces the shipped German starter content (templates, record templates,
+   output formats, example flows, purposes and rules of the standard tools, quick link "Kalender") once with the English
+   version from startinhalte-en.json. Only entries that are still exactly as shipped change; anything the person edited
+   stays as it is. Runs once per data folder (seed START_EN_SEED); switching back to German keeps the English texts. */
+const START_EN_SEED="startinhalte-en-1";
+function localizeStarter(st){
+  const E=window.ROSETTA_START_EN;
+  if(!E||!window.RosettaI18n||RosettaI18n.lang!=="en")return false;
+  st.prefs.seeds=Array.isArray(st.prefs.seeds)?st.prefs.seeds:[];
+  if(st.prefs.seeds.includes(START_EN_SEED))return false;
+  const same=(a,b)=>String(a||"").replace(/\r\n/g,"\n").trim()===String(b||"").replace(/\r\n/g,"\n").trim();
+  let n=0;
+  const deTpl=new Map(defaultTemplates().concat(defaultProtocols()).map(p=>[p.id,p]));
+  (st.templates||[]).forEach(p=>{const de=deTpl.get(p.id),en=E.templates&&E.templates[p.id];
+    if(de&&en&&same(p.title,de.title)&&same(p.text,de.text)&&same(p.subject,de.subject)){p.title=en.title;p.text=en.text;p.subject=en.subject||"";n++;}});
+  const deFmt=new Map(DEFAULT_FORMATS.map(f=>[f.id,f]));
+  (st.formats||[]).forEach(f=>{const de=deFmt.get(f.id),en=E.formats&&E.formats[f.id];
+    if(de&&en&&same(f.name,de.name)&&same(f.instruction,de.instruction)&&same(f.starter,de.starter)){f.name=en.name;f.instruction=en.instruction;f.starter=en.starter;n++;}});
+  (st.tools||[]).forEach(t=>{const de=TOOL_EXTRAS[t.id],en=E.tools&&E.tools[t.id];if(!de||!en)return;
+    if(en.purpose&&same(t.purpose,de.purpose)){t.purpose=en.purpose;n++;}
+    (de.rules||[]).forEach((r,i)=>{const x=(t.rules||[]).find(y=>same(y.text,r.text));if(x&&en.rules&&en.rules[i]){x.text=en.rules[i];n++;}});});
+  (st.quick||[]).forEach(q=>{const en=E.quick&&E.quick[q.label];if(en&&/calendar\.google\./.test(q.url||"")){q.label=en;n++;}});
+  /* example flows: compared by what a person can change (title, description, fields, steps) */
+  const sig=f=>JSON.stringify([f.title,f.desc||"",(f.fields||[]).map(x=>[x.name,!!x.required,x.options||[],x.pattern||"",x.hint||""]),
+    (f.steps||[]).map(s=>[s.kind,s.title||"",s.text||"",s.to||"",s.subject||"",s.items||[],s.toolId||"",s.toolRules||"",s.tplId||"",s.url||"",s.result||"",s.week||""])]);
+  const deFlow=new Map(exampleFlows().map(f=>[f.id,sig(f)]));
+  (st.flows||[]).forEach((f,i)=>{const en=E.flows&&E.flows[f.id];if(!en||!deFlow.has(f.id)||sig(f)!==deFlow.get(f.id))return;
+    const x=normFlow(Object.assign({id:f.id,origin:f.origin||"beispiel"},JSON.parse(JSON.stringify(en))));
+    f.title=x.title;f.desc=x.desc;f.fields=x.fields;f.steps=x.steps;n++;});
+  st.prefs.seeds.push(START_EN_SEED);
+  return n>0;
+}
 
 /* ---- attachments: files in anhaenge/, listed in einstellungen/anhaenge.json with their owner ----
    owner: "tool:<id>", "ablauf:<id>", "vorlage:<id>" (templates and prompts), "protokoll:<id>" */

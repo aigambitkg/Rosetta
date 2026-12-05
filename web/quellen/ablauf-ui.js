@@ -62,7 +62,7 @@ function openRun(flowOrId,opts){
   const vals={},fields=flowFields(state,f),given=opts.vals||{};
   fields.forEach(x=>{const v=Object.keys(given).find(k=>normKey(k)===x.key);vals[x.key]=v!==undefined?String(given[v]):(x.key==="datum"||x.key==="heute")?fmtDate.format(new Date()):(meValue(state,x.key)||x.def||"");});
   run={flow:f,vals,fields,answers:{},aiWait:null,filling:false,filled:new Set(),autoVals:new Set(fields.filter(x=>vals[x.key]&&!Object.keys(given).some(k=>normKey(k)===x.key)).map(x=>x.key)),now:new Date(),phase:"form",actions:[],done:new Set(),skipped:new Set(),checks:{},cur:0,dry:!!opts.dry,orderId:opts.orderId||"",issues:[],startedAt:Date.now(),log:[]};
-  $("#runH").textContent=(run.dry?"Probelauf: ":"")+f.title;$("#runEdit").hidden=run.dry||!flowById(f.id);
+  $("#runH").textContent=(run.dry?tUI("Probelauf")+": ":"")+tUI(f.title);$("#runEdit").hidden=run.dry||!flowById(f.id);
   if(!fields.length)startRun();else renderRun();
   if(!$("#runDlg").open)$("#runDlg").showModal();
   const first=$("#runBody").querySelector("[data-rv]");if(first)first.focus();
@@ -72,7 +72,7 @@ function openRun(flowOrId,opts){
    Rules with a check are evaluated by Rosetta: field checks before the run starts, word checks before a text leaves. */
 const RULE_SWITCH=true;   // PACE "Alternative": false = runs behave as before 2026-12-03
 function runRuleItems(){
-  if(!RULE_SWITCH||!run||run.dry)return [];
+  if(!RULE_SWITCH||!run)return [];   /* a dry run shows the rule step too, so it shows the whole run */
   return flowRules(state,run.flow,true).map(r=>({text:r.text,rule:true,tool:r.source,check:r.check,refs:r.refs||[]}));
 }
 function runResolve(){
@@ -103,7 +103,7 @@ function actionRuleBlock(a){
 const ruleRefHtml=text=>` <small class="rule-src">Regel: <span data-no-i18n>${esc(text)}</span></small>`;
 function startRun(){
   run.issues=run.dry?[]:flowValueIssues(state,run.flow,run.vals);
-  if(!run.issues.length)run.issues=runRuleIssues();
+  if(!run.issues.length&&!run.dry)run.issues=runRuleIssues();   /* dry run: fields may stay empty */
   if(run.issues.length){renderRun();const k=run.issues[0].key,el=$("#runBody").querySelector(`[data-rv="${CSS.escape(k)}"]`);if(el)el.focus();return;}
   run.now=new Date();run.actions=runResolve();run.phase="run";run.cur=0;advance();
 }
@@ -136,11 +136,11 @@ function actionPreview(a,full){
   const pre=t=>t?`<div class="preview run-pre${full?"":" clamp"}">${esc(t)}</div>`:"";
   if(a.kind==="ki"){const where=a.cloud?`<span class="ai-where cloud">Geht an: <b>Anthropic</b> (${esc(state.prefs.ai.anthropicModel)}), Cloud</span>`:`<span class="ai-where">Bleibt auf diesem Gerät: <b>${esc(state.prefs.ai.localModel||"lokales Modell")}</b></span>`;
     return where+`<div class="preview run-pre${full?"":" clamp"}">${esc(a.prompt)}</div>`+(a.withFile?`<span class="hint ai-file">Mit Datei: Beim Senden wählst du ein Foto oder PDF.</span>`:"")+(a.answered?`<span class="hint">Antwort der KI${a.result?`, gemerkt als {{${esc(a.result)}}}`:""}:</span><div class="preview run-pre ai-answer${full?"":" clamp"}">${esc(a.text)}</div>`:(run&&run.aiWait===a.i?`<span class="hint ai-wait">Wartet auf Antwort …</span>`:""));}
-  if(a.kind==="text"||a.kind==="vorlage"||a.kind==="kopieren")return (a.subject?`<div class="preview subj run-pre">${esc(a.subject)}</div>`:"")+pre(a.text)+(a.result?`<span class="hint run-res">gemerkt als {{${esc(a.result)}}}</span>`:"");
+  if(a.kind==="text"||a.kind==="vorlage"||a.kind==="kopieren")return (a.subject?`<div class="preview subj run-pre">${esc(a.subject)}</div>`:"")+pre(a.text)+(a.result?`<span class="hint run-res">${tUI("gemerkt als")} {{${esc(a.result)}}}</span>`:"");
   if(a.kind==="oeffnen")return a.url?`<span class="hint run-url">${esc(a.url)}</span>`:`<span class="warn">Keine gültige Adresse</span>`;
   if(a.kind==="mail")return `<span class="hint">An: ${esc(a.to||"(selbst eintragen)")} · Betreff: ${esc(a.subject)}</span>`+pre(a.text);
   if(a.kind==="datei")return `<span class="hint">Dateiname: <b>${esc(a.fileName)}</b></span>`+pre(a.text);
-  if(a.kind==="aufgabe")return `<span class="hint">${esc(a.weekLabel)}: ${esc(a.text)}</span>`;
+  if(a.kind==="aufgabe")return `<span class="hint">${esc(tUI(a.weekLabel))}: ${esc(a.text)}</span>`;
   if(a.kind==="protokoll")return `<span class="hint">${a.noteKind==="protokoll"?"Besprechungsnotiz":"Notiz"}: ${esc(a.noteTitle)}</span>`;
   return "";
 }
@@ -312,7 +312,7 @@ function stepBody(s,i){
   const toolList=state.tools.map(t=>[t.id,t.name]);
   switch(s.kind){
     case "text":return area_("text","Text","z. B. Lead {{Firma}} über {{Quelle}}")+inp("result","Merken als","z. B. Notiz","Danach als Feld nutzbar");
-    case "vorlage":{const tp=state.templates.map(p=>[p.id,`${p.title} (${tplPlace(p)}${kindLabel(p)?", "+kindLabel(p):""})`]);const p=tplById(s.tplId);
+    case "vorlage":{const tp=state.templates.map(p=>[p.id,`${tUI(p.title)} (${tUI(tplPlace(p))}${kindLabel(p)?", "+tUI(kindLabel(p)):""})`]);const p=tplById(s.tplId);
       return `<label class="f">Vorlage<select class="field" data-sp="tplId" data-si="${i}">${selOpts(tp,s.tplId,"Vorlage wählen …")}</select></label>`+inp("result","Merken als","z. B. Erstmail","Danach als Feld nutzbar")+(p?`<p class="hint wide" style="margin:0">Felder der Vorlage: ${tplFields(p).map(x=>esc(x.name)).join(", ")||"keine"}. Gleichnamige Felder des Ablaufs werden eingesetzt.</p>`:"");}
     case "kopieren":return area_("text","Was wird kopiert?","z. B. {{Notiz}}");
     case "ki":return `<label class="f">Modell<select class="field" data-sp="provider" data-si="${i}">${selOpts(Object.keys(AI_PROVIDERS).map(k=>[k,AI_PROVIDERS[k]]),s.provider)}</select></label>`+inp("result","Merken als","z. B. Zusammenfassung","Die Antwort ist danach als Feld nutzbar")+
@@ -356,7 +356,7 @@ function renderFlowAuto(){
   const bl=headlessBlockers(edFlow),box=$("#fAuto");if(!box)return;
   if(bl.length)edFlow.ohneKlick=false;
   box.checked=!!edFlow.ohneKlick;box.disabled=!!bl.length;
-  $("#fAutoHint").textContent=bl.length?`Geht nicht, weil diese Schritte eine Person brauchen: ${bl.join(", ")}.`:
+  $("#fAutoHint").textContent=bl.length?`Geht nicht, weil diese Schritte eine Person brauchen: ${bl.map(tUI).join(", ")}.`:
     edFlow.ohneKlick?"Läuft dann ohne Fenster: Texte, Vorlagen, Aufgaben, Notizen und Dateien (als Anhang am Ablauf). Jeder Lauf steht unter „Läufe ohne Klick“ und lässt sich wiederholen.":
     "Nur lokale Schritte, nichts geht nach außen. Vor dem Start bleiben ein paar Sekunden zum Abbrechen.";
 }

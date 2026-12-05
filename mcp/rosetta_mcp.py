@@ -29,7 +29,7 @@ import zlib
 from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
-VERSION = "2026-12-01.5"
+VERSION = "2026-12-05.1"
 MAX_OUT = 50_000
 PROTOCOL = "2025-06-18"
 
@@ -985,6 +985,53 @@ def resolve_flow(c, f, vals, now):
     return acts
 
 
+def flow_rules(c, store, f):
+    """Mandatory rules of a guided run, as in flowRules() of ablauf-kern.js (tools=True): from standards assigned to
+    the flow and from every tool the flow opens or checks. Only explicit assignments count."""
+    ids = set()
+    for s in f["schritte"]:
+        ident = s.get("tool") if s.get("art") == "oeffnen" else s.get("toolregeln") if s.get("art") == "pruefen" else ""
+        t = c.tool(ident) if ident else None
+        if t:
+            ids.add(t["id"])
+    items = store.standards() + [{"titel": x["name"], "tool": x["id"], "ablauf": "", "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
+    seen, out = set(), []
+    for x in items:
+        if not ((x.get("ablauf") and x["ablauf"] == f["id"]) or (x.get("tool") and x["tool"] in ids)):
+            continue
+        for r in x["regeln"]:
+            k = norm_key(r["text"])
+            if not r["pflicht"] or k in seen:
+                continue
+            seen.add(k)
+            out.append({"text": r["text"], "quelle": x["titel"], "verweise": x.get("verweise") or []})
+    return out
+
+
+def rule_step(c, store, f, acts):
+    """The step "Pflicht-Regeln bestätigen" that Rosetta adds at the end of every guided run (runResolve in
+    ablauf-ui.js): mandatory rules that no checklist of the flow already lists. None if there are none."""
+    have = set()
+    for s in f["schritte"]:
+        t = c.tool(s.get("toolregeln")) if s.get("art") == "pruefen" and s.get("toolregeln") else None
+        if t:
+            have.update(norm_key(r["text"]) for r in t["rules"] if r["pflicht"])
+    rest = [r for r in flow_rules(c, store, f) if norm_key(r["text"]) not in have]
+    if not rest:
+        return None
+    step = {"schritt": len(acts) + 1, "art": "pruefen", "titel": "Pflicht-Regeln bestätigen", "automatisch": False,
+            "punkte": [f"{r['text']} (aus {r['quelle']})" for r in rest], "von_rosetta_ergaenzt": True,
+            "hinweis": "Rosetta hängt diesen Schritt an jeden Lauf an: Pflicht-Regeln aus Standards und Tools, die noch in keiner Checkliste stehen. Ohne Haken geht der Lauf nicht weiter."}
+    refs = []
+    for r in rest:
+        for x in r["verweise"]:
+            if ref_label(x) not in refs:
+                refs.append(ref_label(x))
+    if refs:
+        step["dient"] = refs
+    return step
+
+
 def flow_tools(c, f):
     ids = []
     for s in f["schritte"]:
@@ -1103,7 +1150,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"ablauf": FLOW_SCHEMA, "hinweis": {"type": "string", "description": "Kurze Begründung für den Menschen"},
                                                        "ersetzt_entwurf": {"type": "string", "description": "ID eines eigenen Entwurfs"}}, "required": ["ablauf"]},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
-    {"name": "ablauf_probelauf", "description": "Zeigt, was ein Ablauf mit den angegebenen Werten ergibt (Texte, Adressen, Aufgaben), ohne etwas auszuführen. Geht mit einer ID oder einem ungespeicherten Ablauf.",
+    {"name": "ablauf_probelauf", "description": "Zeigt, was ein Ablauf mit den angegebenen Werten ergibt (Texte, Adressen, Aufgaben), ohne etwas auszuführen, einschließlich des Schritts \"Pflicht-Regeln bestätigen\", den Rosetta an jeden Lauf anhängt. Geht mit einer ID oder einem ungespeicherten Ablauf.",
      "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "ablauf": FLOW_SCHEMA, "werte": {"type": "object", "additionalProperties": {"type": "string"}},
                                                        "datum": {"type": "string", "description": "optional JJJJ-MM-TT"}}}, "annotations": RO},
     {"name": "ablauf_vorbereiten", "description": "Legt für einen FREIGEGEBENEN Ablauf einen Start mit Werten an. Rosetta zeigt ihn als 'vorbereitet'; der Mensch prüft die Werte und startet selbst. Es wird nichts ausgeführt.",
@@ -1403,7 +1450,11 @@ class Server:
                 now = datetime.strptime(s_(a.get("datum")), "%Y-%m-%d") if a.get("datum") else datetime.now()
             except ValueError:
                 raise ValueError("datum bitte als JJJJ-MM-TT angeben.")
-            return as_data({"probelauf": True, "werte_hinweise": value_issues(c, f, vals), "schritte": resolve_flow(c, f, vals, now),
+            acts = resolve_flow(c, f, vals, now)
+            extra = rule_step(c, self.store, f, acts)
+            if extra:
+                acts.append(extra)
+            return as_data({"probelauf": True, "werte_hinweise": value_issues(c, f, vals), "schritte": acts,
                             "hinweis": "Nichts wurde ausgeführt. Felder in [eckigen Klammern] sind noch leer."})
         if name == "ablauf_vorbereiten":
             f = self.find_flow(s_(a.get("id")))

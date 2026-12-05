@@ -1,0 +1,70 @@
+{
+  "hinweis": "Englische Fassung der Startinhalte (Vorlagen, Protokoll-Vorlagen, Ausgabeformate, Beispielabläufe, Zwecke und Regeln der Standard-Tools). Rosetta ersetzt damit nur Einträge, die noch genau dem deutschen Auslieferungsstand entsprechen. {{Datum}}, {{Mein Name}} und {{Telefon}} sind feste Rosetta-Felder und behalten ihre Namen.",
+  "templates": {
+    "tpl-status": {"title": "Status update", "text": "Quick update on {{Project}}:\n• Status: {{Status}}\n• Next step: {{Next step}}\n• Need from you: {{Need}}\nTarget date {{Deadline}}."},
+    "tpl-followup": {"title": "Follow-up after a meeting", "subject": "Summary of our conversation on {{Datum}}", "text": "{{Greeting|Hi,Dear,Hello}} {{Name}},\n\nthank you for the conversation on {{Datum}}. As agreed, here is a short summary of the next steps:\n\n{{Next steps}}\n\nLet me know if anything is missing or changes.\n\nBest regards\n{{Mein Name}}"},
+    "tpl-confirm": {"title": "Confirm appointment", "subject": "Appointment confirmation {{Datum}}", "text": "{{Greeting|Hi,Dear,Hello}} {{Name}},\n\nI hereby confirm our appointment on {{Datum}} at {{Time}} ({{Place|Online,On site,By phone}}).\n\nBest regards\n{{Mein Name}}\n{{Telefon}}"},
+    "tpl-handover": {"title": "Hand over a task", "text": "Goal: {{Goal}}\nBackground: {{Background}}\nExpected result: {{Result}}\nDue: {{Deadline}}\nContact for questions: {{Mein Name}}"},
+    "tpl-lead": {"title": "Follow up on a lead", "subject": "Quick chat about {{Topic}}", "text": "Hello {{Name}},\n\nI am following up on our conversation about {{Topic}}. Would a short call in the week of {{Preferred date}} work for you? I am happy to fit in with your calendar.\n\nBest regards\n{{Mein Name}}"},
+    "tpl-notes": {"title": "Meeting note", "text": "{{Title}} on {{Datum}}\nParticipants: {{Participants}}\n\nDecisions\n{{Decisions}}\n\nNext steps\n{{Next steps}}"},
+    "tpl-feedback": {"title": "Feedback on content", "text": "Feedback on {{Content}}:\nWorks well: {{What works}}\nPlease change: {{Changes}}\nApproval: {{Approval|Yes,No,After revision}}"},
+    "tpl-p-lernziele": {"title": "Write learning objectives", "text": "Write {{Number=3}} learning objectives on {{Topic}} for {{Audience|Beginners,Advanced,Experts}}.\nEach objective starts with “Participants will be able to …” and uses an observable verb.\n\nContext:\n{{Context}}"},
+    "tpl-p-quiz": {"title": "Create a quiz", "text": "Create {{Number=5}} multiple-choice questions on {{Topic}} for {{Audience|Beginners,Advanced}}.\n\nDifficulty: {{Difficulty|easy,medium,hard}}\n\nSource material:\n{{Content}}"},
+    "tpl-p-folien": {"title": "Slide outline", "text": "Create a slide outline on {{Topic}}.\n\nAudience: {{Audience|Beginners,Advanced,Experts}}\nDuration: {{Duration=30}} minutes\nNumber of slides: {{Number=8}}\n\nSource material:\n{{Content}}"},
+    "prt-team": {"title": "Team meeting", "text": "Team meeting on {{Datum}}\nModerator: {{Mein Name}}\nParticipants: {{Participants}}\nAbsent: {{Absent}}\n\nTopics\n{{Topics}}\n\nResults and decisions\n{{Results and decisions}}\n\nTasks (who, what, by when)\n{{Tasks}}\n\nNext meeting: {{Next meeting}}"},
+    "prt-1zu1": {"title": "1:1 meeting", "text": "1:1 meeting on {{Datum}}\nWith: {{Conversation partner}}\nReason: {{Reason|Regular meeting,Feedback,Goal setting,Onboarding,Other}}\n\nWhat is going well\n{{What is going well}}\n\nChallenges and support needed\n{{Challenges}}\n\nAgreements\n{{Agreements}}\n\nNext meeting: {{Next meeting}}"},
+    "prt-kickoff": {"title": "Kick-off", "text": "Kick-off: {{Project}}\nDate: {{Datum}}\nParticipants: {{Participants}}\n\nGoal\n{{Goal}}\n\nScope and boundaries\n{{Scope and boundaries}}\n\nRoles and responsibilities\n{{Roles and responsibilities}}\n\nMilestones and dates\n{{Milestones}}\n\nRisks and open questions\n{{Risks and open questions}}\n\nNext steps\n{{Next steps}}"},
+    "prt-workshop": {"title": "Workshop", "text": "Workshop: {{Topic}}\nDate: {{Datum}} · Format: {{Format|On site,Online,Hybrid}}\nFacilitator: {{Mein Name}}\nParticipants: {{Participants}}\n\nGoals\n{{Goals}}\n\nAgenda and results\n{{Agenda and results}}\n\nParticipant feedback\n{{Feedback}}\n\nNext steps\n{{Next steps}}"},
+    "prt-telefon": {"title": "Phone note", "text": "Phone note of {{Datum}}, {{Time}}\nCaller: {{Conversation partner}}\nOrganization: {{Organization}}\nCall back at: {{Callback number}}\n\nConcern\n{{Concern}}\n\nAgreed\n{{Agreed}}\n\nTo do by: {{To do by}}"},
+    "prt-kurs": {"title": "Course delivery", "text": "Course delivery: {{Course}}\nDate: {{Datum}} · Format: {{Format|On site,Online,Hybrid}}\nTrainer: {{Mein Name}}\nParticipants: {{Number of participants}}\n\nContent covered\n{{Content covered}}\n\nNotable points\n{{Notable points}}\n\nFeedback\n{{Feedback}}\n\nFollow-up (material, certificates, learning platform)\n{{Follow-up}}"},
+    "prt-entscheidung": {"title": "Decision", "text": "Decision: {{Topic}}\nDate: {{Datum}}\nDecided by: {{Decided by}}\n\nSituation\n{{Situation}}\n\nOptions considered\n{{Options}}\n\nDecision and reasons\n{{Decision and reasons}}\n\nImplementation and consequences\n{{Implementation}}"}
+  },
+  "formats": {
+    "fliesstext": {"name": "Prose", "instruction": "Answer in easy-to-read prose with short paragraphs (at most 4 sentences per paragraph). No lists, no headings. Start directly with the content, without an introductory sentence.", "starter": "Explain {{Topic}} for {{Audience|Beginners,Advanced,Experts}}.\n\nContext:\n{{Context}}\n\nLength: about {{Length=200}} words\nTone: {{Tone|factual,friendly,motivating}}"},
+    "stichpunkte": {"name": "Bullet points", "instruction": "Answer as a list with “- ”. One thought per point, at most 15 words per point. No introduction and no closing sentence.", "starter": "Summarize {{Topic}} in {{Number=5}} key points.\n\nSource material:\n{{Content}}\n\nAudience: {{Audience|Beginners,Advanced,Experts}}"},
+    "tabelle": {"name": "Table", "instruction": "Output the result as a Markdown table:\n| Column 1 | Column 2 | Column 3 |\n|---|---|---|\nChoose meaningful column names, one row per entry, no empty cells. No text before or after the table.", "starter": "Compare {{Subject}} by these criteria: {{Criteria=Benefit, Effort, Risks}}.\n\nContext:\n{{Context}}"},
+    "markdown": {"name": "Markdown document", "instruction": "Output the result as a Markdown document:\n# Title\n## Section\nText in short paragraphs, lists with “- ” where useful.\nNo text outside the document.", "starter": "Create a document on {{Topic}} for {{Audience|Participants,Colleagues,Managers}}.\n\nPurpose of the document: {{Goal}}\nStructure: introduction, {{Sections=3}} main sections, conclusion\n\nSource material:\n{{Content}}"},
+    "json": {"name": "JSON", "instruction": "Output only valid JSON, without explanation and without code block markers. Use exactly the field names given, missing values as null. Structure:\n{\"entries\": [{\"field\": \"value\"}]}", "starter": "Extract these fields from the following text: {{Fields=name, date, topic}}.\nEach finding becomes one entry.\n\nText:\n{{Content}}"},
+    "csv": {"name": "CSV", "instruction": "Output only CSV: first line column names, semicolon as separator, texts containing a semicolon in double quotes. No explanation, no code block markers.", "starter": "Create a list on {{Topic}} with the columns: {{Columns=Title;Description;Owner}}.\n\nSource material:\n{{Content}}"},
+    "email": {"name": "Email", "instruction": "Write a ready-to-send email in this form:\nSubject: …\n\nGreeting,\n\nMain part in short paragraphs\n\nSign-off\nName\nAt most 150 words.", "starter": "Write an email to {{Recipient}} about: {{Occasion}}.\n\nKey points:\n{{Points}}\n\nTone: {{Tone|formal,friendly}}\nSender: {{Mein Name}}"},
+    "folien": {"name": "Slide structure", "instruction": "Structure the result as slides in this form:\nSlide 1: Title\n- Bullet point\n- Bullet point\nAt most 5 bullet points per slide, at most 8 words per bullet point. Last slide: summary.", "starter": "Create a slide outline on {{Topic}}.\n\nAudience: {{Audience|Beginners,Advanced,Experts}}\nDuration: {{Duration=30}} minutes\nNumber of slides: {{Number=8}}\n\nSource material:\n{{Content}}"},
+    "quiz": {"name": "Quiz", "instruction": "Output each question in this form:\nQuestion 1: …\nA) …\nB) …\nC) …\nD) …\nCorrect: B\nReason: one sentence\nExactly one answer is correct, the wrong ones are plausible.", "starter": "Create {{Number=5}} multiple-choice questions on {{Topic}} for {{Audience|Beginners,Advanced}}.\n\nDifficulty: {{Difficulty|easy,medium,hard}}\n\nSource material:\n{{Content}}"}
+  },
+  "tools": {
+    "asana": {"purpose": "Plan and assign tasks and projects in the team"},
+    "miro": {"purpose": "Whiteboards, workshops and sketching together"},
+    "hubspot": {"purpose": "Customer contacts, leads, deals and quotes", "rules": ["Every new contact gets a source (trade fair, website, referral).", "A deal always has a stage, an amount and an expected close date."]},
+    "claude": {"purpose": "AI assistant for texts, summaries and ideas", "rules": ["Do not enter personal data or confidential customer data."]},
+    "slack": {"purpose": "Quick coordination in the team, status updates", "rules": ["Post status updates in the project channel, not as a direct message."]},
+    "notion": {"purpose": "Knowledge, documentation and meeting notes"},
+    "google": {"purpose": "Email, calendar, files (Drive) and video calls", "rules": ["Store files in the team drive, not in “My Drive”."]}
+  },
+  "quick": {"Kalender": "Calendar"},
+  "flows": {
+    "abl-lead": {"title": "Take on a new lead", "desc": "From first contact to follow-up, always by the sales standard.",
+      "fields": [{"name": "Company", "required": true}, {"name": "Name", "required": true, "hint": "Contact person"}, {"name": "Email", "required": true, "pattern": "email"}, {"name": "Source", "required": true, "options": ["Trade fair", "Website", "Referral", "Cold outreach"]}, {"name": "Topic", "required": true}],
+      "steps": [
+        {"kind": "text", "title": "Prepare contact note", "text": "Lead: {{Company}}\nContact person: {{Name}} ({{Email}})\nSource: {{Source}}\nTopic: {{Topic}}\nRecorded on {{Datum}}", "result": "Contact note"},
+        {"kind": "kopieren", "title": "Copy contact note", "text": "{{Contact note}}"},
+        {"kind": "oeffnen", "title": "Create contact in HubSpot", "toolId": "hubspot"},
+        {"kind": "pruefen", "title": "Check the sales standard", "items": ["Contact created with company and email", "Note added to the contact"], "toolRules": "hubspot"},
+        {"kind": "vorlage", "title": "Fill in first message", "tplId": "tpl-lead", "result": "First email"},
+        {"kind": "mail", "title": "Send first message", "to": "{{Email}}", "subject": "Quick chat about {{Topic}}", "text": "{{First email}}"},
+        {"kind": "aufgabe", "title": "Follow-up", "text": "{{Company}}: check reply from {{Name}} and follow up", "week": "naechste"}]},
+    "abl-meeting": {"title": "Follow up on a meeting", "desc": "File the note, inform the team, record tasks.",
+      "fields": [{"name": "Project", "required": true}, {"name": "Decisions", "required": true}, {"name": "Next steps", "required": true}],
+      "steps": [
+        {"kind": "protokoll", "title": "Meeting {{Project}} {{Datum}}", "text": "Meeting {{Project}} on {{Datum}}\n\nDecisions\n{{Decisions}}\n\nNext steps\n{{Next steps}}", "noteKind": "protokoll"},
+        {"kind": "text", "title": "Write status update", "text": "Quick update on {{Project}}:\n• Decided: {{Decisions}}\n• Next steps: {{Next steps}}", "result": "Update"},
+        {"kind": "kopieren", "title": "Copy status update", "text": "{{Update}}"},
+        {"kind": "oeffnen", "title": "Post in Slack", "toolId": "slack"},
+        {"kind": "aufgabe", "title": "Next steps as a task", "text": "{{Project}}: {{Next steps}}", "week": "diese"}]},
+    "abl-ablage": {"title": "File a document by the standard", "desc": "Consistent file name and the right place, without thinking about it.",
+      "fields": [{"name": "Document type", "required": true, "options": ["Quote", "Invoice", "Contract", "Minutes", "Presentation"]}, {"name": "Client or project", "required": true}, {"name": "Version", "pattern": "zahl"}],
+      "steps": [
+        {"kind": "text", "title": "Build file name", "text": "{{Datum:JJJJ-MM-TT}}_{{Document type}}_{{Client or project}}_v{{Version=1}}", "result": "File name"},
+        {"kind": "kopieren", "title": "Copy file name", "text": "{{File name}}"},
+        {"kind": "oeffnen", "title": "Open Google Drive", "url": "https://drive.google.com/"},
+        {"kind": "pruefen", "title": "Check filing", "items": ["File saved under the copied name", "Filed in the client's project folder"], "toolRules": "google"}]}
+  }
+}

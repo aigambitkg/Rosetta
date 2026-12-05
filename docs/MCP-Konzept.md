@@ -6,6 +6,7 @@ lesen (Tools, Vorlagen, Abläufe, Wegweiser), prüfen und probelaufen, Ablauf-**
 vorbereiten (`daten/auftraege/`, ausgeführt nur vom Menschen in Rosetta). Tabellen und Meine Angaben liest der Server nie;
 Aufgaben, Protokolle und Anhang-Texte nur nach Freigabe in Rosetta (Stufe A, Standard aus). Phase 3 ist nicht umgesetzt.
 Inzwischen 25 Werkzeuge, Pseudonymisierung jeder Ausgabe (Standard an); Details in den Abschnitten unten.
+Seit 2026.12.05.1 zeigt `ablauf_probelauf` auch den Schritt „Pflicht-Regeln bestätigen“, wie ihn der echte Lauf hat.
 Werkzeuge und Einrichtung: `docs/KI-ANBINDUNG.md`. Der Text unten ist das ursprüngliche Konzept.
 **Stand:** Oktober 2026. Die Angaben zu fremden Programmen vor der Umsetzung erneut prüfen.
 

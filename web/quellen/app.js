@@ -117,6 +117,8 @@ const FORMAT_EN={
   quiz:"Output each question in this form:\nQuestion 1: …\nA) …\nB) …\nC) …\nD) …\nCorrect: B\nReason: one sentence\nExactly one answer is correct, the wrong ones are plausible."
 };
 const isEn=()=>!!(window.RosettaI18n&&RosettaI18n.lang==="en");
+/* one UI text through the dictionary, for texts built from several parts (only English changes anything) */
+const tUI=s=>window.RosettaI18n&&RosettaI18n.lang==="en"?RosettaI18n.t(s):s;
 function fmtInstruction(f){const d=DEFAULT_FORMATS.find(x=>x.id===f.id);return isEn()&&d&&f.instruction===d.instruction&&FORMAT_EN[f.id]?FORMAT_EN[f.id]:f.instruction;}
 /* earlier one-line instructions are upgraded automatically, unless someone changed them */
 const OLD_FORMAT_TEXT={fliesstext:"Antworte in gut lesbarem Fließtext ohne Aufzählungen.",stichpunkte:"Antworte in knappen Stichpunkten, ein Gedanke pro Punkt.",tabelle:"Gib das Ergebnis als Markdown-Tabelle mit sinnvollen Spaltennamen aus.",markdown:"Gib das Ergebnis als Markdown-Dokument mit Überschriften (##) und Absätzen aus.",json:"Gib ausschließlich gültiges JSON aus, ohne Erklärtext und ohne Codeblock-Markierung.",csv:"Gib das Ergebnis als CSV mit Kopfzeile und Semikolon als Trennzeichen aus, ohne Erklärtext.",email:"Formuliere eine E-Mail mit Betreffzeile, Anrede, Hauptteil und Grußformel.",folien:"Gliedere das Ergebnis in Folien: pro Folie ein Titel und höchstens fünf Stichpunkte.",quiz:"Erstelle Multiple-Choice-Fragen mit je vier Antwortmöglichkeiten und kennzeichne die richtige Antwort."};
@@ -139,7 +141,7 @@ function defaults(){
     templates:defaultTemplates().concat(defaultProtocols()).map(normTpl),
     formats:clone(DEFAULT_FORMATS)
   };
-  seedRosetta(d);
+  seedRosetta(d);localizeStarter(d);
   return d;
 }
 const KINDS=["","prompt","filename","protokoll"];
@@ -181,7 +183,7 @@ function normalize(s){
   out.attachments=normAttachments(s.attachments);
   out.proposals=normProposals(s.proposals);
   out.runs=normRuns(s.runs);
-  seedRosetta(out);
+  seedRosetta(out);localizeStarter(out);
   return out;
 }
 
@@ -486,9 +488,9 @@ function filesToState(files){
   {const r=json("einstellungen/team.json");st.prefs.team=teamFromJson(r)||normTeam(null);st.prefs.teamFirstPick=r&&Array.isArray(r.erste_woche_auswahl)?r.erste_woche_auswahl.map(String):[];st.prefs.teamMembers=normMembers(r&&r.mitglieder);}
   {const r=json("einstellungen/team-schluessel.json");st.prefs.teamKey=r&&r.schluessel&&r.schluessel.d?r.schluessel:null;}
   {const r=json("einstellungen/team-stand.json");st.prefs.teamCache=r&&r.stand&&Array.isArray(r.stand.files)?r.stand:null;}
-  const seededBefore=st.prefs.seeds.includes(PROTOCOL_SEED)&&st.prefs.seeds.includes(FLOW_SEED);
+  const seededBefore=st.prefs.seeds.includes(PROTOCOL_SEED)&&st.prefs.seeds.includes(FLOW_SEED),enBefore=st.prefs.seeds.includes(START_EN_SEED);
   const out=normalize(st);
-  if(!seededBefore)dirty=true;
+  if(!seededBefore||enBefore!==out.prefs.seeds.includes(START_EN_SEED))dirty=true;
   return {state:out,dirty,warns,keep};
 }
 
@@ -2855,7 +2857,7 @@ var qrcode = function() {
 
 const $=s=>document.querySelector(s);
 /* shown under Speichern und Einstellungen, so you can see which file is actually loaded */
-const COCKPIT_VERSION="2026-12-04.1";
+const COCKPIT_VERSION="2026-12-05.1";
 /* Desktop app: the page runs inside the Rosetta app, which keeps everything as files in a data folder */
 const APP=!!(window.__COCKPIT_APP&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.cockpitApp);
 function appPost(o){try{window.webkit.messageHandlers.cockpitApp.postMessage(o);}catch(e){}}
@@ -4223,7 +4225,7 @@ function renderTodo(){
   $("#wkToday").hidden=wk===cur;
   $("#wkCount").textContent=`${open.length} offen${done.length?`, ${done.length} erledigt`:""}`;
   $("#todoInput").placeholder=`Neue Aufgabe für KW ${weekNum(wk)}, Enter zum Hinzufügen`;
-  {const sel=$("#todoFlow"),v=sel.value,act=(state.flows||[]).filter(f=>f.status!=="entwurf").sort((a,b)=>a.title.localeCompare(b.title,"de"));sel.innerHTML=`<option value="">Ohne Ablauf</option>`+act.map(f=>`<option value="${esc(f.id)}">Ablauf: ${esc(f.title)}</option>`).join("");sel.value=act.some(f=>f.id===v)?v:"";sel.hidden=!act.length;}
+  {const sel=$("#todoFlow"),v=sel.value,act=(state.flows||[]).filter(f=>f.status!=="entwurf").sort((a,b)=>a.title.localeCompare(b.title,"de"));sel.innerHTML=`<option value="">Ohne Ablauf</option>`+act.map(f=>`<option value="${esc(f.id)}">${tUI("Ablauf")}: ${esc(f.title)}</option>`).join("");sel.value=act.some(f=>f.id===v)?v:"";sel.hidden=!act.length;}
   const ab=absencesInWeek(wk);
   $("#wkAway").hidden=!ab.length;
   if(ab.length)$("#wkAway").textContent=ab.map(x=>`${x.reason} ${fmtShort(x.from)}–${fmtShort(x.to)}`+(x.reps.length?` · Vertretung: ${x.reps.map(r=>r.name+(r.scope?` (${r.scope})`:"")).join(", ")}`:" · Noch keine Vertretung eingetragen.")).join(" | ");

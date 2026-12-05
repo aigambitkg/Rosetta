@@ -1,6 +1,6 @@
 # Rosetta – Konzept
 
-**Stand:** 04.12.2026 · aktuelle Version 2026.12.04.1 (veröffentlicht) · Grundlage: Cockpit (Version 2026-11-04.1)
+**Stand:** 05.12.2026 · aktuelle Version 2026.12.05.1 (vorbereitet; veröffentlicht: 2026.12.04.1) · Grundlage: Cockpit (Version 2026-11-04.1)
 
 Was sich je Version geändert hat: [`CHANGELOG.md`](../CHANGELOG.md). Wie Änderungen ab jetzt geplant und geprüft werden:
 [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
@@ -116,7 +116,7 @@ liest den Datenordner. Es erweitert das bestehende MCP-Konzept (Phase 1 lesen, P
 | `ablaeufe_auflisten` / `ablauf_lesen` | Bestehende Abläufe |
 | `ablauf_pruefen` | Prüft einen Ablauf-Entwurf, ohne zu speichern, und nennt Fehler in Klartext |
 | `ablauf_entwurf_anlegen` | Speichert einen **Entwurf** (Status `entwurf`, Herkunft `ki`). Bestehende Abläufe werden nie überschrieben |
-| `ablauf_probelauf` | Löst einen Ablauf mit Beispielwerten auf und zeigt das Ergebnis, ohne etwas auszuführen |
+| `ablauf_probelauf` | Löst einen Ablauf mit Beispielwerten auf und zeigt das Ergebnis, ohne etwas auszuführen, inklusive des Schritts „Pflicht-Regeln bestätigen“ |
 | `ablauf_vorbereiten` | Legt einen **Auftrag** an: Rosetta zeigt „Ein Ablauf ist vorbereitet“, die Person startet ihn selbst |
 
 Sicherheitsregeln (zusätzlich zu `MCP-Konzept.md`):
@@ -242,6 +242,17 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
   Ansicht mit 1, 2 oder 4 Tabs in allen drei Apps.
 - Naheliegender nächster Schritt, noch nicht geplant: eine Abdeckungsansicht je Regelwerk („welche Artikel sind durch
   welche Standards belegt“) als Baustein für den ISO-42001-Nachweis.
+
+## Release 2026.12.05.1 (vorbereitet 05.12.2026)
+
+- **Enthält:** die Wünsche nach dem Windows-Test (oben) sowie drei geschlossene Lücken: Probelauf und MCP-Probelauf
+  zeigen den Schritt „Pflicht-Regeln bestätigen“; englische Oberfläche ohne deutsche Resttexte; mitgelieferte
+  Startinhalte auf Englisch, solange unverändert.
+- **Reihenfolge danach (Kev, 05.12.2026):** 1. signierte Installer (Zertifikate beschafft Kev), 2. automatische
+  Updates nach Zustimmung, 3. Schlüssel im Schlüsselbund des Betriebssystems. Jeweils eigener Schritt nach
+  [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md).
+- **Bewusst offen:** Menüs der App-Fenster (Mac, Windows, Linux) auf Englisch; Probelauf „Angebot 6.000 €“ in der
+  Einrichtung (Vorschlag aus der Zielgruppen-Prüfung, Entscheidung bei Kev).
 
 ## Weitere Ideen (bewusst noch nicht geplant)
 
