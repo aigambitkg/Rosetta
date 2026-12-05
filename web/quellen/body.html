@@ -606,6 +606,18 @@
           <div><button class="btn small primary" type="button" id="updInstall">Installieren</button></div>
         </div>
       </div>
+      <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="ssoBox" hidden>Firmenkonto (SSO)
+        <span class="hint" style="margin:0;font-weight:400">Für die IT oder die Person, die den Team-Standard gestaltet. Ist hier der Anmeldedienst der Firma hinterlegt, kann jede Person ihren Namen im Freigabe-Protokoll einmal über ihr Firmenkonto bestätigen lassen. Rosetta verbindet sich nur nach Klick und nur mit diesem Anmeldedienst. Zum Arbeiten ist keine Anmeldung nötig.</span>
+        <label class="f" style="max-width:520px;font-weight:400">Adresse des Anmeldedienstes<input class="field" id="ssoIssuer" type="url" autocomplete="off" spellcheck="false" placeholder="https://login.microsoftonline.com/Verzeichnis-ID/v2.0" data-no-i18n></label>
+        <label class="f" style="max-width:520px;font-weight:400">Client-ID<input class="field" id="ssoClient" type="text" autocomplete="off" spellcheck="false" data-no-i18n></label>
+        <label class="f" style="max-width:520px;font-weight:400">Firmen-Domain (bei Google Workspace Pflicht)<input class="field" id="ssoDomain" type="text" autocomplete="off" spellcheck="false" placeholder="firma.de" data-no-i18n></label>
+        <details id="ssoMore" style="font-weight:400"><summary>Weitere Angaben, falls der Anmeldedienst sie verlangt</summary>
+          <label class="f" style="max-width:520px;margin-top:8px">Client-Geheimnis<input class="field" id="ssoSecret" type="text" autocomplete="off" spellcheck="false" data-no-i18n></label>
+          <label class="f" style="max-width:200px">Fester Port für die Rückgabe<input class="field" id="ssoPort" type="number" min="1024" max="65535" data-no-i18n></label>
+        </details>
+        <span class="hint" style="margin:0;font-weight:400" id="ssoState"></span>
+        <div><button class="btn small" type="button" id="ssoSave">Speichern</button></div>
+      </div>
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="kiBox">KI-Zugriff (MCP)
         <span class="hint" style="margin:0;font-weight:400">Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:</span>
         <label class="ki-row"><input type="checkbox" id="kiTasks"> <span>Aufgaben lesen und neue vorschlagen</span></label>

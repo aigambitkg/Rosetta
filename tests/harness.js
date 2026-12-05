@@ -26,6 +26,7 @@ async function open(opts = {}) {
   if (opts.dataDir) boot.dataDir = opts.dataDir;
   if (opts.datenordner) boot.datenordner = opts.datenordner;
   if (opts.update) boot.update = opts.update;
+  if (opts.sso) boot.sso = opts.sso;
   await page.addInitScript(b => {
     window.__posts = [];
     window.webkit = { messageHandlers: { cockpitApp: { postMessage: o => window.__posts.push(JSON.parse(JSON.stringify(o))) } } };

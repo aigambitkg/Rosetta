@@ -37,6 +37,7 @@ except ValueError:
 from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
 import rosetta_update as ru  # noqa: E402  (liegt neben dieser Datei)
+import rosetta_sso as rs  # noqa: E402
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "rosetta")
@@ -540,8 +541,8 @@ class RosettaApp:
         self.ucm.remove_all_scripts()
         self.last_sent = time.time()
         boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
-                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"] + (["updates"] if ru.UPDATE_KEY else []),
-                "team": self.read_team(), "update": self.update_state(),
+                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"] + (["updates"] if ru.UPDATE_KEY else []) + ["sso"],
+                "team": self.read_team(), "update": self.update_state(), "sso": self.sso_state(),
                 "konto": self.account(), "protokoll": self.audit_files(os.path.join(self.data_dir, AUDIT_DIR)),
                 "datenordner": self.data_dir_info()}
         script = WebKit2.UserScript.new(
@@ -802,6 +803,12 @@ class RosettaApp:
             self.update_download(str(body.get("version") or ""))
         elif kind == "updateApply":
             self.update_apply(str(body.get("version") or ""))
+        elif kind == "ssoStart":
+            self.sso_start(body)
+        elif kind == "ssoCancel":
+            self.sso_cancel()
+        elif kind == "ssoKeys":
+            self.sso_keys(body)
         elif kind == "purgeArchive":
             try:
                 self.purge_archive(int(body.get("days") or 0))
@@ -1388,7 +1395,76 @@ class RosettaApp:
 
     # ---------- updates: only after the person switched them on; see rosetta_update.py ----------
     def update_locked(self):
-        return "verwaltung" if os.environ.get("ROSETTA_UPDATES", "").strip().lower() in ("aus", "off", "0", "nein", "no") else ""
+        # Richtlinie der IT: /etc/rosetta/richtlinien.json ("Updates": "aus") oder ROSETTA_UPDATES=aus
+        return "verwaltung" if rs.ist_aus(rs.richtlinien().get("Updates")) else ""
+
+    # ---------- Firmenkonto (SSO): only after a click; see rosetta_sso.py. Nothing is stored here. ----------
+    def sso_state(self):
+        pol = rs.richtlinien()
+        fixed = None
+        if pol.get("SsoAussteller") and pol.get("SsoClientId"):
+            fixed = {"aussteller": pol["SsoAussteller"], "clientId": pol["SsoClientId"], "domain": pol.get("SsoDomain", "")}
+        return {"gesperrt": "verwaltung" if rs.ist_aus(pol.get("Sso")) else "", "richtlinie": fixed}
+
+    def sso_reply(self, art, **data):
+        data["art"] = art
+        self.js("window.__appSso&&window.__appSso(" + json.dumps(data, ensure_ascii=False) + ");")
+        return False
+
+    def sso_start(self, body):
+        self.sso_cancel()
+        try:
+            cfg = rs.einstellung(rs.richtlinien(), body.get("einstellung"))
+            login = rs.Anmeldung(cfg, str(body.get("nonce") or ""), str(body.get("sprache") or "de"))
+        except rs.SsoFehler as e:
+            return self.sso_reply("anmeldung", status="fehler", fehler=str(e))
+        self.sso_login = login
+
+        def work():
+            try:
+                url = login.vorbereiten()
+                GLib.idle_add(lambda: self.sso_open(login, url))
+                res = login.warten()
+                GLib.idle_add(lambda: self.sso_finish(login, status="ok", **res))
+            except rs.SsoFehler as e:
+                msg = str(e)
+                GLib.idle_add(lambda: self.sso_finish(login, status="fehler", fehler=msg))
+        threading.Thread(target=work, daemon=True).start()
+
+    def sso_open(self, login, url):
+        if getattr(self, "sso_login", None) is not login:
+            return False
+        try:
+            Gio.AppInfo.launch_default_for_uri(url, None)
+            self.sso_reply("anmeldung", status="offen")
+        except GLib.Error:
+            login.abbrechen()
+            self.sso_login = None
+            self.sso_reply("anmeldung", status="fehler", fehler="Der Browser ließ sich nicht öffnen.")
+        return False
+
+    def sso_finish(self, login, **data):
+        # a cancelled or replaced sign-in never reaches the page
+        if getattr(self, "sso_login", None) is login:
+            self.sso_login = None
+            self.sso_reply("anmeldung", **data)
+        return False
+
+    def sso_cancel(self):
+        login = getattr(self, "sso_login", None)
+        self.sso_login = None
+        if login:
+            login.abbrechen()
+
+    def sso_keys(self, body):
+        def work():
+            try:
+                res = rs.schluessel(rs.einstellung(rs.richtlinien(), body.get("einstellung")))
+                GLib.idle_add(lambda: self.sso_reply("schluessel", status="ok", **res))
+            except rs.SsoFehler as e:
+                msg = str(e)
+                GLib.idle_add(lambda: self.sso_reply("schluessel", status="fehler", fehler=msg))
+        threading.Thread(target=work, daemon=True).start()
 
     def update_cfg(self, **changes):
         u = dict(self.config.get("updates") or {})

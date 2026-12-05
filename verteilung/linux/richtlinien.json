@@ -1,0 +1,8 @@
+{
+  "hinweis": "Beispiel für /etc/rosetta/richtlinien.json (gehört root, für alle lesbar). Nicht benötigte Zeilen löschen. Anleitung: docs/VERTEILUNG.md",
+  "Updates": "aus",
+  "Sso": "an",
+  "SsoAussteller": "https://login.microsoftonline.com/VERZEICHNIS-ID/v2.0",
+  "SsoClientId": "CLIENT-ID-DER-APP-REGISTRIERUNG",
+  "SsoDomain": "firma.de"
+}

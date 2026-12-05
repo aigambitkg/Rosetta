@@ -35,6 +35,7 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 | N4 | Titel mit mehreren Punkten (z. B. „31.10..2026“) ergaben Dateinamen mit „..“, die die Mac-App aus Sicherheitsgründen ohne Meldung nicht speicherte. | niedrig | **behoben**: Dateinamen enthalten nie „..“. |
 | M5 | Der Datenordner lag auf Mac und Windows unter „Dokumente“. Diesen Ordner gleichen OneDrive (Windows-Sicherung) und iCloud („Schreibtisch und Dokumente“) oft ohne Wissen der Person mit der Cloud ab; Rosetta selbst sendete nichts, die Daten waren trotzdem dort. | mittel | **behoben**: neue Installationen nutzen einen Ordner im Benutzerprofil außerhalb von „Dokumente“. Rosetta erkennt abgeglichene Ordner, zeigt das auf Startseite und Kopfzeile und bietet einen geprüften Umzug an (jede Datei wird verglichen, der alte Ordner nur nach Rückfrage gelöscht). Bewusst beibehaltener Abgleich wird gespeichert und protokolliert. **Restrisiko:** Erkennung über Pfad und Systemangaben; ein Netzlaufwerk mit eigener Sicherung erkennt Rosetta nicht. |
 | U1 | **Neu, vor der Umsetzung eingetragen (05.12.2026): automatische Updates.** Neuer Datenfluss nach außen (Abfrage bei GitHub) und Code aus dem Internet (Installer). Risiken: Abfrage ohne Wissen der Person; untergeschobene oder alte Version; fremde Download-Quelle; Installation ohne Zustimmung. | hoch | **gemindert**: aus, bis die Person einschaltet (einmalige Frage mit Klartext, was gesendet wird); höchstens einmal am Tag eine Anfrage an GitHub ohne Cookies, Version oder Kennung; Update-Datei mit eigenem Rosetta-Schlüssel signiert (ECDSA P-256, öffentlicher Schlüssel in der App), nur höhere Versionen, nur Dateien aus github.com/aigambitkg/Rosetta (auch nach Weiterleitungen), Größe und SHA-256 vor dem Start geprüft; Installation nur nach Klick und Bestätigung, Eintrag im Freigabe-Protokoll; IT kann abschalten (`ROSETTA_UPDATES=aus`, Windows-Richtlinie, Mac-Profil). **Restrisiko:** Wer den privaten Update-Schlüssel stiehlt und zugleich das GitHub-Konto übernimmt, könnte eine signierte Version verteilen; der Schlüssel liegt nur auf dem Rechner, der Releases anlegt (später Schlüsselbund). GitHub (Microsoft, USA) sieht IP-Adresse und Uhrzeit der Abfrage. Ohne Code-Signatur des Betriebssystems ersetzt die eigene Signatur die Herkunftsprüfung; signierte Installer folgen. |
+| S1 | **Neu, vor der Umsetzung eingetragen (05.12.2026): Bestätigung über das Firmenkonto (SSO).** Neue Verbindung zu einem weiteren Dienst (Anmeldedienst der Firma), diesmal mit Name und Adresse der Person. Risiken: Verbindung ohne Wissen der Person; gefälschte oder fremde Bestätigung; abgefangene Rückgabe auf dem Rechner; Anmelde-Token bleibt liegen; Rosetta wird ohne Anmeldedienst unbenutzbar. | hoch | **gemindert**: aus ab Werk und unsichtbar ohne hinterlegten Anmeldedienst; Verbindung nur nach Klick, im Standard-Browser (Rosetta sieht kein Passwort); OpenID Connect mit PKCE, Rückgabe nur an 127.0.0.1 mit Einmal-Kennung; angefragt wird nur `openid profile email`; die Bestätigung ist über die Prüfsumme an den persönlichen Protokoll-Schlüssel gebunden und wird in der Oberfläche geprüft (Signatur, Aussteller, Client, Zeit, Domain); kein Token außer der signierten Bestätigung im Freigabe-Protokoll, kein Passwort, kein Dauer-Token; im Team zählt eine Bestätigung erst, nachdem die gestaltende Person den Schlüssel beim Anmeldedienst gegengeprüft hat; App-Registrierung gehört der Firma, AI-Gambit ist nicht beteiligt; IT kann abschalten (Richtlinie `Sso` = `aus`); Rosetta bleibt ohne Anmeldedienst voll nutzbar. **Restrisiko:** Der Anmeldedienst (z. B. Microsoft, Google) sieht, dass und wann sich die Person für Rosetta anmeldet. Name, Adresse und Konto-Kennung stehen dauerhaft im Freigabe-Protokoll und im geteilten Team-Ordner. Wer das Firmenkonto einer Person übernimmt, kann sich mit einem eigenen Schlüssel bestätigen lassen. Noch nicht gegen echte Entra-ID- und Google-Mandanten geprüft. |
 | N3 | Exporte (CSV, JSON, Textdateien, Sicherungen) und die Zwischenablage können Personendaten enthalten und liegen dann außerhalb des Cockpits. | niedrig | **Hinweis**: siehe Abschnitt 5. |
 
 ### Bestandene Prüfpunkte
@@ -105,6 +106,15 @@ Fotos und PDFs (Stufe C) gehen nur mit, wenn die Person sie im Dateidialog selbs
 Freigabe je Ablauf. Beim lokalen Modell liest Rosetta PDFs auf dem Gerät aus. Belege enthalten oft Namen und
 Bankdaten: für solche Abläufe das lokale Modell bevorzugen. Das KI-Protokoll nennt nur die Dateiart.
 
+Hinweis Firmenkonto (optional, Standard aus): Ist ein Anmeldedienst hinterlegt und klickt die Person auf „Über
+Firmenkonto bestätigen“, ruft die App die Einstellungen und öffentlichen Schlüssel des Anmeldedienstes ab und öffnet
+dessen Anmeldeseite im Standard-Browser. Zurück kommt eine signierte Bestätigung (ID-Token) mit Name, Adresse,
+Konto-Kennung und gegebenenfalls Domain. Sie wird mit dem öffentlichen Schlüssel des Anmeldedienstes als Eintrag
+„Identität über Firmenkonto bestätigt“ im Freigabe-Protokoll gespeichert (auch im Team-Ordner), damit sie später ohne
+Netz nachprüfbar ist. Zugangs-Token werden verworfen, Passwörter sieht Rosetta nicht. Empfänger ist nur der
+Anmeldedienst der Firma; Rechtsgrundlage und Vertrag dafür bestehen bei der Firma bereits. Wer ein Mitglied darüber
+bestätigt, ruft einmal die öffentlichen Schlüssel des Anmeldedienstes ab (ohne Personendaten).
+
 Hinweis Updates (ab der Version nach 2026.12.05.1, Standard aus): Schaltet die Person „Neue Versionen anzeigen“ ein
 (Einstellungen > Updates oder die einmalige Frage auf der Startseite), fragt die App höchstens einmal am Tag
 `https://github.com/aigambitkg/Rosetta/releases/latest/download/rosetta-update.json` ab. Übertragen wird nur die Anfrage
@@ -152,7 +162,7 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 - Datenminimierung und Speicherbegrenzung: Tabellen standardmäßig nicht in Git; Aufbewahrungsfrist
   für das Archiv; Löschfunktionen.
 - Datenschutzfreundliche Voreinstellungen (Art. 25): KI aus, Cloud nur nach Freigabe je Ablauf, Pseudonymisierung an,
-  Tabellen nicht versioniert, Pakete ohne Personendaten, Update-Abfrage aus.
+  Tabellen nicht versioniert, Pakete ohne Personendaten, Update-Abfrage aus, Firmenkonto-Bestätigung aus.
 - Integrität der Software: Updates nur mit gültiger Rosetta-Signatur, höherer Version und passender SHA-256-Prüfsumme,
   nur von GitHub; Installation protokolliert.
 
@@ -175,6 +185,9 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 8. **Aufbewahrungsfrist** für das Archiv festlegen (z. B. 90 Tage), wenn Tabellen Personendaten enthalten.
 9. **Updates:** Entweder die Personen „Neue Versionen anzeigen“ einschalten lassen (Abfrage bei GitHub, siehe
    Abschnitt 2) oder zentral verteilen und die Abfrage abschalten (`ROSETTA_UPDATES=aus` bzw. Richtlinie).
+10. **Firmenkonto (SSO):** Wenn genutzt, die App-Registrierung auf das eigene Verzeichnis beschränken, kein Geheimnis
+    und keine weiteren Berechtigungen vergeben und die Werte per Richtlinie vorgeben; sonst per Richtlinie
+    `Sso` = `aus` abschalten. Anleitung und Vorlagen: [`VERTEILUNG.md`](VERTEILUNG.md).
 
 ## 6. Abnahme durch den Datenschutzbeauftragten / die IT-Sicherheit
 

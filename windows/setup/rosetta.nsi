@@ -107,7 +107,7 @@ Section "Uninstall"
   ; browser cache of the app windows (no personal files)
   RMDir /r "$LOCALAPPDATA\Rosetta"
   DeleteRegKey HKCU "${UNKEY}"
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Sollen auch deine Rosetta-Daten gelöscht werden?$\r$\n$\r$\nRosetta\daten in deinem Benutzerordner und Dokumente\Rosetta (Abläufe, Vorlagen, Aufgaben, Notizen, Freigabe-Protokoll)$\r$\n$\r$\nIm Zweifel auf Nein klicken, dann bleibt alles erhalten." IDYES wipe IDNO keep
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Sollen auch deine Rosetta-Daten gelöscht werden?$\r$\n$\r$\nRosetta\daten in deinem Benutzerordner und Dokumente\Rosetta (Abläufe, Vorlagen, Aufgaben, Notizen, Freigabe-Protokoll)$\r$\n$\r$\nIm Zweifel auf Nein klicken, dann bleibt alles erhalten." /SD IDNO IDYES wipe IDNO keep
   wipe:
   RMDir /r "$DOCUMENTS\Rosetta"
   ; only our own subfolder; the parent goes only if it is empty then

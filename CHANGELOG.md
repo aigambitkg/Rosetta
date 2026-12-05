@@ -8,6 +8,32 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Bestätigung über das Firmenkonto und zentrale Verteilung (05.12.2026, Risiko hoch, Freigabe Kev 05.12.2026)
+- **Über Firmenkonto bestätigen (SSO, abschaltbar, aus ab Werk).** Eine Person kann einmal vom Anmeldedienst ihrer
+  Firma (Microsoft Entra ID, Google Workspace oder jeder Dienst mit OpenID Connect) bestätigen lassen, dass ihr Name
+  im Freigabe-Protokoll zu ihrem Firmenkonto gehört. Die Bestätigung ist an den persönlichen Protokoll-Schlüssel
+  gebunden und steht als Eintrag „Identität über Firmenkonto bestätigt“ im Protokoll. Das ist keine Anmeldung an
+  Rosetta: Die App bleibt ohne Konto und ohne Server nutzbar und verbindet sich nur nach einem Klick. Kein Passwort,
+  kein Anmelde-Token wird gespeichert. Ohne hinterlegten Anmeldedienst ist die Funktion unsichtbar.
+- **Team:** Wer das Team gestaltet, kann neue Mitglieder mit „Beim Anmeldedienst prüfen und bestätigen“ aufnehmen;
+  Rosetta prüft dabei den Schlüssel der Bestätigung beim Anmeldedienst gegen. Der Vergleich der Schlüssel-Codes bleibt.
+- **Einstellen:** Speichern und Einstellungen > Firmenkonto, für alle über den Team-Standard oder gesperrt per
+  IT-Richtlinie (`Sso`, `SsoAussteller`, `SsoClientId`, `SsoDomain`).
+- **Zentrale Verteilung:** neue Anleitung [`docs/VERTEILUNG.md`](docs/VERTEILUNG.md), Vorlagen in `verteilung/`
+  (Windows ADMX/ADML für Intune und Gruppenrichtlinie, Mac-Konfigurationsprofil, Linux `/etc/rosetta/richtlinien.json`),
+  Mac-Installationspaket mit `app/pkg.sh`. Die stille Deinstallation unter Windows (`/S`) behält die Daten immer.
+  Linux liest Richtlinien jetzt auch aus `/etc/rosetta/richtlinien.json`.
+- **PACE:** P = Funktion aus ab Werk; A = Schalter `SSO_SWITCH` bzw. Richtlinie `Sso` = `aus`; C = Vergleich der
+  Schlüssel-Codes wie bisher, Datenformat nur erweitert; E = Release zurückziehen, Sicherheitshinweis.
+- **Geprüft:** 64 Prüfungen mit nachgebautem Anmeldedienst und Vorlagen, 10 Oberflächen-Tests (gesamt 75 von 75), Linux-App live. **Offen:** echte
+  Mandanten (Entra ID, Google), Lauf unter Windows und Mac, ADMX-Import in Intune.
+
+*EN: Optional company account confirmation (SSO via OpenID Connect with PKCE, off by default, can be switched off by
+policy): the company's sign-in service confirms that a person's name in the approval log belongs to their company
+account, bound to their personal log key; not a login, nothing works differently without it, no token or password
+stored. Team designers can confirm members with one click. New distribution guide and templates for Intune, Jamf and
+Linux (`docs/VERTEILUNG.md`, `verteilung/`), Mac installer package script, silent Windows uninstall keeps data.*
+
 ### DSGVO-Paket und Abdeckungsansicht (05.12.2026, Risiko mittel)
 - **Neues Compliance-Paket „Datenschutz (DSGVO)“** bei den Startpaketen (als „Compliance-Paket“ markiert, nie vorausgewählt):
   10 Standards mit Verweisen auf die Artikel und 7 Abläufe: Verarbeitung ins Verzeichnis aufnehmen (Art. 30), Anfrage zum

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Rosetta</displayName>
+  <description>Richtlinien für Rosetta (AI-Gambit)</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED_Rosetta">Rosetta für Windows ab Version 2026.12.06</string>
+      <string id="Cat_Rosetta">Rosetta</string>
+      <string id="Updates">Neue Versionen anzeigen und per Klick installieren</string>
+      <string id="Updates_Explain">Deaktiviert: Rosetta fragt nie bei GitHub nach neuen Versionen, der Schalter in der App ist gesperrt. Sinnvoll, wenn Rosetta zentral verteilt wird.
+
+Aktiviert oder nicht konfiguriert: Die Person entscheidet selbst (Standard in der App: aus).</string>
+      <string id="Sso">Bestätigung über das Firmenkonto (SSO) erlauben</string>
+      <string id="Sso_Explain">Deaktiviert: Die Bestätigung des Namens im Freigabe-Protokoll über das Firmenkonto ist abgeschaltet. Rosetta verbindet sich mit keinem Anmeldedienst.
+
+Aktiviert oder nicht konfiguriert: Die Funktion steht bereit, sobald ein Anmeldedienst hinterlegt ist (Richtlinie „Anmeldedienst der Firma“, Team-Standard oder Einstellung in der App). Verbunden wird nur, wenn die Person klickt.</string>
+      <string id="SsoAnmeldedienst">Anmeldedienst der Firma (SSO)</string>
+      <string id="SsoAnmeldedienst_Explain">Legt für alle fest, über welchen Anmeldedienst Personen ihren Namen im Freigabe-Protokoll bestätigen lassen. Die Felder in der App sind dann gesperrt.
+
+Adresse: Aussteller nach OpenID Connect, zum Beispiel https://login.microsoftonline.com/VERZEICHNIS-ID/v2.0 (Entra ID, mit der Verzeichnis-ID, nicht „common“) oder https://accounts.google.com (Google Workspace).
+Client-ID: Kennung der App-Registrierung, die die Firma für Rosetta anlegt (Typ Desktop-App, Rückgabe-Adresse http://localhost bei Entra ID).
+Firmen-Domain: bei Google Workspace Pflicht, sonst optional.
+Client-Geheimnis und fester Port: nur ausfüllen, wenn der Anmeldedienst sie verlangt.
+
+Rosetta fragt nur „openid profile email“ an und speichert kein Anmelde-Token. Anleitung: docs/VERTEILUNG.md.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="SsoAnmeldedienst">
+        <textBox refId="SsoAussteller"><label>Adresse des Anmeldedienstes (https://…)</label></textBox>
+        <textBox refId="SsoClientId"><label>Client-ID</label></textBox>
+        <textBox refId="SsoDomain"><label>Firmen-Domain (z. B. firma.de)</label></textBox>
+        <textBox refId="SsoClientGeheimnis"><label>Client-Geheimnis (nur falls verlangt)</label></textBox>
+        <textBox refId="SsoPort"><label>Fester Port für die Rückgabe (1024–65535, leer = frei gewählt)</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

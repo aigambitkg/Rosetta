@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Rosetta</displayName>
+  <description>Policies for Rosetta (AI-Gambit)</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED_Rosetta">Rosetta for Windows, version 2026.12.06 or later</string>
+      <string id="Cat_Rosetta">Rosetta</string>
+      <string id="Updates">Show new versions and install them with a click</string>
+      <string id="Updates_Explain">Disabled: Rosetta never asks GitHub for new versions and the switch in the app is locked. Useful when Rosetta is distributed centrally.
+
+Enabled or not configured: the person decides (default in the app: off).</string>
+      <string id="Sso">Allow confirmation through the company account (SSO)</string>
+      <string id="Sso_Explain">Disabled: confirming the name in the approval log through the company account is switched off. Rosetta connects to no sign-in service.
+
+Enabled or not configured: the function is available once a sign-in service is stored (policy "Company sign-in service", team standard or setting in the app). A connection is made only when the person clicks.</string>
+      <string id="SsoAnmeldedienst">Company sign-in service (SSO)</string>
+      <string id="SsoAnmeldedienst_Explain">Sets for everyone which sign-in service confirms people's names in the approval log. The fields in the app are then locked.
+
+Address: OpenID Connect issuer, for example https://login.microsoftonline.com/DIRECTORY-ID/v2.0 (Entra ID, with the directory ID, not "common") or https://accounts.google.com (Google Workspace).
+Client ID: identifier of the app registration the company creates for Rosetta (type desktop app, redirect URI http://localhost for Entra ID).
+Company domain: required for Google Workspace, otherwise optional.
+Client secret and fixed port: only fill in if the sign-in service requires them.
+
+Rosetta requests only "openid profile email" and stores no sign-in token. Guide: docs/VERTEILUNG.md.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="SsoAnmeldedienst">
+        <textBox refId="SsoAussteller"><label>Address of the sign-in service (https://…)</label></textBox>
+        <textBox refId="SsoClientId"><label>Client ID</label></textBox>
+        <textBox refId="SsoDomain"><label>Company domain (e.g. company.com)</label></textBox>
+        <textBox refId="SsoClientGeheimnis"><label>Client secret (only if required)</label></textBox>
+        <textBox refId="SsoPort"><label>Fixed port for the return (1024–65535, empty = chosen freely)</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

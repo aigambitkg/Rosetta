@@ -26,8 +26,8 @@ cp "$REPO/web/quellen/rosetta-offline.html" "$REPO/web/rosetta.html"
 rm -rf "$BUILD"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # eine App für Apple-Chips und Intel-Macs
-xcrun swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos13 "$REPO/app/Rosetta.swift" "$REPO/app/Update.swift" -o "$BUILD/Rosetta-arm64" -framework Cocoa -framework WebKit -framework Security -framework PDFKit
-xcrun swiftc -O -swift-version 5 -parse-as-library -target x86_64-apple-macos13 "$REPO/app/Rosetta.swift" "$REPO/app/Update.swift" -o "$BUILD/Rosetta-x86_64" -framework Cocoa -framework WebKit -framework Security -framework PDFKit
+xcrun swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos13 "$REPO/app/Rosetta.swift" "$REPO/app/Update.swift" "$REPO/app/Sso.swift" -o "$BUILD/Rosetta-arm64" -framework Cocoa -framework WebKit -framework Security -framework PDFKit
+xcrun swiftc -O -swift-version 5 -parse-as-library -target x86_64-apple-macos13 "$REPO/app/Rosetta.swift" "$REPO/app/Update.swift" "$REPO/app/Sso.swift" -o "$BUILD/Rosetta-x86_64" -framework Cocoa -framework WebKit -framework Security -framework PDFKit
 lipo -create "$BUILD/Rosetta-arm64" "$BUILD/Rosetta-x86_64" -output "$APP/Contents/MacOS/Rosetta"
 rm -f "$BUILD/Rosetta-arm64" "$BUILD/Rosetta-x86_64"
 sed -e "s#<key>CFBundleVersion</key><string>[^<]*</string>#<key>CFBundleVersion</key><string>$VERSION</string>#" \

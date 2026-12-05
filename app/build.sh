@@ -15,7 +15,7 @@ fi
 echo "Rosetta wird gebaut …"
 rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
-xcrun swiftc -O -swift-version 5 -parse-as-library "$REPO/app/Rosetta.swift" "$REPO/app/Update.swift" -o "$OUT/Contents/MacOS/Rosetta" -framework Cocoa -framework WebKit -framework Security -framework PDFKit
+xcrun swiftc -O -swift-version 5 -parse-as-library "$REPO/app/Rosetta.swift" "$REPO/app/Update.swift" "$REPO/app/Sso.swift" -o "$OUT/Contents/MacOS/Rosetta" -framework Cocoa -framework WebKit -framework Security -framework PDFKit
 cp "$REPO/app/Info.plist" "$OUT/Contents/Info.plist"
 cp "$REPO/app/AppIcon.icns" "$OUT/Contents/Resources/AppIcon.icns"
 cp "$REPO/web/rosetta.html" "$OUT/Contents/Resources/rosetta.html"

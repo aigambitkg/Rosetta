@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rosetta: Richtlinien für Gruppenrichtlinie und Intune (ADMX importieren). Alle Werte liegen unter
+     HKLM bzw. HKCU\Software\Policies\Rosetta. Anleitung: docs/VERTEILUNG.md -->
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="rosetta" namespace="AIGambit.Policies.Rosetta" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_Rosetta" displayName="$(string.SUPPORTED_Rosetta)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="Rosetta" displayName="$(string.Cat_Rosetta)" />
+  </categories>
+  <policies>
+    <policy name="Updates" class="Both" displayName="$(string.Updates)" explainText="$(string.Updates_Explain)" key="Software\Policies\Rosetta" valueName="Updates">
+      <parentCategory ref="Rosetta" />
+      <supportedOn ref="SUPPORTED_Rosetta" />
+      <enabledValue><string>an</string></enabledValue>
+      <disabledValue><string>aus</string></disabledValue>
+    </policy>
+    <policy name="Sso" class="Both" displayName="$(string.Sso)" explainText="$(string.Sso_Explain)" key="Software\Policies\Rosetta" valueName="Sso">
+      <parentCategory ref="Rosetta" />
+      <supportedOn ref="SUPPORTED_Rosetta" />
+      <enabledValue><string>an</string></enabledValue>
+      <disabledValue><string>aus</string></disabledValue>
+    </policy>
+    <policy name="SsoAnmeldedienst" class="Both" displayName="$(string.SsoAnmeldedienst)" explainText="$(string.SsoAnmeldedienst_Explain)" key="Software\Policies\Rosetta" presentation="$(presentation.SsoAnmeldedienst)">
+      <parentCategory ref="Rosetta" />
+      <supportedOn ref="SUPPORTED_Rosetta" />
+      <elements>
+        <text id="SsoAussteller" valueName="SsoAussteller" required="true" maxLength="300" />
+        <text id="SsoClientId" valueName="SsoClientId" required="true" maxLength="200" />
+        <text id="SsoDomain" valueName="SsoDomain" maxLength="253" />
+        <text id="SsoClientGeheimnis" valueName="SsoClientGeheimnis" maxLength="200" />
+        <text id="SsoPort" valueName="SsoPort" maxLength="5" />
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

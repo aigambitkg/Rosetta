@@ -489,8 +489,8 @@ namespace Rosetta
             lastSent = Now();
             var boot = new Dictionary<string, object> {
                 { "dataDir", dataDir }, { "files", ReadFiles() }, { "folders", Managed }, { "platform", "windows" },
-                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll" } },
-                { "team", ReadTeam() }, { "update", UpdateState() },
+                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso" } },
+                { "team", ReadTeam() }, { "update", UpdateState() }, { "sso", SsoState() },
                 { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) }, { "datenordner", DataDirInfo() } };
             // the page talks to the desktop apps through window.webkit.messageHandlers.cockpitApp; WebView2 gets the same door
             var script = "window.webkit=window.webkit||{};window.webkit.messageHandlers={cockpitApp:{postMessage:function(o){window.chrome.webview.postMessage(o);}}};"
@@ -689,6 +689,7 @@ namespace Rosetta
                 case "secretSet": SecretSet(Json.Str(body, "provider"), Json.Str(body, "key")); break;
                 case "secretStatus": SecretStatus(); break;
                 case "updateSet": case "updateAsked": case "updateCheck": case "updateDownload": case "updateApply": UpdateMessage(kind, body); break;
+                case "ssoStart": case "ssoCancel": case "ssoKeys": SsoMessage(kind, body); break;
                 case "purgeArchive": { int days; if (int.TryParse(Json.Str(body, "days"), out days)) PurgeArchive(days); break; }
             }
         }

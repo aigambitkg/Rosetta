@@ -5,7 +5,7 @@ import os
 D = os.path.dirname(os.path.abspath(__file__))
 r = lambda n: open(os.path.join(D, n), encoding='utf-8').read()
 app = r('app.js')
-for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js'), ('/*@@STANDARDS@@*/', 'standards.js'), ('/*@@CHAT@@*/', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js')):
+for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js'), ('/*@@STANDARDS@@*/', 'standards.js'), ('/*@@CHAT@@*/', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js', 'sso.js')):
     assert app.count(marker) == 1, marker
     app = app.replace(marker, '\n'.join(r(x) for x in parts))
 page = r('head.html') + r('schrift.css') + r('style.css') + r('ablauf.css') + r('design.css') + r('start.css') + '</style>\n</head>\n' + r('body.html') + '<script data-cockpit>\n' + 'window.ROSETTA_EN=' + r('sprache-en.json').strip() + ';\nwindow.ROSETTA_PACKS_EN=' + r('startpakete-en.json').strip() + ';\nwindow.ROSETTA_START_EN=' + r('startinhalte-en.json').strip() + ';\n' + r('sprache.js') + '\n</script>\n<script data-cockpit>\n' + app + '\n' + r('fx.js') + '\n' + r('dock.js') + '\n</script>\n</body>\n</html>\n'

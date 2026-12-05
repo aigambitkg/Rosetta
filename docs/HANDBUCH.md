@@ -204,7 +204,7 @@ Ausführlich mit Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis
 [`docs/DATENSCHUTZ-UND-SICHERHEIT.md`](DATENSCHUTZ-UND-SICHERHEIT.md)
 
 
-- Die App sendet nichts von selbst: kein Tracking, keine Online-Schriften, keine Nachlade-Bibliotheken. Ausnahmen, die du selbst einschaltest: ein Schritt „KI fragen“, den du abschickst (lokales Modell oder, nur mit Freigabe je Ablauf, Anthropic; aus ab Werk), und „Neue Versionen anzeigen“ (siehe unten; aus ab Werk).
+- Die App sendet nichts von selbst: kein Tracking, keine Online-Schriften, keine Nachlade-Bibliotheken. Ausnahmen, die du selbst einschaltest: ein Schritt „KI fragen“, den du abschickst (lokales Modell oder, nur mit Freigabe je Ablauf, Anthropic; aus ab Werk), „Neue Versionen anzeigen“ (siehe unten; aus ab Werk) und „Über Firmenkonto bestätigen“ (nur wenn deine Firma es eingerichtet hat und du klickst).
 
 ## Updates
 
@@ -217,6 +217,26 @@ Ausführlich mit Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis
   Windows und Mac brauchen kein Passwort; Linux fragt einmal nach dem Passwort (wie bei jeder Programm-Installation).
 - **Für die IT:** abschalten mit `ROSETTA_UPDATES=aus`, unter Windows Richtlinie `HKLM\Software\Policies\Rosetta`
   (Wert `Updates` = `aus`), auf dem Mac `defaults write local.rosetta.app Updates aus` oder per MDM-Profil.
+  Vorlagen und zentrale Verteilung: [`docs/VERTEILUNG.md`](VERTEILUNG.md).
+
+## Bestätigung über das Firmenkonto (SSO, optional)
+
+Aus ab Werk und unsichtbar, solange kein Anmeldedienst hinterlegt ist. Rosetta bleibt ohne Konto nutzbar; das hier
+ist keine Anmeldung an Rosetta, sondern ein Nachweis für das Freigabe-Protokoll.
+
+- **Wozu:** Dein Name im Freigabe-Protokoll ist sonst selbst eingetragen. Mit der Bestätigung belegt der
+  Anmeldedienst deiner Firma (zum Beispiel Microsoft Entra ID oder Google Workspace), dass dein Protokoll-Schlüssel
+  zu deinem Firmenkonto gehört.
+- **So geht es:** Freigabe-Protokoll öffnen > „Über Firmenkonto bestätigen“. Dein Browser öffnet die Anmeldeseite
+  deiner Firma. Nach der Anmeldung steht im Protokoll „Identität über Firmenkonto bestätigt“. Rosetta sieht dein
+  Passwort nie und speichert kein Anmelde-Token.
+- **Im Team:** Wer das Team gestaltet, kann ein neues Mitglied mit „Beim Anmeldedienst prüfen und bestätigen“
+  aufnehmen. Der Vergleich der Schlüssel-Codes geht weiterhin.
+- **Einrichten:** Speichern und Einstellungen > Firmenkonto (Adresse des Anmeldedienstes, Client-ID, Firmen-Domain).
+  Die Werte kommen von eurer IT. Sie gelten über den Team-Standard für alle oder werden von der IT per Richtlinie
+  vorgegeben; dann sind die Felder gesperrt.
+- **Abschalten:** Felder leeren. Für alle: Richtlinie `Sso` = `aus` (siehe [`docs/VERTEILUNG.md`](VERTEILUNG.md)).
+- **Geht der Anmeldedienst nicht:** Alles andere läuft normal weiter. Es fehlt nur die Bestätigung.
 - Schriften und der QR-Code-Generator sind in die Datei eingebaut, nichts wird nachgeladen.
 - Doppelte Sperre: `web/rosetta.html` verbietet per Content Security Policy jeden Netzwerkzugriff,
   und die App blockiert zusätzlich alle Internet-Anfragen ihrer Oberfläche.
