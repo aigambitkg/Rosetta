@@ -50,7 +50,7 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 | **Wegweiser** | Frage „Was möchtest du tun?“ eintippen, Rosetta findet den passenden Ablauf und das zuständige Tool. |
 | **Abläufe ohne Programmieren** | Felder einmal ausfüllen, dann Schritt für Schritt: Text oder Vorlage erzeugen, kopieren, Tool öffnen, E-Mail vorbereiten, Dateinamen bilden, Checkliste, Aufgabe, Protokoll. Gleiche Eingaben ergeben immer dasselbe Ergebnis. |
 | **Standards je Tool** | Zweck, Zuständigkeit und Regeln (Pflicht oder Hinweis) für jedes Tool. Pflicht-Regeln erscheinen im Ablauf als Haken, die niemand überspringen kann. |
-| **Startpakete** | Fertige Abläufe für Vertrieb, Marketing, Personal, Buchhaltung, Projekte, Service, Leitung und „KI sicher nutzen“. |
+| **Startpakete** | Fertige Abläufe für Vertrieb, Marketing, Personal, Buchhaltung, Projekte, Service, Leitung und „KI sicher nutzen“. Dazu das Compliance-Paket „Datenschutz (DSGVO)“ mit Abdeckungsansicht (Hilfe zur Umsetzung, keine Rechtsberatung). |
 | **Team-Standard** | Eine Person gestaltet, alle anderen übernehmen per Code. Verteilt über einen Ordner, den die Firma schon teilt (OneDrive, SharePoint, Google Drive, Netzlaufwerk), jede Version digital signiert (ECDSA P-256). |
 | **Freigabe-Protokoll** | SHA-256-verkettet, nachträgliche Änderungen fallen auf. Export als PDF und CSV, einstellbare Aufbewahrung, fertige Beschreibung für Datenschutzbeauftragte. |
 | **Übersicht für die Leitung** | Kennzahlen zur Einhaltung der Standards, bewusst ohne Zahlen je Person. |

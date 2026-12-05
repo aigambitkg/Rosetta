@@ -14,16 +14,20 @@ function onb(){if(!state.prefs.onb||typeof state.prefs.onb!=="object")state.pref
 function toolFromCatalog(c){return {id:c.id,name:c.name,color:c.color,web:c.web||"",app:c.app||"",note:"",pages:[],purpose:c.purpose||"",owner:"",keywords:(c.keywords||[]).slice(),rules:[]};}
 /* English starter packs: the German pack data is translated when it is installed (field names stay consistent in {{…}}).
    {{Datum:…}} and {{Mein Name}} are fixed Rosetta fields and keep their names. */
-const PACK_TEXT_KEYS=new Set(["title","hint","desc","when","rules","text","name","options","items","result","subject","to","pattern","label","purpose","group"]);
+const PACK_TEXT_KEYS=new Set(["title","hint","desc","when","rules","text","name","options","items","result","subject","to","pattern","label","purpose","group","values","words","fileName"]);
 function packEn(v,key){
   const L=window.ROSETTA_PACKS_EN;if(!L||!window.RosettaI18n||RosettaI18n.lang!=="en")return v;
   if(Array.isArray(v)){if(key==="keywords")return [...new Set([...v,...v.map(w=>L.keywords[w]).filter(Boolean)])];return v.map(x=>packEn(x,key));}
   if(v&&typeof v==="object"){const o={};for(const [k,x] of Object.entries(v))o[k]=packEn(x,k);return o;}
+  /* a rule check names a field of the flow: it must follow the translated field name, or Rosetta could not evaluate it */
+  if(typeof v==="string"&&key==="field")return L.fields[v]||v;
   if(typeof v!=="string"||!PACK_TEXT_KEYS.has(key))return v;
   if(L.text[v])return L.text[v];
   return v.replace(/\{\{([^}:=]+)([:=][^}]*)?\}\}/g,(m,n,rest)=>L.fields[n]?"{{"+L.fields[n]+(rest||"")+"}}":m);
 }
 function addTools(ids){let n=0;ids.forEach(id=>{if(toolById(id))return;const c=TOOL_CATALOG.find(x=>x.id===id);if(c){state.tools.push(toolFromCatalog(packEn(c)));n++;}});return n;}
+/* compliance packs (law set) are marked, so nobody takes them for a department pack */
+const packBadge=p=>p.law?`<span class="badge-kind auto">Compliance-Paket</span>`:"";
 function installPack(id){
   const p=PACKS.find(x=>x.id===id);if(!p)return {flows:0,standards:0};
   const haveF=new Set((state.flows||[]).map(f=>f.id)),haveS=new Set((state.standards||[]).map(s=>s.id));let nf=0,ns=0;
@@ -31,7 +35,10 @@ function installPack(id){
     /* steps point to tools only if this Rosetta knows them */
     fl.steps.forEach(s=>{if(s.toolId&&!toolById(s.toolId))s.toolId="";if(s.toolRules&&!toolById(s.toolRules))s.toolRules="";});
     state.flows.push(fl);nf++;});
-  p.standards.forEach(s=>{if(haveS.has(s.id))return;const x=normStandards([packEn(clone(s))]);if(x.length){x[0].id=s.id;state.standards.push(x[0]);ns++;}});
+  p.standards.forEach(s=>{if(haveS.has(s.id))return;const x=normStandards([packEn(clone(s))]);if(x.length){x[0].id=s.id;
+      /* references name the regulation the way the person reads it (DSGVO / GDPR); the coverage view knows both */
+      if(isEn())x[0].refs.forEach(r=>{const c=REF_LAWS.find(l=>l.law===r.law);if(c)r.law=c.en;});
+      state.standards.push(x[0]);ns++;}});
   const o=onb();if(!o.packs.includes(id))o.packs.push(id);
   if(nf||ns)audit("ablauf-freigegeben",packEn(clone(p)).title||p.title||id,L(`Startpaket übernommen: ${nf} ${nf===1?"Ablauf":"Abläufe"} und ${ns} ${ns===1?"Standard":"Standards"} als freigegeben angelegt.`,`Starter pack added: ${nf} ${nf===1?"workflow":"workflows"} and ${ns} ${ns===1?"standard":"standards"} created as approved.`),{paket:id});
   return {flows:nf,standards:ns};
@@ -171,8 +178,8 @@ function renderOnboarding(el){
   else if(onbStep===1)body=`<h3>In welchem Bereich arbeitest du?</h3><div class="onb-grid">${ONB_AREAS.map(x=>onbChoice("area",x.id,x.label,x.hint,a.area===x.id)).join("")}</div>`+onbNav(!!a.area);
   else if(onbStep===2){const groups=[...new Set(TOOL_CATALOG.map(c=>c.group))];
     body=`<h3>Welche Tools nutzt ihr?</h3><p class="onb-lead">Anklicken genügt, die Adressen sind schon eingetragen.</p>`+groups.map(g=>`<div class="onb-group"><span class="onb-gh">${esc(g)}</span><div class="onb-tools">${TOOL_CATALOG.filter(c=>c.group===g).map(c=>`<button type="button" class="onb-tool" data-onb-tool="${esc(c.id)}" aria-pressed="${a.tools.has(c.id)}" style="--c:${esc(c.color)}"><span class="mono" aria-hidden="true">${esc(monoText(c.name))}</span>${esc(c.name)}</button>`).join("")}</div></div>`).join("")+onbNav(true);}
-  else if(onbStep===3){const rec=PACKS.filter(p=>p.area===a.area||p.id==="ki"),other=PACKS.filter(p=>!rec.includes(p));
-    const card=p=>`<button type="button" class="onb-pack" data-onb-pack="${esc(p.id)}" aria-pressed="${a.packs.has(p.id)}"><b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span></button>`;
+  else if(onbStep===3){const rec=PACKS.filter(p=>p.area===a.area||!p.area),other=PACKS.filter(p=>!rec.includes(p));
+    const card=p=>`<button type="button" class="onb-pack" data-onb-pack="${esc(p.id)}" aria-pressed="${a.packs.has(p.id)}">${packBadge(p)}<b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span></button>`;
     body=`<h3>Startpaket wählen</h3><p class="onb-lead">Fertige Abläufe und Regeln für deinen Bereich. Du kannst sie danach anpassen.</p><div class="onb-grid">${rec.map(card).join("")}</div>
       <details class="onb-more"><summary>Weitere Bereiche</summary><div class="onb-grid">${other.map(card).join("")}</div></details>`+onbNav(true);}
   else if(onbStep===4)body=`<h3>Soll Rosetta eine KI nutzen?</h3><p class="onb-lead">Ohne KI funktioniert alles genauso. Freigeben, Absenden und Löschen macht immer ein Mensch.</p><div class="onb-grid">
@@ -225,7 +232,7 @@ function onbRestart(){const o=onb();o.done=false;onbStart();area="start";$("#sta
 /* ---------- Startpakete später hinzufügen (klappt unter dem Inhalt auf, kein Fenster) ---------- */
 function openPacks(){
   area="start";render();const body=$("#startBody");if(!body)return;
-  const card=p=>{const inst=onb().packs.includes(p.id)&&p.flows.every(f=>flowById(f.id));return `<article class="onb-pack static"><b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span>
+  const card=p=>{const inst=onb().packs.includes(p.id)&&p.flows.every(f=>flowById(f.id));return `<article class="onb-pack static">${packBadge(p)}<b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span>
     ${inst?`<span class="badge-kind">Eingespielt</span>`:`<button class="btn small primary" type="button" data-pack-add="${esc(p.id)}">Hinzufügen</button>`}</article>`;};
   body.insertAdjacentHTML("afterbegin",`<section class="pack-box" id="packBox"><div class="col-head"><b>Startpakete</b><button class="btn small" type="button" data-pack-close>Schließen</button></div><div class="onb-grid">${PACKS.map(card).join("")}</div></section>`);
   $("#packBox").scrollIntoView({block:"nearest",behavior:"smooth"});

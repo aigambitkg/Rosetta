@@ -1,28 +1,57 @@
 /* ===== Standards: Ansicht und Editor (Daten und Regeln stehen in ablauf-kern.js) ===== */
 /* ---------- view: area "Standards" ---------- */
-let stdKind="",stdLaw="";
+let stdKind="",stdLaw="",stdView="list",covLaw="DSGVO";
 function renderStandards(){
   const el=$("#stdArea");if(!el)return;
   if(area!=="std"){el.hidden=true;return;}
-  el.hidden=false;const q=normKey(query||"");
+  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}
+  const q=normKey(query||"");
   const all=allStandards(state),laws=[...new Set(all.flatMap(s=>(s.refs||[]).map(r=>r.law)))].sort((a,b)=>a.localeCompare(b));
   if(stdLaw&&!laws.includes(stdLaw))stdLaw="";
   const list=all.filter(s=>(!stdKind||s.kind===stdKind)&&(!stdLaw||(s.refs||[]).some(r=>r.law===stdLaw))&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")+" "+refsText(s.refs||[])).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
-    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}</div>`+
+    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button></div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
       ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${refTagsHtml(s.refs)}
       <ul class="std-rules">${s.rules.map(r=>`<li class="${r.required?"must":""}">${r.required?"<b>Pflicht:</b> ":""}${esc(r.text)}${r.check?` <small class="rule-ok">Rosetta prüft: <span>${esc(checkText(r.check))}</span></small>`:""}</li>`).join("")}</ul></article>`).join("")+`</div>`
     :`<div class="empty-big"><strong>Noch keine Standards${stdKind?" dieser Art":""}</strong>Lege mit „Neuer Standard“ den ersten an, oder bitte den Chat: „Erstelle einen Prozess-Standard für Angebote“.</div>`);
 }
-$("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}});
+$("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}if(e.target.id==="covLaw"){covLaw=e.target.value;renderStandards();}});
 $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
   const k=e.target.closest("[data-std-kind]");if(k){stdKind=k.dataset.stdKind;renderStandards();return;}
+  const v=e.target.closest("[data-std-view]");if(v){stdView=v.dataset.stdView==="cover"?"cover":"list";renderStandards();return;}
+  const cn=e.target.closest("[data-cov-new]");if(cn){const c=coverNow(),d=c&&c.rows.find(r=>r.id===cn.dataset.covNew);
+    if(d)openStdDlg(null,{kind:"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:d.refs.map(x=>({law:isEn()?c.en:c.law,ref:x}))});return;}
+  const cr=e.target.closest("[data-cov-run]");if(cr){openRun(cr.dataset.covRun);return;}
+  const cp=e.target.closest("[data-cov-pack]");if(cp){const r=installPack(cp.dataset.covPack);commit();toast(r.flows||r.standards?`Hinzugefügt: ${r.flows} Abläufe, ${r.standards} Standards`:"Schon alles da");renderStandards();return;}
   const ed=e.target.closest("[data-std-edit]");if(ed){openStdDlg(ed.dataset.stdEdit);return;}
   const tl=e.target.closest("[data-std-tool]");if(tl){openToolDlg(tl.dataset.stdTool);return;}
 });
+/* ---------- Abdeckung: welche Pflichten eines Regelwerks haben Regeln, einen Ablauf und Nachweise (Logik: coverage() im Kern) ---------- */
+const coverNow=()=>coverage(state,covLaw,(typeof auditCheck!=="undefined"&&auditCheck&&auditCheck.entries)||[]);
+function coverHtml(){
+  const laws=coverLaws();if(!laws.some(x=>x.law===covLaw))covLaw=laws[0].law;
+  const c=coverNow(),en=isEn(),lawName=en?c.en:c.law,pct=c.total?Math.round(c.covered/c.total*100):0,pl=(n,de,enS)=>n===1?"":L(de,enS);
+  const pk=c.pack&&PACKS.find(p=>p.id===c.pack),pkIn=pk&&pk.standards.every(s=>(state.standards||[]).some(x=>x.id===s.id));
+  const label={offen:L("Offen","Open"),regeln:L("Regeln hinterlegt","Rules on file"),ablauf:L("Regeln und Ablauf","Rules and workflow")};
+  const day=iso=>{const d=new Date(iso);return isNaN(d)?"":fmtDate.format(d);};
+  const row=r=>`<article class="cov-row ${r.state}" data-cov-row="${esc(r.id)}"><div class="cov-top"><span class="cov-state ${r.state}">${esc(label[r.state])}</span><b data-no-i18n>${esc(en?r.en:r.de)}</b><span class="ref-tags">${r.refs.map(x=>`<span class="ref-tag" data-no-i18n>${esc(x)}</span>`).join("")}</span></div>`+
+    (r.state==="offen"?`<div class="cov-line"><span class="hint">${esc(L("Noch keine Pflicht-Regel verweist auf diese Stelle.","No mandatory rule refers to this place yet."))}</span><button class="btn small" type="button" data-cov-new="${esc(r.id)}">${esc(L("Standard anlegen","Create standard"))}</button></div>`
+    :`<div class="cov-line"><span class="cov-k">${esc(L("Standards:","Standards:"))}</span>${r.standards.map(s=>`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">${esc(s.title)}</button>`).join("")}</div>
+      <div class="cov-line"><span class="hint">${esc(L(`${r.rules} Pflicht-Regel${pl(r.rules,"n","")}, davon prüft Rosetta ${r.checked} selbst`,`${r.rules} mandatory rule${pl(r.rules,"","s")}, ${r.checked} checked by Rosetta itself`))} · ${esc(r.proofs?L(`${r.proofs} Nachweis${pl(r.proofs,"e","")} im Freigabe-Protokoll, zuletzt am ${day(r.last)}`,`${r.proofs} record${pl(r.proofs,"","s")} in the approval log, last on ${day(r.last)}`)
+        :r.state==="ablauf"?L("Noch kein Nachweis. Er entsteht bei jedem Lauf des Ablaufs.","No record yet. One is created with every run of the workflow."):L("Nachweise entstehen, sobald ein Ablauf an diesem Standard hängt.","Records are created once a workflow is linked to this standard."))}</span></div>
+      ${r.flows.length?`<div class="cov-line">${r.flows.map(f=>`<button class="btn small" type="button" data-cov-run="${esc(f.id)}">${esc(L("Ablauf starten: ","Start workflow: ")+f.title)}</button>`).join("")}</div>`:""}`)+`</article>`;
+  return `<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button><select class="field std-law" id="covLaw" aria-label="${esc(L("Regelwerk wählen","Choose regulation"))}">${laws.map(x=>`<option value="${esc(x.law)}"${x.law===c.law?" selected":""} data-no-i18n>${esc(en?x.en:x.law)}</option>`).join("")}</select></div>
+    <section class="cov-sum"><div class="cov-sum-top"><b>${esc(L(`${c.covered} von ${c.total} Pflichten haben Regeln`,`${c.covered} of ${c.total} duties have rules`))}</b><span>${esc(L(`${c.withFlow} mit Ablauf · ${c.withProof} mit Nachweis`,`${c.withFlow} with a workflow · ${c.withProof} with a record`))}</span></div>
+      <div class="cov-meter" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></div>
+      <p class="hint">${esc(c.catalog?L(`Die Liste nennt die Pflichten aus ${lawName}, die in kleinen und mittleren Unternehmen am häufigsten gelten. Sie ist nicht vollständig.`,`The list names the duties from ${lawName} that most often apply in small and medium-sized companies. It is not complete.`)
+        :L(`Für ${lawName} gibt es noch kein fertiges Paket. Die Liste zeigt häufig genutzte Stellen, nicht alle Pflichten.`,`There is no ready-made pack for ${lawName} yet. The list shows frequently used places, not all duties.`))} ${esc(L("Die Abdeckung zeigt, wofür ihr in Rosetta Regeln, Abläufe und Nachweise habt. Sie ist keine Rechtsberatung und keine Bestätigung, dass ihr das Regelwerk einhaltet.","Coverage shows what you have rules, workflows and records for in Rosetta. It is not legal advice and does not confirm that you comply with the regulation."))}</p></section>`+
+    (pk&&!pkIn?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L(`${pk.standards.length} Standards und ${pk.flows.length} Abläufe decken jede Zeile dieser Liste ab. Nichts wird überschrieben, du kannst danach alles anpassen.`,`${pk.standards.length} standards and ${pk.flows.length} workflows cover every line of this list. Nothing is overwritten, and you can adjust everything afterwards.`))}</p></div>
+      <div class="team-acts"><button class="btn primary" type="button" data-cov-pack="${esc(pk.id)}">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"")+
+    `<div class="cov-list">${c.rows.map(row).join("")}</div>`;
+}
 let editingStd=null;
 function openStdDlg(id,preset){
   const s=id?(state.standards||[]).find(x=>x.id===id):null;editingStd=s?s.id:null;const p=s||preset||{kind:stdKind||"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:stdLaw?[{law:stdLaw,ref:""}]:[]};

@@ -1101,6 +1101,29 @@ dialog.docked.under{display:none!important}
 .mt-more{padding:2px 0}
 .mt-add .field{width:100%;box-sizing:border-box;padding:6px 10px;font-size:.9rem}
 #myTasksAll{justify-self:start;font-size:.85rem}
+/* Abdeckung je Regelwerk (Standards > Abdeckung): kantig, Zustand als Balken links */
+.std-chips .cov-open{margin-left:auto;border-color:var(--brand);font-weight:650}
+.cov-sum{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:10px 12px;margin:0 0 10px}
+.cov-sum-top{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.cov-sum-top b{font-family:var(--font-display);font-size:1.05rem}
+.cov-sum-top span{color:var(--muted);font-size:.85rem}
+.cov-sum .hint{margin:8px 0 0}
+.cov-meter{height:6px;background:var(--panel-2);margin-top:8px;border-radius:var(--r-sm);overflow:hidden}
+.cov-meter i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.cov-pack{margin:0 0 10px}
+.cov-list{display:grid;gap:8px}
+.cov-row{border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:var(--r-sm);background:var(--panel);padding:8px 12px;display:grid;gap:4px}
+.cov-row.regeln{border-left-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.cov-row.ablauf{border-left-color:var(--brand)}
+.cov-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cov-top .ref-tags{margin:0 0 0 auto}
+.cov-state{font-family:var(--font-display);font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--line-strong);border-radius:var(--r-sm);color:var(--muted);white-space:nowrap}
+.cov-state.regeln{color:var(--ink);border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.cov-state.ablauf{color:#fff;background:var(--brand);border-color:var(--brand)}
+.cov-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
+.cov-line .hint{margin:0}
+.cov-k{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.cov-meter i{transition:none}}
 /* ===== Start, Mehr-Menü, Onboarding (start.js) ===== */
 #startArea{padding:4px 0 8px}
 .start-hero{padding:18px 0 10px}
@@ -2010,6 +2033,8 @@ window.ROSETTA_EN={
 "(einer von: {})": "(one of: {})",
 "(noch keine Standards hinterlegt)": "(no standards stored yet)",
 "(selbst eintragen)": "(enter yourself)",
+"Abdeckung zeigen": "Show coverage",
+"Compliance-Paket": "Compliance pack",
 "(von der KI)": "(from the AI)",
 "({} Angaben ersetzt)": "({} details replaced)",
 "({}), Cloud": "({}), cloud",
@@ -4228,7 +4253,227 @@ window.ROSETTA_PACKS_EN={
 "KI-Assistent für Texte und Analysen": "AI assistant for texts and analyses",
 "KI": "AI",
 "KI-Assistent": "AI assistant",
-"KI-Assistent in Microsoft 365": "AI assistant in Microsoft 365"
+"KI-Assistent in Microsoft 365": "AI assistant in Microsoft 365",
+"Datenschutz (DSGVO)": "Data protection (GDPR)",
+"Fertige Regeln und Abläufe für die häufigsten Datenschutz-Pflichten: Verzeichnis, Auskunft, Löschung, Datenpanne, Dienstleister. Hilfe zur Umsetzung, ersetzt keine Rechtsberatung.": "Ready-made rules and workflows for the most common data protection duties: records of processing, access, erasure, data breach, service providers. Helps you implement them, does not replace legal advice.",
+"Personenbezogene Daten im Alltag": "Personal data in everyday work",
+"Immer, wenn du mit Namen, Kontaktdaten oder anderen Angaben über Menschen arbeitest": "Whenever you work with names, contact details or other information about people",
+"Daten über Menschen nur erheben, wenn es einen klaren Zweck und eine Rechtsgrundlage gibt (z. B. Vertrag, Gesetz oder Einwilligung).": "Only collect data about people when there is a clear purpose and a legal basis (e.g. contract, law or consent).",
+"Nur die Daten erheben, die für den Zweck wirklich nötig sind.": "Only collect the data that is really needed for the purpose.",
+"Daten über Menschen nur in freigegebenen Tools speichern, nie in privaten Konten oder auf privaten Geräten.": "Store data about people only in approved tools, never in private accounts or on private devices.",
+"Gesundheits-, Bewerbungs- und Lohndaten nur verschlüsselt oder über einen geschützten Zugang weitergeben.": "Pass on health, application and payroll data only encrypted or through protected access.",
+"Bildschirm sperren, wenn du den Platz verlässt. Passwörter nicht teilen.": "Lock your screen when you leave your desk. Do not share passwords.",
+"Im Zweifel die für Datenschutz zuständige Person fragen, bevor du Daten weitergibst.": "When in doubt, ask the person responsible for data protection before you pass data on.",
+"Datenschutz-Organisation": "Data protection organization",
+"Einmal einrichten, einmal im Jahr prüfen": "Set up once, check once a year",
+"Eine Person ist für Datenschutz zuständig und allen im Team bekannt.": "One person is responsible for data protection and known to everyone in the team.",
+"Einmal im Jahr prüfen, ob ihr eine Datenschutzbeauftragte oder einen Datenschutzbeauftragten benennen müsst (in Deutschland in der Regel ab 20 Personen, die ständig mit personenbezogenen Daten arbeiten).": "Check once a year whether you must appoint a data protection officer (in Germany usually from 20 people who constantly work with personal data).",
+"Neue Kolleginnen und Kollegen bekommen in der ersten Woche eine Datenschutz-Einweisung.": "New colleagues get a data protection briefing in their first week.",
+"Einmal im Jahr die Abdeckung in Rosetta durchgehen und offene Punkte einplanen.": "Go through the coverage in Rosetta once a year and schedule open points.",
+"Einwilligung und Werbung": "Consent and advertising",
+"Newsletter, Werbung per E-Mail oder Telefon, Fotos von Personen": "Newsletters, advertising by email or phone, photos of people",
+"Newsletter und Werbung nur mit nachweisbarer Einwilligung (wer, wann, wofür) oder einer anderen geprüften Erlaubnis.": "Newsletters and advertising only with provable consent (who, when, what for) or another checked permission.",
+"Jede Werbe-Nachricht enthält einen einfachen Weg zum Abmelden.": "Every advertising message contains a simple way to unsubscribe.",
+"Widerruf oder Widerspruch spätestens am nächsten Arbeitstag umsetzen und die Adresse für Werbung sperren.": "Act on a withdrawal or objection by the next working day at the latest and block the address for advertising.",
+"Anfragen betroffener Personen": "Requests from data subjects",
+"Jemand möchte wissen, berichtigen, löschen, einschränken oder mitnehmen, was wir über ihn speichern, oder widerspricht der Nutzung": "Someone wants to know, correct, erase, restrict or take along what we store about them, or objects to its use",
+"Der Eingang jeder Anfrage ist mit Datum festgehalten.": "The receipt of every request is recorded with a date.",
+"Die Art der Anfrage ist eingeordnet (Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragung oder Widerspruch).": "The type of request is classified (access, rectification, erasure, restriction, data portability or objection).",
+"Auskunft": "Access",
+"Berichtigung": "Rectification",
+"Löschung": "Erasure",
+"Einschränkung": "Restriction",
+"Datenübertragung": "Data portability",
+"Widerspruch": "Objection",
+"Die Anfrage ist am Tag des Eingangs an die für Datenschutz zuständige Person weitergegeben.": "The request was passed on to the person responsible for data protection on the day it arrived.",
+"Die Frist von einem Monat ab Eingang ist als Aufgabe eingetragen.": "The deadline of one month from receipt is entered as a task.",
+"Vor der Antwort wird geprüft, ob die Person wirklich die ist, für die sie sich ausgibt.": "Before answering, we check that the person really is who they claim to be.",
+"Für Auskunft und Löschung die fertigen Abläufe nutzen.": "Use the ready-made workflows for access and erasure.",
+"Verzeichnis der Verarbeitungen": "Records of processing",
+"Ihr beginnt, Daten über Menschen für einen neuen Zweck zu verarbeiten, oder daran ändert sich etwas": "You start processing data about people for a new purpose, or something about it changes",
+"Jede Verarbeitung hat einen Zweck.": "Every processing activity has a purpose.",
+"Die Rechtsgrundlage ist eine der sechs aus Art. 6 DSGVO.": "The legal basis is one of the six from Art. 6 GDPR.",
+"Vertrag": "Contract",
+"Gesetzliche Pflicht": "Legal obligation",
+"Einwilligung": "Consent",
+"Berechtigtes Interesse": "Legitimate interest",
+"Lebenswichtiges Interesse": "Vital interest",
+"Öffentliche Aufgabe": "Public task",
+"Für jede Verarbeitung ist festgelegt, wann die Daten gelöscht werden.": "For every processing activity it is defined when the data is erased.",
+"Für jede Verarbeitung ist eine verantwortliche Person benannt.": "For every processing activity a responsible person is named.",
+"Der Eintrag liegt im Verzeichnis und wird bei Änderungen aktualisiert.": "The entry is filed in the records and updated when something changes.",
+"Auskunftsersuchen": "Access requests",
+"Jemand fragt, welche Daten wir über ihn gespeichert haben": "Someone asks which data we have stored about them",
+"Der Eingang des Auskunftsersuchens ist mit Datum festgehalten.": "The receipt of the access request is recorded with a date.",
+"Auskunft nur, wenn die Identität der Person geprüft ist.": "Access only once the identity of the person has been checked.",
+"Die Auskunft nennt Daten, Zwecke, Empfänger, Speicherdauer und Herkunft und enthält eine Kopie der Daten.": "The reply names data, purposes, recipients, storage period and source and includes a copy of the data.",
+"Daten anderer Personen sind aus der Kopie entfernt oder geschwärzt.": "Data of other people is removed from the copy or blacked out.",
+"Die Auskunft geht innerhalb eines Monats nach Eingang raus.": "The reply goes out within one month of receipt.",
+"Löschanfragen": "Erasure requests",
+"Jemand verlangt, dass wir seine Daten löschen": "Someone demands that we erase their data",
+"Der Eingang der Löschanfrage ist mit Datum festgehalten.": "The receipt of the erasure request is recorded with a date.",
+"Vor dem Löschen ist geprüft, ob eine gesetzliche Aufbewahrungspflicht besteht.": "Before erasing, we checked whether a legal retention duty applies.",
+"Nein, alles kann gelöscht werden": "No, everything can be erased",
+"Ja, ein Teil muss aufbewahrt werden": "Yes, a part must be kept",
+"Daten mit Aufbewahrungspflicht werden gesperrt statt gelöscht.": "Data with a retention duty is blocked instead of erased.",
+"Gelöscht wird in allen Systemen und bei Dienstleistern.": "Data is erased in all systems and at service providers.",
+"Empfänger, denen wir die Daten gegeben haben, sind über die Löschung informiert.": "Recipients we gave the data to are informed about the erasure.",
+"Die Person bekommt innerhalb eines Monats eine Antwort.": "The person gets a reply within one month.",
+"Datenpanne": "Data breach",
+"Daten über Menschen sind verloren gegangen, gestohlen, falsch versendet oder von Unbefugten eingesehen worden": "Data about people was lost, stolen, sent to the wrong recipient or seen by unauthorized people",
+"Festgehalten ist, an welchem Tag die Panne bekannt wurde.": "The day the breach became known is recorded.",
+"Das Risiko für die betroffenen Personen ist bewertet.": "The risk for the people affected is assessed.",
+"Kein Risiko": "No risk",
+"Risiko": "Risk",
+"Hohes Risiko": "High risk",
+"Die Panne ist sofort an die für Datenschutz zuständige Person gemeldet, auch im Zweifel.": "The breach was reported at once to the person responsible for data protection, even when in doubt.",
+"Bei einem Risiko: Meldung an die Aufsichtsbehörde innerhalb von 72 Stunden, nachdem die Panne bekannt wurde.": "If there is a risk: report to the supervisory authority within 72 hours after the breach became known.",
+"Bei hohem Risiko: Die betroffenen Personen werden ohne Verzögerung informiert.": "If the risk is high: the people affected are informed without delay.",
+"Jede Panne wird dokumentiert, auch wenn sie nicht gemeldet werden muss.": "Every breach is documented, even if it does not have to be reported.",
+"Dienstleister mit Zugriff auf Daten": "Service providers with access to data",
+"Ein Dienstleister oder ein Tool verarbeitet in eurem Auftrag Daten über Menschen (z. B. Cloud-Software, Lohnbüro, Newsletter-Dienst)": "A service provider or a tool processes data about people on your behalf (e.g. cloud software, payroll office, newsletter service)",
+"Daten fließen erst, wenn der Vertrag zur Auftragsverarbeitung (AV-Vertrag) unterschrieben ist.": "Data only flows once the data processing agreement is signed.",
+"Unterschrieben": "Signed",
+"Bekannt ist, in welchem Land der Dienstleister die Daten verarbeitet.": "It is known in which country the service provider processes the data.",
+"Außerhalb von EU und EWR nur mit zusätzlichen Garantien (z. B. Angemessenheitsbeschluss oder Standardvertragsklauseln).": "Outside the EU and EEA only with additional safeguards (e.g. adequacy decision or standard contractual clauses).",
+"Der Dienstleister steht im Verzeichnis der Verarbeitungen.": "The service provider is listed in the records of processing.",
+"Einmal im Jahr prüfen, ob der Dienstleister noch gebraucht wird.": "Check once a year whether the service provider is still needed.",
+"Neues Vorhaben mit Daten": "New project with data",
+"Ein neues Formular, Tool oder Projekt, das Daten über Menschen erhebt oder anders nutzt als bisher": "A new form, tool or project that collects data about people or uses it differently than before",
+"Vor dem Start ist geklärt, wofür die Daten gebraucht werden.": "Before the start it is clear what the data is needed for.",
+"Bei hohem Risiko für die Betroffenen: erst die Datenschutz-Folgenabschätzung, dann der Start.": "If the risk for the people affected is high: first the data protection impact assessment, then the start.",
+"Nein": "No",
+"Ja, Folgenabschätzung liegt vor": "Yes, impact assessment is available",
+"Die Betroffenen werden bei der Erhebung informiert (Datenschutzhinweis).": "The people affected are informed when the data is collected (privacy notice).",
+"Voreinstellungen sind datensparsam: Pflichtfelder nur, wo sie nötig sind.": "Default settings save data: mandatory fields only where they are needed.",
+"Verarbeitung ins Verzeichnis aufnehmen": "Add a processing activity to the records",
+"Einen Eintrag für das Verzeichnis nach Art. 30 DSGVO anlegen: vollständig und immer gleich aufgebaut.": "Create an entry for the records under Art. 30 GDPR: complete and always built the same way.",
+"Name der Verarbeitung": "Name of the processing",
+"z. B. Newsletter-Versand, Lohnabrechnung": "e.g. newsletter dispatch, payroll",
+"Zweck": "Purpose of processing",
+"Wofür braucht ihr die Daten?": "What do you need the data for?",
+"Rechtsgrundlage": "Legal basis",
+"Betroffene Personen": "Data subjects",
+"z. B. Kunden, Beschäftigte, Bewerber": "e.g. clients, employees, applicants",
+"z. B. Name, E-Mail, Bankverbindung": "e.g. name, email, bank details",
+"Empfänger": "Recipients",
+"Wer bekommt die Daten? Auch Dienstleister und Tools. Sonst: keine": "Who gets the data? Also service providers and tools. Otherwise: none",
+"Außerhalb EU/EWR": "Outside EU/EEA",
+"Ja": "Yes",
+"Löschfrist": "Erasure deadline",
+"z. B. 3 Jahre nach Vertragsende": "e.g. 3 years after the contract ends",
+"Schutzmaßnahmen": "Safeguards",
+"z. B. Zugriff nur für die Buchhaltung, Verschlüsselung": "e.g. access only for accounting, encryption",
+"Eintrag zusammenstellen": "Compile the entry",
+"Eintrag": "Entry",
+"Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO)\n\nVerarbeitung: {{Name der Verarbeitung}}\nZweck: {{Zweck}}\nRechtsgrundlage: {{Rechtsgrundlage}}\nBetroffene Personen: {{Betroffene Personen}}\nArt der Daten: {{Art der Daten}}\nEmpfänger: {{Empfänger}}\nAußerhalb EU/EWR: {{Außerhalb EU/EWR}}\nLöschfrist: {{Löschfrist}}\nSchutzmaßnahmen: {{Schutzmaßnahmen}}\nVerantwortlich: {{Verantwortlich}}\n\nStand: {{Datum:TT.MM.JJJJ}}, eingetragen von {{Mein Name}}": "Records of processing activities (Art. 30 GDPR)\n\nProcessing: {{Name of the processing}}\nPurpose: {{Purpose of processing}}\nLegal basis: {{Legal basis}}\nData subjects: {{Data subjects}}\nType of data: {{Type of data}}\nRecipients: {{Recipients}}\nOutside EU/EEA: {{Outside EU/EEA}}\nErasure deadline: {{Erasure deadline}}\nSafeguards: {{Safeguards}}\nResponsible: {{Responsible}}\n\nAs of: {{Datum:TT.MM.JJJJ}}, entered by {{Mein Name}}",
+"Eintrag speichern": "Save the entry",
+"Eintrag prüfen": "Check the entry",
+"Der Eintrag liegt im Ordner für das Verzeichnis": "The entry is filed in the folder for the records",
+"Dienstleister mit Zugriff auf diese Daten haben einen AV-Vertrag": "Service providers with access to this data have a data processing agreement",
+"Bei „Ja“ im Feld Außerhalb EU/EWR: Garantien sind geprüft": "If “Yes” in the field Outside EU/EEA: safeguards are checked",
+"Eintrag vermerken": "Note the entry",
+"Verzeichnis-Eintrag angelegt: {{Name der Verarbeitung}} (verantwortlich: {{Verantwortlich}}, Löschfrist: {{Löschfrist}})": "Records entry created: {{Name of the processing}} (responsible: {{Responsible}}, erasure deadline: {{Erasure deadline}})",
+"Anfrage zum Datenschutz aufnehmen": "Take in a data protection request",
+"Jede Anfrage einer betroffenen Person am selben Tag festhalten, bestätigen, weitergeben und die Frist eintragen.": "Record every request from a data subject on the same day, confirm it, pass it on and enter the deadline.",
+"Anfragende Person": "Requester",
+"Art der Anfrage": "Type of request",
+"Eingegangen am": "Received on",
+"Zuständig für Datenschutz": "Privacy contact",
+"E-Mail der Person, die bei euch für Datenschutz zuständig ist": "Email of the person responsible for data protection at your company",
+"Eingang bestätigen": "Confirm receipt",
+"Ihre Anfrage zum Datenschutz": "Your data protection request",
+"Guten Tag,\n\nwir haben Ihre Anfrage ({{Art der Anfrage}}) vom {{Eingegangen am}} erhalten. Sie bekommen innerhalb eines Monats eine Antwort.\n\nDamit Ihre Daten nicht in falsche Hände geraten, prüfen wir vorher, ob die Anfrage wirklich von Ihnen stammt. Falls wir dafür noch etwas brauchen, melden wir uns.\n\nFreundliche Grüße\n{{Mein Name}}": "Hello,\n\nwe have received your request ({{Type of request}}) of {{Received on}}. You will get a reply within one month.\n\nSo that your data does not fall into the wrong hands, we first check that the request really comes from you. If we need anything for this, we will get in touch.\n\nKind regards\n{{Mein Name}}",
+"An die zuständige Person weitergeben": "Pass on to the person responsible",
+"Datenschutz-Anfrage: {{Art der Anfrage}}": "Data protection request: {{Type of request}}",
+"Anfrage von {{Anfragende Person}} ({{E-Mail}}), eingegangen am {{Eingegangen am}}.\nArt der Anfrage: {{Art der Anfrage}}\nFrist: ein Monat ab Eingang.\n\n{{Mein Name}}": "Request from {{Requester}} ({{Email}}), received on {{Received on}}.\nType of request: {{Type of request}}\nDeadline: one month from receipt.\n\n{{Mein Name}}",
+"Frist eintragen": "Enter the deadline",
+"Datenschutz-Anfrage {{Anfragende Person}} ({{Art der Anfrage}}) beantworten. Eingang {{Eingegangen am}}, Frist ein Monat": "Answer data protection request {{Requester}} ({{Type of request}}). Received {{Received on}}, deadline one month",
+"Anfrage vermerken": "Note the request",
+"Datenschutz-Anfrage ({{Art der Anfrage}}) von {{Anfragende Person}}, Eingang {{Eingegangen am}}, weitergegeben an {{Zuständig für Datenschutz}}": "Data protection request ({{Type of request}}) from {{Requester}}, received {{Received on}}, passed on to {{Privacy contact}}",
+"Auskunftsersuchen beantworten": "Answer an access request",
+"Identität prüfen, Daten zusammentragen, vollständig und fristgerecht antworten.": "Check identity, gather the data, reply completely and on time.",
+"Systeme": "Systems",
+"Wo liegen Daten der Person? z. B. CRM, Mailprogramm, Buchhaltung": "Where is data about the person stored? e.g. CRM, mail program, accounting",
+"Daten zusammentragen": "Gather the data",
+"Identität der Person ist geprüft": "Identity of the person is checked",
+"Alle Systeme durchsucht: {{Systeme}}": "All systems searched: {{Systems}}",
+"Daten anderer Personen entfernt oder geschwärzt": "Data of other people removed or blacked out",
+"Kopie der Daten liegt bereit": "Copy of the data is ready",
+"Auskunft formulieren": "Write the reply",
+"Auskunftstext": "Access reply",
+"Guten Tag,\n\nSie haben am {{Eingegangen am}} um Auskunft über Ihre Daten gebeten. Hier ist unsere Auskunft nach Art. 15 DSGVO.\n\nWelche Daten wir von Ihnen gespeichert haben: siehe beigefügte Kopie.\nWofür wir sie nutzen: [Zwecke eintragen]\nAn wen wir sie weitergeben: [Empfänger eintragen oder „an niemanden“]\nWie lange wir sie speichern: [Dauer oder Kriterien eintragen]\nWoher wir sie haben: [von Ihnen selbst oder Quelle eintragen]\n\nSie können verlangen, dass wir Ihre Daten berichtigen, löschen oder ihre Verarbeitung einschränken, und Sie können der Verarbeitung widersprechen. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren.\n\nFreundliche Grüße\n{{Mein Name}}": "Hello,\n\non {{Received on}} you asked for access to your data. Here is our reply under Art. 15 GDPR.\n\nWhich data we have stored about you: see the attached copy.\nWhat we use it for: [enter purposes]\nWho we pass it on to: [enter recipients or “no one”]\nHow long we store it: [enter period or criteria]\nWhere we got it from: [from you or enter source]\n\nYou can demand that we correct or erase your data or restrict its processing, and you can object to the processing. You can also complain to a data protection supervisory authority.\n\nKind regards\n{{Mein Name}}",
+"Auskunft senden": "Send the reply",
+"Auskunft über Ihre Daten": "Access to your data",
+"Auskunft vermerken": "Note the reply",
+"Auskunft an {{Anfragende Person}}: Eingang {{Eingegangen am}}, beantwortet am {{Datum:TT.MM.JJJJ}}": "Access reply to {{Requester}}: received {{Received on}}, answered on {{Datum:TT.MM.JJJJ}}",
+"Löschanfrage bearbeiten": "Handle an erasure request",
+"Aufbewahrungspflichten prüfen, in allen Systemen löschen, der Person antworten.": "Check retention duties, erase in all systems, reply to the person.",
+"Aufbewahrungspflicht": "Retention duty",
+"z. B. Rechnungen, Verträge, Lohnunterlagen": "e.g. invoices, contracts, payroll records",
+"Daten löschen": "Erase the data",
+"In allen Systemen gelöscht: {{Systeme}}": "Erased in all systems: {{Systems}}",
+"Dienstleister und Empfänger sind informiert": "Service providers and recipients are informed",
+"Daten mit Aufbewahrungspflicht sind gesperrt statt gelöscht": "Data with a retention duty is blocked instead of erased",
+"Löschung bestätigen": "Confirm the erasure",
+"Löschung Ihrer Daten": "Erasure of your data",
+"Guten Tag,\n\nSie haben am {{Eingegangen am}} verlangt, dass wir Ihre Daten löschen. Das haben wir getan.\n\n[Falls zutreffend, sonst streichen: Einige Daten müssen wir nach dem Gesetz aufbewahren, zum Beispiel Rechnungen. Diese Daten haben wir gesperrt. Wir löschen sie, sobald die Frist abgelaufen ist.]\n\nFreundliche Grüße\n{{Mein Name}}": "Hello,\n\non {{Received on}} you demanded that we erase your data. We have done so.\n\n[If applicable, otherwise delete: We have to keep some data by law, for example invoices. We have blocked this data. We will erase it as soon as the period has ended.]\n\nKind regards\n{{Mein Name}}",
+"Löschung vermerken": "Note the erasure",
+"Löschanfrage erledigt: Eingang {{Eingegangen am}}, erledigt am {{Datum:TT.MM.JJJJ}}. Aufbewahrungspflicht: {{Aufbewahrungspflicht}}": "Erasure request done: received {{Received on}}, done on {{Datum:TT.MM.JJJJ}}. Retention duty: {{Retention duty}}",
+"Datenpanne melden und dokumentieren": "Report and document a data breach",
+"Sofort festhalten, intern melden, Fristen im Blick behalten: 72 Stunden für die Meldung an die Aufsichtsbehörde.": "Record at once, report internally, keep an eye on deadlines: 72 hours for the report to the supervisory authority.",
+"Was ist passiert": "What happened",
+"Bekannt geworden am": "Became known on",
+"Uhrzeit": "Time",
+"z. B. 14:30": "e.g. 14:30",
+"Anzahl Betroffene": "Number of people affected",
+"ungefähr, z. B. 1, 50, unbekannt": "roughly, e.g. 1, 50, unknown",
+"Für die betroffenen Personen. Im Zweifel „Risiko“ wählen": "For the people affected. When in doubt choose “Risk”",
+"Sofortmaßnahmen": "Immediate measures",
+"z. B. Passwort geändert, Empfänger um Löschung gebeten": "e.g. password changed, recipient asked to delete",
+"Meldung zusammenstellen": "Compile the report",
+"Meldung": "Report",
+"Datenpanne\n\nWas ist passiert: {{Was ist passiert}}\nBekannt geworden am: {{Bekannt geworden am}}, {{Uhrzeit}} Uhr\nArt der Daten: {{Art der Daten}}\nAnzahl Betroffene: {{Anzahl Betroffene}}\nRisiko für die Betroffenen: {{Risiko}}\nSofortmaßnahmen: {{Sofortmaßnahmen}}\n\nGemeldet von {{Mein Name}} am {{Datum:TT.MM.JJJJ}}": "Data breach\n\nWhat happened: {{What happened}}\nBecame known on: {{Became known on}}, {{Time}}\nType of data: {{Type of data}}\nNumber of people affected: {{Number of people affected}}\nRisk for the people affected: {{Risk}}\nImmediate measures: {{Immediate measures}}\n\nReported by {{Mein Name}} on {{Datum:TT.MM.JJJJ}}",
+"Intern melden": "Report internally",
+"Datenpanne: bitte sofort prüfen": "Data breach: please check at once",
+"{{Meldung}}\n\nFrist: Bei einem Risiko muss die Meldung an die Aufsichtsbehörde innerhalb von 72 Stunden nach Bekanntwerden raus.": "{{Report}}\n\nDeadline: if there is a risk, the report to the supervisory authority must go out within 72 hours after the breach became known.",
+"Fristen und Meldungen": "Deadlines and reports",
+"Bei „Risiko“ oder „Hohes Risiko“: Die Meldung an die Aufsichtsbehörde ist erfolgt oder fest eingeplant (72 Stunden)": "If “Risk” or “High risk”: the report to the supervisory authority is made or firmly scheduled (72 hours)",
+"Bei „Hohes Risiko“: Die betroffenen Personen sind informiert oder die Information ist fest eingeplant": "If “High risk”: the people affected are informed or informing them is firmly scheduled",
+"Die Ursache ist abgestellt oder eine Maßnahme ist eingeplant": "The cause is fixed or a measure is scheduled",
+"Panne dokumentieren": "Document the breach",
+"Nachkontrolle einplanen": "Schedule a follow-up check",
+"Datenpanne vom {{Bekannt geworden am}}: Maßnahmen nachkontrollieren": "Data breach of {{Became known on}}: follow up on the measures",
+"Dienstleister freigeben (AV-Vertrag)": "Approve a service provider (processing agreement)",
+"Vor dem ersten Einsatz prüfen: Vertrag, Ort der Verarbeitung, Eintrag im Verzeichnis. Ohne unterschriebenen Vertrag startet der Ablauf nicht.": "Check before first use: agreement, place of processing, entry in the records. Without a signed agreement the workflow does not start.",
+"Dienstleister": "Service provider",
+"AV-Vertrag": "Processing agreement",
+"In Arbeit": "In progress",
+"Fehlt": "Missing",
+"Ort der Verarbeitung": "Place of processing",
+"Land, z. B. Deutschland, Irland, USA": "Country, e.g. Germany, Ireland, USA",
+"Dienstleister prüfen": "Check the service provider",
+"Der AV-Vertrag liegt unterschrieben im Vertragsordner": "The signed data processing agreement is filed in the contracts folder",
+"Die Sicherheitsmaßnahmen des Dienstleisters sind gelesen (Anlage zum AV-Vertrag)": "The service provider's security measures have been read (annex to the agreement)",
+"Freigabe vermerken": "Note the approval",
+"Dienstleister freigegeben: {{Dienstleister}} für „{{Wofür}}“. Daten: {{Art der Daten}}. AV-Vertrag: {{AV-Vertrag}}. Ort: {{Ort der Verarbeitung}}": "Service provider approved: {{Service provider}} for “{{Purpose}}”. Data: {{Type of data}}. Processing agreement: {{Processing agreement}}. Place: {{Place of processing}}",
+"Ins Verzeichnis aufnehmen": "Add to the records",
+"{{Dienstleister}} im Verzeichnis der Verarbeitungen nachtragen": "Add {{Service provider}} to the records of processing",
+"Datenschutz-Check für ein neues Vorhaben": "Data protection check for a new project",
+"Vor dem Start eines neuen Formulars, Tools oder Projekts: Zweck, Information der Betroffenen, Risiko.": "Before starting a new form, tool or project: purpose, informing the people affected, risk.",
+"Vorhaben": "Project",
+"z. B. neues Kontaktformular, neues Bewerber-Tool": "e.g. new contact form, new applicant tool",
+"Ja, Folgenabschätzung fehlt": "Yes, impact assessment is missing",
+"Hoch z. B. bei vielen Gesundheitsdaten, Überwachung oder Profilbildung": "High e.g. with lots of health data, monitoring or profiling",
+"Vor dem Start": "Before the start",
+"Der Datenschutzhinweis ist angepasst und für die Betroffenen sichtbar": "The privacy notice is updated and visible to the people affected",
+"Nur nötige Angaben sind Pflichtfelder": "Only necessary details are mandatory fields",
+"Zugriff haben nur die Personen, die ihn brauchen": "Only the people who need access have it",
+"Neue Dienstleister sind über den Ablauf „Dienstleister freigeben (AV-Vertrag)“ freigegeben": "New service providers are approved through the workflow “Approve a service provider (processing agreement)”",
+"Check vermerken": "Note the check",
+"Datenschutz-Check: {{Vorhaben}}. Zweck: {{Zweck}}. Daten: {{Art der Daten}}. Hohes Risiko: {{Hohes Risiko}}": "Data protection check: {{Project}}. Purpose: {{Purpose of processing}}. Data: {{Type of data}}. High risk: {{High risk}}",
+"{{Vorhaben}} im Verzeichnis der Verarbeitungen eintragen": "Enter {{Project}} in the records of processing",
+"{{Datum:JJJJ-MM-TT}}_Verzeichnis_{{Name der Verarbeitung}}.txt": "{{Datum:JJJJ-MM-TT}}_Records_{{Name of the processing}}.txt"
 },
 "fields": {
 "KI-Tool": "AI tool",
@@ -4287,7 +4532,35 @@ window.ROSETTA_PACKS_EN={
 "Nachfass-Mail": "Follow-up email",
 "Gesprächsnotiz": "Meeting note",
 "Erste Antwort (in 24 h)": "First answer (within 24 h)",
-"Telefonnotiz": "Phone note"
+"Telefonnotiz": "Phone note",
+"Eingegangen am": "Received on",
+"Art der Anfrage": "Type of request",
+"Zweck": "Purpose of processing",
+"Rechtsgrundlage": "Legal basis",
+"Löschfrist": "Erasure deadline",
+"Aufbewahrungspflicht": "Retention duty",
+"Bekannt geworden am": "Became known on",
+"Risiko": "Risk",
+"AV-Vertrag": "Processing agreement",
+"Ort der Verarbeitung": "Place of processing",
+"Hohes Risiko": "High risk",
+"Name der Verarbeitung": "Name of the processing",
+"Betroffene Personen": "Data subjects",
+"Empfänger": "Recipients",
+"Außerhalb EU/EWR": "Outside EU/EEA",
+"Schutzmaßnahmen": "Safeguards",
+"Eintrag": "Entry",
+"Anfragende Person": "Requester",
+"Zuständig für Datenschutz": "Privacy contact",
+"Systeme": "Systems",
+"Auskunftstext": "Access reply",
+"Was ist passiert": "What happened",
+"Uhrzeit": "Time",
+"Anzahl Betroffene": "Number of people affected",
+"Sofortmaßnahmen": "Immediate measures",
+"Meldung": "Report",
+"Dienstleister": "Service provider",
+"Vorhaben": "Project"
 },
 "keywords": {
 "ki": "ai",
@@ -4338,7 +4611,46 @@ window.ROSETTA_PACKS_EN={
 "mitarbeiter": "employee",
 "grafik": "graphic",
 "netzwerk": "network",
-"zusammenfassen": "summarize"
+"zusammenfassen": "summarize",
+"kundendaten": "customer data",
+"mitarbeiterdaten": "employee data",
+"datenschutzbeauftragte": "data protection officer",
+"datenschutzbeauftragter": "dpo",
+"schulung": "training",
+"einweisung": "briefing",
+"newsletter": "newsletter",
+"einwilligung": "consent",
+"werbung": "advertising",
+"widerruf": "withdrawal",
+"abmelden": "unsubscribe",
+"betroffenenrechte": "data subject rights",
+"berichtigung": "rectification",
+"widerspruch": "objection",
+"datenübertragung": "data portability",
+"betroffenenanfrage": "data subject request",
+"verzeichnis": "records",
+"vvt": "ropa",
+"verarbeitungstätigkeit": "processing activity",
+"auskunft": "access",
+"auskunftsersuchen": "access request",
+"selbstauskunft": "dsar",
+"löschung": "erasure",
+"löschanfrage": "erasure request",
+"vergessenwerden": "right to be forgotten",
+"datenpanne": "data breach",
+"datenschutzverletzung": "personal data breach",
+"datenverlust": "data loss",
+"fehlversand": "misdirected email",
+"hackerangriff": "cyberattack",
+"auftragsverarbeitung": "data processing",
+"av-vertrag": "dpa",
+"avv": "processing agreement",
+"dienstleister": "service provider",
+"drittland": "third country",
+"datenschutzhinweis": "privacy notice",
+"folgenabschätzung": "impact assessment",
+"dsfa": "dpia",
+"formular": "form"
 }
 };
 window.ROSETTA_START_EN={
@@ -5488,7 +5800,7 @@ function normStandards(a){
 /* ---- Compliance-Verweise: optional, for which regulation and article a standard serves (e.g. DSGVO Art. 30).
    Stored as {regelwerk, stelle}; only a label, nothing is checked against the law text. ---- */
 const REF_LAWS=[
-  {law:"DSGVO",en:"GDPR",refs:[["Art. 5","Grundsätze der Verarbeitung","Principles of processing"],["Art. 6","Rechtmäßigkeit der Verarbeitung","Lawfulness of processing"],["Art. 13","Informationspflichten","Information to be provided"],["Art. 15","Auskunftsrecht","Right of access"],["Art. 17","Recht auf Löschung","Right to erasure"],["Art. 25","Datenschutz durch Technikgestaltung","Data protection by design"],["Art. 28","Auftragsverarbeitung","Processor"],["Art. 30","Verzeichnis von Verarbeitungstätigkeiten","Records of processing activities"],["Art. 32","Sicherheit der Verarbeitung","Security of processing"],["Art. 33","Meldung von Datenschutzverletzungen","Notification of a personal data breach"],["Art. 35","Datenschutz-Folgenabschätzung","Data protection impact assessment"]]},
+  {law:"DSGVO",en:"GDPR",refs:[["Art. 5","Grundsätze der Verarbeitung","Principles of processing"],["Art. 6","Rechtmäßigkeit der Verarbeitung","Lawfulness of processing"],["Art. 7","Einwilligung","Conditions for consent"],["Art. 12","Fristen und Form der Antwort","Time limits and form of replies"],["Art. 13","Informationspflichten","Information to be provided"],["Art. 14","Information bei Daten aus anderer Quelle","Information when data come from another source"],["Art. 15","Auskunftsrecht","Right of access"],["Art. 16","Recht auf Berichtigung","Right to rectification"],["Art. 17","Recht auf Löschung","Right to erasure"],["Art. 18","Einschränkung der Verarbeitung","Restriction of processing"],["Art. 19","Mitteilung an Empfänger","Notification of recipients"],["Art. 20","Datenübertragbarkeit","Data portability"],["Art. 21","Widerspruchsrecht","Right to object"],["Art. 24","Verantwortung des Verantwortlichen","Responsibility of the controller"],["Art. 25","Datenschutz durch Technikgestaltung","Data protection by design"],["Art. 28","Auftragsverarbeitung","Processor"],["Art. 30","Verzeichnis von Verarbeitungstätigkeiten","Records of processing activities"],["Art. 32","Sicherheit der Verarbeitung","Security of processing"],["Art. 33","Meldung von Datenschutzverletzungen","Notification of a personal data breach"],["Art. 34","Benachrichtigung der Betroffenen","Communication to the data subject"],["Art. 35","Datenschutz-Folgenabschätzung","Data protection impact assessment"],["Art. 37","Datenschutzbeauftragte","Data protection officer"],["Art. 44","Übermittlung in Drittländer","Transfers to third countries"]]},
   {law:"EU AI Act",en:"EU AI Act",refs:[["Art. 4","KI-Kompetenz","AI literacy"],["Art. 5","Verbotene Praktiken","Prohibited practices"],["Art. 6","Einstufung als Hochrisiko","Classification as high-risk"],["Art. 9","Risikomanagement","Risk management"],["Art. 12","Aufzeichnungspflichten","Record-keeping"],["Art. 13","Transparenz für Betreiber","Transparency for deployers"],["Art. 14","Menschliche Aufsicht","Human oversight"],["Art. 26","Pflichten der Betreiber","Obligations of deployers"],["Art. 50","Transparenzpflichten","Transparency obligations"]]},
   {law:"ISO/IEC 42001",en:"ISO/IEC 42001",refs:[["Kap. 5","Führung und KI-Politik","Leadership and AI policy"],["Kap. 6","Planung, Risiken","Planning, risks"],["Kap. 7","Unterstützung, Kompetenz","Support, competence"],["Kap. 8","Betrieb","Operation"],["Kap. 9","Bewertung der Leistung","Performance evaluation"],["A.2","KI-Richtlinien","Policies related to AI"],["A.3","Interne Organisation","Internal organization"],["A.5","Folgen abschätzen","Assessing impacts"],["A.6","Lebenszyklus von KI-Systemen","AI system life cycle"],["A.7","Daten für KI-Systeme","Data for AI systems"],["A.8","Informationen für Beteiligte","Information for interested parties"],["A.9","Nutzung von KI-Systemen","Use of AI systems"],["A.10","Dritte und Kunden","Third parties and customers"]]},
   {law:"ISO/IEC 27001",en:"ISO/IEC 27001",refs:[["A.5","Organisatorische Maßnahmen","Organizational controls"],["A.6","Personelle Maßnahmen","People controls"],["A.7","Physische Maßnahmen","Physical controls"],["A.8","Technologische Maßnahmen","Technological controls"]]},
@@ -5508,6 +5820,50 @@ function refsOfRules(items){const out=[];items.forEach(it=>(it.refs||[]).forEach
 const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
   s.keywords.length?{stichworte:s.keywords}:{},(s.refs||[]).length?{verweise:s.refs.map(r=>({regelwerk:r.law,stelle:r.ref}))}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
   hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
+/* ---- Abdeckung: which duties of a regulation have rules, a workflow and evidence. A duty counts as covered when a standard
+   with at least one mandatory rule refers to one of its places. COVERAGE lists the duties in plain words (most common ones for
+   small and medium companies, not the whole law); a regulation without such a list falls back to the places in REF_LAWS.
+   The view says what is on file in Rosetta. It is no legal advice and no confirmation of compliance. ---- */
+const COVERAGE={DSGVO:{pack:"dsgvo",duties:[
+  {id:"grundsaetze",refs:["Art. 5","Art. 6"],de:"Daten nur mit Zweck und Rechtsgrundlage verarbeiten",en:"Process data only with a purpose and a legal basis"},
+  {id:"einwilligung",refs:["Art. 7"],de:"Einwilligungen nachweisen, Widerruf möglich machen",en:"Be able to prove consent and make withdrawal possible"},
+  {id:"anfragen",refs:["Art. 12"],de:"Anfragen von Betroffenen innerhalb eines Monats beantworten",en:"Answer requests from data subjects within one month"},
+  {id:"information",refs:["Art. 13","Art. 14"],de:"Betroffene informieren (Datenschutzhinweis)",en:"Inform data subjects (privacy notice)"},
+  {id:"auskunft",refs:["Art. 15"],de:"Auskunft geben, welche Daten gespeichert sind",en:"Tell people which data is stored about them"},
+  {id:"berichtigung",refs:["Art. 16","Art. 18","Art. 20"],de:"Daten berichtigen, einschränken oder herausgeben",en:"Correct, restrict or hand over data"},
+  {id:"loeschung",refs:["Art. 17"],de:"Daten auf Verlangen löschen",en:"Erase data on request"},
+  {id:"widerspruch",refs:["Art. 21"],de:"Widerspruch beachten, z. B. gegen Werbung",en:"Respect objections, e.g. to advertising"},
+  {id:"zustaendigkeit",refs:["Art. 24","Art. 37"],de:"Zuständigkeit klären, Datenschutzbeauftragte prüfen",en:"Clarify responsibility, check the need for a data protection officer"},
+  {id:"voreinstellungen",refs:["Art. 25"],de:"Datensparsame Voreinstellungen",en:"Data-saving default settings"},
+  {id:"dienstleister",refs:["Art. 28"],de:"Dienstleister nur mit AV-Vertrag",en:"Service providers only with a data processing agreement"},
+  {id:"verzeichnis",refs:["Art. 30"],de:"Verzeichnis der Verarbeitungen führen",en:"Keep the records of processing activities"},
+  {id:"sicherheit",refs:["Art. 32"],de:"Daten schützen (Zugriff, Verschlüsselung)",en:"Protect data (access, encryption)"},
+  {id:"panne",refs:["Art. 33","Art. 34"],de:"Datenpannen melden und dokumentieren",en:"Report and document data breaches"},
+  {id:"folgenabschaetzung",refs:["Art. 35"],de:"Folgenabschätzung bei hohem Risiko",en:"Impact assessment when the risk is high"},
+  {id:"drittland",refs:["Art. 44"],de:"Daten außerhalb der EU nur mit Garantien",en:"Data outside the EU only with safeguards"}]}};
+const lawOf=name=>{const k=normKey(name);return k?REF_LAWS.find(x=>normKey(x.law)===k||normKey(x.en)===k)||null:null;};
+/* "Art. 30 Abs. 1" and "Artikel 30" hit the place "Art. 30"; "Art. 3" does not */
+const refNorm=r=>str(r).trim().toLowerCase().replace(/\s+/g," ").replace(/^art(ikel|icle|\.)?\s*(?=\d)/,"art. ");
+function refHits(ref,place){const a=refNorm(ref),b=refNorm(place);return !!b&&(a===b||(a.startsWith(b)&&!/[0-9a-z]/.test(a.charAt(b.length))));}
+const coverLaws=()=>REF_LAWS.filter(x=>COVERAGE[x.law]||x.refs.length);
+/* entries: lines of the approval log (runs note the references they served in daten.verweise) */
+function coverage(st,lawName,entries){
+  const cat=lawOf(lawName);if(!cat)return null;
+  const names=[cat.law,cat.en],keys=names.map(normKey),cov=COVERAGE[cat.law]||null;
+  const duties=cov?cov.duties:cat.refs.map(([r,de,en])=>({id:r,refs:[r],de,en}));
+  const stds=(st.standards||[]).filter(s=>(s.refs||[]).some(r=>keys.includes(normKey(r.law))));
+  const runs=(entries||[]).filter(e=>e&&(e.art==="lauf"||e.art==="lauf-ohne-klick")&&e.daten&&Array.isArray(e.daten.verweise));
+  const labelHits=(label,place)=>names.some(n=>{const l=str(label).trim();return l.toLowerCase().startsWith(n.toLowerCase()+" ")&&refHits(l.slice(n.length+1),place);});
+  const rows=duties.map(d=>{
+    const ss=stds.filter(s=>s.rules.some(r=>r.required)&&s.refs.some(r=>keys.includes(normKey(r.law))&&d.refs.some(p=>refHits(r.ref,p))));
+    const flows=[];ss.forEach(s=>{const f=s.flowId&&(st.flows||[]).find(x=>x.id===s.flowId&&x.status!=="entwurf");if(f&&!flows.includes(f))flows.push(f);});
+    const must=ss.flatMap(s=>s.rules.filter(r=>r.required));
+    const ev=runs.filter(e=>e.daten.verweise.some(l=>d.refs.some(p=>labelHits(l,p))));
+    return {id:d.id,refs:d.refs,de:d.de,en:d.en,state:!ss.length?"offen":flows.length?"ablauf":"regeln",standards:ss,flows,rules:must.length,checked:must.filter(r=>r.check).length,
+      proofs:ev.length,last:ev.length?ev.map(e=>str(e.zeit)).sort().pop():""};});
+  return {law:cat.law,en:cat.en,catalog:!!cov,pack:cov?cov.pack:"",rows,total:rows.length,covered:rows.filter(r=>r.state!=="offen").length,
+    withFlow:rows.filter(r=>r.state==="ablauf").length,withProof:rows.filter(r=>r.proofs).length};
+}
 /* all standards that apply, including the rules stored at the tools */
 function allStandards(st){
   const own=(st.standards||[]).slice();
@@ -5796,7 +6152,140 @@ const PACKS=[
       {id:"pk-gf-woche",title:"Wochenrückblick",desc:"Freitags zehn Minuten: Was lief, was hakt, was ist wichtig.",
         fields:[{name:"Gut gelaufen",required:true},{name:"Hakt",required:true},{name:"Wichtig nächste Woche",required:true}],
         steps:[{kind:"protokoll",title:"Rückblick ablegen",text:"Wochenrückblick vom {{Datum:TT.MM.JJJJ}}\nGut: {{Gut gelaufen}}\nHakt: {{Hakt}}\nWichtig: {{Wichtig nächste Woche}}"},
-          {kind:"aufgabe",title:"Wichtigstes einplanen",text:"{{Wichtig nächste Woche}}",week:"naechste"}]}]}
+          {kind:"aufgabe",title:"Wichtigstes einplanen",text:"{{Wichtig nächste Woche}}",week:"naechste"}]}]},
+  /* Compliance-Paket (law = Regelwerk aus REF_LAWS): Standards mit Verweisen und prüfbaren Regeln, Abläufe dazu.
+     Die Abdeckungsansicht (Standards > Abdeckung, COVERAGE in ablauf-kern.js) zeigt, welche Pflichten damit Regeln haben.
+     Hilfe zur Umsetzung, keine Rechtsberatung. */
+  {id:"dsgvo",title:"Datenschutz (DSGVO)",area:"",law:"DSGVO",hint:"Fertige Regeln und Abläufe für die häufigsten Datenschutz-Pflichten: Verzeichnis, Auskunft, Löschung, Datenpanne, Dienstleister. Hilfe zur Umsetzung, ersetzt keine Rechtsberatung.",
+    standards:[
+      {id:"std-pk-dsgvo-alltag",kind:"prozess",title:"Personenbezogene Daten im Alltag",when:"Immer, wenn du mit Namen, Kontaktdaten oder anderen Angaben über Menschen arbeitest",keywords:["datenschutz","dsgvo","personenbezogen","kundendaten","mitarbeiterdaten"],
+        refs:[{law:"DSGVO",ref:"Art. 5"},{law:"DSGVO",ref:"Art. 6"},{law:"DSGVO",ref:"Art. 32"}],
+        rules:[{text:"Daten über Menschen nur erheben, wenn es einen klaren Zweck und eine Rechtsgrundlage gibt (z. B. Vertrag, Gesetz oder Einwilligung).",required:true},
+          {text:"Nur die Daten erheben, die für den Zweck wirklich nötig sind.",required:true},
+          {text:"Daten über Menschen nur in freigegebenen Tools speichern, nie in privaten Konten oder auf privaten Geräten.",required:true},
+          {text:"Gesundheits-, Bewerbungs- und Lohndaten nur verschlüsselt oder über einen geschützten Zugang weitergeben.",required:true},
+          {text:"Bildschirm sperren, wenn du den Platz verlässt. Passwörter nicht teilen.",required:true},
+          {text:"Im Zweifel die für Datenschutz zuständige Person fragen, bevor du Daten weitergibst.",required:false}]},
+      {id:"std-pk-dsgvo-organisation",kind:"prozess",title:"Datenschutz-Organisation",when:"Einmal einrichten, einmal im Jahr prüfen",keywords:["datenschutzbeauftragte","datenschutzbeauftragter","schulung","einweisung"],
+        refs:[{law:"DSGVO",ref:"Art. 24"},{law:"DSGVO",ref:"Art. 37"},{law:"BDSG",ref:"§ 38"}],
+        rules:[{text:"Eine Person ist für Datenschutz zuständig und allen im Team bekannt.",required:true},
+          {text:"Einmal im Jahr prüfen, ob ihr eine Datenschutzbeauftragte oder einen Datenschutzbeauftragten benennen müsst (in Deutschland in der Regel ab 20 Personen, die ständig mit personenbezogenen Daten arbeiten).",required:true},
+          {text:"Neue Kolleginnen und Kollegen bekommen in der ersten Woche eine Datenschutz-Einweisung.",required:true},
+          {text:"Einmal im Jahr die Abdeckung in Rosetta durchgehen und offene Punkte einplanen.",required:false}]},
+      {id:"std-pk-dsgvo-werbung",kind:"szenario",title:"Einwilligung und Werbung",when:"Newsletter, Werbung per E-Mail oder Telefon, Fotos von Personen",keywords:["newsletter","einwilligung","werbung","widerruf","abmelden"],
+        refs:[{law:"DSGVO",ref:"Art. 7"},{law:"DSGVO",ref:"Art. 21"}],
+        rules:[{text:"Newsletter und Werbung nur mit nachweisbarer Einwilligung (wer, wann, wofür) oder einer anderen geprüften Erlaubnis.",required:true},
+          {text:"Jede Werbe-Nachricht enthält einen einfachen Weg zum Abmelden.",required:true},
+          {text:"Widerruf oder Widerspruch spätestens am nächsten Arbeitstag umsetzen und die Adresse für Werbung sperren.",required:true}]},
+      {id:"std-pk-dsgvo-rechte",kind:"szenario",title:"Anfragen betroffener Personen",when:"Jemand möchte wissen, berichtigen, löschen, einschränken oder mitnehmen, was wir über ihn speichern, oder widerspricht der Nutzung",flowId:"pk-dsgvo-anfrage",keywords:["betroffenenrechte","berichtigung","widerspruch","datenübertragung","betroffenenanfrage"],
+        refs:[{law:"DSGVO",ref:"Art. 12"},{law:"DSGVO",ref:"Art. 16"},{law:"DSGVO",ref:"Art. 18"},{law:"DSGVO",ref:"Art. 20"},{law:"DSGVO",ref:"Art. 21"}],
+        rules:[{text:"Der Eingang jeder Anfrage ist mit Datum festgehalten.",required:true,check:{kind:"format",field:"Eingegangen am",pattern:"datum"}},
+          {text:"Die Art der Anfrage ist eingeordnet (Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragung oder Widerspruch).",required:true,check:{kind:"auswahl",field:"Art der Anfrage",values:["Auskunft","Berichtigung","Löschung","Einschränkung","Datenübertragung","Widerspruch"]}},
+          {text:"Die Anfrage ist am Tag des Eingangs an die für Datenschutz zuständige Person weitergegeben.",required:true},
+          {text:"Die Frist von einem Monat ab Eingang ist als Aufgabe eingetragen.",required:true},
+          {text:"Vor der Antwort wird geprüft, ob die Person wirklich die ist, für die sie sich ausgibt.",required:true},
+          {text:"Für Auskunft und Löschung die fertigen Abläufe nutzen.",required:false}]},
+      {id:"std-pk-dsgvo-vvt",kind:"prozess",title:"Verzeichnis der Verarbeitungen",when:"Ihr beginnt, Daten über Menschen für einen neuen Zweck zu verarbeiten, oder daran ändert sich etwas",flowId:"pk-dsgvo-vvt",keywords:["verzeichnis","vvt","verarbeitungstätigkeit"],
+        refs:[{law:"DSGVO",ref:"Art. 30"}],
+        rules:[{text:"Jede Verarbeitung hat einen Zweck.",required:true,check:{kind:"feld",field:"Zweck"}},
+          {text:"Die Rechtsgrundlage ist eine der sechs aus Art. 6 DSGVO.",required:true,check:{kind:"auswahl",field:"Rechtsgrundlage",values:["Vertrag","Gesetzliche Pflicht","Einwilligung","Berechtigtes Interesse","Lebenswichtiges Interesse","Öffentliche Aufgabe"]}},
+          {text:"Für jede Verarbeitung ist festgelegt, wann die Daten gelöscht werden.",required:true,check:{kind:"feld",field:"Löschfrist"}},
+          {text:"Für jede Verarbeitung ist eine verantwortliche Person benannt.",required:true,check:{kind:"feld",field:"Verantwortlich"}},
+          {text:"Der Eintrag liegt im Verzeichnis und wird bei Änderungen aktualisiert.",required:true}]},
+      {id:"std-pk-dsgvo-auskunft",kind:"szenario",title:"Auskunftsersuchen",when:"Jemand fragt, welche Daten wir über ihn gespeichert haben",flowId:"pk-dsgvo-auskunft",keywords:["auskunft","auskunftsersuchen","selbstauskunft"],
+        refs:[{law:"DSGVO",ref:"Art. 12"},{law:"DSGVO",ref:"Art. 15"}],
+        rules:[{text:"Der Eingang des Auskunftsersuchens ist mit Datum festgehalten.",required:true,check:{kind:"format",field:"Eingegangen am",pattern:"datum"}},
+          {text:"Auskunft nur, wenn die Identität der Person geprüft ist.",required:true},
+          {text:"Die Auskunft nennt Daten, Zwecke, Empfänger, Speicherdauer und Herkunft und enthält eine Kopie der Daten.",required:true},
+          {text:"Daten anderer Personen sind aus der Kopie entfernt oder geschwärzt.",required:true},
+          {text:"Die Auskunft geht innerhalb eines Monats nach Eingang raus.",required:true}]},
+      {id:"std-pk-dsgvo-loeschung",kind:"szenario",title:"Löschanfragen",when:"Jemand verlangt, dass wir seine Daten löschen",flowId:"pk-dsgvo-loeschung",keywords:["löschung","löschanfrage","vergessenwerden"],
+        refs:[{law:"DSGVO",ref:"Art. 17"},{law:"DSGVO",ref:"Art. 19"}],
+        rules:[{text:"Der Eingang der Löschanfrage ist mit Datum festgehalten.",required:true,check:{kind:"format",field:"Eingegangen am",pattern:"datum"}},
+          {text:"Vor dem Löschen ist geprüft, ob eine gesetzliche Aufbewahrungspflicht besteht.",required:true,check:{kind:"auswahl",field:"Aufbewahrungspflicht",values:["Nein, alles kann gelöscht werden","Ja, ein Teil muss aufbewahrt werden"]}},
+          {text:"Daten mit Aufbewahrungspflicht werden gesperrt statt gelöscht.",required:true},
+          {text:"Gelöscht wird in allen Systemen und bei Dienstleistern.",required:true},
+          {text:"Empfänger, denen wir die Daten gegeben haben, sind über die Löschung informiert.",required:true},
+          {text:"Die Person bekommt innerhalb eines Monats eine Antwort.",required:true}]},
+      {id:"std-pk-dsgvo-panne",kind:"szenario",title:"Datenpanne",when:"Daten über Menschen sind verloren gegangen, gestohlen, falsch versendet oder von Unbefugten eingesehen worden",flowId:"pk-dsgvo-panne",keywords:["datenpanne","datenschutzverletzung","datenverlust","fehlversand","hackerangriff"],
+        refs:[{law:"DSGVO",ref:"Art. 33"},{law:"DSGVO",ref:"Art. 34"}],
+        rules:[{text:"Festgehalten ist, an welchem Tag die Panne bekannt wurde.",required:true,check:{kind:"format",field:"Bekannt geworden am",pattern:"datum"}},
+          {text:"Das Risiko für die betroffenen Personen ist bewertet.",required:true,check:{kind:"auswahl",field:"Risiko",values:["Kein Risiko","Risiko","Hohes Risiko"]}},
+          {text:"Die Panne ist sofort an die für Datenschutz zuständige Person gemeldet, auch im Zweifel.",required:true},
+          {text:"Bei einem Risiko: Meldung an die Aufsichtsbehörde innerhalb von 72 Stunden, nachdem die Panne bekannt wurde.",required:true},
+          {text:"Bei hohem Risiko: Die betroffenen Personen werden ohne Verzögerung informiert.",required:true},
+          {text:"Jede Panne wird dokumentiert, auch wenn sie nicht gemeldet werden muss.",required:true}]},
+      {id:"std-pk-dsgvo-avv",kind:"prozess",title:"Dienstleister mit Zugriff auf Daten",when:"Ein Dienstleister oder ein Tool verarbeitet in eurem Auftrag Daten über Menschen (z. B. Cloud-Software, Lohnbüro, Newsletter-Dienst)",flowId:"pk-dsgvo-avv",keywords:["auftragsverarbeitung","av-vertrag","avv","dienstleister","drittland"],
+        refs:[{law:"DSGVO",ref:"Art. 28"},{law:"DSGVO",ref:"Art. 44"}],
+        rules:[{text:"Daten fließen erst, wenn der Vertrag zur Auftragsverarbeitung (AV-Vertrag) unterschrieben ist.",required:true,check:{kind:"auswahl",field:"AV-Vertrag",values:["Unterschrieben"]}},
+          {text:"Bekannt ist, in welchem Land der Dienstleister die Daten verarbeitet.",required:true,check:{kind:"feld",field:"Ort der Verarbeitung"}},
+          {text:"Außerhalb von EU und EWR nur mit zusätzlichen Garantien (z. B. Angemessenheitsbeschluss oder Standardvertragsklauseln).",required:true},
+          {text:"Der Dienstleister steht im Verzeichnis der Verarbeitungen.",required:true},
+          {text:"Einmal im Jahr prüfen, ob der Dienstleister noch gebraucht wird.",required:false}]},
+      {id:"std-pk-dsgvo-vorhaben",kind:"prozess",title:"Neues Vorhaben mit Daten",when:"Ein neues Formular, Tool oder Projekt, das Daten über Menschen erhebt oder anders nutzt als bisher",flowId:"pk-dsgvo-vorhaben",keywords:["datenschutzhinweis","folgenabschätzung","dsfa","formular"],
+        refs:[{law:"DSGVO",ref:"Art. 13"},{law:"DSGVO",ref:"Art. 14"},{law:"DSGVO",ref:"Art. 25"},{law:"DSGVO",ref:"Art. 35"}],
+        rules:[{text:"Vor dem Start ist geklärt, wofür die Daten gebraucht werden.",required:true,check:{kind:"feld",field:"Zweck"}},
+          {text:"Bei hohem Risiko für die Betroffenen: erst die Datenschutz-Folgenabschätzung, dann der Start.",required:true,check:{kind:"auswahl",field:"Hohes Risiko",values:["Nein","Ja, Folgenabschätzung liegt vor"]}},
+          {text:"Die Betroffenen werden bei der Erhebung informiert (Datenschutzhinweis).",required:true},
+          {text:"Voreinstellungen sind datensparsam: Pflichtfelder nur, wo sie nötig sind.",required:true}]}],
+    flows:[
+      {id:"pk-dsgvo-vvt",title:"Verarbeitung ins Verzeichnis aufnehmen",desc:"Einen Eintrag für das Verzeichnis nach Art. 30 DSGVO anlegen: vollständig und immer gleich aufgebaut.",
+        fields:[{name:"Name der Verarbeitung",required:true,hint:"z. B. Newsletter-Versand, Lohnabrechnung"},{name:"Zweck",required:true,hint:"Wofür braucht ihr die Daten?"},
+          {name:"Rechtsgrundlage",required:true,options:["Vertrag","Gesetzliche Pflicht","Einwilligung","Berechtigtes Interesse","Lebenswichtiges Interesse","Öffentliche Aufgabe"]},
+          {name:"Betroffene Personen",required:true,hint:"z. B. Kunden, Beschäftigte, Bewerber"},{name:"Art der Daten",required:true,hint:"z. B. Name, E-Mail, Bankverbindung"},
+          {name:"Empfänger",required:true,hint:"Wer bekommt die Daten? Auch Dienstleister und Tools. Sonst: keine"},
+          {name:"Außerhalb EU/EWR",required:true,options:["Nein","Ja"]},{name:"Löschfrist",required:true,hint:"z. B. 3 Jahre nach Vertragsende"},
+          {name:"Schutzmaßnahmen",required:true,hint:"z. B. Zugriff nur für die Buchhaltung, Verschlüsselung"},{name:"Verantwortlich",required:true}],
+        steps:[{kind:"text",title:"Eintrag zusammenstellen",result:"Eintrag",text:"Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO)\n\nVerarbeitung: {{Name der Verarbeitung}}\nZweck: {{Zweck}}\nRechtsgrundlage: {{Rechtsgrundlage}}\nBetroffene Personen: {{Betroffene Personen}}\nArt der Daten: {{Art der Daten}}\nEmpfänger: {{Empfänger}}\nAußerhalb EU/EWR: {{Außerhalb EU/EWR}}\nLöschfrist: {{Löschfrist}}\nSchutzmaßnahmen: {{Schutzmaßnahmen}}\nVerantwortlich: {{Verantwortlich}}\n\nStand: {{Datum:TT.MM.JJJJ}}, eingetragen von {{Mein Name}}"},
+          {kind:"datei",title:"Eintrag speichern",fileName:"{{Datum:JJJJ-MM-TT}}_Verzeichnis_{{Name der Verarbeitung}}.txt",text:"{{Eintrag}}"},
+          {kind:"pruefen",title:"Eintrag prüfen",items:["Der Eintrag liegt im Ordner für das Verzeichnis","Dienstleister mit Zugriff auf diese Daten haben einen AV-Vertrag","Bei „Ja“ im Feld Außerhalb EU/EWR: Garantien sind geprüft"]},
+          {kind:"protokoll",title:"Eintrag vermerken",noteKind:"protokoll",text:"Verzeichnis-Eintrag angelegt: {{Name der Verarbeitung}} (verantwortlich: {{Verantwortlich}}, Löschfrist: {{Löschfrist}})"}]},
+      {id:"pk-dsgvo-anfrage",title:"Anfrage zum Datenschutz aufnehmen",desc:"Jede Anfrage einer betroffenen Person am selben Tag festhalten, bestätigen, weitergeben und die Frist eintragen.",
+        fields:[{name:"Anfragende Person",required:true},{name:"E-Mail",required:true,pattern:"email"},
+          {name:"Art der Anfrage",required:true,options:["Auskunft","Berichtigung","Löschung","Einschränkung","Datenübertragung","Widerspruch"]},
+          {name:"Eingegangen am",required:true,pattern:"datum"},{name:"Zuständig für Datenschutz",required:true,pattern:"email",hint:"E-Mail der Person, die bei euch für Datenschutz zuständig ist"}],
+        steps:[{kind:"mail",title:"Eingang bestätigen",to:"{{E-Mail}}",subject:"Ihre Anfrage zum Datenschutz",text:"Guten Tag,\n\nwir haben Ihre Anfrage ({{Art der Anfrage}}) vom {{Eingegangen am}} erhalten. Sie bekommen innerhalb eines Monats eine Antwort.\n\nDamit Ihre Daten nicht in falsche Hände geraten, prüfen wir vorher, ob die Anfrage wirklich von Ihnen stammt. Falls wir dafür noch etwas brauchen, melden wir uns.\n\nFreundliche Grüße\n{{Mein Name}}"},
+          {kind:"mail",title:"An die zuständige Person weitergeben",to:"{{Zuständig für Datenschutz}}",subject:"Datenschutz-Anfrage: {{Art der Anfrage}}",text:"Anfrage von {{Anfragende Person}} ({{E-Mail}}), eingegangen am {{Eingegangen am}}.\nArt der Anfrage: {{Art der Anfrage}}\nFrist: ein Monat ab Eingang.\n\n{{Mein Name}}"},
+          {kind:"aufgabe",title:"Frist eintragen",text:"Datenschutz-Anfrage {{Anfragende Person}} ({{Art der Anfrage}}) beantworten. Eingang {{Eingegangen am}}, Frist ein Monat",week:"uebernaechste"},
+          {kind:"protokoll",title:"Anfrage vermerken",noteKind:"protokoll",text:"Datenschutz-Anfrage ({{Art der Anfrage}}) von {{Anfragende Person}}, Eingang {{Eingegangen am}}, weitergegeben an {{Zuständig für Datenschutz}}"}]},
+      {id:"pk-dsgvo-auskunft",title:"Auskunftsersuchen beantworten",desc:"Identität prüfen, Daten zusammentragen, vollständig und fristgerecht antworten.",
+        fields:[{name:"Anfragende Person",required:true},{name:"E-Mail",required:true,pattern:"email"},{name:"Eingegangen am",required:true,pattern:"datum"},
+          {name:"Systeme",required:true,hint:"Wo liegen Daten der Person? z. B. CRM, Mailprogramm, Buchhaltung"}],
+        steps:[{kind:"pruefen",title:"Daten zusammentragen",items:["Identität der Person ist geprüft","Alle Systeme durchsucht: {{Systeme}}","Daten anderer Personen entfernt oder geschwärzt","Kopie der Daten liegt bereit"]},
+          {kind:"text",title:"Auskunft formulieren",result:"Auskunftstext",text:"Guten Tag,\n\nSie haben am {{Eingegangen am}} um Auskunft über Ihre Daten gebeten. Hier ist unsere Auskunft nach Art. 15 DSGVO.\n\nWelche Daten wir von Ihnen gespeichert haben: siehe beigefügte Kopie.\nWofür wir sie nutzen: [Zwecke eintragen]\nAn wen wir sie weitergeben: [Empfänger eintragen oder „an niemanden“]\nWie lange wir sie speichern: [Dauer oder Kriterien eintragen]\nWoher wir sie haben: [von Ihnen selbst oder Quelle eintragen]\n\nSie können verlangen, dass wir Ihre Daten berichtigen, löschen oder ihre Verarbeitung einschränken, und Sie können der Verarbeitung widersprechen. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren.\n\nFreundliche Grüße\n{{Mein Name}}"},
+          {kind:"mail",title:"Auskunft senden",to:"{{E-Mail}}",subject:"Auskunft über Ihre Daten",text:"{{Auskunftstext}}"},
+          {kind:"protokoll",title:"Auskunft vermerken",noteKind:"protokoll",text:"Auskunft an {{Anfragende Person}}: Eingang {{Eingegangen am}}, beantwortet am {{Datum:TT.MM.JJJJ}}"}]},
+      {id:"pk-dsgvo-loeschung",title:"Löschanfrage bearbeiten",desc:"Aufbewahrungspflichten prüfen, in allen Systemen löschen, der Person antworten.",
+        fields:[{name:"Anfragende Person",required:true},{name:"E-Mail",required:true,pattern:"email"},{name:"Eingegangen am",required:true,pattern:"datum"},
+          {name:"Aufbewahrungspflicht",required:true,options:["Nein, alles kann gelöscht werden","Ja, ein Teil muss aufbewahrt werden"],hint:"z. B. Rechnungen, Verträge, Lohnunterlagen"},
+          {name:"Systeme",required:true,hint:"Wo liegen Daten der Person? z. B. CRM, Mailprogramm, Buchhaltung"}],
+        steps:[{kind:"pruefen",title:"Daten löschen",items:["Identität der Person ist geprüft","In allen Systemen gelöscht: {{Systeme}}","Dienstleister und Empfänger sind informiert","Daten mit Aufbewahrungspflicht sind gesperrt statt gelöscht"]},
+          {kind:"mail",title:"Löschung bestätigen",to:"{{E-Mail}}",subject:"Löschung Ihrer Daten",text:"Guten Tag,\n\nSie haben am {{Eingegangen am}} verlangt, dass wir Ihre Daten löschen. Das haben wir getan.\n\n[Falls zutreffend, sonst streichen: Einige Daten müssen wir nach dem Gesetz aufbewahren, zum Beispiel Rechnungen. Diese Daten haben wir gesperrt. Wir löschen sie, sobald die Frist abgelaufen ist.]\n\nFreundliche Grüße\n{{Mein Name}}"},
+          {kind:"protokoll",title:"Löschung vermerken",noteKind:"protokoll",text:"Löschanfrage erledigt: Eingang {{Eingegangen am}}, erledigt am {{Datum:TT.MM.JJJJ}}. Aufbewahrungspflicht: {{Aufbewahrungspflicht}}"}]},
+      {id:"pk-dsgvo-panne",title:"Datenpanne melden und dokumentieren",desc:"Sofort festhalten, intern melden, Fristen im Blick behalten: 72 Stunden für die Meldung an die Aufsichtsbehörde.",
+        fields:[{name:"Was ist passiert",required:true},{name:"Bekannt geworden am",required:true,pattern:"datum"},{name:"Uhrzeit",required:true,hint:"z. B. 14:30"},
+          {name:"Art der Daten",required:true,hint:"z. B. Name, E-Mail, Bankverbindung"},{name:"Anzahl Betroffene",required:true,hint:"ungefähr, z. B. 1, 50, unbekannt"},
+          {name:"Risiko",required:true,options:["Kein Risiko","Risiko","Hohes Risiko"],hint:"Für die betroffenen Personen. Im Zweifel „Risiko“ wählen"},
+          {name:"Sofortmaßnahmen",required:true,hint:"z. B. Passwort geändert, Empfänger um Löschung gebeten"},
+          {name:"Zuständig für Datenschutz",required:true,pattern:"email",hint:"E-Mail der Person, die bei euch für Datenschutz zuständig ist"}],
+        steps:[{kind:"text",title:"Meldung zusammenstellen",result:"Meldung",text:"Datenpanne\n\nWas ist passiert: {{Was ist passiert}}\nBekannt geworden am: {{Bekannt geworden am}}, {{Uhrzeit}} Uhr\nArt der Daten: {{Art der Daten}}\nAnzahl Betroffene: {{Anzahl Betroffene}}\nRisiko für die Betroffenen: {{Risiko}}\nSofortmaßnahmen: {{Sofortmaßnahmen}}\n\nGemeldet von {{Mein Name}} am {{Datum:TT.MM.JJJJ}}"},
+          {kind:"mail",title:"Intern melden",to:"{{Zuständig für Datenschutz}}",subject:"Datenpanne: bitte sofort prüfen",text:"{{Meldung}}\n\nFrist: Bei einem Risiko muss die Meldung an die Aufsichtsbehörde innerhalb von 72 Stunden nach Bekanntwerden raus."},
+          {kind:"pruefen",title:"Fristen und Meldungen",items:["Bei „Risiko“ oder „Hohes Risiko“: Die Meldung an die Aufsichtsbehörde ist erfolgt oder fest eingeplant (72 Stunden)","Bei „Hohes Risiko“: Die betroffenen Personen sind informiert oder die Information ist fest eingeplant","Die Ursache ist abgestellt oder eine Maßnahme ist eingeplant"]},
+          {kind:"protokoll",title:"Panne dokumentieren",noteKind:"protokoll",text:"{{Meldung}}"},
+          {kind:"aufgabe",title:"Nachkontrolle einplanen",text:"Datenpanne vom {{Bekannt geworden am}}: Maßnahmen nachkontrollieren",week:"naechste"}]},
+      {id:"pk-dsgvo-avv",title:"Dienstleister freigeben (AV-Vertrag)",desc:"Vor dem ersten Einsatz prüfen: Vertrag, Ort der Verarbeitung, Eintrag im Verzeichnis. Ohne unterschriebenen Vertrag startet der Ablauf nicht.",
+        fields:[{name:"Dienstleister",required:true},{name:"Wofür",required:true,hint:"z. B. Newsletter-Versand, Lohnabrechnung"},{name:"Art der Daten",required:true,hint:"z. B. Name, E-Mail, Bankverbindung"},
+          {name:"AV-Vertrag",required:true,options:["Unterschrieben","In Arbeit","Fehlt"]},{name:"Ort der Verarbeitung",required:true,hint:"Land, z. B. Deutschland, Irland, USA"},
+          {name:"Außerhalb EU/EWR",required:true,options:["Nein","Ja"]}],
+        steps:[{kind:"pruefen",title:"Dienstleister prüfen",items:["Der AV-Vertrag liegt unterschrieben im Vertragsordner","Bei „Ja“ im Feld Außerhalb EU/EWR: Garantien sind geprüft","Die Sicherheitsmaßnahmen des Dienstleisters sind gelesen (Anlage zum AV-Vertrag)"]},
+          {kind:"protokoll",title:"Freigabe vermerken",noteKind:"protokoll",text:"Dienstleister freigegeben: {{Dienstleister}} für „{{Wofür}}“. Daten: {{Art der Daten}}. AV-Vertrag: {{AV-Vertrag}}. Ort: {{Ort der Verarbeitung}}"},
+          {kind:"aufgabe",title:"Ins Verzeichnis aufnehmen",text:"{{Dienstleister}} im Verzeichnis der Verarbeitungen nachtragen",week:"diese"}]},
+      {id:"pk-dsgvo-vorhaben",title:"Datenschutz-Check für ein neues Vorhaben",desc:"Vor dem Start eines neuen Formulars, Tools oder Projekts: Zweck, Information der Betroffenen, Risiko.",
+        fields:[{name:"Vorhaben",required:true,hint:"z. B. neues Kontaktformular, neues Bewerber-Tool"},{name:"Zweck",required:true,hint:"Wofür braucht ihr die Daten?"},{name:"Art der Daten",required:true,hint:"z. B. Name, E-Mail, Bankverbindung"},
+          {name:"Hohes Risiko",required:true,options:["Nein","Ja, Folgenabschätzung liegt vor","Ja, Folgenabschätzung fehlt"],hint:"Hoch z. B. bei vielen Gesundheitsdaten, Überwachung oder Profilbildung"}],
+        steps:[{kind:"pruefen",title:"Vor dem Start",items:["Der Datenschutzhinweis ist angepasst und für die Betroffenen sichtbar","Nur nötige Angaben sind Pflichtfelder","Zugriff haben nur die Personen, die ihn brauchen","Neue Dienstleister sind über den Ablauf „Dienstleister freigeben (AV-Vertrag)“ freigegeben"]},
+          {kind:"protokoll",title:"Check vermerken",noteKind:"protokoll",text:"Datenschutz-Check: {{Vorhaben}}. Zweck: {{Zweck}}. Daten: {{Art der Daten}}. Hohes Risiko: {{Hohes Risiko}}"},
+          {kind:"aufgabe",title:"Ins Verzeichnis aufnehmen",text:"{{Vorhaben}} im Verzeichnis der Verarbeitungen eintragen",week:"diese"}]}]}
 ];
 
 /* qrcode-generator 1.4.4, (c) Kazuhiko Arase, MIT license */
@@ -10556,16 +11045,20 @@ function onb(){if(!state.prefs.onb||typeof state.prefs.onb!=="object")state.pref
 function toolFromCatalog(c){return {id:c.id,name:c.name,color:c.color,web:c.web||"",app:c.app||"",note:"",pages:[],purpose:c.purpose||"",owner:"",keywords:(c.keywords||[]).slice(),rules:[]};}
 /* English starter packs: the German pack data is translated when it is installed (field names stay consistent in {{…}}).
    {{Datum:…}} and {{Mein Name}} are fixed Rosetta fields and keep their names. */
-const PACK_TEXT_KEYS=new Set(["title","hint","desc","when","rules","text","name","options","items","result","subject","to","pattern","label","purpose","group"]);
+const PACK_TEXT_KEYS=new Set(["title","hint","desc","when","rules","text","name","options","items","result","subject","to","pattern","label","purpose","group","values","words","fileName"]);
 function packEn(v,key){
   const L=window.ROSETTA_PACKS_EN;if(!L||!window.RosettaI18n||RosettaI18n.lang!=="en")return v;
   if(Array.isArray(v)){if(key==="keywords")return [...new Set([...v,...v.map(w=>L.keywords[w]).filter(Boolean)])];return v.map(x=>packEn(x,key));}
   if(v&&typeof v==="object"){const o={};for(const [k,x] of Object.entries(v))o[k]=packEn(x,k);return o;}
+  /* a rule check names a field of the flow: it must follow the translated field name, or Rosetta could not evaluate it */
+  if(typeof v==="string"&&key==="field")return L.fields[v]||v;
   if(typeof v!=="string"||!PACK_TEXT_KEYS.has(key))return v;
   if(L.text[v])return L.text[v];
   return v.replace(/\{\{([^}:=]+)([:=][^}]*)?\}\}/g,(m,n,rest)=>L.fields[n]?"{{"+L.fields[n]+(rest||"")+"}}":m);
 }
 function addTools(ids){let n=0;ids.forEach(id=>{if(toolById(id))return;const c=TOOL_CATALOG.find(x=>x.id===id);if(c){state.tools.push(toolFromCatalog(packEn(c)));n++;}});return n;}
+/* compliance packs (law set) are marked, so nobody takes them for a department pack */
+const packBadge=p=>p.law?`<span class="badge-kind auto">Compliance-Paket</span>`:"";
 function installPack(id){
   const p=PACKS.find(x=>x.id===id);if(!p)return {flows:0,standards:0};
   const haveF=new Set((state.flows||[]).map(f=>f.id)),haveS=new Set((state.standards||[]).map(s=>s.id));let nf=0,ns=0;
@@ -10573,7 +11066,10 @@ function installPack(id){
     /* steps point to tools only if this Rosetta knows them */
     fl.steps.forEach(s=>{if(s.toolId&&!toolById(s.toolId))s.toolId="";if(s.toolRules&&!toolById(s.toolRules))s.toolRules="";});
     state.flows.push(fl);nf++;});
-  p.standards.forEach(s=>{if(haveS.has(s.id))return;const x=normStandards([packEn(clone(s))]);if(x.length){x[0].id=s.id;state.standards.push(x[0]);ns++;}});
+  p.standards.forEach(s=>{if(haveS.has(s.id))return;const x=normStandards([packEn(clone(s))]);if(x.length){x[0].id=s.id;
+      /* references name the regulation the way the person reads it (DSGVO / GDPR); the coverage view knows both */
+      if(isEn())x[0].refs.forEach(r=>{const c=REF_LAWS.find(l=>l.law===r.law);if(c)r.law=c.en;});
+      state.standards.push(x[0]);ns++;}});
   const o=onb();if(!o.packs.includes(id))o.packs.push(id);
   if(nf||ns)audit("ablauf-freigegeben",packEn(clone(p)).title||p.title||id,L(`Startpaket übernommen: ${nf} ${nf===1?"Ablauf":"Abläufe"} und ${ns} ${ns===1?"Standard":"Standards"} als freigegeben angelegt.`,`Starter pack added: ${nf} ${nf===1?"workflow":"workflows"} and ${ns} ${ns===1?"standard":"standards"} created as approved.`),{paket:id});
   return {flows:nf,standards:ns};
@@ -10713,8 +11209,8 @@ function renderOnboarding(el){
   else if(onbStep===1)body=`<h3>In welchem Bereich arbeitest du?</h3><div class="onb-grid">${ONB_AREAS.map(x=>onbChoice("area",x.id,x.label,x.hint,a.area===x.id)).join("")}</div>`+onbNav(!!a.area);
   else if(onbStep===2){const groups=[...new Set(TOOL_CATALOG.map(c=>c.group))];
     body=`<h3>Welche Tools nutzt ihr?</h3><p class="onb-lead">Anklicken genügt, die Adressen sind schon eingetragen.</p>`+groups.map(g=>`<div class="onb-group"><span class="onb-gh">${esc(g)}</span><div class="onb-tools">${TOOL_CATALOG.filter(c=>c.group===g).map(c=>`<button type="button" class="onb-tool" data-onb-tool="${esc(c.id)}" aria-pressed="${a.tools.has(c.id)}" style="--c:${esc(c.color)}"><span class="mono" aria-hidden="true">${esc(monoText(c.name))}</span>${esc(c.name)}</button>`).join("")}</div></div>`).join("")+onbNav(true);}
-  else if(onbStep===3){const rec=PACKS.filter(p=>p.area===a.area||p.id==="ki"),other=PACKS.filter(p=>!rec.includes(p));
-    const card=p=>`<button type="button" class="onb-pack" data-onb-pack="${esc(p.id)}" aria-pressed="${a.packs.has(p.id)}"><b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span></button>`;
+  else if(onbStep===3){const rec=PACKS.filter(p=>p.area===a.area||!p.area),other=PACKS.filter(p=>!rec.includes(p));
+    const card=p=>`<button type="button" class="onb-pack" data-onb-pack="${esc(p.id)}" aria-pressed="${a.packs.has(p.id)}">${packBadge(p)}<b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span></button>`;
     body=`<h3>Startpaket wählen</h3><p class="onb-lead">Fertige Abläufe und Regeln für deinen Bereich. Du kannst sie danach anpassen.</p><div class="onb-grid">${rec.map(card).join("")}</div>
       <details class="onb-more"><summary>Weitere Bereiche</summary><div class="onb-grid">${other.map(card).join("")}</div></details>`+onbNav(true);}
   else if(onbStep===4)body=`<h3>Soll Rosetta eine KI nutzen?</h3><p class="onb-lead">Ohne KI funktioniert alles genauso. Freigeben, Absenden und Löschen macht immer ein Mensch.</p><div class="onb-grid">
@@ -10767,7 +11263,7 @@ function onbRestart(){const o=onb();o.done=false;onbStart();area="start";$("#sta
 /* ---------- Startpakete später hinzufügen (klappt unter dem Inhalt auf, kein Fenster) ---------- */
 function openPacks(){
   area="start";render();const body=$("#startBody");if(!body)return;
-  const card=p=>{const inst=onb().packs.includes(p.id)&&p.flows.every(f=>flowById(f.id));return `<article class="onb-pack static"><b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span>
+  const card=p=>{const inst=onb().packs.includes(p.id)&&p.flows.every(f=>flowById(f.id));return `<article class="onb-pack static">${packBadge(p)}<b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">${p.flows.length} Abläufe · ${p.standards.length} Standard${p.standards.length===1?"":"s"}</span>
     ${inst?`<span class="badge-kind">Eingespielt</span>`:`<button class="btn small primary" type="button" data-pack-add="${esc(p.id)}">Hinzufügen</button>`}</article>`;};
   body.insertAdjacentHTML("afterbegin",`<section class="pack-box" id="packBox"><div class="col-head"><b>Startpakete</b><button class="btn small" type="button" data-pack-close>Schließen</button></div><div class="onb-grid">${PACKS.map(card).join("")}</div></section>`);
   $("#packBox").scrollIntoView({block:"nearest",behavior:"smooth"});
@@ -11723,29 +12219,58 @@ $("#folderDisconnect").addEventListener("click",disconnectDataDir);
 initSync();
 /* ===== Standards: Ansicht und Editor (Daten und Regeln stehen in ablauf-kern.js) ===== */
 /* ---------- view: area "Standards" ---------- */
-let stdKind="",stdLaw="";
+let stdKind="",stdLaw="",stdView="list",covLaw="DSGVO";
 function renderStandards(){
   const el=$("#stdArea");if(!el)return;
   if(area!=="std"){el.hidden=true;return;}
-  el.hidden=false;const q=normKey(query||"");
+  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}
+  const q=normKey(query||"");
   const all=allStandards(state),laws=[...new Set(all.flatMap(s=>(s.refs||[]).map(r=>r.law)))].sort((a,b)=>a.localeCompare(b));
   if(stdLaw&&!laws.includes(stdLaw))stdLaw="";
   const list=all.filter(s=>(!stdKind||s.kind===stdKind)&&(!stdLaw||(s.refs||[]).some(r=>r.law===stdLaw))&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")+" "+refsText(s.refs||[])).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
-    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}</div>`+
+    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button></div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
       ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${refTagsHtml(s.refs)}
       <ul class="std-rules">${s.rules.map(r=>`<li class="${r.required?"must":""}">${r.required?"<b>Pflicht:</b> ":""}${esc(r.text)}${r.check?` <small class="rule-ok">Rosetta prüft: <span>${esc(checkText(r.check))}</span></small>`:""}</li>`).join("")}</ul></article>`).join("")+`</div>`
     :`<div class="empty-big"><strong>Noch keine Standards${stdKind?" dieser Art":""}</strong>Lege mit „Neuer Standard“ den ersten an, oder bitte den Chat: „Erstelle einen Prozess-Standard für Angebote“.</div>`);
 }
-$("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}});
+$("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}if(e.target.id==="covLaw"){covLaw=e.target.value;renderStandards();}});
 $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
   const k=e.target.closest("[data-std-kind]");if(k){stdKind=k.dataset.stdKind;renderStandards();return;}
+  const v=e.target.closest("[data-std-view]");if(v){stdView=v.dataset.stdView==="cover"?"cover":"list";renderStandards();return;}
+  const cn=e.target.closest("[data-cov-new]");if(cn){const c=coverNow(),d=c&&c.rows.find(r=>r.id===cn.dataset.covNew);
+    if(d)openStdDlg(null,{kind:"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:d.refs.map(x=>({law:isEn()?c.en:c.law,ref:x}))});return;}
+  const cr=e.target.closest("[data-cov-run]");if(cr){openRun(cr.dataset.covRun);return;}
+  const cp=e.target.closest("[data-cov-pack]");if(cp){const r=installPack(cp.dataset.covPack);commit();toast(r.flows||r.standards?`Hinzugefügt: ${r.flows} Abläufe, ${r.standards} Standards`:"Schon alles da");renderStandards();return;}
   const ed=e.target.closest("[data-std-edit]");if(ed){openStdDlg(ed.dataset.stdEdit);return;}
   const tl=e.target.closest("[data-std-tool]");if(tl){openToolDlg(tl.dataset.stdTool);return;}
 });
+/* ---------- Abdeckung: welche Pflichten eines Regelwerks haben Regeln, einen Ablauf und Nachweise (Logik: coverage() im Kern) ---------- */
+const coverNow=()=>coverage(state,covLaw,(typeof auditCheck!=="undefined"&&auditCheck&&auditCheck.entries)||[]);
+function coverHtml(){
+  const laws=coverLaws();if(!laws.some(x=>x.law===covLaw))covLaw=laws[0].law;
+  const c=coverNow(),en=isEn(),lawName=en?c.en:c.law,pct=c.total?Math.round(c.covered/c.total*100):0,pl=(n,de,enS)=>n===1?"":L(de,enS);
+  const pk=c.pack&&PACKS.find(p=>p.id===c.pack),pkIn=pk&&pk.standards.every(s=>(state.standards||[]).some(x=>x.id===s.id));
+  const label={offen:L("Offen","Open"),regeln:L("Regeln hinterlegt","Rules on file"),ablauf:L("Regeln und Ablauf","Rules and workflow")};
+  const day=iso=>{const d=new Date(iso);return isNaN(d)?"":fmtDate.format(d);};
+  const row=r=>`<article class="cov-row ${r.state}" data-cov-row="${esc(r.id)}"><div class="cov-top"><span class="cov-state ${r.state}">${esc(label[r.state])}</span><b data-no-i18n>${esc(en?r.en:r.de)}</b><span class="ref-tags">${r.refs.map(x=>`<span class="ref-tag" data-no-i18n>${esc(x)}</span>`).join("")}</span></div>`+
+    (r.state==="offen"?`<div class="cov-line"><span class="hint">${esc(L("Noch keine Pflicht-Regel verweist auf diese Stelle.","No mandatory rule refers to this place yet."))}</span><button class="btn small" type="button" data-cov-new="${esc(r.id)}">${esc(L("Standard anlegen","Create standard"))}</button></div>`
+    :`<div class="cov-line"><span class="cov-k">${esc(L("Standards:","Standards:"))}</span>${r.standards.map(s=>`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">${esc(s.title)}</button>`).join("")}</div>
+      <div class="cov-line"><span class="hint">${esc(L(`${r.rules} Pflicht-Regel${pl(r.rules,"n","")}, davon prüft Rosetta ${r.checked} selbst`,`${r.rules} mandatory rule${pl(r.rules,"","s")}, ${r.checked} checked by Rosetta itself`))} · ${esc(r.proofs?L(`${r.proofs} Nachweis${pl(r.proofs,"e","")} im Freigabe-Protokoll, zuletzt am ${day(r.last)}`,`${r.proofs} record${pl(r.proofs,"","s")} in the approval log, last on ${day(r.last)}`)
+        :r.state==="ablauf"?L("Noch kein Nachweis. Er entsteht bei jedem Lauf des Ablaufs.","No record yet. One is created with every run of the workflow."):L("Nachweise entstehen, sobald ein Ablauf an diesem Standard hängt.","Records are created once a workflow is linked to this standard."))}</span></div>
+      ${r.flows.length?`<div class="cov-line">${r.flows.map(f=>`<button class="btn small" type="button" data-cov-run="${esc(f.id)}">${esc(L("Ablauf starten: ","Start workflow: ")+f.title)}</button>`).join("")}</div>`:""}`)+`</article>`;
+  return `<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button><select class="field std-law" id="covLaw" aria-label="${esc(L("Regelwerk wählen","Choose regulation"))}">${laws.map(x=>`<option value="${esc(x.law)}"${x.law===c.law?" selected":""} data-no-i18n>${esc(en?x.en:x.law)}</option>`).join("")}</select></div>
+    <section class="cov-sum"><div class="cov-sum-top"><b>${esc(L(`${c.covered} von ${c.total} Pflichten haben Regeln`,`${c.covered} of ${c.total} duties have rules`))}</b><span>${esc(L(`${c.withFlow} mit Ablauf · ${c.withProof} mit Nachweis`,`${c.withFlow} with a workflow · ${c.withProof} with a record`))}</span></div>
+      <div class="cov-meter" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></div>
+      <p class="hint">${esc(c.catalog?L(`Die Liste nennt die Pflichten aus ${lawName}, die in kleinen und mittleren Unternehmen am häufigsten gelten. Sie ist nicht vollständig.`,`The list names the duties from ${lawName} that most often apply in small and medium-sized companies. It is not complete.`)
+        :L(`Für ${lawName} gibt es noch kein fertiges Paket. Die Liste zeigt häufig genutzte Stellen, nicht alle Pflichten.`,`There is no ready-made pack for ${lawName} yet. The list shows frequently used places, not all duties.`))} ${esc(L("Die Abdeckung zeigt, wofür ihr in Rosetta Regeln, Abläufe und Nachweise habt. Sie ist keine Rechtsberatung und keine Bestätigung, dass ihr das Regelwerk einhaltet.","Coverage shows what you have rules, workflows and records for in Rosetta. It is not legal advice and does not confirm that you comply with the regulation."))}</p></section>`+
+    (pk&&!pkIn?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L(`${pk.standards.length} Standards und ${pk.flows.length} Abläufe decken jede Zeile dieser Liste ab. Nichts wird überschrieben, du kannst danach alles anpassen.`,`${pk.standards.length} standards and ${pk.flows.length} workflows cover every line of this list. Nothing is overwritten, and you can adjust everything afterwards.`))}</p></div>
+      <div class="team-acts"><button class="btn primary" type="button" data-cov-pack="${esc(pk.id)}">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"")+
+    `<div class="cov-list">${c.rows.map(row).join("")}</div>`;
+}
 let editingStd=null;
 function openStdDlg(id,preset){
   const s=id?(state.standards||[]).find(x=>x.id===id):null;editingStd=s?s.id:null;const p=s||preset||{kind:stdKind||"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:stdLaw?[{law:stdLaw,ref:""}]:[]};
