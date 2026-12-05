@@ -8,6 +8,35 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### EU-AI-Act-Paket mit KI-Register (05.12.2026, Risiko mittel)
+- **Neues Compliance-Paket „KI-Verordnung (EU AI Act)“** bei den Startpaketen (als „Compliance-Paket“ markiert, nie
+  vorausgewählt, an keine Lizenz gebunden) für Unternehmen, die KI einsetzen: 7 Standards mit Verweisen und 5 Abläufe:
+  KI-System ins KI-Register aufnehmen (Art. 5, 6), KI-Schulung festhalten (Art. 4), KI-Inhalt veröffentlichen
+  (Kennzeichnung, Art. 50), Hochrisiko-KI vor dem Einsatz prüfen (Art. 13, 14, 26, 27) und KI-Vorfall melden (Art. 73).
+  12 Pflicht-Regeln prüft Rosetta selbst, zum Beispiel startet „KI-System ins KI-Register aufnehmen“ nicht ohne
+  Prüfung auf verbotene Praktiken und „KI-Inhalt veröffentlichen“ nicht ohne Entscheidung zur Kennzeichnung.
+- **KI-Register** unter Standards > „KI-Register“ (und aus der Abdeckung): je KI-System der jüngste Eintrag mit Zweck,
+  Risikoklasse, Verantwortlichen, Status und Datum; Hochrisiko und Unklares sind markiert, abgeschaltete Systeme grau.
+  Speichern als Tabelle (CSV). Die Einträge sind die Notizen der Abläufe; es gibt keine neue Datei und kein neues Format.
+  Rosetta stuft nicht selbst ein: Die Risikoklasse trägt die Person ein.
+- **Abdeckung „EU AI Act“** mit 8 Pflichten in einfachen Worten (vorher Stellen aus dem Katalog). Stand Dezember 2026
+  nach dem Digital Omnibus (Verordnung (EU) 2026/1744): Art. 4, 5 und 50 gelten, die Hochrisiko-Pflichten für Anhang III
+  ab 2. Dezember 2027; das steht an den betroffenen Zeilen. Katalog um Art. 27 und Art. 73 ergänzt.
+- **Fehler behoben (DSGVO-Paket, noch in keinem Release):** Auswahlwerte mit Komma („Nein, alles kann gelöscht werden“,
+  „Ja, Folgenabschätzung liegt vor“) wurden beim Start als ungültig abgelehnt, „Löschanfrage bearbeiten“ und
+  „Datenschutz-Check für ein neues Vorhaben“ ließen sich so nicht starten. Erklärte Auswahlwerte gelten jetzt als
+  ganzer Wert, in der App und im MCP-Server.
+- **Keine Rechtsberatung:** Paket, Abdeckung und Register sagen das ausdrücklich. Rechtliche Durchsicht der Texte durch
+  eine Fachperson vor dem Release empfohlen.
+- Datenformat nur erweitert; nichts wird gesendet.
+- Neue Prüfungen: `tests/aiact.test.js` (6), eine in `tests/dsgvo.test.js`, zwei im MCP-Probelauf; gesamt 84
+  Oberflächen-Prüfungen grün.
+
+*EN: New compliance pack “EU AI Act” for companies that use AI: 7 standards and 5 workflows (AI register, AI training,
+labelling AI content, high-risk check, AI incidents), 12 mandatory rules checked by Rosetta itself. New AI register view
+(latest entry per AI system, CSV export) and an 8-duty coverage list (as of December 2026, after the Digital Omnibus).
+Fixed: choice values containing a comma were rejected, which blocked two GDPR workflows. Explicitly no legal advice.*
+
 ### Geteilte Ansicht: ganze Seiten, alle Tabs oben, jeder Tab schließbar (05.12.2026, Risiko klein)
 - **Ganze Seiten:** In der Ansicht mit 2 oder 4 Tabs zeigt jedes Feld seine Seite so, wie sie im großen Fenster
   aussähe, nur verkleinert (bei 4 Tabs etwa auf die Hälfte, nie unter 30 %). Knopf „Ganze Seiten“ neben 1/2/4, an ab

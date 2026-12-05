@@ -800,6 +800,9 @@ def flow_fields(c, f):
     for d in f["felder"]:
         ph = parse_ph(d["name"] + ("|" + ",".join(d["auswahl"]) if d["auswahl"] else ""))
         ph.update({"name": d["name"], "pflicht": d["pflicht"], "muster": d["muster"], "hinweis": d["hinweis"]})
+        # declared choices are taken as they are: a value may itself contain a comma
+        if d["auswahl"]:
+            ph["options"] = list(d["auswahl"])
         out[ph["key"]] = ph
     for s in f["schritte"]:
         if s.get("ungueltig"):

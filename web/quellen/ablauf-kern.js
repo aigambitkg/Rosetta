@@ -187,7 +187,8 @@ function stepTexts(st,s){
 function flowResultKeys(f){return new Set(f.steps.filter(s=>RESULT_KINDS.has(s.kind)&&s.result).map(s=>normKey(s.result)));}
 function flowFields(st,f){
   const results=flowResultKeys(f),map=new Map();
-  f.fields.forEach(d=>{const ph=parsePh(d.name+(d.options.length?"|"+d.options.join(","):""));ph.name=d.name;map.set(ph.key,Object.assign(ph,{required:d.required,pattern:d.pattern,hint:d.hint,declared:true}));});
+  /* declared choices are taken as they are: a value may itself contain a comma ("Nein, alles kann gelöscht werden") */
+  f.fields.forEach(d=>{const ph=parsePh(d.name+(d.options.length?"|"+d.options.join(","):""));ph.name=d.name;if(d.options.length)ph.options=d.options.slice();map.set(ph.key,Object.assign(ph,{required:d.required,pattern:d.pattern,hint:d.hint,declared:true}));});
   f.steps.forEach(s=>{if(s.invalid)return;fieldsOf(...stepTexts(st,s)).forEach(ph=>{if(results.has(ph.key))return;
     if(!map.has(ph.key))map.set(ph.key,Object.assign(ph,{required:false,pattern:"",hint:"",declared:false}));
     else{const g=map.get(ph.key);if(!g.options&&ph.options){g.options=ph.options;g.type="select";}if(!g.def&&ph.def)g.def=ph.def;if(!g.fmt&&ph.fmt)g.fmt=ph.fmt;if(ph.type==="date"&&g.type==="text")g.type="date";if(ph.type==="long"&&g.type==="text")g.type="long";}});});
@@ -402,7 +403,7 @@ function normStandards(a){
    Stored as {regelwerk, stelle}; only a label, nothing is checked against the law text. ---- */
 const REF_LAWS=[
   {law:"DSGVO",en:"GDPR",refs:[["Art. 5","Grundsätze der Verarbeitung","Principles of processing"],["Art. 6","Rechtmäßigkeit der Verarbeitung","Lawfulness of processing"],["Art. 7","Einwilligung","Conditions for consent"],["Art. 12","Fristen und Form der Antwort","Time limits and form of replies"],["Art. 13","Informationspflichten","Information to be provided"],["Art. 14","Information bei Daten aus anderer Quelle","Information when data come from another source"],["Art. 15","Auskunftsrecht","Right of access"],["Art. 16","Recht auf Berichtigung","Right to rectification"],["Art. 17","Recht auf Löschung","Right to erasure"],["Art. 18","Einschränkung der Verarbeitung","Restriction of processing"],["Art. 19","Mitteilung an Empfänger","Notification of recipients"],["Art. 20","Datenübertragbarkeit","Data portability"],["Art. 21","Widerspruchsrecht","Right to object"],["Art. 24","Verantwortung des Verantwortlichen","Responsibility of the controller"],["Art. 25","Datenschutz durch Technikgestaltung","Data protection by design"],["Art. 28","Auftragsverarbeitung","Processor"],["Art. 30","Verzeichnis von Verarbeitungstätigkeiten","Records of processing activities"],["Art. 32","Sicherheit der Verarbeitung","Security of processing"],["Art. 33","Meldung von Datenschutzverletzungen","Notification of a personal data breach"],["Art. 34","Benachrichtigung der Betroffenen","Communication to the data subject"],["Art. 35","Datenschutz-Folgenabschätzung","Data protection impact assessment"],["Art. 37","Datenschutzbeauftragte","Data protection officer"],["Art. 44","Übermittlung in Drittländer","Transfers to third countries"]]},
-  {law:"EU AI Act",en:"EU AI Act",refs:[["Art. 4","KI-Kompetenz","AI literacy"],["Art. 5","Verbotene Praktiken","Prohibited practices"],["Art. 6","Einstufung als Hochrisiko","Classification as high-risk"],["Art. 9","Risikomanagement","Risk management"],["Art. 12","Aufzeichnungspflichten","Record-keeping"],["Art. 13","Transparenz für Betreiber","Transparency for deployers"],["Art. 14","Menschliche Aufsicht","Human oversight"],["Art. 26","Pflichten der Betreiber","Obligations of deployers"],["Art. 50","Transparenzpflichten","Transparency obligations"]]},
+  {law:"EU AI Act",en:"EU AI Act",refs:[["Art. 4","KI-Kompetenz","AI literacy"],["Art. 5","Verbotene Praktiken","Prohibited practices"],["Art. 6","Einstufung als Hochrisiko","Classification as high-risk"],["Art. 9","Risikomanagement","Risk management"],["Art. 12","Aufzeichnungspflichten","Record-keeping"],["Art. 13","Transparenz für Betreiber","Transparency for deployers"],["Art. 14","Menschliche Aufsicht","Human oversight"],["Art. 26","Pflichten der Betreiber","Obligations of deployers"],["Art. 27","Grundrechte-Folgenabschätzung","Fundamental rights impact assessment"],["Art. 50","Transparenzpflichten","Transparency obligations"],["Art. 73","Meldung schwerwiegender Vorfälle","Reporting of serious incidents"]]},
   {law:"ISO/IEC 42001",en:"ISO/IEC 42001",refs:[["Kap. 5","Führung und KI-Politik","Leadership and AI policy"],["Kap. 6","Planung, Risiken","Planning, risks"],["Kap. 7","Unterstützung, Kompetenz","Support, competence"],["Kap. 8","Betrieb","Operation"],["Kap. 9","Bewertung der Leistung","Performance evaluation"],["A.2","KI-Richtlinien","Policies related to AI"],["A.3","Interne Organisation","Internal organization"],["A.5","Folgen abschätzen","Assessing impacts"],["A.6","Lebenszyklus von KI-Systemen","AI system life cycle"],["A.7","Daten für KI-Systeme","Data for AI systems"],["A.8","Informationen für Beteiligte","Information for interested parties"],["A.9","Nutzung von KI-Systemen","Use of AI systems"],["A.10","Dritte und Kunden","Third parties and customers"]]},
   {law:"ISO/IEC 27001",en:"ISO/IEC 27001",refs:[["A.5","Organisatorische Maßnahmen","Organizational controls"],["A.6","Personelle Maßnahmen","People controls"],["A.7","Physische Maßnahmen","Physical controls"],["A.8","Technologische Maßnahmen","Technological controls"]]},
   {law:"NIS2",en:"NIS2",refs:[["Art. 20","Verantwortung der Leitung","Governance"],["Art. 21","Risikomanagement-Maßnahmen","Risk-management measures"],["Art. 23","Meldepflichten","Reporting obligations"]]},
@@ -441,7 +442,35 @@ const COVERAGE={DSGVO:{pack:"dsgvo",duties:[
   {id:"sicherheit",refs:["Art. 32"],de:"Daten schützen (Zugriff, Verschlüsselung)",en:"Protect data (access, encryption)"},
   {id:"panne",refs:["Art. 33","Art. 34"],de:"Datenpannen melden und dokumentieren",en:"Report and document data breaches"},
   {id:"folgenabschaetzung",refs:["Art. 35"],de:"Folgenabschätzung bei hohem Risiko",en:"Impact assessment when the risk is high"},
-  {id:"drittland",refs:["Art. 44"],de:"Daten außerhalb der EU nur mit Garantien",en:"Data outside the EU only with safeguards"}]}};
+  {id:"drittland",refs:["Art. 44"],de:"Daten außerhalb der EU nur mit Garantien",en:"Data outside the EU only with safeguards"}]},
+  /* EU AI Act for companies that use AI (deployers). Status December 2026, after the Digital Omnibus: Art. 4, 5 and 50 apply,
+     the high-risk duties for Annex III from 2 December 2027. */
+  "EU AI Act":{pack:"aiact",duties:[
+  {id:"kompetenz",refs:["Art. 4"],de:"Für KI-Kompetenz sorgen: wer KI nutzt, wird geschult",en:"Ensure AI literacy: everyone who uses AI is trained"},
+  {id:"verbote",refs:["Art. 5"],de:"Keine verbotenen KI-Praktiken einsetzen",en:"Do not use prohibited AI practices"},
+  {id:"register",refs:["Art. 6"],de:"KI-Systeme erfassen und Risiko einordnen (KI-Register)",en:"Record AI systems and classify their risk (AI register)"},
+  {id:"anleitung",refs:["Art. 13","Art. 26"],de:"Hochrisiko-KI nach Gebrauchsanweisung einsetzen, Protokolle aufbewahren, Beschäftigte und Betroffene informieren (ab 2. Dezember 2027)",en:"Use high-risk AI according to the instructions for use, keep its logs, inform staff and affected people (from 2 December 2027)"},
+  {id:"aufsicht",refs:["Art. 14"],de:"Menschliche Aufsicht bei Hochrisiko-KI (ab 2. Dezember 2027)",en:"Human oversight of high-risk AI (from 2 December 2027)"},
+  {id:"grundrechte",refs:["Art. 27"],de:"Grundrechte-Folgenabschätzung, wo vorgeschrieben (ab 2. Dezember 2027)",en:"Fundamental rights impact assessment where required (from 2 December 2027)"},
+  {id:"kennzeichnung",refs:["Art. 50"],de:"KI-Inhalte und Deepfakes kennzeichnen, über Kontakt mit einer KI informieren",en:"Label AI content and deepfakes, tell people when they deal with an AI"},
+  {id:"vorfall",refs:["Art. 73"],de:"Schwerwiegende Vorfälle melden",en:"Report serious incidents"}]}};
+/* ---- KI-Register: every run of the workflow "pk-aiact-register" leaves a note ("Label: value" per line). The register lists
+   the latest note per AI system; nothing else is stored and nothing leaves the device. Labels are read in German and English. ---- */
+const AI_REGISTER_FLOW="pk-aiact-register";
+const AI_REGISTER_COLS=[["name","KI-System","AI system"],["provider","Anbieter","Provider"],["purpose","Wofür","Purpose"],["users","Genutzt von","Used by"],["area","Einsatzbereich","Area of use"],
+  ["data","Art der Daten","Type of data"],["risk","Risikoklasse","Risk class"],["prohibited","Verbotene Praktik","Prohibited practice"],["status","Status","Status"],["owner","Verantwortlich","Responsible"]];
+function aiRegister(st){
+  const label={};AI_REGISTER_COLS.forEach(([k,de,en])=>{label[normKey(de)]=k;label[normKey(en)]=k;});
+  const latest=new Map();
+  (st.notes||[]).forEach((n,i)=>{if(n.flowId!==AI_REGISTER_FLOW)return;
+    const row={id:n.id,date:n.date,order:i};
+    str(n.text).split("\n").forEach(l=>{const m=/^([^:]{1,60}):\s*(.*)$/.exec(l.trim());const k=m&&label[normKey(m[1])];if(k&&!(k in row))row[k]=m[2].trim();});
+    if(!row.name)return;const key=normKey(row.name),was=latest.get(key);
+    if(!was||row.date>was.date||(row.date===was.date&&row.order>was.order))latest.set(key,row);});
+  return [...latest.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+/* high-risk or unclear entries need a look; "no longer in use" does not */
+const aiRegisterAttention=r=>!/^(nicht mehr|no longer)/i.test(str(r.status))&&/^(hochrisiko|high-risk|unklar|unclear)/i.test(str(r.risk));
 const lawOf=name=>{const k=normKey(name);return k?REF_LAWS.find(x=>normKey(x.law)===k||normKey(x.en)===k)||null:null;};
 /* "Art. 30 Abs. 1" and "Artikel 30" hit the place "Art. 30"; "Art. 3" does not */
 const refNorm=r=>str(r).trim().toLowerCase().replace(/\s+/g," ").replace(/^art(ikel|icle|\.)?\s*(?=\d)/,"art. ");

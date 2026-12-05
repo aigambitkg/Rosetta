@@ -65,5 +65,11 @@ with tempfile.TemporaryDirectory() as root:
     r = probe(srv, ablauf={"titel": "Neu", "schritte": [{"art": "oeffnen", "tool": "crm"}]})
     check(r["schritte"][-1]["titel"] == "Pflicht-Regeln bestätigen", "Auch ein ungespeicherter Entwurf zeigt den Pflicht-Schritt")
 
+    # Auswahlwerte mit Komma (DSGVO-Paket: "Nein, alles kann gelöscht werden") gelten als ein Wert
+    fk = m.norm_flow({"id": "f-komma", "titel": "Komma", "status": "aktiv", "felder": [{"name": "Pflicht", "pflicht": True, "auswahl": ["Nein, alles kann gelöscht werden", "Ja, ein Teil muss aufbewahrt werden"]}],
+                      "schritte": [{"art": "text", "text": "{{Pflicht}}"}]})
+    check(m.value_issues(None, fk, {m.norm_key("Pflicht"): "Nein, alles kann gelöscht werden"}) == [], "Auswahlwert mit Komma wird angenommen")
+    check(len(m.value_issues(None, fk, {m.norm_key("Pflicht"): "Nein"})) == 1, "Teil eines Auswahlwerts wird abgelehnt")
+
 print(("\nMCP-Probelauf: alle Prüfungen bestanden." if not fails else f"\nMCP-Probelauf: {len(fails)} Prüfung(en) fehlgeschlagen."))
 sys.exit(1 if fails else 0)

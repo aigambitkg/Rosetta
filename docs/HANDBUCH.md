@@ -56,6 +56,12 @@ Wichtig im Überblick:
   Die **Abdeckung** zeigt je Pflicht, ob Regeln hinterlegt sind, ob ein Ablauf daran hängt und wie viele Nachweise
   im Freigabe-Protokoll stehen. Sie ist eine Hilfe zur Umsetzung, keine Rechtsberatung und keine Bestätigung,
   dass die DSGVO eingehalten wird; die Liste der Pflichten ist nicht vollständig.
+- **Compliance-Paket „KI-Verordnung (EU AI Act)“** für Unternehmen, die KI einsetzen: 7 Standards und 5 Abläufe für
+  KI-Register (Art. 5, 6), KI-Schulung (Art. 4), Kennzeichnung von KI-Inhalten (Art. 50), Hochrisiko-Check vor dem
+  Einsatz (Art. 13, 14, 26, 27; Pflicht ab 2. Dezember 2027) und KI-Vorfälle (Art. 73). Das **KI-Register** (Standards >
+  „KI-Register“) zeigt je KI-System den jüngsten Eintrag, markiert Hochrisiko und Unklares und lässt sich als Tabelle
+  (CSV) speichern. Die Risikoklasse trägt ihr selbst ein; Rosetta stuft nicht ein. Stand Dezember 2026, Hilfe zur
+  Umsetzung, keine Rechtsberatung.
 - **Team-Standard:** Eine Person gestaltet und veröffentlicht in einen Ordner, den die Firma schon teilt (OneDrive,
   SharePoint, Google Drive, Netzlaufwerk). Alle anderen treten per Code bei und sehen eine einfache Ansicht.
   Jede Version ist unterschrieben (ECDSA); persönliche Daten bleiben lokal. Ohne geteilten Ordner geht es per Team-Datei.

@@ -431,3 +431,15 @@ dialog.docked.under{display:none!important}
 .cov-line .hint{margin:0}
 .cov-k{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.cov-meter i{transition:none}}
+/* KI-Register: one line per AI system; high-risk or unclear marked, no longer used greyed out */
+.std-chips .reg-open{border-color:var(--brand)}
+.reg-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.reg-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.reg-table th{text-align:left;font-family:var(--font-display);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.reg-table td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.reg-table tr:last-child td{border-bottom:0}
+.reg-table td small{display:block;color:var(--muted)}
+.reg-table .link-btn{text-align:left}
+.reg-table tr.reg-att td:first-child{box-shadow:inset 4px 0 0 var(--brand)}
+.reg-table tr.reg-att .reg-risk{font-weight:700}
+.reg-table tr.reg-gone td{color:var(--muted)}
