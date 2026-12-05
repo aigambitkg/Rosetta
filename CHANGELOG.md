@@ -34,6 +34,27 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 processing, data subject requests, access, erasure, data breach, processors, check for new projects), 15 mandatory rules
 checked by Rosetta itself. New coverage view per regulation under Standards: for each duty whether rules, a workflow and
 records in the approval log exist. Explicitly no legal advice and no confirmation of compliance.*
+### Fenster der Apps auf Deutsch und Englisch (05.12.2026, Risiko klein)
+- **Menüs, Dialoge und Tab-Leiste folgen der in Rosetta gewählten Sprache** (Mac: Menüleiste, Datei-Fenster,
+  Rückfragen, Leiste der Tool-Tabs; Windows: „Menü“, Tab-Leiste, Rückfragen, Datei-Fenster; Linux: Menü, Tab-Leiste,
+  Rückfragen, Datei-Fenster samt Knöpfen). Nach einem Sprachwechsel in Rosetta stellen sich auch offene Tabs sofort um.
+  Vor der ersten Wahl gilt wie in der Oberfläche die Sprache des Systems (Deutsch, sonst Englisch). Knöpfe, die das
+  Betriebssystem selbst beschriftet (z. B. „OK“/„Abbrechen“ in Windows-Rückfragen), bleiben in der Systemsprache.
+- **Meldungen der Apps erscheinen auf Englisch:** rund 90 Hinweise und Fehlermeldungen von Mac, Windows und Linux
+  (Schlüssel, Datenordner-Umzug, Team-Ordner, Anhänge, KI-Verbindung, Updates) waren in der englischen Oberfläche
+  deutsch geblieben. Sie stehen jetzt im Wörterbuch `web/quellen/sprache-en.json`. Neu ist der Platzhalter `{*}` für
+  einen beliebig langen technischen Zusatz (z. B. `Kopieren fehlgeschlagen: {*}`).
+- **Windows-Setup zweisprachig:** Deutsch auf einem deutschen Windows, sonst Englisch (Willkommen, „Rosetta läuft
+  noch“, Frage nach den Daten beim Entfernen). Menüeintrag des Linux-Pakets mit englischer und deutscher Beschreibung.
+- **Neue Prüfung** `tests/host_texte_test.py`: Sprachregel der Fenster, und kein deutscher Text in den Quellen der drei
+  Apps bleibt ohne englische Fassung. Dazu eine Prüfung der Meldungen in der englischen Oberfläche.
+- Bewusst nicht enthalten: die Ordner-Installer der ZIP-Pakete (`linux/installer.py`, `windows/installer.ps1`) sind
+  weiterhin deutsch.
+
+*EN: Window menus, dialogs and tab bars of the Mac, Windows and Linux apps follow the language chosen in Rosetta
+(system language before the first choice) and switch right after a change; about 90 app messages are now translated in
+the English interface (new `{*}` placeholder in the dictionary); the Windows setup is bilingual. The folder installers
+of the ZIP packages stay German for now.*
 
 ### Update-Schlüssel und Mac-Build (05.12.2026)
 - **Öffentlicher Update-Schlüssel eingebaut** (`pakete/update-schluessel.pub`, gleich in allen drei Apps). Kev hat ihn auf
