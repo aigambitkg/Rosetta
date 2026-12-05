@@ -45,6 +45,12 @@ Wichtig im Überblick:
 
 - **Erster Start:** zuerst eine Vertrauensseite mit drei Zusagen (Daten bleiben auf diesem Rechner, Rosetta sendet
   nichts ohne dein OK, jede Freigabe wird festgehalten) und dem Pfad des Datenordners.
+- **Probelauf (ca. 1 Minute):** auf der Vertrauensseite, als Kachel auf der Startseite und über die Suche
+  („Probelauf“). Zwei vorbereitete Abläufe mit echten Regeln: „Angebot über 6.000 €“ (Rosetta stoppt 15 % Rabatt,
+  die Vier-Augen-Regel muss vor der E-Mail bestätigt werden) und „Datenschutz-Auskunft“ (Rosetta stoppt ein Eingangsdatum
+  „letzte Woche“, der Nachweis nennt DSGVO Art. 12 und 15). Am Ende zeigt Rosetta den Eintrag, den ein echter Lauf ins
+  Freigabe-Protokoll schreiben würde. Im Probelauf wird nichts gespeichert, angelegt, geöffnet oder gesendet, und es
+  entsteht kein Protokolleintrag.
 - **Datenordner:** auf Mac und Windows bei neuen Installationen `~/Rosetta/daten` bzw. `%USERPROFILE%\Rosetta\daten`,
   bewusst außerhalb von „Dokumente“. Liegt er in OneDrive, iCloud, Dropbox o. Ä., warnt Rosetta auf der Startseite
   und bietet „In lokalen Ordner umziehen“ an (kopieren, jede Datei prüfen, alten Ordner nur nach Rückfrage löschen).

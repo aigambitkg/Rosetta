@@ -61,8 +61,8 @@ function openRun(flowOrId,opts){
   opts=opts||{};const f=typeof flowOrId==="string"?flowById(flowOrId):flowOrId;if(!f)return;
   const vals={},fields=flowFields(state,f),given=opts.vals||{};
   fields.forEach(x=>{const v=Object.keys(given).find(k=>normKey(k)===x.key);vals[x.key]=v!==undefined?String(given[v]):(x.key==="datum"||x.key==="heute")?fmtDate.format(new Date()):(meValue(state,x.key)||x.def||"");});
-  run={flow:f,vals,fields,answers:{},aiWait:null,filling:false,filled:new Set(),autoVals:new Set(fields.filter(x=>vals[x.key]&&!Object.keys(given).some(k=>normKey(k)===x.key)).map(x=>x.key)),now:new Date(),phase:"form",actions:[],done:new Set(),skipped:new Set(),checks:{},cur:0,dry:!!opts.dry,orderId:opts.orderId||"",issues:[],startedAt:Date.now(),log:[]};
-  $("#runH").textContent=(run.dry?tUI("Probelauf")+": ":"")+tUI(f.title);$("#runEdit").hidden=run.dry||!flowById(f.id);
+  run={flow:f,vals,fields,answers:{},aiWait:null,filling:false,filled:new Set(),autoVals:new Set(fields.filter(x=>vals[x.key]&&!Object.keys(given).some(k=>normKey(k)===x.key)).map(x=>x.key)),now:new Date(),phase:"form",actions:[],done:new Set(),skipped:new Set(),checks:{},cur:0,dry:!!opts.dry,probe:opts.probe||null,orderId:opts.orderId||"",issues:[],startedAt:Date.now(),log:[]};
+  $("#runH").textContent=(run.dry||run.probe?tUI("Probelauf")+": ":"")+tUI(f.title);$("#runEdit").hidden=run.dry||!!run.probe||!flowById(f.id);
   if(!fields.length)startRun();else renderRun();
   if(!$("#runDlg").open)$("#runDlg").showModal();
   const first=$("#runBody").querySelector("[data-rv]");if(first)first.focus();
@@ -73,13 +73,17 @@ function openRun(flowOrId,opts){
 const RULE_SWITCH=true;   // PACE "Alternative": false = runs behave as before 2026-12-03
 function runRuleItems(){
   if(!RULE_SWITCH||!run)return [];   /* a dry run shows the rule step too, so it shows the whole run */
+  if(run.probe)return run.probe.rules;   /* a probe brings its own rules (probelauf.js) */
   return flowRules(state,run.flow,true).map(r=>({text:r.text,rule:true,tool:r.source,check:r.check,refs:r.refs||[]}));
 }
 function runResolve(){
   const acts=resolveFlow(state,run.flow,run.vals,run.now,run.answers);
   const have=new Set();acts.forEach(a=>{if(a.kind==="pruefen")a.items.forEach(it=>{if(it.rule)have.add(normKey(it.text));});});
   const rest=runRuleItems().filter(it=>!have.has(normKey(it.text)));
-  if(rest.length)acts.push({i:acts.length,id:"pflicht-regeln",kind:"pruefen",title:"Pflicht-Regeln bestätigen",auto:false,items:rest,added:true});
+  if(rest.length){const step={i:acts.length,id:"pflicht-regeln",kind:"pruefen",title:"Pflicht-Regeln bestätigen",auto:false,items:rest,added:true};
+    /* in a probe the rules are confirmed before anything would leave, so the four-eyes check comes before the e-mail */
+    const out=run.probe?acts.findIndex(a=>OUT_KINDS.has(a.kind)):-1;
+    if(out>=0){acts.splice(out,0,step);acts.forEach((a,k)=>{a.i=k;});}else acts.push(step);}
   return acts;
 }
 const runCtx=only=>({fields:run.fields,vals:run.vals,actions:only||run.actions.filter((a,i)=>!run.skipped.has(i))});
@@ -113,19 +117,26 @@ function advance(){
     const a=run.actions[run.cur];
     if(run.dry){run.cur=run.actions.length;break;}
     if(!a.auto)break;
-    if(a.kind==="aufgabe"&&a.text){state.tasks.push({id:uid(),text:a.text,week:a.week,done:false,doneAt:0,flowId:a.flowId||""});run.log.push(`Aufgabe angelegt (${a.weekLabel}): ${a.text}`);}
-    if(a.kind==="protokoll"&&a.text.trim()){state.notes.push(normNotes([{kind:a.noteKind,title:a.noteTitle,date:a.date,text:a.text,flowId:a.flowId||""}])[0]);run.log.push(`Notiz abgelegt: ${a.noteTitle}`);}
+    if(run.probe){if(a.kind==="aufgabe"&&a.text)run.log.push(`Probelauf: Aufgabe nicht angelegt (${a.weekLabel}): ${a.text}`);if(a.kind==="protokoll")run.log.push(`Probelauf: Notiz nicht abgelegt: ${a.noteTitle}`);}
+    else if(a.kind==="aufgabe"&&a.text){state.tasks.push({id:uid(),text:a.text,week:a.week,done:false,doneAt:0,flowId:a.flowId||""});run.log.push(`Aufgabe angelegt (${a.weekLabel}): ${a.text}`);}
+    else if(a.kind==="protokoll"&&a.text.trim()){state.notes.push(normNotes([{kind:a.noteKind,title:a.noteTitle,date:a.date,text:a.text,flowId:a.flowId||""}])[0]);run.log.push(`Notiz abgelegt: ${a.noteTitle}`);}
     run.done.add(run.cur);run.cur++;
   }
   if(!run.dry&&run.cur>=run.actions.length)finishRun();
-  else{if(!run.dry)commit();renderRun();}
+  else{if(!run.dry&&!run.probe)commit();renderRun();}
+}
+/* the approval-log entry of a finished run: written by a real run, only shown by a probe */
+function runAuditEntry(){
+  const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
+  run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
+  const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems());
+  return {art:"lauf",objekt:run.flow.title,text:L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`)+refsAuditText(refs),
+    daten:Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},refs.length?{verweise:refs.map(refLabel)}:{})};
 }
 function finishRun(){
   run.phase="done";
-  {const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
-    run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
-    const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems());
-    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`)+refsAuditText(refs),Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},refs.length?{verweise:refs.map(refLabel)}:{}));}
+  if(run.probe){run.proof=Object.assign({zeit:new Date(),wer:auditWer()},runAuditEntry());renderRun();if(window.RosettaFx)RosettaFx.celebrate();return;}
+  {const e=runAuditEntry();audit(e.art,e.objekt,e.text,e.daten);}
   const f=flowById(run.flow.id);if(f)f.usedAt=Date.now();
   if(run.orderId)state.orders=state.orders.filter(o=>o.id!==run.orderId);
   commit();renderRun();
@@ -157,22 +168,44 @@ function runDocsHtml(f){
   renderDocs("#runDocsTmp",[["ablauf",f.id]].concat(flowTools(state,f).map(id=>["tool",id])).concat(f.steps.filter(s=>s.tplId).map(s=>["vorlage",s.tplId])),"Unterlagen");
   const h=tmp.innerHTML;tmp.remove();return h;
 }
+/* probe (probelauf.js): what to expect, the stop with its fix, and at the end the proof a real run would write */
+function probeNoteHtml(){
+  const p=run&&run.probe;if(!p)return "";
+  if(run.phase==="form"){const stop=run.issues.some(x=>x.rule);
+    if(stop)return `<div class="probe-note stop" role="status"><b>${esc(p.stop)}</b><span>Genau so hält Rosetta bei der Arbeit an: am Feld, mit der Regel dazu.</span>${p.fix?`<button class="btn small primary" type="button" data-probe-fix>${esc(p.fix.label)}</button>`:""}</div>`;
+    if(p.fixed)return `<div class="probe-note ok" role="status"><b>Korrigiert.</b><span>Klick noch einmal auf „Los geht's“.</span></div>`;
+    return `<div class="probe-note"><b>Probelauf: nichts wird gespeichert oder gesendet.</b><span>${esc(p.intro)}</span></div>`;}
+  if(run.phase==="run"){const a=run.actions[run.cur]||{};
+    return `<div class="probe-note"><b>Probelauf: nichts wird gespeichert oder gesendet.</b><span>${a.id==="pflicht-regeln"?"Rosetta hat geprüft, was sich prüfen lässt. Den Rest bestätigt ein Mensch: Ohne Haken geht es nicht weiter.":"Rosetta führt dich Schritt für Schritt. E-Mails und Tools würden sich hier öffnen, im Probelauf passiert nichts."}</span></div>`;}
+  return "";
+}
+function probeDoneHtml(){
+  const e=run.proof,z=e.zeit;
+  const row=(k,v)=>`<div><dt>${esc(k)}</dt><dd data-no-i18n>${esc(v)}</dd></div>`;
+  return `<div class="run-done"><div class="big-ok" aria-hidden="true">✓</div><b>Probelauf geschafft.</b><span class="hint">Rosetta hat angehalten, als eine Regel verletzt war, und erst weitergemacht, als alles stimmte.</span></div>
+    <section class="probe-proof"><h4>Der Nachweis: diesen Eintrag schreibt ein echter Lauf ins Freigabe-Protokoll</h4>
+    <dl>${row(L("Wann","When"),`${fmtDate.format(z)}, ${fmtTime.format(z)}${isEn()?"":" Uhr"}`)}${row(L("Wer","Who"),e.wer)}${row(L("Was","What"),artName(e.art))}${row(L("Ablauf","Workflow"),e.objekt)}${row(L("Ergebnis","Result"),e.text)}</dl>
+    <p class="hint">Ohne Inhalte: keine Namen, Beträge oder Texte, nur wer, wann, was und welcher Regelstand. Der Eintrag bleibt auf diesem Rechner. Im Probelauf wurde er nicht geschrieben.</p></section>`+
+    (run.log.length?`<details class="onb-more"><summary>Was im Probelauf nicht passiert ist</summary><ul class="run-log">${run.log.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:"");
+}
 function renderRun(){
   const f=run.flow,body=$("#runBody"),foot=$("#runFoot");
   $("#runSub").textContent=run.phase==="form"?`${run.fields.length} Feld${run.fields.length===1?"":"er"} · ${f.steps.length} Schritte`:run.phase==="done"?"Fertig":run.dry?"Nichts wird ausgeführt":`Schritt ${Math.min(run.cur+1,run.actions.length)} von ${run.actions.length}`;
   if(run.phase==="form"){
     const bad=new Map(run.issues.map(x=>[x.key,x.text])),badRule=new Map(run.issues.filter(x=>x.rule).map(x=>[x.key,x.rule]));
-    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+
+    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+probeNoteHtml()+
       `<div class="ph-grid run-form">${run.fields.map(x=>{let h=fieldHtml(x,run.vals[x.key]||"","field","data-rv");
         const tag=(x.required?" *":"")+(x.pattern&&FIELD_PATTERNS[x.pattern]?` <small>${esc(FIELD_PATTERNS[x.pattern].label)}</small>`:"")+(x.hint?` <small>${esc(x.hint)}</small>`:"");
         h=h.replace(`>${esc(x.name)}<`,`>${esc(x.name)}${tag}<`);
         if(run.filled.has(x.key))h=h.replace('class="f','class="f ai-filled').replace("</label>",`<span class="hint ai-tag">aus der Datei, bitte prüfen</span></label>`);
         return bad.has(x.key)?h.replace('class="f','class="f bad').replace("</label>",`<span class="err"><span>${esc(bad.get(x.key))}</span>${badRule.has(x.key)?ruleRefHtml(badRule.get(x.key)):""}</span></label>`):h;}).join("")}</div>`+
       `<ol class="run-steps preview-list">${f.steps.map(s=>`<li><span class="step-ico">${STEP_KINDS[s.kind]?STEP_KINDS[s.kind].icon:"?"}</span>${esc(s.title||(STEP_KINDS[s.kind]||{label:s.kind}).label)}</li>`).join("")}</ol>`;
-    const fillBtn=!run.dry&&run.fields.length&&aiCanRun()?`<button class="btn" type="button" id="runFill"${run.filling?" disabled":""} title="Ein Foto oder PDF wählen, die KI schlägt die Werte vor">${run.filling?"Liest die Datei …":"Aus Foto oder PDF ausfüllen"}</button>`:"";
+    const fillBtn=!run.dry&&!run.probe&&run.fields.length&&aiCanRun()?`<button class="btn" type="button" id="runFill"${run.filling?" disabled":""} title="Ein Foto oder PDF wählen, die KI schlägt die Werte vor">${run.filling?"Liest die Datei …":"Aus Foto oder PDF ausfüllen"}</button>`:"";
     foot.innerHTML=`${fillBtn}<span class="spacer"></span><button class="btn" type="button" data-close>Abbrechen</button><button class="btn go" type="button" id="runGo">${run.dry?"Ergebnis zeigen":"Los geht's"}</button>`;
     return;
   }
+  if(run.phase==="done"&&run.probe){body.innerHTML=probeDoneHtml();
+    foot.innerHTML=`<button class="btn" type="button" id="runAgain">Noch einmal</button><span class="spacer"></span>${PROBES.filter(p=>p.id!==run.probe.id).map(p=>`<button class="btn" type="button" data-probe="${esc(p.id)}">Probelauf: ${esc(p.title)}</button>`).join("")}<button class="btn primary" type="button" data-close>Fertig</button>`;return;}
   if(run.phase==="done"){
     const skipped=[...run.skipped].map(i=>run.actions[i].title);
     body.innerHTML=`<div class="run-done"><div class="big-ok" aria-hidden="true">✓</div><b>${esc(f.title)} ist erledigt.</b><span class="hint">${run.actions.length-run.skipped.size} von ${run.actions.length} Schritten ausgeführt${skipped.length?`, übersprungen: ${esc(skipped.join(", "))}`:""}.</span></div>`+
@@ -180,25 +213,28 @@ function renderRun(){
     foot.innerHTML=`<button class="btn" type="button" id="runProof">Nachweis unter Notizen ablegen</button><span class="spacer"></span><button class="btn" type="button" id="runAgain">Noch einmal</button><button class="btn primary" type="button" data-close>Schließen</button>`;
     return;
   }
-  body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:runDocsHtml(f))+
+  body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:run.probe?probeNoteHtml():runDocsHtml(f))+
     `<ol class="run-steps">${run.actions.map((a,i)=>{const st=run.skipped.has(i)?"skip":run.done.has(i)?"done":i===run.cur?"cur":"open";
       return `<li class="rs ${st}"><div class="rs-head"><span class="rs-state" aria-hidden="true">${st==="done"?"✓":st==="skip"?"–":i+1}</span><b>${esc(a.title)}</b><span class="badge-kind">${esc(STEP_KINDS[a.kind].label)}</span>${(a.result&&(a.kind!=="ki"||a.answered))||a.kind==="kopieren"?`<button class="link-btn rs-copy" type="button" data-copy-act="${i}">kopieren</button>`:""}</div>
         <div class="rs-body">${actionPreview(a,run.dry||st==="cur")}${a.kind==="pruefen"?checklistHtml(a,i,st==="cur"):""}${(()=>{const b=st==="cur"&&!run.dry?actionRuleBlock(a):null;return b?`<p class="rule-stop"><b>Geht so nicht raus.</b> <span>${esc(b.why)}</span>${ruleRefHtml(b.rule)}</p>`:"";})()}</div></li>`;}).join("")}</ol>`;
   if(run.dry){foot.innerHTML=`<span class="spacer"></span><button class="btn primary" type="button" data-close>Schließen</button>`;return;}
   const a=run.actions[run.cur],need=(a.kind==="pruefen"&&checksOpen(run.cur))||run.aiWait!=null||!!actionRuleBlock(a);
   const label=a.kind==="oeffnen"&&a.toolName?`${a.toolName} öffnen`:ACTION_BTN[a.kind]||"Weiter";
-  foot.innerHTML=`<button class="btn" type="button" id="runSkip"${a.kind==="pruefen"?` disabled title="Checklisten sichern den Standard und lassen sich nicht überspringen"`:""}>Überspringen</button><span class="spacer"></span><button class="btn" type="button" data-close>Später weiter</button><button class="btn primary" type="button" id="runNext"${need?" disabled":""}>${esc(label)}</button>`;
+  foot.innerHTML=`<button class="btn" type="button" id="runSkip"${a.kind==="pruefen"?` disabled title="Checklisten sichern den Standard und lassen sich nicht überspringen"`:""}>Überspringen</button><span class="spacer"></span><button class="btn" type="button" data-close>${run.probe?"Probelauf beenden":"Später weiter"}</button><button class="btn primary" type="button" id="runNext"${need?" disabled":""}>${esc(label)}</button>`;
   const cur=body.querySelector(".rs.cur");if(cur)cur.scrollIntoView({block:"nearest"});
 }
 async function doAction(){
   const a=run.actions[run.cur];if(!a)return;
   {const b=actionRuleBlock(a);if(b){toast(b.why);return;}}
+  if(run.probe&&a.kind!=="pruefen"){   /* a probe never copies, opens, saves or sends anything */
+    const what=a.kind==="mail"?`E-Mail an ${a.to||"(offen)"} nicht geöffnet`:a.kind==="oeffnen"?`${a.toolName||a.url} nicht geöffnet`:a.kind==="datei"?`Datei ${a.fileName} nicht gespeichert`:a.kind==="ki"?"Nichts an eine KI gesendet":"Nichts kopiert";
+    run.log.push(`Probelauf: ${what}`);toast("Probelauf: Schritt erledigt, ohne zu senden");run.done.add(run.cur);run.cur++;advance();return;}
   if(a.kind==="ki"){aiSend(a);return;}
   if(a.kind==="kopieren"){await copyText(a.text);toast("Kopiert. Im nächsten Tool einfügen.");run.log.push(`Kopiert: ${a.title}`);}
   else if(a.kind==="oeffnen"){if(!a.url){toast("Keine gültige Adresse hinterlegt");return;}openUrl(a.url,a.toolName);run.log.push(`Geöffnet: ${a.toolName||a.url}`);}
   else if(a.kind==="mail"){if(APP)appPost({type:"open",url:a.url});else location.href=a.url;run.log.push(`E-Mail vorbereitet an ${a.to||"(offen)"}`);}
   else if(a.kind==="datei"){await downloadFile(a.fileName,a.text,"text/plain;charset=utf-8");run.log.push(`Datei gespeichert: ${a.fileName}`);}
-  else if(a.kind==="pruefen"){if(checksOpen(run.cur))return;run.log.push(`Geprüft: ${a.items.map(x=>x.text+(itemEval(x).state==="ok"?" (von Rosetta geprüft)":"")).join("; ")}`);}
+  else if(a.kind==="pruefen"){if(checksOpen(run.cur))return;run.log.push(L("Geprüft: ","Checked: ")+a.items.map(x=>x.text+(itemEval(x).state==="ok"?L(" (von Rosetta geprüft)"," (checked by Rosetta)"):"")).join("; "));}
   run.done.add(run.cur);run.cur++;advance();
 }
 /* Stufe C: start form from a photo or PDF. Cloud only if the flow is released for it, otherwise the local model. */
@@ -263,7 +299,8 @@ $("#runDlg").addEventListener("click",async e=>{
   if(t.id==="runNext"){doAction();return;}
   if(t.id==="runSkip"){run.skipped.add(run.cur);run.log.push(`Übersprungen: ${run.actions[run.cur].title}`);run.cur++;advance();return;}
   if(t.id==="runProof"){proofNote();return;}
-  if(t.id==="runAgain"){openRun(run.flow.id);return;}
+  if(t.id==="runAgain"){if(run.probe)probeRun(run.probe.id);else openRun(run.flow.id);return;}
+  if(t.closest("[data-probe-fix]")&&run.probe&&run.probe.fix){const x=run.fields.find(y=>y.name===run.probe.fix.field);if(x){run.vals[x.key]=run.probe.fix.value;run.autoVals.delete(x.key);run.issues=[];run.probe.fixed=true;renderRun();const el=$("#runBody").querySelector(`[data-rv="${CSS.escape(x.key)}"]`);if(el)el.focus();}return;}
   const c=t.closest("[data-copy-act]");if(c){const a=run.actions[Number(c.dataset.copyAct)];if(a){await copyText(a.text);toast("Kopiert");}return;}
 });
 $("#runDlg").addEventListener("input",e=>{const k=e.target.dataset.rv;if(k!==undefined){run.vals[k]=readField(e.target);run.autoVals.delete(k);return;}});
@@ -274,7 +311,7 @@ $("#runDlg").addEventListener("change",e=>{
 });
 $("#runDlg").addEventListener("keydown",e=>{if(e.key==="Enter"&&run&&run.phase==="form"&&e.target.tagName==="INPUT"){e.preventDefault();startRun();}});
 $("#runEdit").addEventListener("click",()=>{const id=run&&run.flow.id;$("#runDlg").close();if(id)openFlowDlg(id);});
-$("#runDlg").addEventListener("close",()=>{if(run&&!run.dry&&run.phase==="run"&&run.done.size)toast("Ablauf pausiert. Erledigte Schritte bleiben erledigt.");});
+$("#runDlg").addEventListener("close",()=>{if(run&&!run.dry&&!run.probe&&run.phase==="run"&&run.done.size)toast("Ablauf pausiert. Erledigte Schritte bleiben erledigt.");});
 
 /* ---------- Building a flow ---------- */
 let edFlow=null,edFocus=null,edTimer=null;

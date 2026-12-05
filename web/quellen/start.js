@@ -109,6 +109,7 @@ function renderStart(){
       <button class="start-tile" type="button" data-area="std"><b>${allStandards(state).length}</b><span>Standards, die für dich gelten</span></button>
       <button class="start-tile" type="button" data-start-act="audit"><b>✓</b><span>Freigabe-Protokoll: wer hat was freigegeben</span></button>
       <button class="start-tile" type="button" data-start-act="packs"><b>+</b><span>Startpaket hinzufügen</span></button>
+      ${PROBE_SWITCH?`<button class="start-tile" type="button" data-start-act="probe"><b>▶</b><span>Probelauf: so arbeitet Rosetta</span></button>`:""}
       ${typeof APP_TEAM!=="undefined"&&APP_TEAM?`<button class="start-tile" type="button" data-start-act="team"><b>${team().role?"✓":"Team"}</b><span>${team().role==="gestalten"?"Team-Standard veröffentlichen":team().role==="nutzen"?"Dein Team-Standard":"Mit dem Team teilen"}</span></button>`:""}
     </div>`;
   if(window.RosettaFx&&RosettaFx.stagger)RosettaFx.stagger("#startBody .fcard,#startBody .start-tile");
@@ -125,6 +126,7 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
   const h=e.target.closest("[data-hit]");if(h){const it=($("#startHits")._items||[])[Number(h.dataset.hit)];if(it){startQuery="";it.act();}return;}
   const a=e.target.closest("[data-start-act]");if(!a)return;
   if(a.dataset.startAct==="packs")openPacks();
+  if(a.dataset.startAct==="probe")openProbes();
   if(a.dataset.startAct==="team")openTeamBox();
   if(a.dataset.startAct==="audit"&&typeof openAudit==="function")openAudit();
   if(a.dataset.startAct==="newflow"){const t=startQuery.trim();startQuery="";openFlowDlg(null,{title:t.charAt(0).toUpperCase()+t.slice(1)});}
@@ -164,6 +166,7 @@ function trustHtml(){
       <p>Arbeitet ihr im Team, liegen im gemeinsamen Ordner nur Regeln, Abläufe und Vorlagen. Deine Aufgaben, Notizen, Eingaben und Angaben bleiben immer bei dir.</p>
       <p>Schaltest du später eine KI ein, geht nur das an sie, was du in dem Moment freigibst. Namen und Kontaktdaten werden vorher ersetzt. Deinstallierst du Rosetta, bleiben deine Daten im Datenordner erhalten.</p>
     </details>
+    ${PROBE_SWITCH?`<h3 class="probe-h">Erst ausprobieren?</h3><p class="onb-lead">Ein Probelauf zeigt in einer Minute, wie Rosetta bei der Arbeit auf eure Regeln achtet und was als Nachweis bleibt. Nichts wird gespeichert oder gesendet.</p>${probeCardsHtml()}`:""}
     <div class="onb-nav"><span class="spacer"></span><button class="btn primary" type="button" data-onb="trusted">Verstanden, weiter</button></div>`;
 }
 function renderOnboarding(el){
