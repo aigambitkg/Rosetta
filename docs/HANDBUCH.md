@@ -198,7 +198,19 @@ Ausführlich mit Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis
 [`docs/DATENSCHUTZ-UND-SICHERHEIT.md`](DATENSCHUTZ-UND-SICHERHEIT.md)
 
 
-- Die App sendet nichts von selbst: kein Tracking, keine Online-Schriften, keine Nachlade-Bibliotheken. Einzige Ausnahme ist ein Schritt „KI fragen“, den du selbst abschickst: an ein lokales Modell oder, nur mit Freigabe je Ablauf, an Anthropic (aus ab Werk).
+- Die App sendet nichts von selbst: kein Tracking, keine Online-Schriften, keine Nachlade-Bibliotheken. Ausnahmen, die du selbst einschaltest: ein Schritt „KI fragen“, den du abschickst (lokales Modell oder, nur mit Freigabe je Ablauf, Anthropic; aus ab Werk), und „Neue Versionen anzeigen“ (siehe unten; aus ab Werk).
+
+## Updates
+
+- **Einschalten:** Nach der Einrichtung fragt Rosetta einmal auf der Startseite. Oder: Speichern und Einstellungen >
+  Updates > „Neue Versionen anzeigen“. Ausschalten an derselben Stelle.
+- **Was passiert:** Höchstens einmal am Tag fragt die App bei GitHub nach, ob es eine neue Version gibt. GitHub sieht
+  dabei nur deine IP-Adresse und die Uhrzeit. Gibt es eine, steht oben ein Hinweis mit den Neuerungen.
+- **Installieren:** „Ansehen“, dann „Installieren“ und bestätigen. Rosetta lädt die Datei, prüft Signatur und
+  Prüfsumme, notiert das Update im Freigabe-Protokoll, schließt sich und startet neu. Deine Daten bleiben, wie sie sind.
+  Windows und Mac brauchen kein Passwort; Linux fragt einmal nach dem Passwort (wie bei jeder Programm-Installation).
+- **Für die IT:** abschalten mit `ROSETTA_UPDATES=aus`, unter Windows Richtlinie `HKLM\Software\Policies\Rosetta`
+  (Wert `Updates` = `aus`), auf dem Mac `defaults write local.rosetta.app Updates aus` oder per MDM-Profil.
 - Schriften und der QR-Code-Generator sind in die Datei eingebaut, nichts wird nachgeladen.
 - Doppelte Sperre: `web/rosetta.html` verbietet per Content Security Policy jeden Netzwerkzugriff,
   und die App blockiert zusätzlich alle Internet-Anfragen ihrer Oberfläche.

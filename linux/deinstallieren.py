@@ -11,7 +11,7 @@ CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME
 DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share")
 CACHE_HOME = os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache")
 MENU_ENTRY = os.path.join(DATA_HOME, "applications", "rosetta.desktop")
-PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta.png", "LIESMICH.txt", "deinstallieren.py"]
+PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta_update.py", "rosetta.png", "LIESMICH.txt", "deinstallieren.py"]
 
 
 def desktop_dir():

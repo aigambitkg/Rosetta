@@ -6,7 +6,7 @@ und eine Vorlage für das Verzeichnis von Verarbeitungstätigkeiten.
 
 ## 1. Prüfbericht
 
-**Stand:** Prüfung Oktober 2026 (Cockpit-Version 2026-10-26.5), fortgeschrieben am 04.12.2026 für Rosetta 2026.12.04.1.
+**Stand:** Prüfung Oktober 2026 (Cockpit-Version 2026-10-26.5), fortgeschrieben am 04.12.2026 für Rosetta 2026.12.04.1 und am 05.12.2026 für die automatischen Updates (Befund U1, vor der Umsetzung eingetragen).
 Die Befunde H1 bis N4 stammen aus der Prüfung von Oktober 2026 und gelten in Rosetta unverändert als behoben.
 Neue Funktionen seitdem (KI, Team-Standard, Freigabe-Protokoll) sind in den Abschnitten 2, 4, 6 und 7 ergänzt.
 Änderungen mit neuem Datenfluss werden ab jetzt hier eingetragen, bevor sie umgesetzt werden ([`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md)).
@@ -34,6 +34,7 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 | N2 | Kopien der Daten im Browser-Speicher (lokale Datei, Windows) werden bei der Deinstallation nicht automatisch entfernt. | niedrig | **behoben** durch Funktion „Alle Cockpit-Daten aus diesem Browser entfernen“; Hinweis im Deinstaller. |
 | N4 | Titel mit mehreren Punkten (z. B. „31.10..2026“) ergaben Dateinamen mit „..“, die die Mac-App aus Sicherheitsgründen ohne Meldung nicht speicherte. | niedrig | **behoben**: Dateinamen enthalten nie „..“. |
 | M5 | Der Datenordner lag auf Mac und Windows unter „Dokumente“. Diesen Ordner gleichen OneDrive (Windows-Sicherung) und iCloud („Schreibtisch und Dokumente“) oft ohne Wissen der Person mit der Cloud ab; Rosetta selbst sendete nichts, die Daten waren trotzdem dort. | mittel | **behoben**: neue Installationen nutzen einen Ordner im Benutzerprofil außerhalb von „Dokumente“. Rosetta erkennt abgeglichene Ordner, zeigt das auf Startseite und Kopfzeile und bietet einen geprüften Umzug an (jede Datei wird verglichen, der alte Ordner nur nach Rückfrage gelöscht). Bewusst beibehaltener Abgleich wird gespeichert und protokolliert. **Restrisiko:** Erkennung über Pfad und Systemangaben; ein Netzlaufwerk mit eigener Sicherung erkennt Rosetta nicht. |
+| U1 | **Neu, vor der Umsetzung eingetragen (05.12.2026): automatische Updates.** Neuer Datenfluss nach außen (Abfrage bei GitHub) und Code aus dem Internet (Installer). Risiken: Abfrage ohne Wissen der Person; untergeschobene oder alte Version; fremde Download-Quelle; Installation ohne Zustimmung. | hoch | **gemindert**: aus, bis die Person einschaltet (einmalige Frage mit Klartext, was gesendet wird); höchstens einmal am Tag eine Anfrage an GitHub ohne Cookies, Version oder Kennung; Update-Datei mit eigenem Rosetta-Schlüssel signiert (ECDSA P-256, öffentlicher Schlüssel in der App), nur höhere Versionen, nur Dateien aus github.com/aigambitkg/Rosetta (auch nach Weiterleitungen), Größe und SHA-256 vor dem Start geprüft; Installation nur nach Klick und Bestätigung, Eintrag im Freigabe-Protokoll; IT kann abschalten (`ROSETTA_UPDATES=aus`, Windows-Richtlinie, Mac-Profil). **Restrisiko:** Wer den privaten Update-Schlüssel stiehlt und zugleich das GitHub-Konto übernimmt, könnte eine signierte Version verteilen; der Schlüssel liegt nur auf dem Rechner, der Releases anlegt (später Schlüsselbund). GitHub (Microsoft, USA) sieht IP-Adresse und Uhrzeit der Abfrage. Ohne Code-Signatur des Betriebssystems ersetzt die eigene Signatur die Herkunftsprüfung; signierte Installer folgen. |
 | N3 | Exporte (CSV, JSON, Textdateien, Sicherungen) und die Zwischenablage können Personendaten enthalten und liegen dann außerhalb des Cockpits. | niedrig | **Hinweis**: siehe Abschnitt 5. |
 
 ### Bestandene Prüfpunkte
@@ -42,7 +43,7 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
   Netzwerk-Schnittstellen im Code (fetch, XHR, WebSocket, Beacon). Nachweis durch Messung: 0 Anfragen.
 - Doppelte Sperre: Content Security Policy in `web/cockpit.html` (`connect-src 'none'` u. a.) und
   Blockierung aller http(s)- und WebSocket-Anfragen in der Mac-App und der Linux-App (im echten Betrieb getestet).
-- Kein Tracking, keine Telemetrie, keine Update-Abfragen, keine Konten, kein Server.
+- Kein Tracking, keine Telemetrie, keine Konten, kein Server. Update-Abfragen nur, wenn die Person sie einschaltet (Befund U1, Abschnitt 2).
 - Keine Fremdbibliotheken außer der eingebetteten QR-Bibliothek (MIT); keine Paketmanager-Abhängigkeiten.
 - Schutz vor Einschleusen von Code (XSS): alle Nutzerdaten werden maskiert oder als reiner Text gesetzt
   (systematischer Scan aller 25 Fundstellen).
@@ -104,6 +105,17 @@ Fotos und PDFs (Stufe C) gehen nur mit, wenn die Person sie im Dateidialog selbs
 Freigabe je Ablauf. Beim lokalen Modell liest Rosetta PDFs auf dem Gerät aus. Belege enthalten oft Namen und
 Bankdaten: für solche Abläufe das lokale Modell bevorzugen. Das KI-Protokoll nennt nur die Dateiart.
 
+Hinweis Updates (ab der Version nach 2026.12.05.1, Standard aus): Schaltet die Person „Neue Versionen anzeigen“ ein
+(Einstellungen > Updates oder die einmalige Frage auf der Startseite), fragt die App höchstens einmal am Tag
+`https://github.com/aigambitkg/Rosetta/releases/latest/download/rosetta-update.json` ab. Übertragen wird nur die Anfrage
+selbst: GitHub (Microsoft, USA) sieht IP-Adresse und Uhrzeit; keine Cookies, keine Rosetta-Version, keine Kennung,
+keine Inhalte. Die Wahl und der Zeitpunkt der letzten Prüfung liegen in den Einstellungen der App (nicht im
+Datenordner). Installiert wird nur nach Klick und Bestätigung; Rosetta prüft vorher Signatur, Version, Herkunft und
+Prüfsumme und schreibt einen Eintrag „Rosetta aktualisiert“ (von, nach, Datei, SHA-256) ins Freigabe-Protokoll.
+Abschalten für alle: Umgebungsvariable `ROSETTA_UPDATES=aus` (alle Systeme), unter Windows auch die Richtlinie
+`HKLM\Software\Policies\Rosetta`, Wert `Updates` = `aus`, auf dem Mac `defaults write local.rosetta.app Updates aus`
+oder ein MDM-Profil mit demselben Schlüssel. Die Daten bleiben bei jedem Update unverändert.
+
 Hinweis KI (MCP): Aufgaben, Protokolle und Anhang-Inhalte sieht eine angeschlossene KI nur nach ausdrücklicher
 Freigabe in Rosetta (Standard aus). Text aus Anhängen wird lokal ausgelesen. Ob die Daten danach das Gerät
 verlassen, hängt vom angeschlossenen KI-Programm ab (lokales Modell oder Cloud-Abo); bei Cloud-Anbietern AVV prüfen.
@@ -140,7 +152,9 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 - Datenminimierung und Speicherbegrenzung: Tabellen standardmäßig nicht in Git; Aufbewahrungsfrist
   für das Archiv; Löschfunktionen.
 - Datenschutzfreundliche Voreinstellungen (Art. 25): KI aus, Cloud nur nach Freigabe je Ablauf, Pseudonymisierung an,
-  Tabellen nicht versioniert, Pakete ohne Personendaten.
+  Tabellen nicht versioniert, Pakete ohne Personendaten, Update-Abfrage aus.
+- Integrität der Software: Updates nur mit gültiger Rosetta-Signatur, höherer Version und passender SHA-256-Prüfsumme,
+  nur von GitHub; Installation protokolliert.
 
 ## 5. Empfehlungen für den Betrieb im Unternehmen
 
@@ -159,11 +173,13 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 6. **Exporte und Sicherungen** wie andere Dateien mit Personendaten behandeln und nach Gebrauch löschen.
 7. **Online-Variante** nicht für Personendaten nutzen, solange kein Vertrag zur Auftragsverarbeitung besteht.
 8. **Aufbewahrungsfrist** für das Archiv festlegen (z. B. 90 Tage), wenn Tabellen Personendaten enthalten.
+9. **Updates:** Entweder die Personen „Neue Versionen anzeigen“ einschalten lassen (Abfrage bei GitHub, siehe
+   Abschnitt 2) oder zentral verteilen und die Abfrage abschalten (`ROSETTA_UPDATES=aus` bzw. Richtlinie).
 
 ## 6. Abnahme durch den Datenschutzbeauftragten / die IT-Sicherheit
 
 - [ ] Netzwerkmitschnitt beim Start und bei der Nutzung zeigt keine Verbindungen (z. B. mit Little Snitch,
-      LuLu oder Windows-Ressourcenmonitor).
+      LuLu oder Windows-Ressourcenmonitor). Mit eingeschalteter Update-Abfrage höchstens eine Anfrage am Tag an github.com.
 - [ ] Datenordner liegt im Benutzerprofil, Festplatte ist verschlüsselt. Startseite zeigt keinen Hinweis auf einen
       Cloud-Abgleich (oder der Abgleich ist bewusst freigegeben).
 - [ ] Gefährliche Links werden gesperrt (Test: Schnellzugriff mit `file:///` anlegen → wird abgelehnt).
@@ -172,6 +188,7 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 - [ ] Verteilung mit Firmensignatur geklärt (siehe Abschnitt 5, Punkt 2).
 - [ ] Freigabe-Protokoll geöffnet: Kette ist in Ordnung, Export als PDF und CSV funktioniert, Aufbewahrungsfrist festgelegt.
 - [ ] Bei Team-Standard: Leserechte am Team-Ordner nur für Berechtigte; Schreibrechte nur für Gestaltende.
+- [ ] Updates: Entscheidung getroffen, ob Personen die Update-Abfrage einschalten dürfen oder die IT sie abschaltet.
 - [ ] KI-Einstellungen geprüft: welche Abläufe dürfen an Anthropic senden, AVV mit Anthropic liegt vor (falls genutzt).
 - [ ] Betriebsrat informiert, falls das Freigabe-Protokoll im Team-Ordner gesammelt wird (§ 87 Abs. 1 Nr. 6 BetrVG).
 - [ ] Eintrag im Verzeichnis von Verarbeitungstätigkeiten (Vorlage unten).
@@ -185,7 +202,7 @@ Unternehmensvertrag (Auftragsverarbeitung) verwenden. Für Personendaten sind di
 | Zweck | Erstellung standardisierter Texte (E-Mails, Notizen, Dateinamen, Prompts), Einhaltung von Unternehmensstandards, Nachweis von Freigaben |
 | Kategorien betroffener Personen | [z. B. Teilnehmende, Kundinnen und Kunden, Beschäftigte] |
 | Kategorien von Daten | Namen, Termine, Gesprächsthemen, Kontaktdaten, Abwesenheitszeiträume, Vertretungen [anpassen] |
-| Empfänger | keine; Verarbeitung lokal auf dem Endgerät. Optional: Anthropic als Auftragsverarbeiter, nur für freigegebene Abläufe bzw. Chats [streichen, wenn nicht genutzt]; Team-Ordner nur für Berechtigte |
+| Empfänger | keine; Verarbeitung lokal auf dem Endgerät. Optional: Anthropic als Auftragsverarbeiter, nur für freigegebene Abläufe bzw. Chats [streichen, wenn nicht genutzt]; Team-Ordner nur für Berechtigte. Die Update-Abfrage (falls eingeschaltet) überträgt keine personenbezogenen Inhalte, nur die IP-Adresse an GitHub |
 | Drittlandübermittlung | keine; nur bei freigegebener Nutzung von Anthropic (USA), dann Rechtsgrundlage und AVV prüfen [anpassen] |
 | Löschfristen | Tabellenzeilen nach Zweckerfüllung; Archiv nach [90] Tagen; Freigabe-Protokoll nach [6] Jahren ab Jahresende |
 | TOM | siehe Abschnitt 4 |

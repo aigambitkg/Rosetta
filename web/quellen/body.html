@@ -30,6 +30,11 @@
     <button class="btn small" type="button" id="backupNow">Als HTML sichern</button>
     <button class="btn small" type="button" id="backupLater">Heute nicht mehr</button>
   </div>
+  <div class="banner" id="updBanner" hidden>
+    <span id="updBannerText"></span>
+    <button class="btn small primary" type="button" id="updBannerYes">Ansehen</button>
+    <button class="btn small" type="button" id="updBannerNo">Später</button>
+  </div>
 
 
   <div class="work" id="work">
@@ -587,6 +592,19 @@
           <div><button class="btn small danger" type="button" id="archPurge">Archiv jetzt leeren</button></div>
         </div>
         <div><button class="btn small danger" type="button" id="browserWipe">Alle Rosetta-Daten aus diesem Browser entfernen</button></div>
+      </div>
+      <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="updBox" hidden>Updates
+        <label class="ki-row"><input type="checkbox" id="updOn"> <span>Neue Versionen anzeigen <small id="updOnHint" style="font-weight:400"></small></span></label>
+        <span class="hint" style="margin:0;font-weight:400">Einmal am Tag fragt die App bei GitHub nach, ob es eine neue Version gibt. Dabei sieht GitHub nur deine IP-Adresse und die Uhrzeit, keine Inhalte, keine Kennung. Jede neue Version ist von Rosetta signiert; die App prüft Signatur und Prüfsumme. Installiert wird nur, wenn du klickst.</span>
+        <span class="hint" style="margin:0;font-weight:400" id="updState"></span>
+        <div><button class="btn small" type="button" id="updNow" hidden>Jetzt prüfen</button></div>
+        <div class="upd-offer" id="updOffer" hidden>
+          <b id="updOfferHead"></b>
+          <span class="hint warn" style="margin:0" id="updOfferHint" hidden></span>
+          <span class="upd-notes" id="updOfferNotes" data-no-i18n></span>
+          <span class="hint" style="margin:0;font-weight:400" id="updProgress" hidden></span>
+          <div><button class="btn small primary" type="button" id="updInstall">Installieren</button></div>
+        </div>
       </div>
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="kiBox">KI-Zugriff (MCP)
         <span class="hint" style="margin:0;font-weight:400">Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:</span>

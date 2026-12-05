@@ -78,6 +78,10 @@ Die Prüfliste steht in der Vorlage für Pull Requests (`.github/pull_request_te
 - **Release:** Version in `web/quellen/app.js` (`COCKPIT_VERSION`) erhöhen, Pakete bauen, `SHA256SUMS.txt`,
   Release Notes in `docs/releases/<Version>.md`, Changelog-Abschnitt „Unveröffentlicht“ zur Version machen,
   Badge im README, Roadmap auf der Landingpage und intern nachziehen.
+- **Update-Datei:** nach dem Bauen von exe, dmg und deb auf dem Release-Rechner
+  `python3 pakete/update_signieren.py signieren --version <Version> --ordner <Ordner mit den Dateien>` und
+  `rosetta-update.json` mit ins GitHub-Release laden. Ohne diese Datei sehen installierte Apps das Release nicht
+  (bewusst nutzbar als PACE C). Sicherheitshinweis an alle: `--hinweis-de`/`--hinweis-en`.
 - **Nachschau (24 Stunden nach Release):** Landingpage lädt die richtigen Dateien, Prüfsummen stimmen, keine neuen Issues mit Fehlern.
 - **Lernen:** Was hat nicht geklappt? Ein Satz in den Pull Request; wenn es den Prozess betrifft, diese Datei anpassen
   (die Änderung durchläuft selbst PDCA, Stufe „klein“).
@@ -145,6 +149,8 @@ Everything else is still checked by hand and recorded in the pull request.
 
 **Act.** Kev merges, releases and approves every push. A release bumps `COCKPIT_VERSION`, builds packages and checksums,
 adds release notes, turns "Unreleased" in the changelog into the version, updates the README badge and both roadmaps.
+After building, `pakete/update_signieren.py signieren` writes the signed `rosetta-update.json`, which goes into the release
+(without it, installed apps do not see the release).
 24 hours later: check downloads and checksums. Record one lesson learned; process changes go through PDCA themselves.
 
 **PACE defaults.**

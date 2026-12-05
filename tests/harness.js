@@ -25,6 +25,7 @@ async function open(opts = {}) {
     folders: MANAGED, platform: "linux", features: opts.features || ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"], team: opts.team || null, konto: opts.konto === undefined ? "anna@pc" : opts.konto, protokoll: opts.protokoll || [] };
   if (opts.dataDir) boot.dataDir = opts.dataDir;
   if (opts.datenordner) boot.datenordner = opts.datenordner;
+  if (opts.update) boot.update = opts.update;
   await page.addInitScript(b => {
     window.__posts = [];
     window.webkit = { messageHandlers: { cockpitApp: { postMessage: o => window.__posts.push(JSON.parse(JSON.stringify(o))) } } };

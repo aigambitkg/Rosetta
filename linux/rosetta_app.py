@@ -36,6 +36,8 @@ except ValueError:
     gi.require_version("WebKit2", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
+import rosetta_update as ru  # noqa: E402  (liegt neben dieser Datei)
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "rosetta")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "einstellungen.json")
@@ -538,7 +540,8 @@ class RosettaApp:
         self.ucm.remove_all_scripts()
         self.last_sent = time.time()
         boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
-                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"], "team": self.read_team(),
+                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"] + (["updates"] if ru.UPDATE_KEY else []),
+                "team": self.read_team(), "update": self.update_state(),
                 "konto": self.account(), "protokoll": self.audit_files(os.path.join(self.data_dir, AUDIT_DIR)),
                 "datenordner": self.data_dir_info()}
         script = WebKit2.UserScript.new(
@@ -789,6 +792,16 @@ class RosettaApp:
             self.secret_set(str(body.get("provider") or ""), str(body.get("key") or ""))
         elif kind == "secretStatus":
             self.secret_status()
+        elif kind == "updateSet":
+            self.update_set(body.get("an") is True)
+        elif kind == "updateAsked":
+            self.update_cfg(gefragt=True)
+        elif kind == "updateCheck":
+            self.update_check()
+        elif kind == "updateDownload":
+            self.update_download(str(body.get("version") or ""))
+        elif kind == "updateApply":
+            self.update_apply(str(body.get("version") or ""))
         elif kind == "purgeArchive":
             try:
                 self.purge_archive(int(body.get("days") or 0))
@@ -1373,6 +1386,108 @@ class RosettaApp:
             GLib.idle_add(done)
         threading.Thread(target=work, daemon=True).start()
 
+    # ---------- updates: only after the person switched them on; see rosetta_update.py ----------
+    def update_locked(self):
+        return "verwaltung" if os.environ.get("ROSETTA_UPDATES", "").strip().lower() in ("aus", "off", "0", "nein", "no") else ""
+
+    def update_cfg(self, **changes):
+        u = dict(self.config.get("updates") or {})
+        u.update(changes)
+        self.config["updates"] = u
+        save_config(self.config)
+        return u
+
+    def update_state(self, **extra):
+        u = self.config.get("updates") or {}
+        locked = self.update_locked()
+        st = {"an": u.get("an") is True and not locked, "gefragt": u.get("gefragt") is True, "gesperrt": locked,
+              "letzte": str(u.get("letzte") or "")}
+        st.update(extra)
+        return st
+
+    def update_reply(self, **extra):
+        self.js("window.__appUpdate&&window.__appUpdate(" + json.dumps(self.update_state(**extra), ensure_ascii=False) + ");")
+        return False
+
+    def update_set(self, on):
+        if self.update_locked():
+            return self.update_reply()
+        self.update_cfg(an=on, gefragt=True)
+        if not on:
+            self.update_offer = None
+        self.update_reply(**({} if on else {"status": "", "angebot": None}))
+
+    def update_check(self):
+        if not ru.UPDATE_KEY or not self.update_state()["an"]:
+            return self.update_reply(status="", angebot=None)
+        current = ru.version_from_html(os.path.join(APP_DIR, "rosetta.html"))
+
+        def work():
+            try:
+                offer = ru.check_manifest(ru.fetch_manifest(), ru.UPDATE_KEY, current, "linux")
+                err = ""
+            except ru.UpdateFehler as e:
+                offer, err = None, str(e)
+
+            def done():
+                self.update_cfg(letzte=datetime.now().isoformat(timespec="seconds"))
+                self.update_offer = offer
+                if err:
+                    return self.update_reply(status="fehler", fehler=err, angebot=None)
+                return self.update_reply(status="neu" if offer else "aktuell", fehler="", angebot=offer)
+            GLib.idle_add(done)
+        threading.Thread(target=work, daemon=True).start()
+
+    def update_download(self, version):
+        offer = getattr(self, "update_offer", None)
+        if not offer or offer["version"] != version or not self.update_state()["an"]:
+            return self.update_reply(status="fehler", fehler="Bitte erst nach Updates suchen.")
+        folder = os.path.join(GLib.get_user_cache_dir(), "rosetta", "update")
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder, mode=0o700)
+        target = os.path.join(folder, offer["datei"])
+
+        def work():
+            try:
+                ru.download(offer, target, lambda p: GLib.idle_add(lambda: self.update_reply(status="laedt", fortschritt=p)))
+                self.update_ready = {"version": version, "pfad": target}
+                GLib.idle_add(lambda: self.update_reply(status="geladen", version=version, datei=offer["datei"], sha256=offer["sha256"]))
+            except ru.UpdateFehler as e:
+                msg = str(e)
+                GLib.idle_add(lambda: self.update_reply(status="fehler", fehler=msg))
+        threading.Thread(target=work, daemon=True).start()
+
+    def update_apply(self, version):
+        ready = getattr(self, "update_ready", None)
+        if not ready or ready["version"] != version or not os.path.isfile(ready["pfad"]):
+            return self.update_reply(status="fehler", fehler="Die geprüfte Datei fehlt. Bitte noch einmal installieren.")
+        path = ready["pfad"]
+        # checked once more right before it runs (the file sits in the user's cache folder)
+        if ru.sha256_file(path) != (getattr(self, "update_offer", None) or {}).get("sha256"):
+            return self.update_reply(status="fehler", fehler="Die Prüfsumme stimmt nicht mehr. Nichts installiert.")
+        pkexec, apt = shutil.which("pkexec"), shutil.which("apt-get") or "/usr/bin/apt-get"
+        if not (APP_DIR.startswith("/opt/rosetta") and pkexec and os.path.exists(apt)):
+            # installed from the ZIP or without a password dialog: hand the checked file to the person
+            self.reveal_path(os.path.dirname(path))
+            return self.update_reply(status="manuell", fehler=f"Geprüft und gespeichert: {path}. Installieren im Terminal mit: sudo apt install {path}")
+
+        def work():
+            try:
+                r = subprocess.run([pkexec, apt, "install", "-y", path], capture_output=True, text=True, timeout=900)
+                ok = r.returncode == 0
+                err = "" if ok else ("Abgebrochen." if r.returncode in (126, 127) else (r.stderr or r.stdout or "")[-300:])
+            except (OSError, subprocess.SubprocessError) as e:
+                ok, err = False, str(e)[:200]
+
+            def done():
+                if not ok:
+                    return self.update_reply(status="fehler", fehler="Installation nicht abgeschlossen. " + err)
+                subprocess.Popen([shutil.which("rosetta") or "/usr/bin/rosetta"], start_new_session=True)
+                Gtk.main_quit()
+                return False
+            GLib.idle_add(done)
+        threading.Thread(target=work, daemon=True).start()
+
     # ---------- Rosetta-Chat: the page runs the loop; the host sends to the model and acts in tabs ----------
     def tab_reply(self, rid, res):
         self.js("window.__appTab&&window.__appTab(" + json.dumps(rid) + "," + json.dumps(res, ensure_ascii=False) + ");")
@@ -1669,6 +1784,12 @@ class RosettaApp:
             Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(target, None), None)
         except GLib.Error:
             self.toast("Kein Dateimanager gefunden.")
+
+    def reveal_path(self, path):
+        try:
+            Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(path, None), None)
+        except GLib.Error:
+            pass
 
     def choose_data_dir(self, *_):
         dlg = Gtk.FileChooserDialog(title="Datenordner für Rosetta wählen", transient_for=self.window,
