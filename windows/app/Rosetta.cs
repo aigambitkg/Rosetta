@@ -127,7 +127,7 @@ namespace Rosetta
         public ToolStripButton Button;
     }
 
-    class MainForm : Form
+    partial class MainForm : Form
     {
         static readonly string AppDir = AppDomain.CurrentDomain.BaseDirectory;
         static readonly string LocalDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rosetta");
@@ -489,7 +489,8 @@ namespace Rosetta
             lastSent = Now();
             var boot = new Dictionary<string, object> {
                 { "dataDir", dataDir }, { "files", ReadFiles() }, { "folders", Managed }, { "platform", "windows" },
-                { "features", new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll" } }, { "team", ReadTeam() },
+                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll" } },
+                { "team", ReadTeam() }, { "update", UpdateState() },
                 { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) }, { "datenordner", DataDirInfo() } };
             // the page talks to the desktop apps through window.webkit.messageHandlers.cockpitApp; WebView2 gets the same door
             var script = "window.webkit=window.webkit||{};window.webkit.messageHandlers={cockpitApp:{postMessage:function(o){window.chrome.webview.postMessage(o);}}};"
@@ -687,6 +688,7 @@ namespace Rosetta
                 case "teamImport": TeamImport(); break;
                 case "secretSet": SecretSet(Json.Str(body, "provider"), Json.Str(body, "key")); break;
                 case "secretStatus": SecretStatus(); break;
+                case "updateSet": case "updateAsked": case "updateCheck": case "updateDownload": case "updateApply": UpdateMessage(kind, body); break;
                 case "purgeArchive": { int days; if (int.TryParse(Json.Str(body, "days"), out days)) PurgeArchive(days); break; }
             }
         }

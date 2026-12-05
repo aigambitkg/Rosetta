@@ -254,6 +254,16 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 - **Bewusst offen:** Menüs der App-Fenster (Mac, Windows, Linux) auf Englisch; Probelauf „Angebot 6.000 €“ in der
   Einrichtung (Vorschlag aus der Zielgruppen-Prüfung, Entscheidung bei Kev).
 
+## Automatische Updates (gebaut 05.12.2026, noch unveröffentlicht)
+
+- **Entscheidung Kev (05.12.2026):** „Anzeigen, Installieren per Klick“: aus, bis die Person einschaltet; dann täglich
+  prüfen; Installation erst nach Klick; Eintrag im Freigabe-Protokoll. Signierte Installer bewusst später.
+- **Sicherheit ohne Code-Signatur:** eigene Signatur der Update-Datei (ECDSA P-256), nur höhere Versionen, nur GitHub,
+  SHA-256 vor dem Start. Befund U1 in [`DATENSCHUTZ-UND-SICHERHEIT.md`](DATENSCHUTZ-UND-SICHERHEIT.md).
+- **Vor dem ersten Release damit:** Kev erzeugt einmal den Update-Schlüssel (`pakete/update_signieren.py schluessel`)
+  auf dem Release-Rechner. Danach: Schlüssel im Schlüsselbund (nächster Schritt).
+- **Mögliche Ergänzung, nicht geplant:** Vorgabe „Updates aus“ im Team-Standard für Gestaltende.
+
 ## Weitere Ideen (bewusst noch nicht geplant)
 
 1. **API-Modul (opt-in):** Schrittart `senden` für ausgewählte Tools (Slack-Webhook, HubSpot, Notion) mit

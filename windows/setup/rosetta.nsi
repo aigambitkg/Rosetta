@@ -33,6 +33,7 @@ VIAddVersionKey /LANG=1031 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1031 "LegalCopyright" "AI-Gambit"
 
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 !define MUI_ICON "${SRC}\rosetta.ico"
 !define MUI_UNICON "${SRC}\rosetta.ico"
 !define MUI_ABORTWARNING
@@ -49,6 +50,7 @@ VIAddVersionKey /LANG=1031 "LegalCopyright" "AI-Gambit"
 
 Section "Rosetta"
   ; a running Rosetta keeps its files locked; ask to close it first
+  StrCpy $1 0
   retry:
   IfFileExists "$INSTDIR\Rosetta.exe" 0 go
   ClearErrors
@@ -57,7 +59,14 @@ Section "Rosetta"
   FileClose $0
   Goto go
   locked:
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Rosetta läuft noch. Bitte schließe Rosetta und klicke auf Wiederholen." IDRETRY retry
+  ; automatic update (/S): Rosetta closes itself right after starting the setup, so wait up to 30 seconds
+  IfSilent 0 ask
+  IntOp $1 $1 + 1
+  IntCmp $1 60 0 0 ask
+  Sleep 500
+  Goto retry
+  ask:
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Rosetta läuft noch. Bitte schließe Rosetta und klicke auf Wiederholen." /SD IDCANCEL IDRETRY retry
   Abort
   go:
   SetOutPath "$INSTDIR"
@@ -79,6 +88,17 @@ Section "Rosetta"
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
 SectionEnd
+
+; after an automatic update (Rosetta starts the setup with /S /NEUSTART) Rosetta opens again by itself
+Function .onInstSuccess
+  IfSilent 0 done
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/NEUSTART" $1
+  IfErrors done
+  Exec '"$INSTDIR\Rosetta.exe"'
+  done:
+FunctionEnd
 
 Section "Uninstall"
   Delete "$SMPROGRAMS\Rosetta.lnk"

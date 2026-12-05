@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 SETUP_DIR = os.path.dirname(os.path.abspath(__file__))
-PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta.png", "deinstallieren.py"]
+PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta_update.py", "rosetta.png", "deinstallieren.py"]
 DATA_FOLDERS = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen",
                 "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege", "anhaenge", "archiv", "export"]
 HOME = os.path.expanduser("~")

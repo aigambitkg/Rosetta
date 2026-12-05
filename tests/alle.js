@@ -4,7 +4,7 @@
 const { close, summary } = require("./harness");
 (async () => {
   const only = process.argv[2];
-  for (const name of ["protokoll", "regeln", "datenhoheit", "verweise-aufgaben", "englisch"]) {
+  for (const name of ["protokoll", "regeln", "datenhoheit", "verweise-aufgaben", "englisch", "update"]) {
     if (only && only !== name) continue;
     let suite; try { suite = require("./" + name + ".test.js"); } catch (e) { if (e.code === "MODULE_NOT_FOUND" && String(e.message).includes(name + ".test")) continue; throw e; }
     await suite();

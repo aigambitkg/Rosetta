@@ -8,9 +8,38 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
-*(noch nichts / nothing yet)*
+### Automatische Updates (05.12.2026, Risiko hoch, Freigabe Kev 05.12.2026)
+- **Neue Versionen anzeigen, Installieren per Klick.** Standard ist aus. Nach der Einrichtung fragt Rosetta einmal
+  auf der Startseite, ob es neue Versionen anzeigen soll, und sagt dabei, was gesendet wird. Eingeschaltet fragt die
+  App höchstens einmal am Tag bei GitHub die Datei `rosetta-update.json` aus dem neuesten Release ab (ohne Cookies,
+  Version oder Kennung). Gibt es eine neue Version, erscheint ein Hinweis mit den Neuerungen; „Installieren“ lädt die
+  Datei, prüft sie, schreibt „Rosetta aktualisiert“ ins Freigabe-Protokoll und startet neu. Daten bleiben unverändert.
+  Schalter und „Jetzt prüfen“ unter Speichern und Einstellungen > Updates.
+- **Sicher ohne Code-Signatur des Betriebssystems:** Die Update-Datei ist mit einem eigenen Rosetta-Schlüssel signiert
+  (ECDSA P-256, öffentlicher Schlüssel in der App). Angenommen werden nur gültige Signaturen, höhere Versionen, Dateien
+  aus github.com/aigambitkg/Rosetta (auch nach Weiterleitungen) mit passender Größe und SHA-256. Gleiche Regeln in
+  `linux/rosetta_update.py`, `app/Update.swift` und `windows/app/Update.cs`.
+- **Installieren je System:** Windows startet das Setup still (`/S /NEUSTART`, ohne Administratorrechte; das Setup
+  wartet, bis Rosetta beendet ist, und startet Rosetta danach). Mac ersetzt Rosetta.app aus der dmg (das alte Programm
+  bleibt, wenn der Austausch scheitert); darf Rosetta sich im Ordner nicht ersetzen, öffnet sich die geprüfte dmg.
+  Linux installiert das .deb über die Passwortabfrage des Systems (pkexec); ohne sie zeigt Rosetta die geprüfte Datei
+  und den Befehl.
+- **Für die IT abschaltbar:** `ROSETTA_UPDATES=aus`, unter Windows Richtlinie `HKLM\Software\Policies\Rosetta` Wert
+  `Updates` = `aus`, auf dem Mac `defaults write local.rosetta.app Updates aus` (auch per MDM-Profil).
+- **Release-Werkzeug** `pakete/update_signieren.py`: `schluessel` (einmalig, privater Schlüssel bleibt auf dem Rechner,
+  öffentlicher wird eingebaut), `signieren` (schreibt `rosetta-update.json` mit Notizen aus `docs/releases/`),
+  `pruefen`. Ohne eingebauten Schlüssel bleibt die Funktion unsichtbar und es wird nichts abgefragt.
+- Datenschutz: neuer Befund U1 und Hinweis „Updates“ in `docs/DATENSCHUTZ-UND-SICHERHEIT.md`.
+- Neue Prüfungen: `tests/update_test.py` (39, u. a. RFC-6979-Testvektor, OpenSSL-Gegenprobe, manipulierte und alte
+  Update-Dateien, falsche Prüfsumme, fremde Adressen, gleicher Schlüssel in allen drei Apps) und
+  `tests/update.test.js` (7, Oberfläche Deutsch und Englisch).
+- Wirkt ab der ersten Version, die diese Funktion enthält; von 2026.12.05.1 aus wird noch einmal von Hand installiert.
 
-## [2026.12.05.1] – Release vorbereitet am 05.12.2026
+*EN: Optional automatic updates: off by default, a one-time question explains what is sent; when switched on the app
+asks GitHub once a day for a signed `rosetta-update.json` (own ECDSA P-256 key, newer versions only, GitHub only,
+SHA-256 checked) and installs only after a click, recorded in the approval log. IT can switch it off.*
+
+## [2026.12.05.1] – veröffentlicht am 05.12.2026
 
 Enthält die Pull Requests #5 (Domain), #6 (Bildschirmfotos), #7 (Erklärvideo), #8 (Verweise, Aufgabenfeld, Ansicht)
 und die Lücken unten. Windows 10 ist seit 05.12.2026 auf echter Hardware getestet (Kev). Installer weiter unsigniert.

@@ -51,7 +51,8 @@ const AUDIT_ART={
   "mitglied-entfernt":["Bestätigung zurückgenommen","Confirmation withdrawn"],
   "standard-geaendert":["Standard geändert","Standard changed"],
   "standard-geloescht":["Standard gelöscht","Standard deleted"],
-  "regeln-geaendert":["Tool-Regeln geändert","Tool rules changed"]
+  "regeln-geaendert":["Tool-Regeln geändert","Tool rules changed"],
+  "update":["Rosetta aktualisiert","Rosetta updated"]
 };
 const L=(de,en)=>isEn()?en:de;
 const artName=a=>(AUDIT_ART[a]||[a,a])[isEn()?1:0];

@@ -491,3 +491,5 @@ details.box,details.box *,details.box *::before,details.box *::after{box-sizing:
 .page-row button{border:1px solid var(--line);background:var(--panel-2);border-radius:var(--r);padding:4px 9px;cursor:pointer;color:var(--alert)}
 @media (max-width:560px){.page-row{grid-template-columns:1fr}}
 .tool-pages{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.upd-offer{display:grid;gap:6px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--signal) 50%,var(--line));background:color-mix(in srgb,var(--signal) 8%,var(--panel));font-weight:400}
+.upd-notes{white-space:pre-line;font-size:.88rem;max-height:180px;overflow:auto}
