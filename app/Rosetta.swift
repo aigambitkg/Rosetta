@@ -28,9 +28,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // split view: slots hold page ids (0 = Rosetta itself, otherwise the tabId); all pages stay subviews of splitHost,
     // arrange() only sets frames and hides the rest, so no web view is ever moved to another parent.
     var splitHost: SplitHost!
-    var tabStrip: NSStackView!
+    var tabBar: TabBar!
     var layoutControl: NSSegmentedControl!
-    var tabButtons: [Int: (box: NSStackView, button: NSButton)] = [:]
+    /// button of each open page in the tab bar (0 = Rosetta, without a close button)
+    var tabButtons: [Int: (button: NSButton, close: NSButton?)] = [:]
+    /// "Ganze Seiten": in 2 or 4 panes each page is laid out at the full window size and scaled down to its pane
+    var fitButton: NSButton!
+    var fitPages = true
     var layoutCount = 1
     var slots: [Int?] = [nil, nil, nil, nil]
     var focusSlot = 0
@@ -1169,27 +1173,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         tabs.append(t)
         splitHost.addSubview(t.page)
         t.page.isHidden = true
-        let b = NSButton(title: shortTitle(t.title), target: self, action: #selector(tabClicked(_:)))
-        b.setButtonType(.pushOnPushOff)
-        b.bezelStyle = .recessed
-        b.tag = t.tabId
+        let b = tabButton(shortTitle(t.title), id: t.tabId)
         b.toolTip = t.title
         let x = NSButton(title: "×", target: self, action: #selector(tabCloseClicked(_:)))
         x.bezelStyle = .recessed
         x.isBordered = false
         x.tag = t.tabId
         x.toolTip = tr("Tab schließen (⌘W)", "Close tab (⌘W)")
-        let box = NSStackView(views: [b, x])
-        box.spacing = 0
-        tabStrip.addArrangedSubview(box)
-        tabButtons[t.tabId] = (box, b)
+        tabBar.addSubview(b)
+        tabBar.addSubview(x)
+        tabButtons[t.tabId] = (b, x)
+        layoutTabBar()
         if show { showPage(t.tabId) } else { arrange() }
     }
 
     func closeTab(_ t: WebTab) {
         guard tabs.contains(where: { $0 === t }) else { return }
         tabs.removeAll { $0 === t }
-        if let entry = tabButtons.removeValue(forKey: t.tabId) { tabStrip.removeArrangedSubview(entry.box); entry.box.removeFromSuperview() }
+        if let entry = tabButtons.removeValue(forKey: t.tabId) { entry.button.removeFromSuperview(); entry.close?.removeFromSuperview() }
+        layoutTabBar()
         t.page.removeFromSuperview()
         t.dispose()
         forgetPage(t.tabId)
@@ -1203,37 +1205,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let root = NSView(frame: NSRect(origin: .zero, size: size))
         root.autoresizesSubviews = true
         let barHeight: CGFloat = 34
-        let bar = NSView(frame: NSRect(x: 0, y: size.height - barHeight, width: size.width, height: barHeight))
+        // own tab bar with fixed frames: every open tab always has its button here; with many tabs the buttons get narrower
+        let bar = TabBar(frame: NSRect(x: 0, y: size.height - barHeight, width: size.width, height: barHeight))
+        bar.owner = self
         bar.autoresizingMask = [.width, .minYMargin]
         bar.wantsLayer = true
         bar.layer?.backgroundColor = NSColor(red: 0x0d / 255.0, green: 0x23 / 255.0, blue: 0x29 / 255.0, alpha: 1).cgColor
-        tabStrip = NSStackView()
-        tabStrip.orientation = .horizontal
-        tabStrip.spacing = 4
-        tabStrip.edgeInsets = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)
-        let home = NSButton(title: "Rosetta", target: self, action: #selector(tabClicked(_:)))
-        home.setButtonType(.pushOnPushOff)
-        home.bezelStyle = .recessed
-        home.tag = 0
-        tabStrip.addArrangedSubview(home)
-        tabButtons[0] = (tabStrip, home)
+        tabBar = bar
+        let home = tabButton("Rosetta", id: 0)
+        bar.addSubview(home)
+        tabButtons[0] = (home, nil)
         layoutControl = NSSegmentedControl(labels: ["1 Tab", "2 Tabs", "4 Tabs"], trackingMode: .selectOne, target: self, action: #selector(layoutChanged(_:)))
         layoutControl.setToolTip(tr("Ein Tab", "One tab") + " (⌘1)", forSegment: 0)
         layoutControl.setToolTip(tr("Zwei Tabs nebeneinander", "Two tabs side by side") + " (⌘2)", forSegment: 1)
         layoutControl.setToolTip(tr("Vier Tabs im Raster", "Four tabs in a grid") + " (⌘4)", forSegment: 2)
-        layoutControl.sizeToFit()
-        let lw = layoutControl.frame.width
-        layoutControl.frame = NSRect(x: size.width - lw - 10, y: (barHeight - layoutControl.frame.height) / 2, width: lw, height: layoutControl.frame.height)
-        layoutControl.autoresizingMask = [.minXMargin]
-        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: size.width - lw - 24, height: barHeight))
-        scroll.autoresizingMask = [.width]
-        scroll.hasHorizontalScroller = false
-        scroll.drawsBackground = false
-        scroll.documentView = tabStrip
-        tabStrip.frame = NSRect(x: 0, y: 0, width: 2000, height: barHeight)
-        tabStrip.setHuggingPriority(.required, for: .horizontal)
-        bar.addSubview(scroll)
         bar.addSubview(layoutControl)
+        fitPages = UserDefaults.standard.object(forKey: "einpassen") as? Bool ?? true
+        fitButton = NSButton(title: tr("Ganze Seiten", "Whole pages"), target: self, action: #selector(fitToggled(_:)))
+        fitButton.setButtonType(.pushOnPushOff)
+        fitButton.bezelStyle = .recessed
+        fitButton.state = fitPages ? .on : .off
+        fitButton.toolTip = tr("Jedes Feld zeigt die ganze Seite, verkleinert wie im großen Fenster",
+                               "Each pane shows the whole page, scaled down as in the full window")
+        bar.addSubview(fitButton)
         root.addSubview(bar)
         splitHost = SplitHost(frame: NSRect(x: 0, y: 0, width: size.width, height: size.height - barHeight))
         splitHost.autoresizingMask = [.width, .height]
@@ -1270,6 +1264,82 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         showPage(0)
         return root
+    }
+
+    func tabButton(_ title: String, id: Int) -> NSButton {
+        let b = NSButton(title: title, target: self, action: #selector(tabClicked(_:)))
+        b.setButtonType(.pushOnPushOff)
+        b.bezelStyle = .recessed
+        b.tag = id
+        b.cell?.lineBreakMode = .byTruncatingTail
+        return b
+    }
+
+    /// Places the buttons of the tab bar: Rosetta and every open tab from the left, "Ganze Seiten" and 1/2/4 on the right.
+    /// If the tabs do not fit, all tab buttons get the same smaller width (titles end in "…"), so none is ever hidden.
+    func layoutTabBar() {
+        guard let bar = tabBar, let lc = layoutControl else { return }
+        let h = bar.bounds.height, gap: CGFloat = 4, closeW: CGFloat = 18
+        lc.sizeToFit()
+        var right = bar.bounds.width - 10 - lc.frame.width
+        lc.frame.origin = NSPoint(x: right, y: (h - lc.frame.height) / 2)
+        if let f = fitButton {
+            f.isHidden = layoutCount == 1
+            if !f.isHidden {
+                f.sizeToFit()
+                right -= f.frame.width + 10
+                f.frame.origin = NSPoint(x: right, y: (h - f.frame.height) / 2)
+            }
+        }
+        var x: CGFloat = 8
+        guard let home = tabButtons[0]?.button else { return }
+        home.sizeToFit()
+        home.frame.origin = NSPoint(x: x, y: (h - home.frame.height) / 2)
+        x += home.frame.width + gap
+        let ids = tabs.map { $0.tabId }
+        guard !ids.isEmpty else { return }
+        let natural: [CGFloat] = ids.map { id in tabButtons[id].map { $0.button.cell?.cellSize.width ?? 80 } ?? 80 }
+        let room = right - 12 - x - CGFloat(ids.count) * (closeW + gap)
+        var cap = natural.max() ?? 80
+        if natural.reduce(0, +) > room {
+            // equal share for every tab; tabs narrower than the share keep their width and leave the rest to the others
+            let sorted = natural.sorted()
+            var left = room, count = CGFloat(sorted.count)
+            cap = left / count
+            for w in sorted where w < cap { left -= w; count -= 1; cap = count > 0 ? left / count : cap }
+            cap = max(36, floor(cap))
+        }
+        for (i, id) in ids.enumerated() {
+            guard let entry = tabButtons[id] else { continue }
+            let bh = entry.button.cell?.cellSize.height ?? 22
+            let w = min(natural[i], cap)
+            entry.button.frame = NSRect(x: x, y: (h - bh) / 2, width: w, height: bh)
+            x += w
+            if let c = entry.close {
+                c.frame = NSRect(x: x, y: (h - 20) / 2, width: closeW, height: 20)
+                x += closeW
+            }
+            x += gap
+        }
+    }
+
+    /// Zoom for a page in the split view, the same rule as fit_zoom in linux/rosetta_app.py (tests/ansicht_test.py):
+    /// steps of 5 %, never below 30 % or above 100 %.
+    func fitZoom(_ layout: Int, _ on: Bool, _ pw: CGFloat, _ ph: CGFloat, _ fw: CGFloat, _ fh: CGFloat) -> CGFloat {
+        if layout == 1 || !on || pw <= 0 || ph <= 0 || fw <= 0 || fh <= 0 { return 1 }
+        let z = min(pw / fw, ph / fh, 1)
+        return max(0.3, (z * 20 + 0.5).rounded(.down) / 20)
+    }
+
+    func setZoom(_ id: Int, _ z: CGFloat) {
+        let v: WKWebView? = id == 0 ? web : tabs.first(where: { $0.tabId == id })?.view
+        if let v = v, abs(v.pageZoom - z) > 0.001 { v.pageZoom = z }
+    }
+
+    @objc func fitToggled(_ sender: NSButton) {
+        fitPages = sender.state == .on
+        UserDefaults.standard.set(fitPages, forKey: "einpassen")
+        arrange()
     }
 
     func shortTitle(_ s: String) -> String { s.count > 26 ? String(s.prefix(25)) + "…" : (s.isEmpty ? tr("Seite", "Page") : s) }
@@ -1352,9 +1422,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 v.frame = layoutCount > 1 ? NSRect(x: b.minX, y: b.minY + mark, width: b.width, height: b.height - mark) : b
                 v.isHidden = false
                 tabButtons[id]?.button.state = .on
+                setZoom(id, fitZoom(layoutCount, fitPages, b.width, b.height, r.width, r.height))
             } else {
                 v.isHidden = true
                 tabButtons[id]?.button.state = .off
+                setZoom(id, 1)
             }
         }
         let empty = tr("Hier erscheint das nächste Tool, das du öffnest.\nOder wähle oben einen Tab.", "The next tool you open appears here.\nOr choose a tab above.")
@@ -1371,6 +1443,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             emptyPanes[i].stringValue = empty
         }
         layoutControl?.selectedSegment = layoutCount == 1 ? 0 : layoutCount == 2 ? 1 : 2
+        fitButton?.state = fitPages ? .on : .off
+        layoutTabBar()
         if let id = slots[focusSlot], id != 0, let t = tabs.first(where: { $0.tabId == id }) {
             window?.title = "\(t.view.title?.isEmpty == false ? t.view.title! : t.title) · Rosetta"
         } else {
@@ -1379,7 +1453,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func tabTitleChanged(_ t: WebTab) {
-        if let b = tabButtons[t.tabId]?.button { b.title = shortTitle(t.title); b.toolTip = t.title }
+        if let b = tabButtons[t.tabId]?.button { b.title = shortTitle(t.title); b.toolTip = t.title; layoutTabBar() }
         if slots[focusSlot] == t.tabId { window?.title = "\(t.title) · Rosetta" }
     }
 
@@ -1424,10 +1498,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         layoutControl.setToolTip(tr("Ein Tab", "One tab") + " (⌘1)", forSegment: 0)
         layoutControl.setToolTip(tr("Zwei Tabs nebeneinander", "Two tabs side by side") + " (⌘2)", forSegment: 1)
         layoutControl.setToolTip(tr("Vier Tabs im Raster", "Four tabs in a grid") + " (⌘4)", forSegment: 2)
+        fitButton?.title = tr("Ganze Seiten", "Whole pages")
+        fitButton?.toolTip = tr("Jedes Feld zeigt die ganze Seite, verkleinert wie im großen Fenster",
+                                "Each pane shows the whole page, scaled down as in the full window")
         for t in tabs {
             t.applyLanguage()
-            (tabButtons[t.tabId]?.box.views.last as? NSButton)?.toolTip = tr("Tab schließen (⌘W)", "Close tab (⌘W)")
+            tabButtons[t.tabId]?.close?.toolTip = tr("Tab schließen (⌘W)", "Close tab (⌘W)")
         }
+        layoutTabBar()
     }
 
     // MARK: Attachments (files in anhaenge/)
@@ -1651,6 +1729,13 @@ let safariUserAgent: String = {
 }()
 
 /// Holds the pages of the split view. Flipped, so pane rectangles count from the top like on the other systems.
+/// The tab bar at the top of the window; its buttons get fixed frames (AppDelegate.layoutTabBar).
+final class TabBar: NSView {
+    weak var owner: AppDelegate?
+    override var isFlipped: Bool { true }
+    override func resizeSubviews(withOldSize oldSize: NSSize) { owner?.layoutTabBar() }
+}
+
 final class SplitHost: NSView {
     weak var owner: AppDelegate?
     override var isFlipped: Bool { true }
@@ -1741,6 +1826,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         bar.addArrangedSubview(address)
         bar.addArrangedSubview(button("Zu Rosetta", "Go to Rosetta", #selector(home), "Zurück zu Rosetta (⌘0)", "Back to Rosetta (⌘0)"))
         bar.addArrangedSubview(button("Im Browser öffnen", "Open in Browser", #selector(external), "Diese Seite im Standardbrowser öffnen", "Open this page in the default browser"))
+        bar.addArrangedSubview(button("×", "×", #selector(closeMe), "Tab schließen (⌘W)", "Close tab (⌘W)"))
         applyLanguage()
 
         observers.append(view.observe(\.title, options: [.new]) { [weak self] v, _ in
@@ -1761,6 +1847,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     @objc func reload() { view.reload() }
     @objc func home() { owner?.showRosetta() }
     @objc func external() { if let u = view.url { owner?.openSafely(u) } }
+    @objc func closeMe() { owner?.closeTab(self) }
 
     func dispose() {
         observers.removeAll()

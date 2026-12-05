@@ -7,10 +7,12 @@ import ast, os
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "linux", "rosetta_app.py")
 tree = ast.parse(open(SRC, encoding="utf-8").read())
 keep = [n for n in tree.body if (isinstance(n, ast.ClassDef) and n.name == "SplitRule")
+        or (isinstance(n, ast.FunctionDef) and n.name == "fit_zoom")
         or (isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "LAYOUTS" for t in n.targets))]
 ns = {}
 exec(compile(ast.Module(keep, []), SRC, "exec"), ns)
 SplitRule = ns["SplitRule"]
+fit_zoom = ns["fit_zoom"]
 R, A, B, C, D = "Rosetta", "CRM", "Kalender", "Postfach", "Wiki"
 names = lambda r: [x for x in r.slots[:r.layout]]
 
@@ -50,5 +52,22 @@ assert names(r) == [R]
 # 6. Gleiche Ansicht noch einmal wählen ändert nichts; ungültige Werte werden ignoriert
 assert not r.set_layout(1) and not r.set_layout(3) and r.layout == 1
 assert SplitRule(R, 7).layout == 1
+
+# 7. Ganze Seiten: jedes Feld zeigt seine Seite wie im großen Fenster, nur kleiner
+W, H = 1280, 820
+assert fit_zoom(1, True, W, H, W, H) == 1.0                      # ein Tab: nie verkleinern
+assert fit_zoom(2, True, (W - 2) / 2, H, W, H) == 0.5            # zwei nebeneinander: halbe Breite, halbe Größe
+assert fit_zoom(4, True, (W - 2) / 2, (H - 2) / 2, W, H) == 0.5  # vier im Raster
+assert fit_zoom(4, False, (W - 2) / 2, (H - 2) / 2, W, H) == 1.0 # ausgeschaltet: normale Größe
+assert fit_zoom(4, True, 200, 120, 1600, 1000) == 0.3            # nie kleiner als 30 %
+assert fit_zoom(2, True, 900, 820, 1280, 820) == 0.7             # Schritte von 5 %
+assert fit_zoom(4, True, 0, 0, 0, 0) == 1.0                      # noch keine Größe bekannt
+
+# 8. Mac und Windows rechnen dieselbe Regel (gleiche Grenzen und Schritte)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+swift = open(os.path.join(ROOT, "app", "Rosetta.swift"), encoding="utf-8").read()
+cs = open(os.path.join(ROOT, "windows", "app", "Rosetta.cs"), encoding="utf-8").read()
+assert "func fitZoom(" in swift and "max(0.3, (z * 20 + 0.5).rounded(.down) / 20)" in swift
+assert "static double FitZoom(" in cs and "Math.Max(0.3, Math.Floor(z * 20 + 0.5) / 20)" in cs
 
 print("Ansicht: alle Prüfungen bestanden.")
