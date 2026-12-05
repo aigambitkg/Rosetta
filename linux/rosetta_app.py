@@ -122,15 +122,79 @@ PANE_CSS = b"""
 LAYOUTS = {1: [(0, 0)], 2: [(0, 0), (1, 0)], 4: [(0, 0), (1, 0), (0, 1), (1, 1)]}
 
 
+class SplitRule:
+    """Which tab shows in which pane. Pure logic without GTK (tests/ansicht_test.py); the same rules in all three apps:
+    a tab already on screen gets the focus; otherwise it goes into an empty pane, else into the focused pane,
+    but never silently over Rosetta itself (then into the pane used longest ago)."""
+
+    def __init__(self, home, layout=1):
+        self.home = home
+        self.layout = layout if layout in LAYOUTS else 1
+        self.slots = [None] * 4
+        self.focus = 0
+        self.mru = []
+
+    def shown(self):
+        return [r for r in self.slots[:self.layout] if r is not None]
+
+    def touch(self, rec):
+        if rec in self.mru:
+            self.mru.remove(rec)
+        self.mru.insert(0, rec)
+
+    def show(self, rec):
+        n = self.layout
+        if rec in self.slots[:n]:
+            self.focus = self.slots.index(rec)
+        else:
+            free = [i for i in range(n) if self.slots[i] is None]
+            if free:
+                target = free[0]
+            elif n > 1 and self.slots[self.focus] is self.home:
+                rank = lambda i: self.mru.index(self.slots[i]) if self.slots[i] in self.mru else 99
+                target = max((i for i in range(n) if self.slots[i] is not self.home), key=rank)
+            else:
+                target = self.focus
+            self.slots[target] = rec
+            self.focus = target
+        self.touch(rec)
+
+    def focus_on(self, rec):
+        """A click into a pane makes it the target for the next tab. True if something changed."""
+        if rec not in self.slots[:self.layout] or self.slots.index(rec) == self.focus:
+            return False
+        self.focus = self.slots.index(rec)
+        self.touch(rec)
+        return True
+
+    def set_layout(self, n):
+        """Switch to 1, 2 or 4 panes; the focused tab comes first, free panes get the tabs used last."""
+        if n not in LAYOUTS or n == self.layout:
+            return False
+        cur = self.slots[self.focus] if self.focus < self.layout else None
+        order = ([cur] if cur else []) + [r for r in self.slots[:self.layout] if r and r is not cur]
+        order += [r for r in self.mru if r not in order]
+        self.layout = n
+        self.slots = (order[:n] + [None] * 4)[:4]
+        self.focus = 0
+        return True
+
+    def forget(self, rec):
+        if rec in self.mru:
+            self.mru.remove(rec)
+        for i in range(4):
+            if self.slots[i] is rec:
+                rest = [r for r in self.mru if r not in self.slots[:self.layout]]
+                self.slots[i] = rest[0] if rest else (self.home if self.layout == 1 else None)
+
+
 class Panes:
     """Shows up to four tab records at once. A record is the notebook page (an empty box) that carries
-    .content (the widget to show), .view, .tab_id, .site and .title. The notebook is only the tab bar.
-    Rules, the same in all three apps: a tab already on screen gets the focus; otherwise it goes into an empty pane,
-    else into the focused pane, but never silently over Rosetta itself (then the pane used longest ago)."""
+    .content (the widget to show), .view, .tab_id, .site and .title. The notebook is only the tab bar."""
 
     def __init__(self, app, layout):
         self.app = app
-        self.layout = layout if layout in LAYOUTS else 1
+        self.rule = SplitRule(app.home, layout)
         self.grid = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=2, column_spacing=2)
         self.grid.get_style_context().add_class("rosetta-split")
         self.frames = []
@@ -140,67 +204,36 @@ class Panes:
             f.empty = Gtk.Label(label="", wrap=True, justify=Gtk.Justification.CENTER)
             f.empty.get_style_context().add_class("rosetta-empty")
             self.frames.append(f)
-        self.slots = [None] * 4
-        self.focus = 0
-        self.mru = []
         self.busy = False
 
-    def visible(self):
-        return [r for r in self.slots[:self.layout] if r is not None]
+    @property
+    def layout(self):
+        return self.rule.layout
 
-    def touch(self, rec):
-        if rec in self.mru:
-            self.mru.remove(rec)
-        self.mru.insert(0, rec)
+    @property
+    def slots(self):
+        return self.rule.slots
+
+    @property
+    def focus(self):
+        return self.rule.focus
 
     def show(self, rec):
-        n, home = self.layout, self.app.home
-        if rec in self.slots[:n]:
-            self.focus = self.slots.index(rec)
-        else:
-            free = [i for i in range(n) if self.slots[i] is None]
-            if free:
-                target = free[0]
-            elif n > 1 and self.slots[self.focus] is home:
-                rank = lambda i: self.mru.index(self.slots[i]) if self.slots[i] in self.mru else 99
-                target = max((i for i in range(n) if self.slots[i] is not home), key=rank)
-            else:
-                target = self.focus
-            self.slots[target] = rec
-            self.focus = target
-        self.touch(rec)
+        self.rule.show(rec)
         self.apply()
 
     def focus_rec(self, rec):
-        if self.busy or rec not in self.slots[:self.layout]:
-            return
-        i = self.slots.index(rec)
-        if i != self.focus:
-            self.focus = i
-            self.touch(rec)
+        if not self.busy and self.rule.focus_on(rec):
             self.apply()
 
     def set_layout(self, n):
-        if n not in LAYOUTS or n == self.layout:
-            self.apply()
-            return
-        cur = self.slots[self.focus] if self.focus < self.layout else None
-        order = ([cur] if cur else []) + [r for r in self.slots[:self.layout] if r and r is not cur]
-        order += [r for r in self.mru if r not in order]
-        self.layout = n
-        self.slots = (order[:n] + [None] * 4)[:4]
-        self.focus = 0
+        if self.rule.set_layout(n):
+            self.app.config["ansicht"] = n
+            save_config(self.app.config)
         self.apply()
-        self.app.config["ansicht"] = n
-        save_config(self.app.config)
 
     def forget(self, rec):
-        if rec in self.mru:
-            self.mru.remove(rec)
-        for i in range(4):
-            if self.slots[i] is rec:
-                rest = [r for r in self.mru if r not in self.slots[:self.layout]]
-                self.slots[i] = rest[0] if rest else (self.app.home if self.layout == 1 else None)
+        self.rule.forget(rec)
         self.apply()
 
     def apply(self):

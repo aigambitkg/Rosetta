@@ -5,8 +5,9 @@
 //   anhaenge/ (attached files), archiv/, einstellungen/ (JSON), export/
 // All logic lives in the HTML page; this file only reads, writes and watches files and bridges macOS features.
 // Rosetta itself sends nothing: its own web view is blocked from loading internet resources.
-// Tools and websites open as native macOS tabs of the Rosetta window. Each tab is a separate browser view that
-// never sees Rosetta's data or messages.
+// Tools and websites open as tabs inside the Rosetta window (own tab bar). Each tab is a separate browser view that
+// never sees Rosetta's data or messages. The window shows 1, 2 or 4 tabs at once ("1 Tab", "2 Tabs", "4 Tabs" at the
+// right of the tab bar, ⌘1/⌘2/⌘4); the choice is remembered.
 
 import Cocoa
 import WebKit
@@ -23,6 +24,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     /// open tool and website tabs
     var tabs: [WebTab] = []
     var tabSeq = 0
+    // split view: slots hold page ids (0 = Rosetta itself, otherwise the tabId); all pages stay subviews of splitHost,
+    // arrange() only sets frames and hides the rest, so no web view is ever moved to another parent.
+    var splitHost: SplitHost!
+    var tabStrip: NSStackView!
+    var layoutControl: NSSegmentedControl!
+    var tabButtons: [Int: (box: NSStackView, button: NSButton)] = [:]
+    var layoutCount = 1
+    var slots: [Int?] = [nil, nil, nil, nil]
+    var focusSlot = 0
+    var mru: [Int] = []
+    var paneRects: [NSRect] = []
+    var emptyPanes: [NSTextField] = []
+    var focusMarks: [NSView] = []
     /// attachments with these endings are never opened directly (they could run code); the Finder shows them instead
     let risky: Set<String> = ["exe", "msi", "bat", "cmd", "com", "ps1", "vbs", "js", "jse", "wsf", "scr", "jar", "sh", "bash", "run",
                               "bin", "appimage", "desktop", "py", "pl", "rb", "app", "command", "pkg", "dmg", "deb", "rpm", "lnk", "reg", "workflow", "scpt"]
@@ -76,10 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
         window.title = "Rosetta"
-        window.tabbingIdentifier = "rosetta"
-        window.tabbingMode = .preferred
+        window.tabbingMode = .disallowed
         window.minSize = NSSize(width: 720, height: 500)
-        window.contentView = web
+        window.contentView = buildSplitView(size: NSSize(width: 1280, height: 860))
         window.center()
         _ = window.setFrameAutosaveName("RosettaMain")
         window.makeKeyAndOrderFront(nil)
@@ -596,14 +609,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "chat":
             chatRequest(body)
         case "tabs":
-            let list: [[String: Any]] = tabs.map { ["tab": $0.tabId, "titel": $0.view.title ?? $0.window.title, "adresse": $0.view.url?.absoluteString ?? ""] }
+            let list: [[String: Any]] = tabs.map { ["tab": $0.tabId, "titel": $0.view.title ?? $0.title, "adresse": $0.view.url?.absoluteString ?? ""] }
             tabReply((body["id"] as? String) ?? "", ["tabs": list])
         case "tabOpen":
             chatTabOpen(body)
         case "tabRun":
             tabRun(body)
         case "focus":
-            window.makeKeyAndOrderFront(nil)
+            showRosetta()
             NSApp.activate(ignoringOtherApps: true)
         case "teamPick":
             teamPick(body)
@@ -935,8 +948,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             return
         }
         let t = WebTab(owner: self, url: u, title: host, configuration: nil)
-        addTab(t)
-        window.makeKeyAndOrderFront(nil)   // Rosetta (and the chat) stays in front
+        addTab(t, show: false)   // Rosetta (and the chat) stays in front
         tabReply(id, ["tab": t.tabId])
     }
 
@@ -1136,22 +1148,254 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let host = u.host?.lowercased() ?? ""
         if let t = tabs.first(where: { $0.site == host }) {
             t.view.load(URLRequest(url: u))
-            t.window.makeKeyAndOrderFront(nil)
+            showPage(t.tabId)
             return
         }
         addTab(WebTab(owner: self, url: u, title: title, configuration: nil))
     }
 
-    func addTab(_ t: WebTab) {
+    func addTab(_ t: WebTab, show: Bool = true) {
         tabs.append(t)
-        let host = NSApp.keyWindow?.tabbingIdentifier == "rosetta" ? NSApp.keyWindow! : window!
-        host.addTabbedWindow(t.window, ordered: .above)
-        t.window.makeKeyAndOrderFront(nil)
+        splitHost.addSubview(t.page)
+        t.page.isHidden = true
+        let b = NSButton(title: shortTitle(t.title), target: self, action: #selector(tabClicked(_:)))
+        b.setButtonType(.pushOnPushOff)
+        b.bezelStyle = .recessed
+        b.tag = t.tabId
+        b.toolTip = t.title
+        let x = NSButton(title: "×", target: self, action: #selector(tabCloseClicked(_:)))
+        x.bezelStyle = .recessed
+        x.isBordered = false
+        x.tag = t.tabId
+        x.toolTip = tr("Tab schließen (⌘W)", "Close tab (⌘W)")
+        let box = NSStackView(views: [b, x])
+        box.spacing = 0
+        tabStrip.addArrangedSubview(box)
+        tabButtons[t.tabId] = (box, b)
+        if show { showPage(t.tabId) } else { arrange() }
     }
 
-    func closed(_ t: WebTab) { tabs.removeAll { $0 === t } }
+    func closeTab(_ t: WebTab) {
+        guard tabs.contains(where: { $0 === t }) else { return }
+        tabs.removeAll { $0 === t }
+        if let entry = tabButtons.removeValue(forKey: t.tabId) { tabStrip.removeArrangedSubview(entry.box); entry.box.removeFromSuperview() }
+        t.page.removeFromSuperview()
+        t.dispose()
+        forgetPage(t.tabId)
+    }
 
-    @objc func showRosetta() { window.makeKeyAndOrderFront(nil) }
+    @objc func showRosetta() { showPage(0); window.makeKeyAndOrderFront(nil) }
+
+    // MARK: Split view (1, 2 or 4 tabs at once)
+
+    func buildSplitView(size: NSSize) -> NSView {
+        let root = NSView(frame: NSRect(origin: .zero, size: size))
+        root.autoresizesSubviews = true
+        let barHeight: CGFloat = 34
+        let bar = NSView(frame: NSRect(x: 0, y: size.height - barHeight, width: size.width, height: barHeight))
+        bar.autoresizingMask = [.width, .minYMargin]
+        bar.wantsLayer = true
+        bar.layer?.backgroundColor = NSColor(red: 0x0d / 255.0, green: 0x23 / 255.0, blue: 0x29 / 255.0, alpha: 1).cgColor
+        tabStrip = NSStackView()
+        tabStrip.orientation = .horizontal
+        tabStrip.spacing = 4
+        tabStrip.edgeInsets = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)
+        let home = NSButton(title: "Rosetta", target: self, action: #selector(tabClicked(_:)))
+        home.setButtonType(.pushOnPushOff)
+        home.bezelStyle = .recessed
+        home.tag = 0
+        tabStrip.addArrangedSubview(home)
+        tabButtons[0] = (tabStrip, home)
+        layoutControl = NSSegmentedControl(labels: ["1 Tab", "2 Tabs", "4 Tabs"], trackingMode: .selectOne, target: self, action: #selector(layoutChanged(_:)))
+        layoutControl.setToolTip(tr("Ein Tab", "One tab") + " (⌘1)", forSegment: 0)
+        layoutControl.setToolTip(tr("Zwei Tabs nebeneinander", "Two tabs side by side") + " (⌘2)", forSegment: 1)
+        layoutControl.setToolTip(tr("Vier Tabs im Raster", "Four tabs in a grid") + " (⌘4)", forSegment: 2)
+        layoutControl.sizeToFit()
+        let lw = layoutControl.frame.width
+        layoutControl.frame = NSRect(x: size.width - lw - 10, y: (barHeight - layoutControl.frame.height) / 2, width: lw, height: layoutControl.frame.height)
+        layoutControl.autoresizingMask = [.minXMargin]
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: size.width - lw - 24, height: barHeight))
+        scroll.autoresizingMask = [.width]
+        scroll.hasHorizontalScroller = false
+        scroll.drawsBackground = false
+        scroll.documentView = tabStrip
+        tabStrip.frame = NSRect(x: 0, y: 0, width: 2000, height: barHeight)
+        tabStrip.setHuggingPriority(.required, for: .horizontal)
+        bar.addSubview(scroll)
+        bar.addSubview(layoutControl)
+        root.addSubview(bar)
+        splitHost = SplitHost(frame: NSRect(x: 0, y: 0, width: size.width, height: size.height - barHeight))
+        splitHost.autoresizingMask = [.width, .height]
+        splitHost.owner = self
+        splitHost.wantsLayer = true
+        splitHost.layer?.backgroundColor = NSColor(red: 0x0d / 255.0, green: 0x23 / 255.0, blue: 0x29 / 255.0, alpha: 1).cgColor
+        splitHost.addSubview(web)
+        for _ in 0..<4 {
+            let e = NSTextField(wrappingLabelWithString: "")
+            e.alignment = .center
+            e.textColor = .secondaryLabelColor
+            e.drawsBackground = true
+            e.backgroundColor = NSColor(red: 0xf6 / 255.0, green: 0xf3 / 255.0, blue: 0xec / 255.0, alpha: 1)
+            e.isHidden = true
+            splitHost.addSubview(e)
+            emptyPanes.append(e)
+            let m = NSView()
+            m.wantsLayer = true
+            m.isHidden = true
+            splitHost.addSubview(m)
+            focusMarks.append(m)
+        }
+        root.addSubview(splitHost)
+        let saved = UserDefaults.standard.integer(forKey: "ansicht")
+        layoutCount = [1, 2, 4].contains(saved) ? saved : 1
+        // a click into a pane makes it the target for the next tab
+        _ = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] e in
+            guard let self = self, e.window === self.window, self.splitHost != nil else { return e }
+            let p = self.splitHost.convert(e.locationInWindow, from: nil)
+            for (i, r) in self.paneRects.enumerated() where r.contains(p) {
+                if let id = self.slots[i] { self.focusPage(id) }
+            }
+            return e
+        }
+        showPage(0)
+        return root
+    }
+
+    func shortTitle(_ s: String) -> String { s.count > 26 ? String(s.prefix(25)) + "…" : (s.isEmpty ? "Seite" : s) }
+
+    func pageView(_ id: Int) -> NSView? { id == 0 ? web : tabs.first(where: { $0.tabId == id })?.page }
+
+    func touch(_ id: Int) { mru.removeAll { $0 == id }; mru.insert(id, at: 0) }
+
+    /// The same rules in all three apps: a tab already on screen gets the focus; otherwise it goes into an empty pane,
+    /// else into the focused pane, but never silently over Rosetta itself (then into the pane used longest ago).
+    func showPage(_ id: Int) {
+        if let at = slots.prefix(layoutCount).firstIndex(where: { $0 == id }) {
+            focusSlot = at
+        } else {
+            var target = (0..<layoutCount).first { slots[$0] == nil }
+            if target == nil && layoutCount > 1 && slots[focusSlot] == 0 {
+                target = (0..<layoutCount).filter { slots[$0] != 0 }.max { a, b in
+                    (mru.firstIndex(of: slots[a] ?? -1) ?? 99) < (mru.firstIndex(of: slots[b] ?? -1) ?? 99) }
+            }
+            let t = target ?? focusSlot
+            slots[t] = id
+            focusSlot = t
+        }
+        touch(id)
+        arrange()
+        let responder: NSResponder? = id == 0 ? web : tabs.first(where: { $0.tabId == id })?.view
+        if let r = responder { _ = window?.makeFirstResponder(r) }
+    }
+
+    func focusPage(_ id: Int) {
+        guard let at = slots.prefix(layoutCount).firstIndex(where: { $0 == id }), at != focusSlot else { return }
+        focusSlot = at
+        touch(id)
+        arrange()
+    }
+
+    func setLayout(_ n: Int) {
+        guard [1, 2, 4].contains(n) else { return }
+        if n != layoutCount {
+            var order: [Int] = []
+            if let cur = slots[focusSlot] { order.append(cur) }
+            for i in 0..<layoutCount { if let s = slots[i], !order.contains(s) { order.append(s) } }
+            for m in mru where !order.contains(m) { order.append(m) }
+            layoutCount = n
+            slots = (0..<4).map { i -> Int? in i < n && i < order.count ? order[i] : nil }
+            focusSlot = 0
+            UserDefaults.standard.set(n, forKey: "ansicht")
+        }
+        arrange()
+    }
+
+    func forgetPage(_ id: Int) {
+        mru.removeAll { $0 == id }
+        for i in 0..<4 where slots[i] == id {
+            let shown = Set(slots.prefix(layoutCount).compactMap { $0 })
+            slots[i] = mru.first { !shown.contains($0) } ?? (layoutCount == 1 ? 0 : nil)
+        }
+        arrange()
+    }
+
+    func arrange() {
+        guard let host = splitHost else { return }
+        let r = host.bounds, gap: CGFloat = 2, mark: CGFloat = 3
+        var rects: [NSRect] = []
+        if layoutCount == 1 {
+            rects = [r]
+        } else {
+            let w1 = floor((r.width - gap) / 2), w2 = r.width - gap - w1
+            let h1 = layoutCount == 4 ? floor((r.height - gap) / 2) : r.height, h2 = r.height - gap - h1
+            rects = [NSRect(x: 0, y: 0, width: w1, height: h1), NSRect(x: w1 + gap, y: 0, width: w2, height: h1)]
+            if layoutCount == 4 {
+                rects += [NSRect(x: 0, y: h1 + gap, width: w1, height: h2), NSRect(x: w1 + gap, y: h1 + gap, width: w2, height: h2)]
+            }
+        }
+        paneRects = rects
+        for id in [0] + tabs.map({ $0.tabId }) {
+            guard let v = pageView(id) else { continue }
+            if let at = slots.prefix(layoutCount).firstIndex(where: { $0 == id }) {
+                let b = rects[at]
+                v.frame = layoutCount > 1 ? NSRect(x: b.minX, y: b.minY + mark, width: b.width, height: b.height - mark) : b
+                v.isHidden = false
+                tabButtons[id]?.button.state = .on
+            } else {
+                v.isHidden = true
+                tabButtons[id]?.button.state = .off
+            }
+        }
+        let empty = tr("Hier erscheint das nächste Tool, das du öffnest.\nOder wähle oben einen Tab.", "The next tool you open appears here.\nOr choose a tab above.")
+        for i in 0..<4 {
+            let on = i < layoutCount
+            focusMarks[i].isHidden = !(on && layoutCount > 1)
+            emptyPanes[i].isHidden = !(on && slots[i] == nil)
+            guard on else { continue }
+            focusMarks[i].frame = NSRect(x: rects[i].minX, y: rects[i].minY, width: rects[i].width, height: mark)
+            focusMarks[i].layer?.backgroundColor = (i == focusSlot ? NSColor(red: 0xd4 / 255.0, green: 0xaf / 255.0, blue: 0x37 / 255.0, alpha: 1)
+                                                     : NSColor(red: 0x0d / 255.0, green: 0x23 / 255.0, blue: 0x29 / 255.0, alpha: 1)).cgColor
+            let er = rects[i]
+            emptyPanes[i].frame = NSRect(x: er.minX, y: er.midY - 30, width: er.width, height: 60)
+            emptyPanes[i].stringValue = empty
+        }
+        layoutControl?.selectedSegment = layoutCount == 1 ? 0 : layoutCount == 2 ? 1 : 2
+        if let id = slots[focusSlot], id != 0, let t = tabs.first(where: { $0.tabId == id }) {
+            window?.title = "\(t.view.title?.isEmpty == false ? t.view.title! : t.title) · Rosetta"
+        } else {
+            window?.title = "Rosetta"
+        }
+    }
+
+    func tabTitleChanged(_ t: WebTab) {
+        if let b = tabButtons[t.tabId]?.button { b.title = shortTitle(t.title); b.toolTip = t.title }
+        if slots[focusSlot] == t.tabId { window?.title = "\(t.title) · Rosetta" }
+    }
+
+    @objc func tabClicked(_ sender: NSButton) { showPage(sender.tag) }
+    @objc func tabCloseClicked(_ sender: NSButton) { if let t = tabs.first(where: { $0.tabId == sender.tag }) { closeTab(t) } }
+    @objc func layoutChanged(_ sender: NSSegmentedControl) { setLayout([1, 2, 4][max(0, min(2, sender.selectedSegment))]) }
+    @objc func layoutOne() { setLayout(1) }
+    @objc func layoutTwo() { setLayout(2) }
+    @objc func layoutFour() { setLayout(4) }
+    @objc func closeFocusedTab() {
+        if let id = slots[focusSlot], id != 0, let t = tabs.first(where: { $0.tabId == id }) { closeTab(t) } else { NSSound.beep() }
+    }
+    @objc func nextPage() { cyclePage(1) }
+    @objc func previousPage() { cyclePage(-1) }
+    func cyclePage(_ step: Int) {
+        let order = [0] + tabs.map { $0.tabId }
+        guard order.count > 1 else { return }
+        let cur = order.firstIndex(of: slots[focusSlot] ?? 0) ?? 0
+        showPage(order[(cur + step + order.count) % order.count])
+    }
+
+    /// German or English for the few texts of the window itself, after the language chosen in Rosetta.
+    func tr(_ de: String, _ en: String) -> String {
+        guard let dir = dataDir, let d = try? Data(contentsOf: dir.appendingPathComponent("einstellungen/cockpit.json")),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return de }
+        return (o["sprache"] as? String) == "en" ? en : de
+    }
 
     // MARK: Attachments (files in anhaenge/)
 
@@ -1288,16 +1532,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let winItem = NSMenuItem()
         main.addItem(winItem)
         let win = NSMenu(title: "Fenster")
-        win.addItem(withTitle: "Tab schließen", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let closeTabItem = NSMenuItem(title: "Tab schließen", action: #selector(closeFocusedTab), keyEquivalent: "w")
+        closeTabItem.target = self
+        win.addItem(closeTabItem)
         win.addItem(withTitle: "Im Dock ablegen", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         win.addItem(.separator())
         let home = NSMenuItem(title: "Zu Rosetta", action: #selector(showRosetta), keyEquivalent: "0")
         home.target = self
         win.addItem(home)
-        let next = win.addItem(withTitle: "Nächster Tab", action: #selector(NSWindow.selectNextTab(_:)), keyEquivalent: "\t")
+        let next = NSMenuItem(title: "Nächster Tab", action: #selector(nextPage), keyEquivalent: "\t")
         next.keyEquivalentModifierMask = [.control]
-        let prev = win.addItem(withTitle: "Vorheriger Tab", action: #selector(NSWindow.selectPreviousTab(_:)), keyEquivalent: "\t")
+        next.target = self
+        win.addItem(next)
+        let prev = NSMenuItem(title: "Vorheriger Tab", action: #selector(previousPage), keyEquivalent: "\t")
         prev.keyEquivalentModifierMask = [.control, .shift]
+        prev.target = self
+        win.addItem(prev)
+        win.addItem(.separator())
+        for (label, key, sel) in [("Ansicht: 1 Tab", "1", #selector(layoutOne)), ("Ansicht: 2 Tabs nebeneinander", "2", #selector(layoutTwo)),
+                                  ("Ansicht: 4 Tabs im Raster", "4", #selector(layoutFour))] {
+            let item = NSMenuItem(title: label, action: sel, keyEquivalent: key)
+            item.target = self
+            win.addItem(item)
+        }
         winItem.submenu = win
         NSApp.windowsMenu = win
 
@@ -1359,12 +1616,41 @@ let safariUserAgent: String = {
     return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/\(version) Safari/605.1.15"
 }()
 
-/// One tool or website: a native tab of the Rosetta window with its own browser view.
-final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
-    let window: NSWindow
+/// Holds the pages of the split view. Flipped, so pane rectangles count from the top like on the other systems.
+final class SplitHost: NSView {
+    weak var owner: AppDelegate?
+    override var isFlipped: Bool { true }
+    override func resizeSubviews(withOldSize oldSize: NSSize) { owner?.arrange() }
+}
+
+/// A tab page: its small navigation bar on top, the browser view below.
+final class TabPage: NSView {
+    let bar: NSView
+    let content: NSView
+    init(bar: NSView, content: NSView) {
+        self.bar = bar
+        self.content = content
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        addSubview(bar)
+        addSubview(content)
+    }
+    required init?(coder: NSCoder) { nil }
+    override var isFlipped: Bool { true }
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        bar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 34)
+        content.frame = NSRect(x: 0, y: 34, width: bounds.width, height: max(0, bounds.height - 34))
+    }
+}
+
+/// One tool or website: a tab in Rosetta's own tab bar with its own browser view.
+final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
+    let page: TabPage
     let view: WKWebView
     let tabId: Int
     var site: String
+    var title: String
     weak var owner: AppDelegate?
     let address = NSTextField(labelWithString: "")
     var observers: [NSKeyValueObservation] = []
@@ -1385,23 +1671,17 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelega
         view = WKWebView(frame: .zero, configuration: config)
         view.customUserAgent = safariUserAgent
         site = url?.host?.lowercased() ?? ""
-        window = NSWindow(contentRect: owner.window.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                          backing: .buffered, defer: false)
+        self.title = title.isEmpty ? (site.isEmpty ? "Seite" : site) : title
+        let bar = NSStackView()
+        page = TabPage(bar: bar, content: view)
         super.init()
-        window.title = title.isEmpty ? (site.isEmpty ? "Seite" : site) : title
-        window.tabbingIdentifier = "rosetta"
-        window.tabbingMode = .preferred
-        window.isReleasedWhenClosed = false
-        window.delegate = self
-        window.contentView = view
         view.navigationDelegate = self
         view.uiDelegate = self
         view.allowsBackForwardNavigationGestures = true
 
-        let bar = NSStackView()
         bar.orientation = .horizontal
         bar.spacing = 6
-        bar.edgeInsets = NSEdgeInsets(top: 3, left: 10, bottom: 5, right: 10)
+        bar.edgeInsets = NSEdgeInsets(top: 3, left: 10, bottom: 3, right: 10)
         func button(_ label: String, _ action: Selector, _ tip: String) -> NSButton {
             let b = NSButton(title: label, target: self, action: action)
             b.bezelStyle = .texturedRounded
@@ -1419,15 +1699,11 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelega
         bar.addArrangedSubview(address)
         bar.addArrangedSubview(button("Zu Rosetta", #selector(home), "Zurück zu Rosetta (⌘0)"))
         bar.addArrangedSubview(button("Im Browser öffnen", #selector(external), "Diese Seite im Standardbrowser öffnen"))
-        bar.frame = NSRect(x: 0, y: 0, width: 900, height: 32)
-        let accessory = NSTitlebarAccessoryViewController()
-        accessory.view = bar
-        accessory.layoutAttribute = .bottom
-        window.addTitlebarAccessoryViewController(accessory)
 
         observers.append(view.observe(\.title, options: [.new]) { [weak self] v, _ in
             guard let self = self, let t = v.title, !t.isEmpty else { return }
-            self.window.title = t
+            self.title = t
+            self.owner?.tabTitleChanged(self)
         })
         observers.append(view.observe(\.url, options: [.new]) { [weak self] v, _ in
             guard let self = self, let u = v.url else { return }
@@ -1443,10 +1719,14 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelega
     @objc func home() { owner?.showRosetta() }
     @objc func external() { if let u = view.url { owner?.openSafely(u) } }
 
-    func windowWillClose(_ notification: Notification) {
+    func dispose() {
         observers.removeAll()
         view.stopLoading()
-        owner?.closed(self)
+    }
+
+    /// Dialogs of the page appear as a sheet on the Rosetta window.
+    func sheet(_ a: NSAlert, _ done: @escaping (NSApplication.ModalResponse) -> Void) {
+        if let w = owner?.window { a.beginSheetModal(for: w, completionHandler: done) } else { done(a.runModal()) }
     }
 
     /// Inside tabs only web pages load; mail, phone and app links go to macOS (with the usual safety check).
@@ -1476,7 +1756,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelega
         return t.view
     }
 
-    func webViewDidClose(_ webView: WKWebView) { window.close() }
+    func webViewDidClose(_ webView: WKWebView) { owner?.closeTab(self) }
 
     /// Like a normal browser: file upload, alert/confirm/prompt, camera and microphone (macOS asks the person first).
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
@@ -1485,7 +1765,8 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelega
         panel.canChooseFiles = true
         panel.canChooseDirectories = parameters.allowsDirectories
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-        panel.beginSheetModal(for: window) { r in completionHandler(r == .OK ? panel.urls : nil) }
+        if let w = owner?.window { panel.beginSheetModal(for: w) { r in completionHandler(r == .OK ? panel.urls : nil) } }
+        else { completionHandler(panel.runModal() == .OK ? panel.urls : nil) }
     }
 
     private func dialog(_ message: String, frame: WKFrameInfo, buttons: [String]) -> NSAlert {
@@ -1498,14 +1779,12 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelega
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
-        dialog(message, frame: frame, buttons: ["OK"]).beginSheetModal(for: window) { _ in completionHandler() }
+        sheet(dialog(message, frame: frame, buttons: ["OK"])) { _ in completionHandler() }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-        dialog(message, frame: frame, buttons: ["OK", "Abbrechen"]).beginSheetModal(for: window) { r in
-            completionHandler(r == .alertFirstButtonReturn)
-        }
+        sheet(dialog(message, frame: frame, buttons: ["OK", "Abbrechen"])) { r in completionHandler(r == .alertFirstButtonReturn) }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
@@ -1514,7 +1793,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelega
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.stringValue = defaultText ?? ""
         a.accessoryView = field
-        a.beginSheetModal(for: window) { r in completionHandler(r == .alertFirstButtonReturn ? field.stringValue : nil) }
+        sheet(a) { r in completionHandler(r == .alertFirstButtonReturn ? field.stringValue : nil) }
     }
 
     @available(macOS 12.0, *)
