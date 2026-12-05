@@ -8,6 +8,17 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Update-Schlüssel und Mac-Build (05.12.2026)
+- **Öffentlicher Update-Schlüssel eingebaut** (`pakete/update-schluessel.pub`, gleich in allen drei Apps). Kev hat ihn auf
+  dem Release-Mac erzeugt; der private Teil liegt nur dort. Damit erscheinen die automatischen Updates ab dem nächsten
+  Release in den Apps.
+- **Mac-Build repariert:** Seit `app/Update.swift` als zweite Datei kompiliert wird, war Startcode auf oberster Ebene
+  nicht mehr erlaubt. Start jetzt über `@main` (`RosettaMain`), kompiliert mit `-parse-as-library`
+  (`app/build.sh`, `app/paket.sh`).
+
+*EN: Public update key embedded (generated on the release Mac, private part stays there); Mac build fixed for two
+Swift files (`@main`, `-parse-as-library`).*
+
 ### Automatische Updates (05.12.2026, Risiko hoch, Freigabe Kev 05.12.2026)
 - **Neue Versionen anzeigen, Installieren per Klick.** Standard ist aus. Nach der Einrichtung fragt Rosetta einmal
   auf der Startseite, ob es neue Versionen anzeigen soll, und sagt dabei, was gesendet wird. Eingeschaltet fragt die

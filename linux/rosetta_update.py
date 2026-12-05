@@ -26,7 +26,7 @@ import urllib.request
 
 # Öffentlicher Rosetta-Update-Schlüssel (X9.63, unkomprimierter Punkt, Base64). Leer = Updates abgeschaltet.
 # Muss mit pakete/update-schluessel.pub, app/Update.swift und windows/app/Update.cs übereinstimmen (tests/update_test.py).
-UPDATE_KEY = ""
+UPDATE_KEY = "BFssV9KJnOKqTsvyTCk45CapNJbohtWKn9mi06FzZ2jKdf4Xzt/h7ucAk28wQxszlR9LRA2JAibxjrFLRKFJ60Y="
 REPO_URL = "https://github.com/aigambitkg/Rosetta"
 MANIFEST_URL = REPO_URL + "/releases/latest/download/rosetta-update.json"
 DOWNLOAD_PREFIX = REPO_URL + "/releases/download/"

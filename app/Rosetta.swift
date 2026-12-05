@@ -1834,8 +1834,14 @@ extension WebTab: WKDownloadDelegate {
     }
 }
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-_ = app.setActivationPolicy(.regular)
-app.run()
+// start point; the app is built from several files (with -parse-as-library), so no top-level code
+@main
+enum RosettaMain {
+    static let delegate = AppDelegate()
+    static func main() {
+        let app = NSApplication.shared
+        app.delegate = delegate
+        _ = app.setActivationPolicy(.regular)
+        app.run()
+    }
+}

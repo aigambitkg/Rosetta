@@ -10,7 +10,7 @@ import Cocoa
 import CryptoKit
 
 /// Öffentlicher Rosetta-Update-Schlüssel (Base64, 65 Byte). Leer = Updates abgeschaltet. Setzt pakete/update_signieren.py.
-let updateKey = ""
+let updateKey = "BFssV9KJnOKqTsvyTCk45CapNJbohtWKn9mi06FzZ2jKdf4Xzt/h7ucAk28wQxszlR9LRA2JAibxjrFLRKFJ60Y="
 let updateRepo = "https://github.com/aigambitkg/Rosetta"
 let updateManifestURL = updateRepo + "/releases/latest/download/rosetta-update.json"
 let updateHosts: Set<String> = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
