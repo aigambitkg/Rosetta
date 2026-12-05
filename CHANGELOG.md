@@ -8,6 +8,14 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Mac: Dateidialoge ohne veraltete Aufrufe (05.12.2026, Risiko klein)
+- Die Dateiauswahl der Mac-App (Sicherung einspielen, Datei für „KI fragen“) nutzt `allowedContentTypes` statt des
+  seit macOS 12 veralteten `allowedFileTypes`. Erlaubt sind dieselben Dateiarten. Auf dem Mac gebaut und gestartet;
+  dabei auch geprüft: Die App mit der Bestätigung über das Firmenkonto und `app/pkg.sh` bauen ohne Fehler.
+
+*EN: Mac file dialogs use `allowedContentTypes` instead of the deprecated `allowedFileTypes`; same file kinds. Mac
+build with company account confirmation and `app/pkg.sh` verified.*
+
 ### Bestätigung über das Firmenkonto und zentrale Verteilung (05.12.2026, Risiko hoch, Freigabe Kev 05.12.2026)
 - **Über Firmenkonto bestätigen (SSO, abschaltbar, aus ab Werk).** Eine Person kann einmal vom Anmeldedienst ihrer
   Firma (Microsoft Entra ID, Google Workspace oder jeder Dienst mit OpenID Connect) bestätigen lassen, dass ihr Name

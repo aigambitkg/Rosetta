@@ -13,6 +13,7 @@ import Cocoa
 import WebKit
 import Security
 import PDFKit
+import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate {
     var window: NSWindow!
@@ -474,7 +475,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         panel.message = tr("Team-Datei einlesen", "Read in a team file")
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
-        panel.allowedFileTypes = ["json"]
+        panel.allowedContentTypes = [.json]
         panel.beginSheetModal(for: window) { result in
             guard result == .OK, let u = panel.url, let data = try? Data(contentsOf: u),
                   let bundle = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -808,7 +809,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             panel.message = tr("Foto oder PDF für die KI", "Photo or PDF for the AI")
             panel.prompt = tr("Senden", "Send")
             panel.allowsMultipleSelection = false
-            panel.allowedFileTypes = Array(aiFileTypes.keys) + aiFileTypes.keys.map { $0.uppercased() }
+            panel.allowedContentTypes = aiFileTypes.keys.compactMap { UTType(filenameExtension: $0) }
             guard panel.runModal() == .OK, let url = panel.url else {
                 aiReply(id, text: nil, error: "Keine Datei gewählt."); return
             }
