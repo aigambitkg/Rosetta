@@ -137,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
-        panel.message = "Wo liegt der Ordner „rosetta-app“ (das Repo)?"
+        panel.message = tr("Wo liegt der Ordner „rosetta-app“ (das Repo)?", "Where is the folder “rosetta-app” (the repo)?")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         if panel.runModal() == .OK, let u = panel.url, valid(u) {
@@ -145,8 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             return u
         }
         let alert = NSAlert()
-        alert.messageText = "Repo nicht gefunden"
-        alert.informativeText = "Im gewählten Ordner fehlt web/rosetta.html."
+        alert.messageText = tr("Repo nicht gefunden", "Repo not found")
+        alert.informativeText = tr("Im gewählten Ordner fehlt web/rosetta.html.", "The chosen folder has no web/rosetta.html.")
         alert.runModal()
         return nil
     }
@@ -254,10 +254,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let oldURL = URL(fileURLWithPath: old)
         if !sameFiles(oldURL, dataDir) { toast("Im alten Ordner gibt es Dateien, die im neuen fehlen. Er bleibt erhalten."); return }
         let alert = NSAlert()
-        alert.messageText = "Alten Datenordner löschen?"
-        alert.informativeText = old + "\n\nAlle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie in seinem Papierkorb behalten."
-        alert.addButton(withTitle: "Löschen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.messageText = tr("Alten Datenordner löschen?", "Delete the old data folder?")
+        alert.informativeText = old + "\n\n" + tr("Alle Dateien sind geprüft im neuen Ordner. Der Abgleichdienst kann noch eine Kopie in seinem Papierkorb behalten.",
+                                                  "All files are checked and in the new folder. The sync service may still keep a copy in its trash.")
+        alert.addButton(withTitle: tr("Löschen", "Delete"))
+        alert.addButton(withTitle: tr("Abbrechen", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             try FileManager.default.removeItem(at: oldURL)
@@ -306,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func loadPage() {
+        applyLanguage()
         let ucc = web.configuration.userContentController
         ucc.removeAllUserScripts()
         lastSent = Date()
@@ -409,7 +411,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func teamPick(_ body: [String: Any]) {
         let publish = (body["mode"] as? String) == "publish"
         let panel = NSOpenPanel()
-        panel.message = publish ? "Ordner für den Team-Standard wählen (z. B. in OneDrive oder Google Drive)" : "Geteilten Ordner des Teams wählen"
+        panel.message = publish ? tr("Ordner für den Team-Standard wählen (z. B. in OneDrive oder Google Drive)", "Choose the folder for the team standard (e.g. in OneDrive or Google Drive)")
+            : tr("Geteilten Ordner des Teams wählen", "Choose the team's shared folder")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = publish
@@ -468,7 +471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func teamImport() {
         let panel = NSOpenPanel()
-        panel.message = "Team-Datei einlesen"
+        panel.message = tr("Team-Datei einlesen", "Read in a team file")
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.allowedFileTypes = ["json"]
@@ -802,8 +805,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         var ftype = ""
         if (body["file"] as? String) == "pick" {
             let panel = NSOpenPanel()
-            panel.message = "Foto oder PDF für die KI"
-            panel.prompt = "Senden"
+            panel.message = tr("Foto oder PDF für die KI", "Photo or PDF for the AI")
+            panel.prompt = tr("Senden", "Send")
             panel.allowsMultipleSelection = false
             panel.allowedFileTypes = Array(aiFileTypes.keys) + aiFileTypes.keys.map { $0.uppercased() }
             guard panel.runModal() == .OK, let url = panel.url else {
@@ -912,7 +915,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                     let blocks = (obj["content"] as? [[String: Any]]) ?? []
                     var t = blocks.filter { ($0["type"] as? String) == "text" }.compactMap { $0["text"] as? String }.joined()
                         .trimmingCharacters(in: .whitespacesAndNewlines)
-                    if (obj["stop_reason"] as? String) == "max_tokens" { t += "\n\n[Antwort gekürzt]" }
+                    if (obj["stop_reason"] as? String) == "max_tokens" { t += "\n\n" + self.tr("[Antwort gekürzt]", "[Answer cut short]") }
                     text = t
                 }
             } else {
@@ -1111,10 +1114,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         if confirmedSchemes.contains(scheme) { NSWorkspace.shared.open(url); return }
         let alert = NSAlert()
-        alert.messageText = "Anderes Programm öffnen?"
-        alert.informativeText = "Der Link „\(String(url.absoluteString.prefix(140)))“ öffnet ein Programm auf diesem Mac. Nur öffnen, wenn du dem Link vertraust."
-        alert.addButton(withTitle: "Öffnen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.messageText = tr("Anderes Programm öffnen?", "Open another program?")
+        let shown = String(url.absoluteString.prefix(140))
+        alert.informativeText = tr("Der Link „\(shown)“ öffnet ein Programm auf diesem Mac. Nur öffnen, wenn du dem Link vertraust.",
+                                   "The link “\(shown)” opens a program on this Mac. Only open it if you trust the link.")
+        alert.addButton(withTitle: tr("Öffnen", "Open"))
+        alert.addButton(withTitle: tr("Abbrechen", "Cancel"))
         alert.beginSheetModal(for: window) { response in
             if response == .alertFirstButtonReturn {
                 self.confirmedSchemes.insert(scheme)
@@ -1266,7 +1271,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         return root
     }
 
-    func shortTitle(_ s: String) -> String { s.count > 26 ? String(s.prefix(25)) + "…" : (s.isEmpty ? "Seite" : s) }
+    func shortTitle(_ s: String) -> String { s.count > 26 ? String(s.prefix(25)) + "…" : (s.isEmpty ? tr("Seite", "Page") : s) }
 
     func pageView(_ id: Int) -> NSView? { id == 0 ? web : tabs.first(where: { $0.tabId == id })?.page }
 
@@ -1395,11 +1400,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         showPage(order[(cur + step + order.count) % order.count])
     }
 
-    /// German or English for the few texts of the window itself, after the language chosen in Rosetta.
-    func tr(_ de: String, _ en: String) -> String {
-        guard let dir = dataDir, let d = try? Data(contentsOf: dir.appendingPathComponent("einstellungen/cockpit.json")),
-              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return de }
-        return (o["sprache"] as? String) == "en" ? en : de
+    /// German or English for the texts of the window itself (menus, dialogs, tab bar), after the language chosen in Rosetta.
+    func tr(_ de: String, _ en: String) -> String { language() == "en" ? en : de }
+
+    /// Same order as the page (sprache.js): the choice in the data folder, German for a folder set up before there was a choice,
+    /// otherwise (first start) the language of the system.
+    func language() -> String {
+        if let dir = dataDir {
+            if let d = try? Data(contentsOf: dir.appendingPathComponent("einstellungen/cockpit.json")),
+               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+               let s = o["sprache"] as? String, s == "en" || s == "de" { return s }
+            if FileManager.default.fileExists(atPath: dir.appendingPathComponent("einstellungen/start.json").path) { return "de" }
+        }
+        return (Locale.preferredLanguages.first ?? "de").lowercased().hasPrefix("de") ? "de" : "en"
+    }
+
+    /// Menus, tooltips and the bars of open tabs in the current language. Runs with every (re)load of the page:
+    /// Rosetta reloads after the person picks another language.
+    func applyLanguage() {
+        buildMenu()
+        guard layoutControl != nil else { return }
+        layoutControl.setToolTip(tr("Ein Tab", "One tab") + " (⌘1)", forSegment: 0)
+        layoutControl.setToolTip(tr("Zwei Tabs nebeneinander", "Two tabs side by side") + " (⌘2)", forSegment: 1)
+        layoutControl.setToolTip(tr("Vier Tabs im Raster", "Four tabs in a grid") + " (⌘4)", forSegment: 2)
+        for t in tabs {
+            t.applyLanguage()
+            (tabButtons[t.tabId]?.box.views.last as? NSButton)?.toolTip = tr("Tab schließen (⌘W)", "Close tab (⌘W)")
+        }
     }
 
     // MARK: Attachments (files in anhaenge/)
@@ -1437,7 +1464,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func attachPick(_ id: String) {
         let panel = NSOpenPanel()
-        panel.message = "Datei anhängen"
+        panel.message = tr("Datei anhängen", "Attach a file")
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.beginSheetModal(for: window) { result in
@@ -1493,69 +1520,70 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let appItem = NSMenuItem()
         main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Über Rosetta", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: tr("Über Rosetta", "About Rosetta"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Rosetta ausblenden", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: "Rosetta beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: tr("Rosetta ausblenden", "Hide Rosetta"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: tr("Rosetta beenden", "Quit Rosetta"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let fileItem = NSMenuItem()
         main.addItem(fileItem)
-        let fileMenu = NSMenu(title: "Ablage")
-        let reveal = NSMenuItem(title: "Datenordner im Finder zeigen", action: #selector(revealData), keyEquivalent: "o")
+        let fileMenu = NSMenu(title: tr("Ablage", "File"))
+        let reveal = NSMenuItem(title: tr("Datenordner im Finder zeigen", "Show Data Folder in Finder"), action: #selector(revealData), keyEquivalent: "o")
         reveal.target = self
         fileMenu.addItem(reveal)
-        let choose = NSMenuItem(title: "Datenordner wählen …", action: #selector(chooseData), keyEquivalent: "")
+        let choose = NSMenuItem(title: tr("Datenordner wählen …", "Choose Data Folder …"), action: #selector(chooseData), keyEquivalent: "")
         choose.target = self
         fileMenu.addItem(choose)
         fileMenu.addItem(.separator())
-        let showRepo = NSMenuItem(title: "Repo-Ordner im Finder zeigen", action: #selector(revealRepo), keyEquivalent: "")
+        let showRepo = NSMenuItem(title: tr("Repo-Ordner im Finder zeigen", "Show Repo Folder in Finder"), action: #selector(revealRepo), keyEquivalent: "")
         showRepo.target = self
         fileMenu.addItem(showRepo)
-        let pickRepo = NSMenuItem(title: "Repo-Ordner wählen …", action: #selector(chooseRepo), keyEquivalent: "")
+        let pickRepo = NSMenuItem(title: tr("Repo-Ordner wählen …", "Choose Repo Folder …"), action: #selector(chooseRepo), keyEquivalent: "")
         pickRepo.target = self
         fileMenu.addItem(pickRepo)
         fileMenu.addItem(.separator())
-        let reload = NSMenuItem(title: "Neu einlesen", action: #selector(reloadAll), keyEquivalent: "r")
+        let reload = NSMenuItem(title: tr("Neu einlesen", "Reload"), action: #selector(reloadAll), keyEquivalent: "r")
         reload.target = self
         fileMenu.addItem(reload)
         fileItem.submenu = fileMenu
 
         let editItem = NSMenuItem()
         main.addItem(editItem)
-        let edit = NSMenu(title: "Bearbeiten")
-        edit.addItem(withTitle: "Widerrufen", action: Selector(("undo:")), keyEquivalent: "z")
-        let redo = edit.addItem(withTitle: "Wiederholen", action: Selector(("redo:")), keyEquivalent: "z")
+        let edit = NSMenu(title: tr("Bearbeiten", "Edit"))
+        edit.addItem(withTitle: tr("Widerrufen", "Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = edit.addItem(withTitle: tr("Wiederholen", "Redo"), action: Selector(("redo:")), keyEquivalent: "z")
         redo.keyEquivalentModifierMask = [.command, .shift]
         edit.addItem(.separator())
-        edit.addItem(withTitle: "Ausschneiden", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Kopieren", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Einsetzen", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Alles auswählen", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: tr("Ausschneiden", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: tr("Kopieren", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: tr("Einsetzen", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: tr("Alles auswählen", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
 
         let winItem = NSMenuItem()
         main.addItem(winItem)
-        let win = NSMenu(title: "Fenster")
-        let closeTabItem = NSMenuItem(title: "Tab schließen", action: #selector(closeFocusedTab), keyEquivalent: "w")
+        let win = NSMenu(title: tr("Fenster", "Window"))
+        let closeTabItem = NSMenuItem(title: tr("Tab schließen", "Close Tab"), action: #selector(closeFocusedTab), keyEquivalent: "w")
         closeTabItem.target = self
         win.addItem(closeTabItem)
-        win.addItem(withTitle: "Im Dock ablegen", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        win.addItem(withTitle: tr("Im Dock ablegen", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         win.addItem(.separator())
-        let home = NSMenuItem(title: "Zu Rosetta", action: #selector(showRosetta), keyEquivalent: "0")
+        let home = NSMenuItem(title: tr("Zu Rosetta", "Go to Rosetta"), action: #selector(showRosetta), keyEquivalent: "0")
         home.target = self
         win.addItem(home)
-        let next = NSMenuItem(title: "Nächster Tab", action: #selector(nextPage), keyEquivalent: "\t")
+        let next = NSMenuItem(title: tr("Nächster Tab", "Next Tab"), action: #selector(nextPage), keyEquivalent: "\t")
         next.keyEquivalentModifierMask = [.control]
         next.target = self
         win.addItem(next)
-        let prev = NSMenuItem(title: "Vorheriger Tab", action: #selector(previousPage), keyEquivalent: "\t")
+        let prev = NSMenuItem(title: tr("Vorheriger Tab", "Previous Tab"), action: #selector(previousPage), keyEquivalent: "\t")
         prev.keyEquivalentModifierMask = [.control, .shift]
         prev.target = self
         win.addItem(prev)
         win.addItem(.separator())
-        for (label, key, sel) in [("Ansicht: 1 Tab", "1", #selector(layoutOne)), ("Ansicht: 2 Tabs nebeneinander", "2", #selector(layoutTwo)),
-                                  ("Ansicht: 4 Tabs im Raster", "4", #selector(layoutFour))] {
+        for (label, key, sel) in [(tr("Ansicht: 1 Tab", "View: 1 Tab"), "1", #selector(layoutOne)),
+                                  (tr("Ansicht: 2 Tabs nebeneinander", "View: 2 Tabs Side by Side"), "2", #selector(layoutTwo)),
+                                  (tr("Ansicht: 4 Tabs im Raster", "View: 4 Tabs in a Grid"), "4", #selector(layoutFour))] {
             let item = NSMenuItem(title: label, action: sel, keyEquivalent: key)
             item.target = self
             win.addItem(item)
@@ -1570,7 +1598,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     @objc func chooseData() {
         let panel = NSOpenPanel()
-        panel.message = "Datenordner für Rosetta wählen"
+        panel.message = tr("Datenordner für Rosetta wählen", "Choose the data folder for Rosetta")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
@@ -1590,7 +1618,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     /// Points the app to another copy of the repo (e.g. a freshly downloaded one) without rebuilding.
     @objc func chooseRepo() {
         let panel = NSOpenPanel()
-        panel.message = "Repo-Ordner „rosetta-app“ wählen (enthält web/rosetta.html)"
+        panel.message = tr("Repo-Ordner „rosetta-app“ wählen (enthält web/rosetta.html)", "Choose the repo folder “rosetta-app” (contains web/rosetta.html)")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.beginSheetModal(for: window) { result in
@@ -1659,6 +1687,14 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     weak var owner: AppDelegate?
     let address = NSTextField(labelWithString: "")
     var observers: [NSKeyValueObservation] = []
+    /// buttons of the bar with their German and English label and tooltip
+    var barTexts: [(button: NSButton, de: String, en: String, tipDe: String, tipEn: String)] = []
+
+    func tr(_ de: String, _ en: String) -> String { owner?.tr(de, en) ?? de }
+
+    func applyLanguage() {
+        for x in barTexts { x.button.title = tr(x.de, x.en); x.button.toolTip = tr(x.tipDe, x.tipEn) }
+    }
 
     init(owner: AppDelegate, url: URL?, title: String, configuration: WKWebViewConfiguration?) {
         self.owner = owner
@@ -1676,7 +1712,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         view = WKWebView(frame: .zero, configuration: config)
         view.customUserAgent = safariUserAgent
         site = url?.host?.lowercased() ?? ""
-        self.title = title.isEmpty ? (site.isEmpty ? "Seite" : site) : title
+        self.title = title.isEmpty ? (site.isEmpty ? owner.tr("Seite", "Page") : site) : title
         let bar = NSStackView()
         page = TabPage(bar: bar, content: view)
         super.init()
@@ -1687,10 +1723,10 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         bar.orientation = .horizontal
         bar.spacing = 6
         bar.edgeInsets = NSEdgeInsets(top: 3, left: 10, bottom: 3, right: 10)
-        func button(_ label: String, _ action: Selector, _ tip: String) -> NSButton {
-            let b = NSButton(title: label, target: self, action: action)
+        func button(_ de: String, _ en: String, _ action: Selector, _ tipDe: String, _ tipEn: String) -> NSButton {
+            let b = NSButton(title: de, target: self, action: action)
             b.bezelStyle = .texturedRounded
-            b.toolTip = tip
+            barTexts.append((b, de, en, tipDe, tipEn))
             return b
         }
         address.lineBreakMode = .byTruncatingMiddle
@@ -1698,12 +1734,13 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         address.isSelectable = true
         address.stringValue = url?.absoluteString ?? ""
         address.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        bar.addArrangedSubview(button("‹", #selector(goBack), "Zurück"))
-        bar.addArrangedSubview(button("›", #selector(goForward), "Vor"))
-        bar.addArrangedSubview(button("↻", #selector(reload), "Neu laden"))
+        bar.addArrangedSubview(button("‹", "‹", #selector(goBack), "Zurück", "Back"))
+        bar.addArrangedSubview(button("›", "›", #selector(goForward), "Vor", "Forward"))
+        bar.addArrangedSubview(button("↻", "↻", #selector(reload), "Neu laden", "Reload"))
         bar.addArrangedSubview(address)
-        bar.addArrangedSubview(button("Zu Rosetta", #selector(home), "Zurück zu Rosetta (⌘0)"))
-        bar.addArrangedSubview(button("Im Browser öffnen", #selector(external), "Diese Seite im Standardbrowser öffnen"))
+        bar.addArrangedSubview(button("Zu Rosetta", "Go to Rosetta", #selector(home), "Zurück zu Rosetta (⌘0)", "Back to Rosetta (⌘0)"))
+        bar.addArrangedSubview(button("Im Browser öffnen", "Open in Browser", #selector(external), "Diese Seite im Standardbrowser öffnen", "Open this page in the default browser"))
+        applyLanguage()
 
         observers.append(view.observe(\.title, options: [.new]) { [weak self] v, _ in
             guard let self = self, let t = v.title, !t.isEmpty else { return }
@@ -1756,7 +1793,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard let owner = owner else { return nil }
-        let t = WebTab(owner: owner, url: nil, title: "Anmeldung", configuration: configuration)
+        let t = WebTab(owner: owner, url: nil, title: owner.tr("Anmeldung", "Sign-in"), configuration: configuration)
         owner.addTab(t)
         return t.view
     }
@@ -1789,12 +1826,12 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-        sheet(dialog(message, frame: frame, buttons: ["OK", "Abbrechen"])) { r in completionHandler(r == .alertFirstButtonReturn) }
+        sheet(dialog(message, frame: frame, buttons: ["OK", tr("Abbrechen", "Cancel")])) { r in completionHandler(r == .alertFirstButtonReturn) }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
-        let a = dialog(prompt, frame: frame, buttons: ["OK", "Abbrechen"])
+        let a = dialog(prompt, frame: frame, buttons: ["OK", tr("Abbrechen", "Cancel")])
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.stringValue = defaultText ?? ""
         a.accessoryView = field

@@ -266,4 +266,20 @@ module.exports = async function () {
     ok((await text(p, "#auditBody")).includes("Identity confirmed through company account"), "Art nicht übersetzt");
     eq(p.errors, []);
   });
+
+  await test("Englisch: Meldungen der App (keine Verbindung, Fehler des Anmeldedienstes, Abbruch) erscheinen auf Englisch", async () => {
+    const p = await open({ lang: "en", features: FEAT, sso: POL });
+    for (const [de, en] of [
+      ["Keine Verbindung zum Anmeldedienst (login.firma.example): timed out", "No connection to the sign-in service (login.firma.example): timed out"],
+      ["Keine Verbindung zum Anmeldedienst (login.firma.example).", "No connection to the sign-in service (login.firma.example)."],
+      ["Der Anmeldedienst (login.firma.example) antwortet mit Fehler 400. invalid_client", "The sign-in service (login.firma.example) answers with error 400. invalid_client"],
+      ["Der Anmeldedienst hat die Anmeldung nicht abgeschlossen (access_denied).", "The sign-in service did not complete the sign-in (access_denied)."],
+      ["Die Anmeldung wurde nicht innerhalb von fünf Minuten abgeschlossen.", "The sign-in was not completed within five minutes."]]) {
+      await start(p);
+      await answer(p, { status: "fehler", fehler: de });
+      const t = await text(p, "#toast");
+      ok(t.includes("Not confirmed: " + en), "Meldung: " + t);
+    }
+    eq(p.errors, []);
+  });
 };

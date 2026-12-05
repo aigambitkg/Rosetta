@@ -131,7 +131,7 @@ async function ssoDone(s){
   const run=ssoRun;if(!run)return;
   if(s.status==="offen")return;
   ssoRun=null;
-  if(s.status!=="ok"){ssoRefresh();toast(L("Nicht bestätigt: ","Not confirmed: ")+(str(s.fehler)||L("Anmeldung nicht abgeschlossen.","Sign-in not completed.")));return;}
+  if(s.status!=="ok"){ssoRefresh();toast(L("Nicht bestätigt: ","Not confirmed: ")+(tUI(str(s.fehler))||L("Anmeldung nicht abgeschlossen.","Sign-in not completed.")));return;}
   if(!auditKey||auditKey.code!==run.code){ssoRefresh();toast(L("Nicht bestätigt: Der persönliche Schlüssel hat sich währenddessen geändert.","Not confirmed: the personal key changed in the meantime."));return;}
   const r=await ssoCheck(s.token,s.jwk,{aussteller:run.cfg.aussteller,clientId:run.cfg.clientId,domain:run.cfg.domain,nonce:run.nonce,at:Date.now()});
   if(!r.ok){ssoRefresh();toast(L("Nicht bestätigt: ","Not confirmed: ")+r.why);return;}
@@ -194,7 +194,7 @@ window.__appSso=s=>{
   if(!s||typeof s!=="object"||!SSO_APP)return;
   if(s.art==="schluessel"){
     if(s.status==="ok"&&Array.isArray(s.schluessel))ssoIdpKeys=s.schluessel.filter(k=>k&&k.kty==="RSA"&&k.n&&k.e).slice(0,50);
-    if(ssoKeysWait)ssoKeysWait(s.status==="ok"?{ok:true}:{ok:false,why:str(s.fehler)||L("Abfrage nicht möglich.","Request failed.")});
+    if(ssoKeysWait)ssoKeysWait(s.status==="ok"?{ok:true}:{ok:false,why:tUI(str(s.fehler))||L("Abfrage nicht möglich.","Request failed.")});
     return;
   }
   if(s.art==="anmeldung")ssoDone(s);
