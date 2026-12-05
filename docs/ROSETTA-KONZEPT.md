@@ -271,3 +271,11 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 2. ~~**Team-Standards verteilen**~~ ✓ umgesetzt in 2026.12.01.5 als signierter Team-Standard im geteilten Ordner (Rollen Gestalten und Nutzen).
 3. **Auslöser:** Abläufe zu festen Zeiten vorschlagen („Jeden Freitag: Wochenabschluss“), weiterhin mit Start per Klick.
 4. **Bedingungen:** einfache Verzweigung „wenn Feld X = Y, Schritt überspringen“.
+
+## Stand Firmenkonto und Verteilung (05.12.2026, noch nicht veröffentlicht)
+
+- **SSO als Identitätsnachweis, nicht als Anmeldung:** optional, aus ab Werk, per Richtlinie abschaltbar. Der
+  Anmeldedienst der Firma bestätigt den Namen im Freigabe-Protokoll, gebunden an den persönlichen Schlüssel.
+  „Lokal, ohne Server und Konto“ bleibt gültig.
+- **MDM-Verteilung:** einheitliche Richtlinien und Vorlagen für Windows, Mac und Linux, siehe [`VERTEILUNG.md`](VERTEILUNG.md).
+- **Offen:** Probe mit echten Mandanten, signierte Installer.

@@ -1821,6 +1821,18 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
           <div><button class="btn small primary" type="button" id="updInstall">Installieren</button></div>
         </div>
       </div>
+      <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="ssoBox" hidden>Firmenkonto (SSO)
+        <span class="hint" style="margin:0;font-weight:400">Für die IT oder die Person, die den Team-Standard gestaltet. Ist hier der Anmeldedienst der Firma hinterlegt, kann jede Person ihren Namen im Freigabe-Protokoll einmal über ihr Firmenkonto bestätigen lassen. Rosetta verbindet sich nur nach Klick und nur mit diesem Anmeldedienst. Zum Arbeiten ist keine Anmeldung nötig.</span>
+        <label class="f" style="max-width:520px;font-weight:400">Adresse des Anmeldedienstes<input class="field" id="ssoIssuer" type="url" autocomplete="off" spellcheck="false" placeholder="https://login.microsoftonline.com/Verzeichnis-ID/v2.0" data-no-i18n></label>
+        <label class="f" style="max-width:520px;font-weight:400">Client-ID<input class="field" id="ssoClient" type="text" autocomplete="off" spellcheck="false" data-no-i18n></label>
+        <label class="f" style="max-width:520px;font-weight:400">Firmen-Domain (bei Google Workspace Pflicht)<input class="field" id="ssoDomain" type="text" autocomplete="off" spellcheck="false" placeholder="firma.de" data-no-i18n></label>
+        <details id="ssoMore" style="font-weight:400"><summary>Weitere Angaben, falls der Anmeldedienst sie verlangt</summary>
+          <label class="f" style="max-width:520px;margin-top:8px">Client-Geheimnis<input class="field" id="ssoSecret" type="text" autocomplete="off" spellcheck="false" data-no-i18n></label>
+          <label class="f" style="max-width:200px">Fester Port für die Rückgabe<input class="field" id="ssoPort" type="number" min="1024" max="65535" data-no-i18n></label>
+        </details>
+        <span class="hint" style="margin:0;font-weight:400" id="ssoState"></span>
+        <div><button class="btn small" type="button" id="ssoSave">Speichern</button></div>
+      </div>
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="kiBox">KI-Zugriff (MCP)
         <span class="hint" style="margin:0;font-weight:400">Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:</span>
         <label class="ki-row"><input type="checkbox" id="kiTasks"> <span>Aufgaben lesen und neue vorschlagen</span></label>
@@ -2118,6 +2130,7 @@ window.ROSETTA_EN={
 "Achtung: {}": "Warning: {}",
 "Adresse": "Address",
 "Adresse der Unterseite": "Subpage address",
+"Adresse des Anmeldedienstes": "Address of the sign-in service",
 "Adresse eingeben": "Enter address",
 "Adresse fehlt": "Address missing",
 "Adresse hinterlegen": "Add address",
@@ -2202,6 +2215,7 @@ window.ROSETTA_EN={
 "Anhänge liest die KI nur, wenn du sie einzeln freigibst (Knopf „KI“ an der Datei). Meine Angaben, Tabellen und Abwesenheiten bleiben immer gesperrt.": "The AI reads attachments only if you release them one by one (“AI” button on the file). My details, tables and absences always stay locked.",
 "Anklicken genügt, die Adressen sind schon eingetragen.": "Just click, the addresses are already filled in.",
 "Anliegen": "Request",
+"Anmeldung abgebrochen.": "Sign-in cancelled.",
 "Anordnen …": "Arrange …",
 "Ansehen": "View",
 "Ansehen und starten": "View and start",
@@ -2320,6 +2334,7 @@ window.ROSETTA_EN={
 "Bitte bei jeder Unterseite Name und Adresse eintragen": "Please enter a name and address for every subpage",
 "Bitte den Namen des lokalen Modells eintragen.": "Please enter the name of the local model.",
 "Bitte den Schlüssel einfügen": "Please paste the key",
+"Bitte die Adresse mit der Verzeichnis-ID der Firma angeben, nicht „common“ oder „organizations“ (Beispiel: https://login.microsoftonline.com/<Verzeichnis-ID>/v2.0).": "Please enter the address with the company's directory ID, not \"common\" or \"organizations\" (example: https://login.microsoftonline.com/<directory ID>/v2.0).",
 "Bitte die Prüfung vervollständigen oder auf „Nein, eine Person hakt ab“ stellen.": "Please complete the check or set it to “No, a person ticks it off”.",
 "Bitte ein Datum für den Beginn wählen": "Please choose a start date",
 "Bitte ein Foto (JPG, PNG, GIF, WEBP) oder ein PDF wählen.": "Please choose a photo (JPG, PNG, GIF, WEBP) or a PDF.",
@@ -2369,6 +2384,8 @@ window.ROSETTA_EN={
 "Claude Opus 5.5 (empfohlen)": "Claude Opus 5.5 (recommended)",
 "Claude von Anthropic": "Claude by Anthropic",
 "Claude über mein Abo oder meinen Schlüssel": "Claude via my subscription or my key",
+"Client-Geheimnis": "Client secret",
+"Client-ID": "Client ID",
 "Code": "Code",
 "Code für dein Team:": "Code for your team:",
 "Compliance-Paket": "Compliance pack",
@@ -2381,6 +2398,7 @@ window.ROSETTA_EN={
 "Darstellung": "Appearance",
 "Das Archiv ist bereits leer": "The archive is already empty",
 "Das Archiv ist bereits leer.": "The archive is already empty.",
+"Das Client-Geheimnis ist ungültig.": "The client secret is invalid.",
 "Das Feld „{}“ gibt es in diesem Ablauf nicht.": "The field “{}” does not exist in this workflow.",
 "Das Freigabe-Protokoll zeigt, wer wann was freigegeben hat. Export als PDF oder Tabelle, mit Prüfung auf Veränderungen.": "The approval log shows who approved what and when. Export as PDF or table, checked for changes.",
 "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen.": "The conversation is too long. Please start with “New”.",
@@ -2454,8 +2472,16 @@ window.ROSETTA_EN={
 "Der Ablauf ist noch ein Entwurf.": "The workflow is still a draft.",
 "Der Ablauf ist noch ein Vorschlag. Bitte zuerst prüfen und freigeben.": "The workflow is still a suggestion. Please check and approve it first.",
 "Der Ablauf ist so noch nicht gültig. Bitte korrigieren:": "The workflow is not valid yet. Please fix:",
+"Der Anmeldedienst ({}) antwortet mit Fehler {*}": "The sign-in service ({}) answers with error {*}",
+"Der Anmeldedienst hat die Anmeldung nicht abgeschlossen{*}": "The sign-in service did not complete the sign-in{*}",
+"Der Anmeldedienst hat keine Bestätigung (ID-Token) geliefert.": "The sign-in service delivered no confirmation (ID token).",
+"Der Anmeldedienst leitet an eine andere Adresse weiter. Abgebrochen.": "The sign-in service redirects to another address. Cancelled.",
+"Der Anmeldedienst nennt eine Adresse ohne https. Abgebrochen.": "The sign-in service names an address without https. Cancelled.",
+"Der Anmeldedienst nennt keine nutzbaren Schlüssel.": "The sign-in service names no usable keys.",
+"Der Anmeldedienst nennt keinen Schlüssel, der zur Bestätigung passt.": "The sign-in service names no key that matches the confirmation.",
 "Der Baukasten wird groß. Sehr große Tabellen besser herunterladen und hier ausdünnen, damit das Speichern im Konto sicher klappt.": "The toolkit is getting large. Better download very large tables and thin them out here so saving to the account works reliably.",
 "Der Browser braucht nach dem Neustart einmal deine Bestätigung. Bis dahin liegen Änderungen nur im Browser.": "After a restart the browser needs your confirmation once. Until then changes stay in the browser only.",
+"Der Browser ließ sich nicht öffnen.": "The browser could not be opened.",
 "Der Chat darf an Anthropic senden, wenn du es im Chat auswählst.": "The chat may send to Anthropic if you choose it in the chat.",
 "Der Chat nutzt nur noch das lokale Modell.": "The chat now only uses the local model.",
 "Der Chat wird nicht gespeichert.": "The chat is not saved.",
@@ -2465,6 +2491,7 @@ window.ROSETTA_EN={
 "Der Name darf nicht leer sein": "The name must not be empty",
 "Der Name „{}“ wird schon in Schritt {} vergeben.": "The name “{}” is already used in step {}.",
 "Der Ordner konnte nicht verbunden werden": "The folder could not be connected",
+"Der Port für die Rückgabe muss zwischen 1024 und 65535 liegen.": "The port for the return must be between 1024 and 65535.",
 "Der Schlüssel liegt im Schlüsselbund deines Systems, nie im Datenordner. Jede Anfrage wird ohne Inhalte in": "The key is stored in your system keychain, never in the data folder. Every request is logged without content in",
 "Der Schlüssel wurde abgelehnt.": "The key was rejected.",
 "Der Schlüssel wurde abgelehnt. ({*})": "The key was rejected. ({*})",
@@ -2482,6 +2509,7 @@ window.ROSETTA_EN={
 "Der jetzige Stand wird vorher selbst als Version gesichert, du kannst also jederzeit zurück.": "The current state is saved as a version first, so you can always go back.",
 "Der neue Ordner liegt im alten Ordner.": "The new folder is inside the old folder.",
 "Der neue Ordner wird ebenfalls abgeglichen ({}).": "The new folder is synced as well ({}).",
+"Der persönliche Schlüssel fehlt. Ohne ihn ist keine Bestätigung möglich.": "The personal key is missing. No confirmation is possible without it.",
 "Desktop-App öffnen": "Open desktop app",
 "Desktop-App-Link": "Desktop app link",
 "Desktop-HUD getrennt": "Desktop HUD disconnected",
@@ -2490,13 +2518,23 @@ window.ROSETTA_EN={
 "Desktop-HUD wird wieder versorgt": "Desktop HUD is being fed again",
 "Details": "Details",
 "Die 5 Fragen vom ersten Start": "The 5 questions from the first start",
+"Die Abfrage ist fehlgeschlagen.": "The request failed.",
+"Die Adresse des Anmeldedienstes muss mit https:// beginnen und darf keine Zusätze enthalten.": "The address of the sign-in service must start with https:// and must not contain additions.",
 "Die Adresse muss mit https:// oder http:// beginnen.": "The address must start with https:// or http://.",
 "Die Adresse von „{}“ ist ungültig oder aus Sicherheitsgründen gesperrt.": "The address of “{}” is invalid or blocked for security reasons.",
 "Die Angaben zur Datei in der Update-Datei sind ungültig.": "The file details in the update file are invalid.",
+"Die Anmeldung ist fehlgeschlagen.": "The sign-in failed.",
+"Die Anmeldung mit dem Firmenkonto ist von der Verwaltung abgeschaltet.": "Sign-in with the company account has been switched off by your administrator.",
+"Die Anmeldung wurde nicht innerhalb von fünf Minuten abgeschlossen.": "The sign-in was not completed within five minutes.",
+"Die Anmeldung wurde nicht vorbereitet.": "The sign-in was not prepared.",
+"Die Antwort des Anmeldedienstes ist nicht lesbar.": "The answer of the sign-in service cannot be read.",
+"Die Antwort des Anmeldedienstes ist zu groß.": "The answer of the sign-in service is too large.",
 "Die Antwort ist danach als Feld nutzbar": "The answer can be used as a field afterwards",
 "Die App nutzt ihre eingebaute Kopie, weil sie im Repo-Ordner keine web/cockpit.html gefunden hat. Bitte im Repo „bash app/build.sh“ ausführen.": "The app uses its built-in copy because it found no web/cockpit.html in the repo folder. Please run “bash app/build.sh” in the repo.",
 "Die Aufgabe war leer": "The task was empty",
+"Die Bestätigung nutzt ein Signaturverfahren, das Rosetta nicht annimmt (erwartet RS256).": "The confirmation uses a signature method Rosetta does not accept (expected RS256).",
 "Die Bezeichnung darf nicht leer sein": "The name must not be empty",
+"Die Client-ID ist ungültig.": "The client ID is invalid.",
 "Die Datei ist größer als 20 MB.": "The file is larger than 20 MB.",
 "Die Datei ist größer als 50 MB.": "The file is larger than 50 MB.",
 "Die Datei ist größer als angekündigt. Abgebrochen.": "The file is larger than announced. Cancelled.",
@@ -2515,6 +2553,7 @@ window.ROSETTA_EN={
 "Die E-Mail „{}“ enthält nicht „{}“.": "The email “{}” does not contain “{}”.",
 "Die Felder der Vorlage werden beim Start mit abgefragt. Das fertige Protokoll liegt danach unter „Protokolle“, verknüpft mit diesem Ablauf.": "The template fields are asked at the start. The finished record is then under “Records”, linked to this workflow.",
 "Die Felder der Vorlage werden beim Start mit abgefragt. Die fertige Notiz liegt danach unter „Notizen“, verknüpft mit diesem Ablauf.": "The template fields are asked at the start. The finished note is then under “Notes”, linked to this workflow.",
+"Die Firmen-Domain ist ungültig (Beispiel: firma.de).": "The company domain is invalid (example: company.com).",
 "Die HUD-Datei konnte nicht verbunden werden": "The HUD file could not be connected",
 "Die KI darf den Inhalt lesen": "The AI may read the content",
 "Die KI darf den Inhalt lesen. Klick sperrt ihn wieder.": "The AI may read the content. Click to lock it again.",
@@ -2550,6 +2589,7 @@ window.ROSETTA_EN={
 "Die gewählte Protokoll-Vorlage gibt es nicht (mehr).": "The selected record template does not exist (any more).",
 "Die gewählte Vorlage für die Notiz gibt es nicht (mehr).": "The selected template for the note does not exist (any more).",
 "Die gewählte Vorlage gibt es nicht (mehr).": "The selected template does not exist (any more).",
+"Die lokale Rückgabe-Adresse ist belegt. Bitte einen Moment warten und noch einmal versuchen.": "The local return address is in use. Please wait a moment and try again.",
 "Dienstreise": "Business trip",
 "Diese Datei fehlt im Ordner „anhaenge“.": "This file is missing in the “anhaenge” folder.",
 "Diese Datei ist nicht das Cockpit HUD": "This file is not the Cockpit HUD",
@@ -2703,9 +2743,12 @@ window.ROSETTA_EN={
 "Fertigen Text einsetzen": "Insert finished text",
 "Fertigen Text für „{}“ einsetzen": "Insert finished text for “{}”",
 "Fertiger Text für „{}“ eingesetzt. Felder nach Bedarf anpassen.": "Finished text for “{}” inserted. Adjust fields as needed.",
+"Fester Port für die Rückgabe": "Fixed port for the return",
 "Fester Wert für alle": "Fixed value for all",
 "Finanzen und Personal": "Finance and HR",
 "Firma": "Company",
+"Firmen-Domain (bei Google Workspace Pflicht)": "Company domain (required for Google Workspace)",
+"Firmenkonto (SSO)": "Company account (SSO)",
 "Fließtext": "Running text",
 "Foliengliederung": "Slide outline",
 "Folienstruktur": "Slide structure",
@@ -2751,7 +2794,10 @@ window.ROSETTA_EN={
 "Für Aufgaben und Notizen braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.": "For tasks and notes the Mac app needs a short update: run “bash app/build.sh” once in the repo folder. Your data is kept.",
 "Für Aufgaben und Protokolle braucht die Mac-App ein kurzes Update: im Repo-Ordner einmal „bash app/build.sh“ ausführen. Deine Daten bleiben erhalten.": "For tasks and records the Mac app needs a short update: run “bash app/build.sh” once in the repo folder. Your data is kept.",
 "Für Datenschutz und Leitung. Alle im Team sehen beim Start einen Hinweis.": "For data protection and management. Everyone in the team sees a notice.",
+"Für Google Workspace ist die Firmen-Domain Pflicht, sonst könnte jedes Google-Konto bestätigen.": "For Google Workspace the company domain is required, otherwise any Google account could confirm.",
 "Für das HUD auf dem Mac: Wähle einmal die Datei cockpit-hud.html aus. Danach tauschen Rosetta und HUD jeden Stand über diese Datei aus.": "For the HUD on the Mac: choose the file cockpit-hud.html once. Then Rosetta and the HUD exchange every state through this file.",
+"Für die Anmeldung mit dem Firmenkonto fehlen die Adresse des Anmeldedienstes und die Client-ID.": "The address of the sign-in service and the client ID are missing for sign-in with the company account.",
+"Für die IT oder die Person, die den Team-Standard gestaltet. Ist hier der Anmeldedienst der Firma hinterlegt, kann jede Person ihren Namen im Freigabe-Protokoll einmal über ihr Firmenkonto bestätigen lassen. Rosetta verbindet sich nur nach Klick und nur mit diesem Anmeldedienst. Zum Arbeiten ist keine Anmeldung nötig.": "For IT or the person who designs the team standard. If the company's sign-in service is stored here, every person can have their name in the approval log confirmed once through their company account. Rosetta connects only after a click and only to this sign-in service. No sign-in is needed to work.",
 "Für die KI gesperrt. Klick erlaubt ihr, den Inhalt zu lesen.": "Locked for the AI. Click to let it read the content.",
 "Für die neueste Version gibt es noch keine Update-Datei.": "There is no update file for the newest version yet.",
 "Für diese Kalenderwoche": "For this calendar week",
@@ -2949,6 +2995,7 @@ window.ROSETTA_EN={
 "Keine Schuldzuweisung, Lösung anbieten.": "No blame, offer a solution.",
 "Keine Spalte passt zu den Feldern dieser Vorlage": "No column matches the fields of this template",
 "Keine Verbindung zu GitHub ({*}).": "No connection to GitHub ({*}).",
+"Keine Verbindung zum Anmeldedienst ({}){*}": "No connection to the sign-in service ({}){*}",
 "Keine Verbindung zum lokalen Modell. Läuft Ollama? ({*})": "No connection to the local model. Is Ollama running? ({*})",
 "Keine Verbindung. ({*})": "No connection. ({*})",
 "Keine Vorlage enthält „{}“.": "No template contains “{}”.",
@@ -3672,6 +3719,7 @@ window.ROSETTA_EN={
 "Weiter": "Next",
 "Weiter speichern": "Keep saving",
 "Weiter versorgen": "Keep feeding",
+"Weitere Angaben, falls der Anmeldedienst sie verlangt": "More details, if the sign-in service requires them",
 "Weitere Bereiche": "More departments",
 "Welche KI-Tools erlaubt sind, welche Daten hinein dürfen, Prüfung vor dem Einsatz. Passt zur Pflicht aus Art. 4 KI-Verordnung (KI-Kompetenz).": "Which AI tools are allowed, which data may go in, a check before use. Fits the duty from Art. 4 of the EU AI Act (AI literacy).",
 "Welche Tools nutzt ihr?": "Which tools do you use?",
@@ -5341,7 +5389,7 @@ function stateToFiles(st){
   /* what the AI (MCP server) may read and propose beyond tools, flows and templates; the server only reads this file */
   add("einstellungen/ki-zugriff.json",JSON.stringify({aufgaben:!!st.prefs.kiTasks,protokolle:!!st.prefs.kiNotes,hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Zugriff festgelegt. Anhänge liest die KI nur, wenn sie einzeln freigegeben sind."},null,2)+"\n");
   add("einstellungen/ki-modelle.json",aiToJson(st.prefs.ai));
-  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,aufgabenfeld:st.prefs.tasksOpen===false?"zu":undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
+  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,aufgabenfeld:st.prefs.tasksOpen===false?"zu":undefined,firmenkonto:typeof ssoToJson==="function"?ssoToJson(normSso(st.prefs.sso)):undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
   add("einstellungen/prompt-raster.json",JSON.stringify(raster,null,2)+"\n");
   add("einstellungen/meine-angaben.json",JSON.stringify(st.prefs.me,null,2)+"\n");
   add("einstellungen/nutzung.json",JSON.stringify(use,null,2)+"\n");
@@ -5366,7 +5414,7 @@ function filesToState(files){
   const st=defaults();
   const cfg=json("einstellungen/cockpit.json");
   st.prefs.seeds=cfg&&Array.isArray(cfg.eingespielt)?cfg.eingespielt.map(String):[];
-  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;if(cfg.aufgabenfeld==='zu')st.prefs.tasksOpen=false;}
+  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;if(cfg.aufgabenfeld==='zu')st.prefs.tasksOpen=false;if(cfg.firmenkonto&&typeof normSso==="function"){const so=normSso(cfg.firmenkonto);if(so)st.prefs.sso=so;}}
   const me=json("einstellungen/meine-angaben.json");if(Array.isArray(me))st.prefs.me=me;
   const raster=json("einstellungen/prompt-raster.json")||{},use=json("einstellungen/nutzung.json")||{};
   const tools=[];
@@ -11382,7 +11430,7 @@ function normTeam(t){t=t&&typeof t==="object"?t:{};
     seen:Number(t.seen)||0,seenFiles:t.seenFiles&&typeof t.seenFiles==="object"?t.seenFiles:{},simple:t.simple===true,news:t.news&&typeof t.news==="object"?t.news:null};}
 /* people whose key code the designing person compared and confirmed: {person (name of their log file), name, code, am} */
 function normMembers(a){const seen=new Set();return (Array.isArray(a)?a:[]).filter(m=>m&&/^[A-Za-z0-9._@-]{1,80}$/.test(str(m.person))&&/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(str(m.code))&&!seen.has(m.person)&&seen.add(m.person))
-  .map(m=>({person:str(m.person),name:str(m.name).slice(0,120),code:str(m.code),am:str(m.am).slice(0,10)})).slice(0,500);}
+  .map(m=>Object.assign({person:str(m.person),name:str(m.name).slice(0,120),code:str(m.code),am:str(m.am).slice(0,10)},m.ueber==="firmenkonto"?{ueber:"firmenkonto",adresse:str(m.adresse).slice(0,200)}:{})).slice(0,500);}
 function teamToJson(t,first,members){return JSON.stringify({rolle:t.role,name:t.name,code:t.fp,beigetreten:t.joined||undefined,gesehene_version:t.seen,gesehene_dateien:t.seenFiles,einfache_ansicht:t.simple||undefined,erste_woche_auswahl:first&&first.length?first:undefined,mitglieder:members&&members.length?members:undefined,
   hinweis:"Nur auf diesem Rechner. Der Ordner des Team-Standards steht in den Einstellungen der App, nicht hier."},null,2)+"\n";}
 function teamFromJson(o){return o?normTeam({role:o.rolle,name:o.name,fp:o.code,joined:o.beigetreten,seen:o.gesehene_version,seenFiles:o.gesehene_dateien,simple:o.einfache_ansicht===true}):null;}
@@ -11533,8 +11581,8 @@ function teamPublishFiles(){
   const sub=Object.assign({},state,{flows:(state.flows||[]).filter(f=>f.status!=="entwurf"),orders:[],proposals:[],tasks:[],notes:[],absences:[],attachments:[],runs:[],templates:state.templates.map(p=>Object.assign({},p,{rows:[],usedAt:0}))});
   const all=stateToFiles(sub).filter(f=>TEAM_FOLDERS.includes(f.path.split("/")[0])||f.path==="einstellungen/standards.json");
   all.push({path:"einstellungen/erste-woche.json",content:JSON.stringify({ablaeufe:(state.prefs.teamFirstPick||[]).filter(id=>flowById(id)).slice(0,5),hinweis:"Abläufe, die neue Kolleginnen und Kollegen in der ersten Woche einmal geführt durchspielen."},null,2)+"\n"});
-  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,gestaltung:auditMe(),mitglieder:normMembers(state.prefs.teamMembers).map(m=>({person:m.person,name:m.name,code:m.code,am:m.am})),
-    hinweis:"Vorgaben der gestaltenden Person für alle im Team. freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners. gestaltung: Name des Protokolls der gestaltenden Person. mitglieder: Personen, deren Schlüssel-Code die gestaltende Person verglichen und bestätigt hat."},null,2)+"\n"});
+  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,gestaltung:auditMe(),mitglieder:normMembers(state.prefs.teamMembers),firmenkonto:typeof ssoConfig==="function"?ssoToJson(ssoConfig()):undefined,
+    hinweis:"Vorgaben der gestaltenden Person für alle im Team. freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners. gestaltung: Name des Protokolls der gestaltenden Person. mitglieder: Personen, deren Schlüssel-Code die gestaltende Person verglichen und bestätigt hat (ueber: firmenkonto = über den Anmeldedienst der Firma bestätigt). firmenkonto: Anmeldedienst der Firma für die Bestätigung per Firmenkonto (SSO); verbunden wird nur nach Klick der Person."},null,2)+"\n"});
   return all.map(f=>({path:"standard/"+f.path,content:f.content}));
 }
 async function teamBuild(){
@@ -11663,6 +11711,7 @@ const AUDIT_ART={
   "gegenzeichnung":["Protokoll gegengezeichnet","Log countersigned"],
   "mitglied-bestaetigt":["Identität bestätigt","Identity confirmed"],
   "mitglied-entfernt":["Bestätigung zurückgenommen","Confirmation withdrawn"],
+  "identitaet-sso":["Identität über Firmenkonto bestätigt","Identity confirmed through company account"],
   "standard-geaendert":["Standard geändert","Standard changed"],
   "standard-geloescht":["Standard gelöscht","Standard deleted"],
   "regeln-geaendert":["Tool-Regeln geändert","Tool rules changed"],
@@ -11926,7 +11975,7 @@ function auditIdentity(person,sig){
   const m=auditMembers().find(x=>x&&x.person===person);
   if(!sig.signed)return {state:m?"gewechselt":"unsigniert",code:"",known:m?m.code:""};
   if(!m)return {state:"offen",code:sig.code};
-  return m.code===sig.code?{state:"bestaetigt",code:sig.code,name:m.name}:{state:"gewechselt",code:sig.code,known:m.code,name:m.name};
+  return m.code===sig.code?{state:"bestaetigt",code:sig.code,name:m.name,ueber:str(m.ueber),adresse:str(m.adresse)}:{state:"gewechselt",code:sig.code,known:m.code,name:m.name};
 }
 /* countersignatures found in any chain are compared with the chain they speak about */
 function auditWitnessProblems(chains){
@@ -11950,6 +11999,8 @@ async function auditTeamDeep(){
     c.sigWhy=c.sig.bad.length?L(`Signatur von Eintrag Nr. ${c.sig.bad[0]} passt nicht${c.sig.bad.length>1?` (und ${c.sig.bad.length-1} weitere)`:""}.`,`Signature of entry no. ${c.sig.bad[0]} does not match${c.sig.bad.length>1?` (and ${c.sig.bad.length-1} more)`:""}.`)
       :c.sig.stripped?L(`Eintrag Nr. ${c.sig.stripped} ist nicht signiert, obwohl frühere Einträge es sind.`,`Entry no. ${c.sig.stripped} is not signed although earlier entries are.`):"";
     c.clean=c.ok&&!c.sigWhy&&!c.witness;});
+  /* confirmations through the company account that people presented in their logs (sso.js) */
+  if(typeof ssoChain==="function")for(const c of chains){try{c.sso=await ssoChain(c);}catch(e){c.sso=null;}}
   return chains;
 }
 async function auditOwnDeep(){
@@ -12068,7 +12119,7 @@ function auditDpoText(){
     ["Beschreibung des Freigabe-Protokolls in Rosetta",""],
     ["Zweck","Nachweis, wer wann welchen Ablauf freigegeben, geändert oder durchgeführt hat und wann Daten an einen Cloud-Dienst (Anthropic) gingen. Grundlage für Revision, Datenschutz-Kontrolle und Leitung."],
     ["Was notiert wird","Laufende Nummer, Zeitpunkt, Name aus „Meine Angaben“, Benutzerkonto des Rechners, Art der Freigabe, betroffener Ablauf oder Bereich, eine kurze Beschreibung (z. B. „3 von 4 Schritten, 2 Pflicht-Regeln bestätigt“) und die Signatur mit dem persönlichen Schlüssel der Person (Code aus acht Zeichen)."],
-    ["Wer ist die Person","Der Name stammt aus „Meine Angaben“ und ist für sich allein nicht geprüft. Geprüft wird er im Team: Die gestaltende Person vergleicht einmal den Schlüssel-Code mit der Person und bestätigt ihn. Ab dann gehören alle Einträge mit dieser Signatur nachweisbar zu dieser Person. Einträge von Personen ohne Bestätigung zeigt Rosetta als „Identität nicht bestätigt“. Rosetta ersetzt keine Anmeldung am Firmenkonto (SSO)."],
+    ["Wer ist die Person","Der Name stammt aus „Meine Angaben“ und ist für sich allein nicht geprüft. Geprüft wird er im Team: Die gestaltende Person vergleicht einmal den Schlüssel-Code mit der Person und bestätigt ihn. Ab dann gehören alle Einträge mit dieser Signatur nachweisbar zu dieser Person. Einträge von Personen ohne Bestätigung zeigt Rosetta als „Identität nicht bestätigt“. Zusätzlich kann jede Person ihren Schlüssel einmal über das Firmenkonto bestätigen lassen (SSO, nur wenn die Firma es eingerichtet hat, abschaltbar): Der Anmeldedienst der Firma signiert dann, welches Konto zu diesem Schlüssel gehört. Dieser Eintrag enthält Name, Adresse des Kontos und die signierte Bestätigung. Rosetta verlangt keine Anmeldung, um zu arbeiten."],
     ["Was nie notiert wird","Inhalte: keine Texte, Feldwerte, Kundendaten, Dateien, Prompts oder KI-Antworten. Bei Cloud-Anfragen nur Modell, Ablauf, Zeichenzahl und ob pseudonymisiert wurde."],
     ["Wo es liegt",`Im Datenordner der Person auf ihrem Rechner, Ordner „freigaben“, eine Datei je Jahr.${coll?` Zusätzlich im geteilten Team-Ordner „${t.name||"Team"}“, Ordner „freigaben“, eine Datei je Person und Jahr (Vorgabe des Teams).`:" Es verlässt den Rechner nicht (keine Sammlung im Team eingestellt)."}`],
     ["Schutz vor Veränderung","Vier Sicherungen. 1. Kette: Jede Zeile enthält die SHA-256-Prüfsumme der vorigen; Rosetta hängt nur an. 2. Signatur: Jede Zeile ist mit dem persönlichen Schlüssel der Person signiert (ECDSA P-256). Wer den Schlüssel nicht hat, kann keine Zeile dieser Person nachbauen, auch nicht mit Schreibzugriff auf den Team-Ordner. 3. Wasserstand: Rosetta merkt sich außerhalb des Protokolls die letzte Zeile. Fehlt das Ende oder wurde das Protokoll ersetzt, steht das beim nächsten Start als eigener Eintrag in der Kette. 4. Gegenzeichnung im Team: Rosetta notiert höchstens einmal täglich im Protokoll der gestaltenden Person, bis zu welcher Nummer es die Protokolle der anderen gesehen hat, und umgekehrt. Ein später umgeschriebenes oder gekürztes Protokoll passt nicht mehr dazu. Grenzen: Der Schlüssel liegt als Datei im Datenordner der Person (einstellungen/protokoll-schluessel.json), nicht im Schlüsselbund des Systems. Wer diesen Ordner lesen kann, kann im Namen der Person signieren. Ohne Team-Sammlung gibt es keine Gegenzeichnung; dann schützt gegen ein Umschreiben durch die Person selbst nur ein regelmäßiger Export (PDF mit Stand und Prüfsumme in der Fußzeile). Dateien löschen kann jeder mit Schreibzugriff; das ist erkennbar, aber nicht verhinderbar."],
@@ -12081,7 +12132,7 @@ function auditDpoText(){
     ["Description of the approval log in Rosetta",""],
     ["Purpose","Proof of who approved, changed or ran which workflow and when data went to a cloud service (Anthropic). Basis for audit, data protection control and management."],
     ["What is recorded","Running number, time, name from “My details”, the computer's user account, type of approval, the workflow or area concerned, a short description (e.g. “3 of 4 steps, 2 mandatory rules confirmed”) and the signature made with the person's personal key (code of eight characters)."],
-    ["Who the person is","The name comes from “My details” and is not verified on its own. It is verified in the team: the designing person compares the key code with the person once and confirms it. From then on all entries with this signature provably belong to this person. Entries of people without confirmation are shown as “identity not confirmed”. Rosetta does not replace signing in with the company account (SSO)."],
+    ["Who the person is","The name comes from “My details” and is not verified on its own. It is verified in the team: the designing person compares the key code with the person once and confirms it. From then on all entries with this signature provably belong to this person. Entries of people without confirmation are shown as “identity not confirmed”. In addition every person can have their key confirmed once through the company account (SSO, only if the company has set it up, can be switched off): the company's sign-in service then signs which account belongs to this key. That entry contains name, address of the account and the signed confirmation. Rosetta requires no sign-in to work."],
     ["What is never recorded","Content: no texts, field values, customer data, files, prompts or AI answers. For cloud requests only model, workflow, number of characters and whether it was pseudonymized."],
     ["Where it is stored",`In the person's data folder on their computer, folder “freigaben”, one file per year.${coll?` Also in the shared team folder “${t.name||"Team"}”, folder “freigaben”, one file per person and year (set by the team).`:" It does not leave the computer (no team collection set)."}`],
     ["Protection against changes","Four safeguards. 1. Chain: every line contains the SHA-256 checksum of the previous one; Rosetta only appends. 2. Signature: every line is signed with the person's personal key (ECDSA P-256). Without the key nobody can rebuild a line of this person, not even with write access to the team folder. 3. High-water mark: Rosetta remembers the last line outside the log. If the end is missing or the log was replaced, the next start records this as its own entry in the chain. 4. Countersigning in the team: at most once a day Rosetta notes in the designing person's log up to which number it has seen the logs of the others, and the other way round. A log rewritten or shortened later no longer matches. Limits: the key is a file in the person's data folder (einstellungen/protokoll-schluessel.json), not in the system keychain. Whoever can read that folder can sign in the person's name. Without team collection there is no countersigning; then only a regular export (PDF with state and checksum in the footer) protects against the person rewriting their own log. Anyone with write access can delete files; this is detectable but cannot be prevented."],
@@ -12116,9 +12167,10 @@ function auditSigText(c){
 function auditIdHtml(c){
   if(!c.id||c.id.state==="ich")return "";const i=c.id,p=esc(c.person);
   const btn=(l,code)=>` <button class="link-btn" type="button" data-audit-confirm="${p}" data-code="${esc(code)}">${esc(l)}</button>`;
-  if(i.state==="bestaetigt")return `<span class="audit-id ok">${esc(L(`Identität bestätigt: ${i.name||c.person}, Code ${i.code}.`,`Identity confirmed: ${i.name||c.person}, code ${i.code}.`))} <button class="link-btn" type="button" data-audit-unconfirm="${p}">${esc(L("Zurücknehmen","Withdraw"))}</button></span>`;
-  if(i.state==="offen")return `<span class="audit-id open">${esc(L(`Identität nicht bestätigt. Code ${i.code}.`,`Identity not confirmed. Code ${i.code}.`))}${btn(L("Code verglichen, bestätigen","Code compared, confirm"),i.code)}</span>`;
-  if(i.state==="gewechselt")return `<span class="audit-id bad">${esc(i.code?L(`Neuer Schlüssel: Code ${i.code}, bestätigt war ${i.known}. Bitte bei der Person nachfragen.`,`New key: code ${i.code}, confirmed was ${i.known}. Please ask the person.`):L(`Einträge ohne Signatur, obwohl Code ${i.known} bestätigt ist.`,`Unsigned entries although code ${i.known} is confirmed.`))}${i.code?btn(L("Neuen Code bestätigen","Confirm new code"),i.code):""}</span>`;
+  const sso=typeof ssoIdHtml==="function"?ssoIdHtml(c):"";
+  if(i.state==="bestaetigt")return `<span class="audit-id ok">${esc(i.ueber==="firmenkonto"?L(`Identität über das Firmenkonto bestätigt: ${i.name||c.person}${i.adresse&&i.adresse!==i.name?` (${i.adresse})`:""}, Code ${i.code}.`,`Identity confirmed through the company account: ${i.name||c.person}${i.adresse&&i.adresse!==i.name?` (${i.adresse})`:""}, code ${i.code}.`):L(`Identität bestätigt: ${i.name||c.person}, Code ${i.code}.`,`Identity confirmed: ${i.name||c.person}, code ${i.code}.`))} <button class="link-btn" type="button" data-audit-unconfirm="${p}">${esc(L("Zurücknehmen","Withdraw"))}</button></span>`;
+  if(i.state==="offen")return `<span class="audit-id open">${esc(L(`Identität nicht bestätigt. Code ${i.code}.`,`Identity not confirmed. Code ${i.code}.`))}${btn(L("Code verglichen, bestätigen","Code compared, confirm"),i.code)}</span>${sso}`;
+  if(i.state==="gewechselt")return `<span class="audit-id bad">${esc(i.code?L(`Neuer Schlüssel: Code ${i.code}, bestätigt war ${i.known}. Bitte bei der Person nachfragen.`,`New key: code ${i.code}, confirmed was ${i.known}. Please ask the person.`):L(`Einträge ohne Signatur, obwohl Code ${i.known} bestätigt ist.`,`Unsigned entries although code ${i.known} is confirmed.`))}${i.code?btn(L("Neuen Code bestätigen","Confirm new code"),i.code):""}</span>${sso}`;
   return `<span class="audit-id open">${esc(L("Identität nicht prüfbar: Diese Person nutzt noch eine Version ohne Signatur.","Identity cannot be checked: this person still uses a version without signatures."))}</span>`;
 }
 function auditStatusHtml(c,label){
@@ -12134,7 +12186,7 @@ function auditHeadHtml(){
   if(auditView.src==="team"){const cs=auditDeep.team||auditTeamChains();
     return cs.map(c=>auditStatusHtml(c,c.person)).join("")||`<div class="audit-state">${esc(L("Im Team-Ordner liegen noch keine Protokolle.","There are no logs in the team folder yet."))}</div>`;}
   const own=auditDeep.own||Object.assign({},auditCheck,{tailWhy:""});
-  return auditStatusHtml(own,"")+(auditKey?`<p class="hint audit-code">${esc(L("Dein Schlüssel-Code:","Your key code:"))} <span class="team-code">${esc(auditKey.code)}</span> ${esc(L("Damit sind deine Einträge signiert. Im Team nennst du ihn einmal der Person, die den Team-Standard gestaltet.","Your entries are signed with it. In a team you tell it once to the person who designs the team standard."))}</p>`:"");
+  return auditStatusHtml(own,"")+(auditKey?`<p class="hint audit-code">${esc(L("Dein Schlüssel-Code:","Your key code:"))} <span class="team-code">${esc(auditKey.code)}</span> ${esc(L("Damit sind deine Einträge signiert. Im Team nennst du ihn einmal der Person, die den Team-Standard gestaltet.","Your entries are signed with it. In a team you tell it once to the person who designs the team standard."))}</p>`:"")+(typeof ssoOwnHtml==="function"?ssoOwnHtml():"");
 }
 /* signatures take a moment: the view appears at once and the status lines are refreshed when the check is done */
 async function auditDeepRefresh(){
@@ -12299,6 +12351,253 @@ $("#mgmtDlg").addEventListener("click",async e=>{const b=e.target.closest("butto
   if(b.id==="mgmtPdf"){if(await downloadFile(`${L("Uebersicht-Einhaltung","Compliance-overview")}_${iso(new Date())}.pdf`,mgmtPdf(),"application/pdf"))audit("protokoll-export",L("Übersicht für die Leitung","Management overview"),L(`Als PDF, letzte ${mgmtDays} Tage.`,`As PDF, last ${mgmtDays} days.`));}
   if(b.id==="mgmtAudit"){$("#mgmtDlg").close();openAudit();}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-mgmt-open]")){if($("#setDlg").open)$("#setDlg").close();openMgmt();}});
+
+/* ===== Firmenkonto (SSO): Identitätsnachweis für das Freigabe-Protokoll =====
+   Wozu: Der Name im Protokoll ist selbst eingetragen. Mit dem Firmenkonto bestätigt der Anmeldedienst der Firma
+   (Entra ID, Google Workspace oder ein anderer OpenID-Connect-Dienst) einmal, welches Konto zum persönlichen
+   Protokoll-Schlüssel gehört. Rosetta bekommt dafür keinen Server und kein eigenes Konto.
+
+   Nur in der Rosetta-App und nur, wenn die App die Funktion "sso" meldet. Aus, bis eine Adresse des Anmeldedienstes
+   und eine Client-ID hinterlegt sind (Richtlinie der IT, Team-Standard oder eigene Einstellung). Die Seite selbst
+   sendet nie etwas: Browser öffnen, Rückgabe annehmen und die Bestätigung holen macht die App, und nur nach Klick.
+   Geprüft wird hier, in der Oberfläche: Signatur des Anmeldedienstes (RS256), Aussteller, Client-ID, Zeit, Domain und
+   die Bindung an den Schlüssel (nonce = Prüfsumme des öffentlichen Schlüssels). So kann jede Person mit dem
+   Protokoll die Bestätigung später ohne Netz nachrechnen.
+
+   Im Protokoll: Eintrag "identitaet-sso" mit Name, Adresse, Aussteller, Schlüssel-Code, der signierten Bestätigung
+   und dem öffentlichen Schlüssel des Anmeldedienstes. Im Team prüft die gestaltende Person per Klick, ob dieser
+   Schlüssel wirklich vom Anmeldedienst stammt, und bestätigt damit die Person (statt Code-Vergleich am Telefon).
+   Nachrichten an die App: ssoStart {nonce, sprache, einstellung}, ssoCancel, ssoKeys {einstellung}.
+   Antworten kommen über window.__appSso({art:"anmeldung"|"schluessel", status, ...}). */
+/* PACE "Alternative": hier abschaltbar, ohne das Protokoll zu berühren. Die IT schaltet mit der Richtlinie Sso = aus ab. */
+const SSO_SWITCH={an:true};
+const SSO_APP=APP&&APP_FEATURES.includes("sso");
+const SSO_GOOGLE="https://accounts.google.com";
+const SSO_SKEW=5*60*1000;
+const ssoBoot=(SSO_APP&&window.__COCKPIT_APP.sso&&typeof window.__COCKPIT_APP.sso==="object")?window.__COCKPIT_APP.sso:{};
+let ssoRun=null;                    // running sign-in: {nonce, cfg, code, x, y}
+let ssoIdpKeys=[];                  // keys the sign-in service itself named in this session (after a click)
+let ssoKeysWait=null;               // resolver of a pending key request
+const ssoTrim=u=>str(u).trim().replace(/\/+$/,"");
+const ssoHost=u=>{try{return new URL(u).hostname;}catch(e){return str(u);}};
+function normSso(o){
+  o=o&&typeof o==="object"?o:{};
+  const c={aussteller:str(o.aussteller).trim().slice(0,300),clientId:str(o.clientId||o.client_id).trim().slice(0,200),domain:str(o.domain).trim().toLowerCase().replace(/^@/,"").slice(0,253),
+    geheimnis:str(o.geheimnis||o.client_geheimnis).trim().slice(0,200),port:Number(o.port)>0?Math.floor(Number(o.port)):0};
+  return c.aussteller&&c.clientId?c:null;
+}
+const ssoToJson=c=>c?{aussteller:c.aussteller,client_id:c.clientId,domain:c.domain||undefined,client_geheimnis:c.geheimnis||undefined,port:c.port||undefined}:undefined;
+/* why a setting cannot be used ("" = fine) */
+function ssoConfigProblem(c){
+  if(!c)return L("Adresse des Anmeldedienstes und Client-ID fehlen.","The address of the sign-in service and the client ID are missing.");
+  let u=null;try{u=new URL(c.aussteller);}catch(e){}
+  if(!u||u.protocol!=="https:"||u.username||u.password||u.search||u.hash)return L("Die Adresse des Anmeldedienstes muss mit https:// beginnen und darf keine Zusätze enthalten.","The address of the sign-in service must start with https:// and must not contain extras.");
+  if(!/^[\x21-\x7e]{1,200}$/.test(c.clientId))return L("Die Client-ID ist ungültig.","The client ID is invalid.");
+  if(c.domain&&!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(c.domain))return L("Die Firmen-Domain ist ungültig (Beispiel: firma.de).","The company domain is invalid (example: company.com).");
+  if(c.port&&!(c.port>=1024&&c.port<=65535))return L("Der Port muss zwischen 1024 und 65535 liegen.","The port must be between 1024 and 65535.");
+  if(ssoTrim(c.aussteller)===SSO_GOOGLE&&!c.domain)return L("Für Google Workspace ist die Firmen-Domain Pflicht, sonst könnte jedes Google-Konto bestätigen.","For Google Workspace the company domain is required, otherwise any Google account could confirm.");
+  return "";
+}
+/* which setting applies: IT policy before team standard before own entry. null = function is off */
+function ssoConfig(){
+  if(!SSO_SWITCH.an||!SSO_APP||ssoBoot.gesperrt)return null;
+  const pol=normSso(ssoBoot.richtlinie);if(pol)return Object.assign(pol,{quelle:"verwaltung"});
+  const t=typeof team==="function"?team():{};
+  if(t.role==="nutzen"){const tv=normSso(teamVorgaben().firmenkonto);if(tv&&!ssoConfigProblem(tv))return Object.assign(tv,{quelle:"team"});}
+  const own=normSso(state.prefs.sso);
+  return own&&!ssoConfigProblem(own)?Object.assign(own,{quelle:"eigene"}):null;
+}
+
+/* ---------- checking a confirmation (ID token) ---------- */
+const ssoNonce=(x,y)=>"rosetta-sso-1."+sha256hex("rosetta-sso-1|"+str(x)+"."+str(y));
+function ssoB64u(s){s=str(s).replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(s+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));}
+function ssoParse(token){
+  try{const p=str(token).split(".");if(p.length!==3||str(token).length>16384)return null;
+    const dec=x=>JSON.parse(new TextDecoder().decode(ssoB64u(x)));const head=dec(p[0]),claims=dec(p[1]);
+    if(!head||typeof head!=="object"||!claims||typeof claims!=="object")return null;
+    return {head,claims,signed:p[0]+"."+p[1],sig:ssoB64u(p[2])};}catch(e){return null;}
+}
+/* want: {aussteller, clientId, domain, nonce, at (ms: when the confirmation was presented)}
+   -> {ok:true, person:{sub,name,adresse,aussteller}} or {ok:false, why} */
+async function ssoCheck(token,jwk,want){
+  const no=why=>({ok:false,why});
+  if(!hasCrypto())return no(L("Signaturen lassen sich in dieser Umgebung nicht prüfen.","Signatures cannot be checked in this environment."));
+  const t=ssoParse(token);
+  if(!t)return no(L("Die Bestätigung ist nicht lesbar.","The confirmation cannot be read."));
+  if(t.head.alg!=="RS256")return no(L("Die Bestätigung nutzt ein Signaturverfahren, das Rosetta nicht annimmt.","The confirmation uses a signature method Rosetta does not accept."));
+  if(!jwk||jwk.kty!=="RSA"||!jwk.n||!jwk.e)return no(L("Der Schlüssel des Anmeldedienstes fehlt.","The key of the sign-in service is missing."));
+  if(t.head.kid&&jwk.kid&&t.head.kid!==jwk.kid)return no(L("Die Bestätigung nennt einen anderen Schlüssel.","The confirmation names a different key."));
+  let good=false;
+  try{if(ssoB64u(jwk.n).length<256)return no(L("Der Schlüssel des Anmeldedienstes ist zu kurz.","The key of the sign-in service is too short."));
+    const k=await crypto.subtle.importKey("jwk",{kty:"RSA",n:str(jwk.n),e:str(jwk.e),alg:"RS256",ext:true},{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+    good=await crypto.subtle.verify({name:"RSASSA-PKCS1-v1_5"},k,t.sig,enc.encode(t.signed));}catch(e){good=false;}
+  if(!good)return no(L("Die Signatur des Anmeldedienstes passt nicht.","The signature of the sign-in service does not match."));
+  const c=t.claims;
+  if(typeof c.iss!=="string"||ssoTrim(c.iss)!==ssoTrim(want.aussteller))return no(L("Die Bestätigung stammt von einem anderen Anmeldedienst.","The confirmation comes from a different sign-in service."));
+  const aud=Array.isArray(c.aud)?c.aud:[c.aud];
+  if(!aud.includes(want.clientId)||(aud.length>1&&c.azp!==want.clientId))return no(L("Die Bestätigung wurde für eine andere Anwendung ausgestellt.","The confirmation was issued for a different application."));
+  if(!want.nonce||c.nonce!==want.nonce)return no(L("Die Bestätigung gehört nicht zu diesem persönlichen Schlüssel.","The confirmation does not belong to this personal key."));
+  if(typeof c.exp!=="number"||typeof c.iat!=="number"||c.exp*1000<want.at-SSO_SKEW||c.iat*1000>want.at+SSO_SKEW)return no(L("Die Bestätigung war zu diesem Zeitpunkt nicht gültig.","The confirmation was not valid at that time."));
+  if(typeof c.sub!=="string"||!c.sub)return no(L("Die Bestätigung nennt kein Konto.","The confirmation names no account."));
+  const adresse=str(c.email||c.preferred_username||c.upn).trim().slice(0,200);
+  if(want.domain){
+    const dom=adresse.includes("@")?adresse.split("@").pop().toLowerCase():"",google=ssoTrim(want.aussteller)===SSO_GOOGLE;
+    const fits=str(c.hd).toLowerCase()===want.domain||(!google&&dom===want.domain&&c.email_verified!==false);
+    if(!fits)return no(L(`Das Konto gehört nicht zur Firmen-Domain ${want.domain}.`,`The account does not belong to the company domain ${want.domain}.`));
+  }
+  return {ok:true,person:{sub:c.sub.slice(0,200),name:str(c.name||adresse||c.sub).trim().slice(0,120),adresse,aussteller:ssoTrim(c.iss)}};
+}
+const ssoSameKey=(a,b)=>!!a&&!!b&&str(a.n)===str(b.n)&&str(a.e)===str(b.e);
+
+/* ---------- own confirmation ---------- */
+/* newest confirmation in the own log that belongs to the current key */
+function ssoOwn(){
+  if(!auditKey||!auditCheck)return null;
+  const es=auditCheck.entries;
+  for(let i=es.length-1;i>=0;i--){const e=es[i];if(e.art==="identitaet-sso"&&e.daten&&e.daten.code===auditKey.code)return e;}
+  return null;
+}
+function ssoOwnHtml(){
+  if(!SSO_SWITCH.an||!SSO_APP||!auditKey)return "";
+  const own=ssoOwn(),cfg=ssoConfig();
+  if(ssoBoot.gesperrt)return own?`<p class="hint audit-code">${esc(L("Die Anmeldung mit dem Firmenkonto ist von der Verwaltung abgeschaltet.","Signing in with the company account is switched off by your IT."))}</p>`:"";
+  const done=own?`<span class="audit-id ok" id="ssoOwnState">${esc(L(`Über dein Firmenkonto bestätigt: ${own.daten.name}${own.daten.adresse&&own.daten.adresse!==own.daten.name?` (${own.daten.adresse})`:""}, am ${auditWhen(own)}, Anmeldedienst ${ssoHost(own.daten.aussteller)}.`,`Confirmed through your company account: ${own.daten.name}${own.daten.adresse&&own.daten.adresse!==own.daten.name?` (${own.daten.adresse})`:""}, on ${auditWhen(own)}, sign-in service ${ssoHost(own.daten.aussteller)}.`))}</span>`:"";
+  if(!cfg)return done?`<p class="hint audit-code">${done}</p>`:"";
+  if(ssoRun)return `<p class="hint audit-code" id="ssoOwnBox">${done}<span id="ssoWait">${esc(L("Warte auf die Anmeldung in deinem Browser …","Waiting for the sign-in in your browser …"))}</span> <button class="link-btn" type="button" data-sso="cancel">${esc(L("Abbrechen","Cancel"))}</button></p>`;
+  return `<p class="hint audit-code" id="ssoOwnBox">${done}${own?"":esc(L(`Dein Name ist bisher selbst eingetragen. Du kannst ihn einmal über dein Firmenkonto bestätigen lassen (Anmeldedienst ${ssoHost(cfg.aussteller)}). `,`So far your name is self-entered. You can have it confirmed once through your company account (sign-in service ${ssoHost(cfg.aussteller)}). `))}<button class="${own?"link-btn":"btn small"}" type="button" data-sso="start">${esc(own?L("Erneut bestätigen","Confirm again"):L("Mit Firmenkonto bestätigen","Confirm with company account"))}</button></p>`;
+}
+function ssoRefresh(){const el=$("#auditHead");if(el&&$("#auditDlg").open)el.innerHTML=auditHeadHtml();}
+async function ssoStart(){
+  const cfg=ssoConfig();if(!cfg||ssoRun)return;
+  await auditKeyReady;
+  if(!auditKey){toast(L("Ohne persönlichen Schlüssel ist keine Bestätigung möglich.","No confirmation is possible without the personal key."));return;}
+  const host=ssoHost(cfg.aussteller);
+  if(!(await askConfirm(L("Mit dem Firmenkonto bestätigen?","Confirm with the company account?"),
+    L(`Rosetta öffnet deinen Browser beim Anmeldedienst deiner Firma (${host}). Du meldest dich dort an, dein Passwort sieht Rosetta nie. An den Anmeldedienst gehen nur die Kennung von Rosetta bei deiner Firma und die Prüfsumme deines Schlüssels, keine Inhalte. Zurück kommt eine signierte Bestätigung mit deinem Namen und deiner Adresse. Sie wird im Freigabe-Protokoll notiert, sonst wird nichts gespeichert.`,
+      `Rosetta opens your browser at your company's sign-in service (${host}). You sign in there, Rosetta never sees your password. Only Rosetta's identifier at your company and the checksum of your key go to the sign-in service, no content. A signed confirmation with your name and address comes back. It is recorded in the approval log, nothing else is stored.`),
+    L("Browser öffnen","Open browser"))))return;
+  ssoRun={nonce:ssoNonce(auditKey.x,auditKey.y),cfg,code:auditKey.code,x:auditKey.x,y:auditKey.y};
+  appPost({type:"ssoStart",nonce:ssoRun.nonce,sprache:isEn()?"en":"de",einstellung:{aussteller:cfg.aussteller,clientId:cfg.clientId,domain:cfg.domain,geheimnis:cfg.geheimnis,port:cfg.port}});
+  ssoRefresh();
+}
+function ssoCancel(){if(!ssoRun)return;ssoRun=null;appPost({type:"ssoCancel"});ssoRefresh();}
+async function ssoDone(s){
+  const run=ssoRun;if(!run)return;
+  if(s.status==="offen")return;
+  ssoRun=null;
+  if(s.status!=="ok"){ssoRefresh();toast(L("Nicht bestätigt: ","Not confirmed: ")+(tUI(str(s.fehler))||L("Anmeldung nicht abgeschlossen.","Sign-in not completed.")));return;}
+  if(!auditKey||auditKey.code!==run.code){ssoRefresh();toast(L("Nicht bestätigt: Der persönliche Schlüssel hat sich währenddessen geändert.","Not confirmed: the personal key changed in the meantime."));return;}
+  const r=await ssoCheck(s.token,s.jwk,{aussteller:run.cfg.aussteller,clientId:run.cfg.clientId,domain:run.cfg.domain,nonce:run.nonce,at:Date.now()});
+  if(!r.ok){ssoRefresh();toast(L("Nicht bestätigt: ","Not confirmed: ")+r.why);return;}
+  const p=r.person,host=ssoHost(p.aussteller);
+  audit("identitaet-sso",p.name,L(`Firmenkonto ${p.adresse||p.name} vom Anmeldedienst ${host} bestätigt und an den Schlüssel mit Code ${run.code} gebunden.`,`Company account ${p.adresse||p.name} confirmed by the sign-in service ${host} and bound to the key with code ${run.code}.`),
+    {code:run.code,aussteller:p.aussteller,client:run.cfg.clientId,sub:p.sub,name:p.name,adresse:p.adresse,token:str(s.token),jwk:{kty:"RSA",n:str(s.jwk.n),e:str(s.jwk.e),kid:str(s.jwk.kid||""),alg:"RS256"}});
+  ssoRefresh();if(typeof auditDeepRefresh==="function"&&$("#auditDlg").open){renderAudit();auditDeepRefresh();}
+  toast(L(`Bestätigt: ${p.name}`,`Confirmed: ${p.name}`));
+}
+
+/* ---------- confirmations of others (designing person) ---------- */
+/* newest confirmation in a team log that belongs to the key the log is signed with now
+   -> null | {state:"vorgelegt", nr, person, jwk, echt} | {state:"ungueltig", why, nr} */
+async function ssoChain(c){
+  const cfg=ssoConfig();if(!cfg||!c||!c.sig||!c.sig.code)return null;
+  let e=null;for(let i=c.entries.length-1;i>=0;i--){const x=c.entries[i];if(x.art==="identitaet-sso"&&x.daten&&x.daten.code===c.sig.code){e=x;break;}}
+  if(!e)return null;
+  const no=why=>({state:"ungueltig",why,nr:e.nr});
+  if(e.sk!==c.sig.code||!e.sig||c.sig.bad.includes(e.nr))return no(L("Der Eintrag ist nicht mit diesem Schlüssel signiert.","The entry is not signed with this key."));
+  const key=c.entries.find(x=>x.art==="schluessel"&&x.daten&&x.daten.code===c.sig.code);
+  if(!key)return no(L("Der Schlüssel ist im Protokoll nicht hinterlegt.","The key is not registered in the log."));
+  const r=await ssoCheck(e.daten.token,e.daten.jwk,{aussteller:cfg.aussteller,clientId:cfg.clientId,domain:cfg.domain,nonce:ssoNonce(key.daten.x,key.daten.y),at:new Date(e.zeit).getTime()});
+  if(!r.ok)return no(r.why);
+  return {state:"vorgelegt",nr:e.nr,person:r.person,jwk:e.daten.jwk,echt:ssoIdpKeys.some(k=>ssoSameKey(k,e.daten.jwk))};
+}
+function ssoIdHtml(c){
+  if(!c.sso||!c.id||c.id.state==="ich")return "";
+  const s=c.sso,p=esc(c.person);
+  if(s.state==="ungueltig")return `<span class="audit-id bad" data-sso-state="ungueltig">${esc(L(`Vorgelegte Firmenkonto-Bestätigung (Eintrag Nr. ${s.nr}) gilt nicht: ${s.why}`,`The presented company account confirmation (entry no. ${s.nr}) is not valid: ${s.why}`))}</span>`;
+  const who=`${s.person.name}${s.person.adresse&&s.person.adresse!==s.person.name?` (${s.person.adresse})`:""}`;
+  if(c.id.state==="bestaetigt")return "";
+  return `<span class="audit-id open" data-sso-state="vorgelegt">${esc(L(`Firmenkonto vorgelegt: ${who}, Anmeldedienst ${ssoHost(s.person.aussteller)}.`,`Company account presented: ${who}, sign-in service ${ssoHost(s.person.aussteller)}.`))} <button class="link-btn" type="button" data-sso-confirm="${p}">${esc(L("Beim Anmeldedienst prüfen und bestätigen","Check with the sign-in service and confirm"))}</button></span>`;
+}
+function ssoFetchKeys(cfg){
+  return new Promise(res=>{
+    if(ssoKeysWait)ssoKeysWait({ok:false,why:""});
+    const t=setTimeout(()=>{if(ssoKeysWait===done)done({ok:false,why:L("Der Anmeldedienst antwortet nicht.","The sign-in service does not answer.")});},30000);
+    const done=v=>{clearTimeout(t);ssoKeysWait=null;res(v);};
+    ssoKeysWait=done;
+    appPost({type:"ssoKeys",einstellung:{aussteller:cfg.aussteller,clientId:cfg.clientId,domain:cfg.domain,geheimnis:cfg.geheimnis,port:cfg.port}});
+  });
+}
+async function ssoConfirmMember(person){
+  const cfg=ssoConfig(),c=(auditDeep.team||[]).find(x=>x.person===person);
+  if(!cfg||!c||!c.sso||c.sso.state!=="vorgelegt"||team().role!=="gestalten")return;
+  const s=c.sso,host=ssoHost(cfg.aussteller),who=`${s.person.name}${s.person.adresse&&s.person.adresse!==s.person.name?` (${s.person.adresse})`:""}`;
+  if(!(await askConfirm(L(`„${who}“ über das Firmenkonto bestätigen?`,`Confirm “${who}” through the company account?`),
+    L(`Rosetta fragt beim Anmeldedienst (${host}) die öffentlichen Signatur-Schlüssel ab und vergleicht sie mit der vorgelegten Bestätigung. Dabei gehen keine Angaben über die Person mit, nur die Abfrage selbst. Passt alles, gilt der Schlüssel mit Code ${c.sig.code} als bestätigt.`,
+      `Rosetta asks the sign-in service (${host}) for its public signing keys and compares them with the presented confirmation. No details about the person go along, only the request itself. If everything matches, the key with code ${c.sig.code} counts as confirmed.`),
+    L("Prüfen und bestätigen","Check and confirm"))))return;
+  const k=await ssoFetchKeys(cfg);
+  if(!k.ok){if(k.why)toast(L("Nicht geprüft: ","Not checked: ")+k.why);return;}
+  if(!ssoIdpKeys.some(x=>ssoSameKey(x,s.jwk))){toast(L("Nicht bestätigt: Der Anmeldedienst kennt den Schlüssel dieser Bestätigung nicht (mehr). Bitte die Person, erneut zu bestätigen, oder vergleiche den Code.","Not confirmed: the sign-in service does not (or no longer) know the key of this confirmation. Ask the person to confirm again, or compare the code."));return;}
+  state.prefs.teamMembers=(state.prefs.teamMembers||[]).filter(x=>x.person!==person).concat([{person,name:s.person.name,code:c.sig.code,am:iso(new Date()),ueber:"firmenkonto",adresse:s.person.adresse}]);
+  audit("mitglied-bestaetigt",s.person.name,L(`Code ${c.sig.code} über das Firmenkonto ${s.person.adresse||s.person.name} bestätigt (Anmeldedienst ${host}, Eintrag Nr. ${s.nr} im Protokoll ${person}).`,`Code ${c.sig.code} confirmed through the company account ${s.person.adresse||s.person.name} (sign-in service ${host}, entry no. ${s.nr} in log ${person}).`),
+    {person,code:c.sig.code,ueber:"firmenkonto",adresse:s.person.adresse,sub:s.person.sub,aussteller:s.person.aussteller,nr:s.nr});
+  commit();toast(L("Bestätigt. Gilt für alle, sobald du den Team-Standard das nächste Mal veröffentlichst.","Confirmed. Applies to everyone once you publish the team standard next time."));renderAudit();auditDeepRefresh();
+}
+window.__appSso=s=>{
+  if(!s||typeof s!=="object"||!SSO_APP)return;
+  if(s.art==="schluessel"){
+    if(s.status==="ok"&&Array.isArray(s.schluessel))ssoIdpKeys=s.schluessel.filter(k=>k&&k.kty==="RSA"&&k.n&&k.e).slice(0,50);
+    if(ssoKeysWait)ssoKeysWait(s.status==="ok"?{ok:true}:{ok:false,why:tUI(str(s.fehler))||L("Abfrage nicht möglich.","Request failed.")});
+    return;
+  }
+  if(s.art==="anmeldung")ssoDone(s);
+};
+
+/* ---------- settings ---------- */
+function renderSso(){
+  const box=$("#ssoBox");if(!box)return;
+  const t=typeof team==="function"?team():{};
+  box.hidden=!(SSO_SWITCH.an&&SSO_APP);if(box.hidden)return;
+  const pol=normSso(ssoBoot.richtlinie),tv=t.role==="nutzen"?normSso(teamVorgaben().firmenkonto):null,own=normSso(state.prefs.sso);
+  const fixed=ssoBoot.gesperrt?"aus":pol?"verwaltung":tv?"team":"";
+  const c=pol||tv||own||{aussteller:"",clientId:"",domain:"",geheimnis:"",port:0};
+  $("#ssoIssuer").value=fixed==="aus"?"":c.aussteller;$("#ssoClient").value=fixed==="aus"?"":c.clientId;$("#ssoDomain").value=fixed==="aus"?"":c.domain;
+  $("#ssoSecret").value=fixed?"":c.geheimnis;$("#ssoPort").value=!fixed&&c.port?String(c.port):"";
+  ["#ssoIssuer","#ssoClient","#ssoDomain","#ssoSecret","#ssoPort","#ssoSave"].forEach(q=>{$(q).disabled=!!fixed;});
+  $("#ssoMore").hidden=!!fixed;$("#ssoSave").hidden=!!fixed;
+  $("#ssoState").textContent=fixed==="aus"?L("Von der Verwaltung abgeschaltet.","Switched off by your IT.")
+    :fixed==="verwaltung"?L("Von der Verwaltung festgelegt.","Set by your IT.")
+    :fixed==="team"?L("Vom Team-Standard vorgegeben.","Set by the team standard.")
+    :own?(ssoConfigProblem(own)||L("An. Bestätigt wird im Freigabe-Protokoll, nur nach Klick.","On. Confirming happens in the approval log, only after a click."))+(t.role==="gestalten"?L(" Gilt für dein Team, sobald du den Team-Standard das nächste Mal veröffentlichst."," Applies to your team once you publish the team standard next time."):"")
+    :L("Aus (Standard): kein Anmeldedienst hinterlegt.","Off (default): no sign-in service stored.");
+}
+function ssoSave(){
+  if(ssoBoot.gesperrt||normSso(ssoBoot.richtlinie))return;
+  const raw={aussteller:$("#ssoIssuer").value,clientId:$("#ssoClient").value,domain:$("#ssoDomain").value,geheimnis:$("#ssoSecret").value,port:$("#ssoPort").value};
+  const empty=!str(raw.aussteller).trim()&&!str(raw.clientId).trim(),c=normSso(raw),had=normSso(state.prefs.sso);
+  if(empty){
+    if(!had){renderSso();return;}
+    delete state.prefs.sso;commit();
+    audit("einstellung",L("Firmenkonto (SSO)","Company account (SSO)"),L("Anmeldung mit dem Firmenkonto ausgeschaltet (Anmeldedienst entfernt).","Signing in with the company account switched off (sign-in service removed)."));
+    renderSso();toast(L("Firmenkonto ausgeschaltet","Company account switched off"));return;
+  }
+  const why=ssoConfigProblem(c);if(why){toast(why);return;}
+  state.prefs.sso=c;commit();
+  audit("einstellung",L("Firmenkonto (SSO)","Company account (SSO)"),L(`Anmeldedienst ${ssoHost(c.aussteller)} hinterlegt${c.domain?`, Firmen-Domain ${c.domain}`:""}. Verbunden wird nur nach Klick.`,`Sign-in service ${ssoHost(c.aussteller)} stored${c.domain?`, company domain ${c.domain}`:""}. A connection is made only after a click.`));
+  renderSso();toast(L("Firmenkonto hinterlegt","Company account stored"));
+}
+if(SSO_APP&&SSO_SWITCH.an){
+  $("#ssoSave").addEventListener("click",ssoSave);
+  $("#syncPill").addEventListener("click",renderSso);
+  $("#auditDlg").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.sso==="start")ssoStart();
+    else if(b.dataset.sso==="cancel")ssoCancel();
+    else if(b.dataset.ssoConfirm)ssoConfirmMember(b.dataset.ssoConfirm);
+  });
+  renderSso();
+}
 
 $("#kbdHint").textContent="/";
 if(!APP){try{if(lacksSeed(JSON.parse(localStorage.getItem(LS_KEY)||"null")))setTimeout(persist,400);}catch(e){}}

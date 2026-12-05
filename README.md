@@ -97,6 +97,7 @@ Details zu jedem Ordner und Dateiformat: [Handbuch](docs/HANDBUCH.md).
 - **Nachweisbar:** Das Freigabe-Protokoll ist verkettet (SHA-256), exportierbar (PDF, CSV) und mit Aufbewahrungsfrist
   (Standard sechs Jahre).
 - Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis: [`docs/DATENSCHUTZ-UND-SICHERHEIT.md`](docs/DATENSCHUTZ-UND-SICHERHEIT.md)
+- Für die IT: zentrale Verteilung (Intune, Jamf), Richtlinien und optionale Bestätigung über das Firmenkonto (SSO): [`docs/VERTEILUNG.md`](docs/VERTEILUNG.md) *(with English summary)*
 
 ## KI-Anbindung (lokal, Claude, MCP)
 

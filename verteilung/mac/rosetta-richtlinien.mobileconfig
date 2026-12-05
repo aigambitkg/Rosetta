@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Rosetta: Beispiel für ein Konfigurationsprofil (Jamf, Intune, Kandji …). Vor dem Verteilen anpassen:
+     nicht benötigte Schlüssel löschen, Werte eintragen, beide PayloadUUID neu erzeugen (uuidgen).
+     Anleitung: docs/VERTEILUNG.md -->
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key><string>local.rosetta.app</string>
+      <key>PayloadIdentifier</key><string>local.rosetta.app.richtlinien</string>
+      <key>PayloadUUID</key><string>5B1F6E0C-7C1B-4E2B-9E57-2A2C0B7D4A11</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>PayloadDisplayName</key><string>Rosetta</string>
+      <!-- "aus" = Rosetta fragt nie nach neuen Versionen (bei zentraler Verteilung sinnvoll) -->
+      <key>Updates</key><string>aus</string>
+      <!-- "aus" = Bestätigung über das Firmenkonto abgeschaltet; sonst Schlüssel weglassen -->
+      <key>Sso</key><string>an</string>
+      <key>SsoAussteller</key><string>https://login.microsoftonline.com/VERZEICHNIS-ID/v2.0</string>
+      <key>SsoClientId</key><string>CLIENT-ID-DER-APP-REGISTRIERUNG</string>
+      <!-- bei Google Workspace Pflicht, sonst optional -->
+      <key>SsoDomain</key><string>firma.de</string>
+    </dict>
+  </array>
+  <key>PayloadDisplayName</key><string>Rosetta Richtlinien</string>
+  <key>PayloadDescription</key><string>Legt Updates und die Bestätigung über das Firmenkonto für Rosetta fest.</string>
+  <key>PayloadIdentifier</key><string>local.rosetta.app.profil</string>
+  <key>PayloadOrganization</key><string>Firma</string>
+  <key>PayloadScope</key><string>System</string>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadUUID</key><string>9D3A2C44-0F5E-4B6A-8C3D-6E1F7A9B2C55</string>
+  <key>PayloadVersion</key><integer>1</integer>
+</dict>
+</plist>

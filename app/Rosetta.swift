@@ -312,8 +312,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         ucc.removeAllUserScripts()
         lastSent = Date()
         let boot: [String: Any] = ["dataDir": dataDir.path, "files": readFiles(), "folders": managed, "platform": "mac",
-                                   "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"] + (updatesOn ? ["updates"] : []),
-                                   "team": readTeam().map { $0 as Any } ?? NSNull(), "update": updateState(),
+                                   "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso"] + (updatesOn ? ["updates"] : []),
+                                   "team": readTeam().map { $0 as Any } ?? NSNull(), "update": updateState(), "sso": ssoState(),
                                    "konto": account(), "protokoll": auditFiles(dataDir.appendingPathComponent(auditDir)),
                                    "datenordner": dataDirInfo()]
         ucc.addUserScript(WKUserScript(source: "window.__COCKPIT_APP=\(json(boot));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -636,6 +636,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             secretStatus()
         case "updateSet", "updateAsked", "updateCheck", "updateDownload", "updateApply":
             updateMessage(type, body)
+        case "ssoStart", "ssoCancel", "ssoKeys":
+            ssoMessage(type, body)
         default:
             break
         }

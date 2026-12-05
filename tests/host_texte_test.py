@@ -50,6 +50,10 @@ ALLOW = {
     "Rosetta entfernen.exe",          # Dateiname des Deinstallers
     "\\n\\nInhalt des PDFs:\\n",        # Teil des Textes an das Modell
     "--label=Rosetta: Anthropic-Schlüssel",
+    # Seite im Browser nach der Anmeldung über das Firmenkonto: die englische Fassung steht in derselben Tabelle (Sso.swift, Sso.cs, rosetta_sso.py)
+    "Anmeldung abgeschlossen", "Anmeldung nicht abgeschlossen", "Diese Seite gehört zu Rosetta", "Die Anfrage passt zu keiner laufenden Anmeldung.",
+    "Du kannst dieses Fenster schließen und zu Rosetta zurückkehren. Rosetta prüft die Bestätigung jetzt auf deinem Rechner.",
+    "Der Anmeldedienst hat die Anmeldung abgelehnt oder sie wurde abgebrochen. Du kannst dieses Fenster schließen und es in Rosetta noch einmal versuchen.",
 }
 
 def strip_calls(text, names):
@@ -109,6 +113,7 @@ def covered(lit):
 FILES = [
     ("app/Rosetta.swift", ["tr", "button"], r"//"), ("app/Update.swift", ["tr"], r"//"),
     ("windows/app/Rosetta.cs", ["Tr", "Loc"], r"//"), ("windows/app/Update.cs", ["Tr", "Loc"], r"//"),
+    ("app/Sso.swift", ["tr"], r"//"), ("windows/app/Sso.cs", ["Tr", "Loc"], r"//"), ("linux/rosetta_sso.py", [r"self\.tr"], r'#|"""'),
     ("linux/rosetta_app.py", [r"self\.tr", r"self\.loc", r"app\.tr", "entry"], r'#|"""'), ("linux/rosetta_update.py", [r"self\.tr"], r'#|"""'),
 ]
 missing = []

@@ -127,7 +127,7 @@ Section "Uninstall"
   ; browser cache of the app windows (no personal files)
   RMDir /r "$LOCALAPPDATA\Rosetta"
   DeleteRegKey HKCU "${UNKEY}"
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(T_WIPE)" IDYES wipe IDNO keep
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(T_WIPE)" /SD IDNO IDYES wipe IDNO keep
   wipe:
   RMDir /r "$DOCUMENTS\Rosetta"
   ; only our own subfolder; the parent goes only if it is empty then
