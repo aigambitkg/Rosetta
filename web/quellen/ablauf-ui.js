@@ -73,7 +73,7 @@ function openRun(flowOrId,opts){
 const RULE_SWITCH=true;   // PACE "Alternative": false = runs behave as before 2026-12-03
 function runRuleItems(){
   if(!RULE_SWITCH||!run||run.dry)return [];
-  return flowRules(state,run.flow,true).map(r=>({text:r.text,rule:true,tool:r.source,check:r.check}));
+  return flowRules(state,run.flow,true).map(r=>({text:r.text,rule:true,tool:r.source,check:r.check,refs:r.refs||[]}));
 }
 function runResolve(){
   const acts=resolveFlow(state,run.flow,run.vals,run.now,run.answers);
@@ -124,8 +124,8 @@ function finishRun(){
   run.phase="done";
   {const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
     run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
-    const stamp=ruleStamp(all);
-    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`),Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{}));}
+    const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems());
+    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`)+refsAuditText(refs),Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},refs.length?{verweise:refs.map(refLabel)}:{}));}
   const f=flowById(run.flow.id);if(f)f.usedAt=Date.now();
   if(run.orderId)state.orders=state.orders.filter(o=>o.id!==run.orderId);
   commit();renderRun();
@@ -491,7 +491,7 @@ function runHeadless(f,vals,from,orderId){
   base.result=base.errors.length?"fehler":"ok";
   const live=flowById(f.id);if(live)live.usedAt=Date.now();
   logRun(base);commit();
-  audit("lauf-ohne-klick",f.title,L(`${base.steps} Schritte, ${base.result==="ok"?"ohne Fehler":`${base.errors.length} Hinweise`}, ausgelöst ${base.from==="hand"?"von Hand":base.from==="mcp"?"über Claude Desktop":"durch "+base.from}${hauto?`, ${hauto} Pflicht-Regeln von Rosetta geprüft`:""}.`,`${base.steps} steps, ${base.result==="ok"?"no errors":`${base.errors.length} notes`}, started ${base.from==="hand"?"by hand":base.from==="mcp"?"via Claude Desktop":"by "+base.from}${hauto?`, ${hauto} mandatory rules checked by Rosetta`:""}.`),Object.assign({ablauf:f.id,schritte:base.steps,erledigt:base.result==="ok"?base.steps:base.steps-base.errors.length,fehler:base.errors.length},hauto?{geprueft:hauto,regelstand:ruleStamp(hrules)}:{}));
+  audit("lauf-ohne-klick",f.title,L(`${base.steps} Schritte, ${base.result==="ok"?"ohne Fehler":`${base.errors.length} Hinweise`}, ausgelöst ${base.from==="hand"?"von Hand":base.from==="mcp"?"über Claude Desktop":"durch "+base.from}${hauto?`, ${hauto} Pflicht-Regeln von Rosetta geprüft`:""}.`,`${base.steps} steps, ${base.result==="ok"?"no errors":`${base.errors.length} notes`}, started ${base.from==="hand"?"by hand":base.from==="mcp"?"via Claude Desktop":"by "+base.from}${hauto?`, ${hauto} mandatory rules checked by Rosetta`:""}.`)+refsAuditText(refsOfRules(hrules)),Object.assign({ablauf:f.id,schritte:base.steps,erledigt:base.result==="ok"?base.steps:base.steps-base.errors.length,fehler:base.errors.length},hauto?{geprueft:hauto,regelstand:ruleStamp(hrules)}:{},refsOfRules(hrules).length?{verweise:refsOfRules(hrules).map(refLabel)}:{}));
   if(files.length)attFiles("ablauf:"+f.id,files);
   toast(base.result==="ok"?`„${f.title}“ ohne Klick erledigt (${base.steps} Schritt${base.steps===1?"":"e"})`:`„${f.title}“ lief mit Hinweisen: ${base.errors[0]}`);
   if(base.result==="ok"&&window.RosettaFx)RosettaFx.burstAt(document.querySelector(".runs")||document.querySelector("#syncPill"),16);
@@ -664,8 +664,8 @@ function acceptProposal(id){
     const n=normNotes([{id:uid(),kind:NOTE_KINDS[str(d.art)]?str(d.art):"protokoll",title:str(d.titel).trim().slice(0,160)||"Protokoll",text:str(d.text),date:iso(new Date()),flowId:flowRef(d.ablauf_id)}])[0];
     if(n)state.notes.push(n);commit();toast("Notiz übernommen. Prüfe den Text.");if(n)openNoteDlg(n.id);return;}
   if(o.kind==="standard"){
-    const sd=normStandards([{id:uid(),art:d.art,titel:d.titel,wann:d.wann,tool:toolRef(d.tool),stichworte:d.stichworte,regeln:d.regeln,updatedAt:Date.now()}])[0];
-    if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Vorschlag der KI übernommen. ","AI proposal accepted. ")+rulesAuditText(sd.rules),{standard:sd.id,regelstand:ruleStamp(sd.rules)});commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}
+    const sd=normStandards([{id:uid(),art:d.art,titel:d.titel,wann:d.wann,tool:toolRef(d.tool),stichworte:d.stichworte,regeln:d.regeln,verweise:d.verweise,updatedAt:Date.now()}])[0];
+    if(sd&&sd.rules.length){state.standards=state.standards||[];state.standards.push(sd);audit("standard-geaendert",sd.title,L("Vorschlag der KI übernommen. ","AI proposal accepted. ")+rulesAuditText(sd.rules)+refsAuditText(sd.refs),Object.assign({standard:sd.id,regelstand:ruleStamp(sd.rules)},sd.refs.length?{verweise:sd.refs.map(refLabel)}:{}));commit();toast("Standard übernommen. Prüfe die Regeln.");openStdDlg(sd.id);}
     else{commit();toast("Der Standard war leer");}return;}
   commit();
 }

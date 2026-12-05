@@ -39,11 +39,11 @@
         <div class="tabs main-tabs" role="tablist" aria-label="Bereich">
           <button class="tab" role="tab" type="button" data-area="start" aria-selected="true">Start</button>
           <button class="tab" role="tab" type="button" data-area="flow" id="flowH" aria-selected="false">Abläufe</button>
-          <button class="tab" role="tab" type="button" data-area="todo" aria-selected="false">Aufgaben</button>
+          <button class="tab" role="tab" type="button" data-area="tpl" id="tplH" aria-selected="false">Vorlagen</button>
           <button class="tab" role="tab" type="button" data-area="std" aria-selected="false">Standards</button>
           <span class="more-wrap"><button class="tab" role="tab" type="button" id="moreBtn" aria-selected="false" aria-haspopup="menu" aria-expanded="false">Mehr <span aria-hidden="true">▾</span></button>
             <span class="more-menu" id="moreMenu" role="menu" hidden>
-              <button type="button" role="menuitem" data-area="tpl" id="tplH">Vorlagen</button>
+              <button type="button" role="menuitem" data-area="todo">Aufgaben</button>
               <button type="button" role="menuitem" data-area="prompt">Prompts</button>
               <button type="button" role="menuitem" data-area="notes">Notizen</button>
             </span></span>
@@ -114,6 +114,14 @@
    </div>
 
     <aside class="side-col">
+    <details class="rail my-tasks" id="myTasks">
+      <summary><span class="chev" aria-hidden="true"></span><h2 id="myTasksH">Meine Aufgaben</h2><span class="mt-cnt" id="myTasksCnt"></span></summary>
+      <div class="mt-body">
+        <ul class="mt-list" id="myTasksList"></ul>
+        <div class="mt-add"><input class="field" id="myTaskInput" placeholder="Neue Aufgabe, Enter" aria-label="Neue Aufgabe für diese Woche" autocomplete="off"></div>
+        <button class="link-btn" type="button" id="myTasksAll">Alle Aufgaben und Wochen</button>
+      </div>
+    </details>
     <section class="rail tool-list" aria-labelledby="toolsH">
       <div class="section-head">
         <h2 id="toolsH">Tools</h2>
@@ -375,6 +383,20 @@
         <div id="sRules" class="pages"></div>
         <div><button class="btn small" type="button" id="sRuleAdd">Regel hinzufügen</button></div>
       </div>
+      <details class="box ref-box" id="sRefBox">
+        <summary><span class="chev" aria-hidden="true"></span><span>Compliance-Verweise <small>optional</small></span><span class="cnt" id="sRefCnt"></span></summary>
+        <div class="box-body" style="display:grid;gap:8px">
+          <span class="hint" style="margin:0">Wofür dient dieser Standard, z. B. DSGVO Art. 30 oder EU AI Act Art. 4? Nur zur Zuordnung: Die Verweise stehen am Standard und im Freigabe-Protokoll jedes Laufs, der seine Regeln nutzt.</span>
+          <div class="ref-tags" id="sRefs"></div>
+          <div class="ref-add">
+            <select class="field" id="sRefLaw" aria-label="Regelwerk"></select>
+            <input class="field" id="sRefLawOwn" placeholder="Name des Regelwerks" aria-label="Name des Regelwerks" autocomplete="off" hidden>
+            <input class="field" id="sRefArt" placeholder="Artikel oder Abschnitt, z. B. Art. 30" aria-label="Artikel oder Abschnitt" autocomplete="off">
+            <button class="btn small" type="button" id="sRefAdd">Verweis hinzufügen</button>
+          </div>
+          <div class="ref-suggest" id="sRefSuggest"></div>
+        </div>
+      </details>
     </div>
     <div class="dlg-foot">
       <button class="btn danger" type="button" id="sDelete" hidden>Löschen</button><span class="spacer"></span>
