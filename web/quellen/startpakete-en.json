@@ -1,5 +1,6 @@
 {
 "text": {
+"Rabatt in %": "Discount in %",
 "KI sicher nutzen": "Use AI safely",
 "Welche KI-Tools erlaubt sind, welche Daten hinein dürfen, Prüfung vor dem Einsatz. Passt zur Pflicht aus Art. 4 KI-Verordnung (KI-Kompetenz).": "Which AI tools are allowed, which data may go in, a check before use. Fits the duty from Art. 4 of the EU AI Act (AI literacy).",
 "KI im Arbeitsalltag": "AI in everyday work",
@@ -720,6 +721,7 @@
 "KI-Vorfall {{KI-System}} vom {{Bemerkt am}}: Maßnahmen nachkontrollieren": "AI incident {{AI system}} of {{Noticed on}}: follow up on measures"
 },
 "fields": {
+"Rabatt in %": "Discount in %",
 "KI-Tool": "AI tool",
 "Art der Daten": "Type of data",
 "Wofür": "Purpose",

@@ -29,13 +29,32 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 - **Keine Rechtsberatung:** Paket, Abdeckung und Register sagen das ausdrücklich. Rechtliche Durchsicht der Texte durch
   eine Fachperson vor dem Release empfohlen.
 - Datenformat nur erweitert; nichts wird gesendet.
-- Neue Prüfungen: `tests/aiact.test.js` (6), eine in `tests/dsgvo.test.js`, zwei im MCP-Probelauf; gesamt 84
+- Neue Prüfungen: `tests/aiact.test.js` (6), eine in `tests/dsgvo.test.js`, zwei im MCP-Probelauf; gesamt 89
   Oberflächen-Prüfungen grün.
 
 *EN: New compliance pack “EU AI Act” for companies that use AI: 7 standards and 5 workflows (AI register, AI training,
 labelling AI content, high-risk check, AI incidents), 12 mandatory rules checked by Rosetta itself. New AI register view
 (latest entry per AI system, CSV export) and an 8-duty coverage list (as of December 2026, after the Digital Omnibus).
 Fixed: choice values containing a comma were rejected, which blocked two GDPR workflows. Explicitly no legal advice.*
+
+### Onboarding: zwei Probeläufe zeigen Regel-Stopp und Nachweis (05.12.2026, Risiko klein)
+- **Probelauf „Angebot über 6.000 €“:** 15 % Rabatt sind vorausgefüllt. Rosetta hält am Feld an und nennt die Regel
+  („Rabatte über 10 % nur nach Rücksprache mit der Leitung“). Ein Klick setzt 10 %. Danach prüft Rosetta das
+  Gültigkeitsdatum selbst, die Vier-Augen-Regel (ab 5.000 € netto) bestätigt ein Mensch, bevor die E-Mail dran ist.
+- **Probelauf „Datenschutz-Auskunft“:** Der Eingang ist nur als „letzte Woche“ notiert. Rosetta verlangt ein Datum
+  (Monatsfrist), der Nachweis nennt DSGVO Art. 12 und Art. 15.
+- **Nachweis am Ende:** Rosetta zeigt genau den Eintrag, den ein echter Lauf ins Freigabe-Protokoll schreibt (wann, wer,
+  was, Ergebnis mit Regelstand, ohne Inhalte). Der Text kommt aus derselben Funktion wie beim echten Lauf.
+- **Nichts passiert wirklich:** kein Speichern, keine Aufgabe, keine Notiz, keine E-Mail, kein Tool, kein
+  Protokolleintrag. Was nicht passiert ist, steht aufklappbar unter dem Nachweis.
+- **Wo:** auf der Vertrauensseite beim ersten Start („Erst ausprobieren?“), als Kachel auf der Startseite und über die
+  Suche („Probelauf“). Deutsch und Englisch. Abschaltbar über `PROBE_SWITCH` in `web/quellen/probelauf.js` (PACE).
+- Nebenbei: Die Zeile „Geprüft: …“ im Ablauf-Fenster erscheint auf Englisch jetzt englisch.
+- Prüfungen: `tests/probelauf.test.js` (5), gesamt 82 grün.
+
+*EN: Onboarding: two test runs ("Quote over €6,000", "Data access request") run in the real workflow window with real
+rules, stop visibly at the broken rule, and end with the exact approval-log entry a real run would write. Nothing is
+saved, created, opened or sent. On the trust page, as a start tile and in search.*
 
 ### Geteilte Ansicht: ganze Seiten, alle Tabs oben, jeder Tab schließbar (05.12.2026, Risiko klein)
 - **Ganze Seiten:** In der Ansicht mit 2 oder 4 Tabs zeigt jedes Feld seine Seite so, wie sie im großen Fenster

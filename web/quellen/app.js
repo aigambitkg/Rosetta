@@ -4498,6 +4498,7 @@ function buildPalette(q){
   items.push({label:"Vorlagenpakete",sub:"Teilen oder importieren, auch .md-Dateien",kind:"Aktion",act:openPkg,hay:"paket import export teilen md markdown"});
   items.push({label:"Startpakete",sub:"Fertige Abläufe und Regeln je Bereich hinzufügen",kind:"Aktion",act:()=>openPacks(),hay:"startpaket paket vertrieb marketing personal buchhaltung projekt service ki sicher"});
   items.push({label:"Team-Standard",sub:team().role==="gestalten"?"Veröffentlichen, erste Woche, Code":team().role==="nutzen"?"Dein Team, einfache Ansicht":"Einem Team beitreten oder einen Standard einrichten",kind:"Aktion",act:()=>openTeamBox(),hay:"team standard teilen gestalten nutzen ordner onedrive sharepoint drive beitreten code"});
+  if(PROBE_SWITCH)items.push({label:"Probelauf",sub:"Sehen, wie Rosetta auf Regeln achtet. Nichts wird gespeichert oder gesendet.",kind:"Aktion",act:()=>openProbes(),hay:"probelauf ausprobieren demo test angebot auskunft dsgvo regel nachweis"});
   items.push({label:"Einrichtung wiederholen",sub:"Die 5 Fragen vom ersten Start",kind:"Aktion",act:()=>onbRestart(),hay:"einrichtung onboarding fragen neu start assistent"});
   items.push({label:"QR-Code erstellen",sub:"Für einen beliebigen Link",kind:"Aktion",act:()=>openQr("","qr-code"),hay:"qr code link folie"});
   items.push({label:"Ausgabeformate",sub:"Formate für Prompt-Vorlagen verwalten",kind:"Aktion",act:openFormats,hay:"format ausgabe prompt json tabelle"});

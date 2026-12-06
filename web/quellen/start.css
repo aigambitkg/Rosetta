@@ -86,3 +86,19 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
 .trust-card{margin-top:4px}
 .onb-more p{color:var(--muted);margin:8px 0 0}
 #summary.warn-line{color:var(--danger);font-weight:700}
+
+/* ===== Probeläufe (probelauf.js): Hinweis im Ablauf-Fenster, Nachweis am Ende ===== */
+.probe-h{margin:18px 0 0}
+.probe-grid{margin-top:8px}
+.probe-card .badge-kind{align-self:flex-start}
+.probe-note{display:flex;flex-direction:column;gap:4px;align-items:flex-start;margin:0 0 10px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:var(--r);background:color-mix(in srgb,var(--brand) 6%,var(--panel))}
+.probe-note span{color:var(--muted)}
+.probe-note.stop{border-left-color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--panel))}
+.probe-note.ok{border-left-color:var(--ok,var(--brand))}
+.probe-note .btn{margin-top:4px}
+.probe-proof{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:var(--r);background:var(--panel)}
+.probe-proof h4{margin:0 0 8px;font-family:var(--font-display)}
+.probe-proof dl{display:grid;gap:4px;margin:0}
+.probe-proof dl div{display:grid;grid-template-columns:90px 1fr;gap:10px}
+.probe-proof dt{color:var(--muted);font-weight:650}
+.probe-proof dd{margin:0}
