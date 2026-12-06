@@ -93,6 +93,19 @@ module.exports = async function () {
     eq(p.errors, []);
   });
 
+  await test("Auswahlwerte mit Komma gelten als ein Wert: Löschanfrage und Datenschutz-Check starten mit „Nein, alles kann gelöscht werden“ und „Ja, Folgenabschätzung liegt vor“", async () => {
+    const p = await open();
+    await p.run(() => { installPack("dsgvo"); commit(); });
+    const s = await start(p, "pk-dsgvo-loeschung", { "Anfragende Person": "Max Muster", "E-Mail": "max@example.org", "Eingegangen am": "05.12.2026", Aufbewahrungspflicht: "Nein, alles kann gelöscht werden", Systeme: "CRM" });
+    eq([s.phase, s.issues], ["run", []]);
+    await p.run(() => document.querySelector("#runDlg").close());
+    const v = await start(p, "pk-dsgvo-vorhaben", { Vorhaben: "Kontaktformular", Zweck: "Anfragen", "Art der Daten": "Name, E-Mail", "Hohes Risiko": "Ja, Folgenabschätzung liegt vor" });
+    eq([v.phase, v.issues], ["run", []]);
+    await p.run(() => document.querySelector("#runDlg").close());
+    eq(await p.run(() => { openRun("pk-dsgvo-vorhaben"); return [...document.querySelectorAll("#runDlg select option")].map(o => o.value).filter(Boolean); }), ["Nein", "Ja, Folgenabschätzung liegt vor", "Ja, Folgenabschätzung fehlt"], "Auswahl im Formular");
+    eq(p.errors, []);
+  });
+
   await test("Eigener Standard zählt wie das Paket; ohne Pflicht-Regel bleibt die Zeile offen; „Standard anlegen“ trägt den Verweis ein", async () => {
     const p = await open();
     await p.run(() => { state.standards = normStandards([{ id: "e1", title: "Unser Verzeichnis", rules: [{ text: "Führen.", required: true }], verweise: [{ regelwerk: "GDPR", stelle: "Artikel 30 Abs. 1" }] },
@@ -108,9 +121,9 @@ module.exports = async function () {
   await test("Anderes Regelwerk ohne Paket: Zeilen aus dem Katalog, ehrlicher Hinweis, kein Paket-Angebot", async () => {
     const p = await open();
     await showCover(p);
-    await p.run(() => { const s = document.querySelector("#covLaw"); s.value = "EU AI Act"; s.dispatchEvent(new Event("change", { bubbles: true })); });
-    const c = await cover(p, "EU AI Act");
-    eq([c.catalog, c.total, c.covered], [false, 9, 0]);
+    await p.run(() => { const s = document.querySelector("#covLaw"); s.value = "NIS2"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+    const c = await cover(p, "NIS2");
+    eq([c.catalog, c.total, c.covered], [false, 3, 0]);
     const txt = await p.run(() => document.querySelector("#stdArea").textContent);
     ok(/noch kein fertiges Paket/.test(txt) && /nicht alle Pflichten/.test(txt), "Hinweis fehlt");
     eq(await p.run(() => !!document.querySelector("[data-cov-pack]")), false);
@@ -141,11 +154,11 @@ module.exports = async function () {
     eq(p.errors, []);
   });
 
-  await test("Startpakete: Das DSGVO-Paket ist als Compliance-Paket markiert und steht bei der Einrichtung neben dem KI-Paket", async () => {
+  await test("Startpakete: Die Compliance-Pakete (DSGVO, EU AI Act) sind markiert und stehen bei der Einrichtung neben dem KI-Paket", async () => {
     const p = await open();
     await p.run(() => { onb().done = true; openPacks(); });
     const cards = await p.run(() => [...document.querySelectorAll("#packBox .onb-pack")].map(c => [c.querySelector("b").textContent, !!c.querySelector(".badge-kind.auto")]));
-    eq(cards.filter(c => c[1]).map(c => c[0]), ["Datenschutz (DSGVO)"]);
+    eq(cards.filter(c => c[1]).map(c => c[0]), ["Datenschutz (DSGVO)", "KI-Verordnung (EU AI Act)"]);
     eq(await p.run(() => { onbStart(); return [...onbAns.packs]; }), ["ki"], "nichts wird ungefragt vorausgewählt");
     eq(p.errors, []);
   });

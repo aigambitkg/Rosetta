@@ -4,14 +4,14 @@ let stdKind="",stdLaw="",stdView="list",covLaw="DSGVO";
 function renderStandards(){
   const el=$("#stdArea");if(!el)return;
   if(area!=="std"){el.hidden=true;return;}
-  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}
+  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}if(stdView==="register"){el.innerHTML=registerHtml();return;}
   const q=normKey(query||"");
   const all=allStandards(state),laws=[...new Set(all.flatMap(s=>(s.refs||[]).map(r=>r.law)))].sort((a,b)=>a.localeCompare(b));
   if(stdLaw&&!laws.includes(stdLaw))stdLaw="";
   const list=all.filter(s=>(!stdKind||s.kind===stdKind)&&(!stdLaw||(s.refs||[]).some(r=>r.law===stdLaw))&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")+" "+refsText(s.refs||[])).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
-    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button></div>`+
+    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${flowById(AI_REGISTER_FLOW)||aiRegister(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}</div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
       ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${refTagsHtml(s.refs)}
@@ -21,7 +21,9 @@ function renderStandards(){
 $("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}if(e.target.id==="covLaw"){covLaw=e.target.value;renderStandards();}});
 $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
   const k=e.target.closest("[data-std-kind]");if(k){stdKind=k.dataset.stdKind;renderStandards();return;}
-  const v=e.target.closest("[data-std-view]");if(v){stdView=v.dataset.stdView==="cover"?"cover":"list";renderStandards();return;}
+  const v=e.target.closest("[data-std-view]");if(v){stdView=["cover","register"].includes(v.dataset.stdView)?v.dataset.stdView:"list";renderStandards();return;}
+  const rn=e.target.closest("[data-reg-note]");if(rn){openNoteDlg(rn.dataset.regNote);return;}
+  if(e.target.closest("[data-reg-csv]")){downloadFile(L("KI-Register_","AI-register_")+iso(new Date())+".csv",registerCsv(aiRegister(state)),"text/csv");return;}
   const cn=e.target.closest("[data-cov-new]");if(cn){const c=coverNow(),d=c&&c.rows.find(r=>r.id===cn.dataset.covNew);
     if(d)openStdDlg(null,{kind:"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:d.refs.map(x=>({law:isEn()?c.en:c.law,ref:x}))});return;}
   const cr=e.target.closest("[data-cov-run]");if(cr){openRun(cr.dataset.covRun);return;}
@@ -48,9 +50,27 @@ function coverHtml(){
       <div class="cov-meter" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></div>
       <p class="hint">${esc(c.catalog?L(`Die Liste nennt die Pflichten aus ${lawName}, die in kleinen und mittleren Unternehmen am häufigsten gelten. Sie ist nicht vollständig.`,`The list names the duties from ${lawName} that most often apply in small and medium-sized companies. It is not complete.`)
         :L(`Für ${lawName} gibt es noch kein fertiges Paket. Die Liste zeigt häufig genutzte Stellen, nicht alle Pflichten.`,`There is no ready-made pack for ${lawName} yet. The list shows frequently used places, not all duties.`))} ${esc(L("Die Abdeckung zeigt, wofür ihr in Rosetta Regeln, Abläufe und Nachweise habt. Sie ist keine Rechtsberatung und keine Bestätigung, dass ihr das Regelwerk einhaltet.","Coverage shows what you have rules, workflows and records for in Rosetta. It is not legal advice and does not confirm that you comply with the regulation."))}</p></section>`+
+    (c.pack==="aiact"&&(flowById(AI_REGISTER_FLOW)||aiRegister(state).length)?`<div class="std-chips"><button type="button" class="reg-open" data-std-view="register">${esc(L(`KI-Register öffnen (${aiRegister(state).length})`,`Open AI register (${aiRegister(state).length})`))}</button></div>`:"")+
     (pk&&!pkIn?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L(`${pk.standards.length} Standards und ${pk.flows.length} Abläufe decken jede Zeile dieser Liste ab. Nichts wird überschrieben, du kannst danach alles anpassen.`,`${pk.standards.length} standards and ${pk.flows.length} workflows cover every line of this list. Nothing is overwritten, and you can adjust everything afterwards.`))}</p></div>
       <div class="team-acts"><button class="btn primary" type="button" data-cov-pack="${esc(pk.id)}">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"")+
     `<div class="cov-list">${c.rows.map(row).join("")}</div>`;
+}
+/* ---------- KI-Register: jüngster Eintrag je KI-System aus dem Ablauf „KI-System ins KI-Register aufnehmen“ (Logik: aiRegister() im Kern) ---------- */
+function registerHtml(){
+  const rows=aiRegister(state),has=!!flowById(AI_REGISTER_FLOW),pk=PACKS.find(p=>p.id==="aiact"),gone=r=>/^(nicht mehr|no longer)/i.test(str(r.status));
+  const att=rows.filter(aiRegisterAttention).length,active=rows.filter(r=>!gone(r)).length,day=v=>isEn()?v:isoToDe(v);
+  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button>${has?`<button type="button" class="reg-open" data-cov-run="${AI_REGISTER_FLOW}">${esc(L("KI-System erfassen","Record an AI system"))}</button>`:""}${rows.length?`<button type="button" data-reg-csv>${esc(L("Als Tabelle (CSV) speichern","Save as table (CSV)"))}</button>`:""}</div>`;
+  const sum=`<section class="cov-sum"><div class="cov-sum-top"><b>${esc(L(`${rows.length} KI-System${rows.length===1?"":"e"} im KI-Register`,`${rows.length} AI system${rows.length===1?"":"s"} in the AI register`))}</b><span>${esc(L(`${active} in Nutzung oder geplant · ${att} mit Hochrisiko oder unklar`,`${active} in use or planned · ${att} high-risk or unclear`))}</span></div>
+    <p class="hint">${esc(L("Jeder Lauf von „KI-System ins KI-Register aufnehmen“ legt einen Eintrag unter Notizen ab; hier steht der jüngste je KI-System. Ändert sich etwas, erfasst das System einfach neu. Das Register liegt nur bei euch. Die Risikoklasse trägt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","Every run of “Add an AI system to the AI register” leaves an entry under Notes; this list shows the latest one per AI system. If something changes, simply record the system again. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice."))}</p></section>`;
+  const offer=!has&&pk?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L("Das Paket bringt den Ablauf für das KI-Register mit, dazu Schulung, Kennzeichnung, Vorfälle und den Hochrisiko-Check.","The pack brings the workflow for the AI register, plus training, labelling, incidents and the high-risk check."))}</p></div><div class="team-acts"><button class="btn primary" type="button" data-cov-pack="aiact">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"";
+  if(!rows.length)return head+sum+offer+`<div class="empty-big"><strong>${esc(L("Noch kein KI-System erfasst","No AI system recorded yet"))}</strong>${esc(L("Erfasse jedes KI-Tool, das ihr nutzt oder plant, auch kostenlose Tools und KI-Funktionen in vorhandener Software.","Record every AI tool you use or plan to use, including free tools and AI features in existing software."))}</div>`;
+  const th=[L("KI-System","AI system"),L("Wofür","Purpose"),L("Risikoklasse","Risk class"),L("Verantwortlich","Responsible"),L("Status","Status"),L("Stand","As of")];
+  return head+sum+offer+`<div class="reg-wrap"><table class="reg-table"><thead><tr>${th.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${aiRegisterAttention(r)?"reg-att":""}${gone(r)?" reg-gone":""}" data-reg-row="${esc(r.name)}">
+    <td><button class="link-btn" type="button" data-reg-note="${esc(r.id)}" data-no-i18n>${esc(r.name)}</button>${r.provider?`<small data-no-i18n>${esc(r.provider)}</small>`:""}</td><td data-no-i18n>${esc(r.purpose||"")}</td><td data-no-i18n><span class="reg-risk">${esc(r.risk||"")}</span></td><td data-no-i18n>${esc(r.owner||"")}</td><td data-no-i18n>${esc(r.status||"")}</td><td data-no-i18n>${esc(day(r.date))}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function registerCsv(rows){
+  const q=v=>{v=str(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;};
+  return "\ufeff"+[AI_REGISTER_COLS.map(c=>L(c[1],c[2])).concat([L("Stand","As of")]).join(";")].concat(rows.map(r=>AI_REGISTER_COLS.map(c=>r[c[0]]||"").concat([r.date]).map(q).join(";"))).join("\r\n")+"\r\n";
 }
 let editingStd=null;
 function openStdDlg(id,preset){

@@ -1123,6 +1123,18 @@ dialog.docked.under{display:none!important}
 .cov-line .hint{margin:0}
 .cov-k{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.cov-meter i{transition:none}}
+/* KI-Register: one line per AI system; high-risk or unclear marked, no longer used greyed out */
+.std-chips .reg-open{border-color:var(--brand)}
+.reg-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.reg-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.reg-table th{text-align:left;font-family:var(--font-display);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.reg-table td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.reg-table tr:last-child td{border-bottom:0}
+.reg-table td small{display:block;color:var(--muted)}
+.reg-table .link-btn{text-align:left}
+.reg-table tr.reg-att td:first-child{box-shadow:inset 4px 0 0 var(--brand)}
+.reg-table tr.reg-att .reg-risk{font-weight:700}
+.reg-table tr.reg-gone td{color:var(--muted)}
 /* ===== Start, Mehr-Menü, Onboarding (start.js) ===== */
 #startArea{padding:4px 0 8px}
 .start-hero{padding:18px 0 10px}
@@ -2104,6 +2116,7 @@ window.ROSETTA_EN={
 "Ab 5.000 € netto: zweite Person hat geprüft": "From €5,000 net: second person has checked",
 "Abbrechen": "Cancel",
 "Abdeckung zeigen": "Show coverage",
+"KI-Register": "AI register",
 "Abgelehnt": "Declined",
 "Ablage prüfen": "Check filing",
 "Ablage, Zugänge und Ansprechpersonen": "Filing, access and contacts",
@@ -4665,7 +4678,189 @@ window.ROSETTA_PACKS_EN={
 "Check vermerken": "Note the check",
 "Datenschutz-Check: {{Vorhaben}}. Zweck: {{Zweck}}. Daten: {{Art der Daten}}. Hohes Risiko: {{Hohes Risiko}}": "Data protection check: {{Project}}. Purpose: {{Purpose of processing}}. Data: {{Type of data}}. High risk: {{High risk}}",
 "{{Vorhaben}} im Verzeichnis der Verarbeitungen eintragen": "Enter {{Project}} in the records of processing",
-"{{Datum:JJJJ-MM-TT}}_Verzeichnis_{{Name der Verarbeitung}}.txt": "{{Datum:JJJJ-MM-TT}}_Records_{{Name of the processing}}.txt"
+"{{Datum:JJJJ-MM-TT}}_Verzeichnis_{{Name der Verarbeitung}}.txt": "{{Datum:JJJJ-MM-TT}}_Records_{{Name of the processing}}.txt",
+"KI-Verordnung (EU AI Act)": "EU AI Act",
+"Fertige Regeln und Abläufe für Unternehmen, die KI einsetzen: KI-Register, Schulung, verbotene Praktiken, Kennzeichnung, Vorfälle und die Vorbereitung auf die Hochrisiko-Pflichten ab Dezember 2027. Stand Dezember 2026. Hilfe zur Umsetzung, ersetzt keine Rechtsberatung.": "Ready-made rules and workflows for companies that use AI: AI register, training, prohibited practices, labelling, incidents and getting ready for the high-risk duties from December 2027. As of December 2026. Help with implementation, not a substitute for legal advice.",
+"KI-Verantwortung im Unternehmen": "Responsibility for AI in the company",
+"Eine Person ist für den Einsatz von KI zuständig und allen im Team bekannt.": "One person is responsible for the use of AI, and everyone in the team knows who it is.",
+"Alle wissen, wo das KI-Register liegt und welche KI-Tools darin freigegeben sind.": "Everyone knows where the AI register is and which AI tools it approves.",
+"Ein neues KI-Tool wird vor dem ersten Einsatz ins KI-Register aufgenommen.": "A new AI tool is added to the AI register before it is first used.",
+"Einmal im Jahr die Abdeckung „EU AI Act“ in Rosetta durchgehen und offene Punkte einplanen.": "Once a year, go through the “EU AI Act” coverage in Rosetta and schedule the open points.",
+"KI-Kompetenz und Schulung": "AI literacy and training",
+"Jemand nutzt KI bei der Arbeit, zum ersten Mal oder in einer neuen Rolle": "Someone uses AI at work, for the first time or in a new role",
+"Wer KI bei der Arbeit nutzt, bekommt vorher eine Einweisung: was KI kann und wo sie Fehler macht, unsere Regeln und die Risiken.": "Anyone who uses AI at work is briefed beforehand: what AI can do and where it makes mistakes, our rules and the risks.",
+"Jede Schulung ist mit Datum festgehalten.": "Every training is recorded with its date.",
+"Die Schulung passt zur Rolle: Wer KI für Entscheidungen über Menschen nutzt, lernt mehr als jemand, der Texte kürzen lässt.": "The training fits the role: someone who uses AI for decisions about people learns more than someone who has texts shortened.",
+"Einmal im Jahr auffrischen und immer, wenn ein neues KI-Tool dazukommt.": "Refresh once a year and whenever a new AI tool is added.",
+"KI-Register": "AI register",
+"Ein KI-Tool soll genutzt werden, wird anders genutzt als bisher oder wird abgeschaltet": "An AI tool is to be used, is used differently than before or is switched off",
+"Jedes KI-System, das wir nutzen oder planen, steht im KI-Register, auch kostenlose Tools und KI-Funktionen in vorhandener Software.": "Every AI system we use or plan to use is in the AI register, including free tools and AI features in existing software.",
+"Für jedes KI-System ist festgehalten, wofür es genutzt wird.": "For every AI system, its purpose is recorded.",
+"Für jedes KI-System ist eine verantwortliche Person benannt.": "For every AI system, a responsible person is named.",
+"Jedes KI-System ist einer Risikoklasse zugeordnet.": "Every AI system is assigned a risk class.",
+"KI für Entscheidungen über Bewerbungen, Beförderung, Leistung oder Kündigung, für Bildung und Prüfungen, für Kreditwürdigkeit oder Versicherungstarife gilt als Hochrisiko, bis eine Fachperson etwas anderes sagt.": "AI for decisions on applications, promotion, performance or dismissal, for education and exams, for creditworthiness or insurance pricing counts as high-risk until an expert says otherwise.",
+"Das Register wird bei jeder Änderung und einmal im Jahr durchgesehen.": "The register is reviewed with every change and once a year.",
+"Verbotene KI-Praktiken": "Prohibited AI practices",
+"Vor dem ersten Einsatz eines KI-Systems und wenn sich sein Zweck ändert": "Before an AI system is first used and when its purpose changes",
+"Vor dem ersten Einsatz ist geprüft, dass das KI-System keine verbotene Praktik ausführt.": "Before first use, it has been checked that the AI system carries out no prohibited practice.",
+"Geprüft: ausgeschlossen": "Checked: ruled out",
+"Keine KI, die Menschen unterschwellig manipuliert oder ihre Schwächen ausnutzt, zum Beispiel Alter, Behinderung oder eine Notlage.": "No AI that manipulates people subliminally or exploits their vulnerabilities, for example age, disability or hardship.",
+"Keine Bewertung von Menschen nach ihrem sozialen Verhalten oder ihrer Persönlichkeit (Social Scoring).": "No rating of people by their social behaviour or personality (social scoring).",
+"Keine Erkennung von Gefühlen am Arbeitsplatz oder in der Ausbildung, außer aus medizinischen oder Sicherheitsgründen.": "No recognition of emotions at work or in education, except for medical or safety reasons.",
+"Keine Einordnung von Menschen nach Herkunft, politischer Meinung, Religion, Gewerkschaft oder sexueller Orientierung anhand biometrischer Daten. Kein ungezieltes Sammeln von Gesichtsbildern.": "No sorting of people by origin, political opinion, religion, trade union membership or sexual orientation based on biometric data. No untargeted collection of facial images.",
+"Keine KI, die Darstellungen von sexuellem Missbrauch von Kindern oder intime Bilder ohne Einwilligung erzeugt (verboten seit 2. Dezember 2026).": "No AI that generates child sexual abuse material or intimate images without consent (prohibited since 2 December 2026).",
+"KI-Inhalte kennzeichnen": "Label AI content",
+"Ein Text, Bild, Video oder eine Tonaufnahme, die ganz oder überwiegend von KI stammt, wird veröffentlicht, oder Menschen sprechen mit einer KI von uns": "A text, image, video or audio recording that comes wholly or mostly from AI is published, or people talk to an AI of ours",
+"Vor jeder Veröffentlichung eines KI-Inhalts ist entschieden, ob und wie er gekennzeichnet wird.": "Before any AI content is published, it is decided whether and how it is labelled.",
+"Als KI-erzeugt gekennzeichnet": "Labelled as AI-generated",
+"Nicht nötig: Text von einem Menschen geprüft und redaktionell verantwortet": "Not needed: text reviewed by a person under editorial responsibility",
+"Nicht nötig: kein echt wirkender Inhalt und kein Text zu Themen von öffentlichem Interesse": "Not needed: nothing that looks real and no text on matters of public interest",
+"Bilder, Videos oder Tonaufnahmen, die echt wirken, aber mit KI erzeugt oder verändert sind (Deepfakes), sind als KI-erzeugt gekennzeichnet.": "Images, videos or audio recordings that look real but were generated or altered with AI (deepfakes) are labelled as AI-generated.",
+"Texte zu Themen von öffentlichem Interesse, die überwiegend von KI stammen, sind gekennzeichnet, außer ein Mensch hat sie geprüft und wir tragen die redaktionelle Verantwortung.": "Texts on matters of public interest that come mostly from AI are labelled, unless a person has reviewed them and we hold editorial responsibility.",
+"Wer mit einem Chatbot oder einer KI-Stimme von uns spricht, erfährt das spätestens beim ersten Kontakt.": "Anyone who talks to a chatbot or an AI voice of ours learns this at the first contact at the latest.",
+"Nutzt ihr erlaubte Gefühlserkennung oder biometrische Einordnung, werden die betroffenen Personen darüber informiert.": "If you use permitted emotion recognition or biometric categorisation, the people affected are informed.",
+"Hochrisiko-KI einsetzen": "Using high-risk AI",
+"KI hilft bei Entscheidungen über Menschen, zum Beispiel über Bewerbungen, Leistung, Bildung, Kreditwürdigkeit oder Versicherungstarife. Die Pflichten gelten ab 2. Dezember 2027.": "AI helps with decisions about people, for example on applications, performance, education, creditworthiness or insurance pricing. The duties apply from 2 December 2027.",
+"Vor dem Einsatz liegt die Gebrauchsanweisung des Anbieters vor, und wir halten uns daran.": "Before use, we have the provider's instructions for use, and we follow them.",
+"Liegt vor und ist gelesen": "Available and read",
+"Eine geschulte Person beaufsichtigt das KI-System und kann Ergebnisse überstimmen oder den Einsatz stoppen.": "A trained person oversees the AI system and can override results or stop its use.",
+"Beschäftigte und ihre Vertretung (z. B. Betriebsrat) sind informiert, bevor die KI am Arbeitsplatz eingesetzt wird.": "Staff and their representatives (e.g. works council) are informed before the AI is used at the workplace.",
+"Ja: informiert (auch Betriebsrat)": "Yes: informed (works council too)",
+"Nicht nötig: betrifft keine Beschäftigten": "Not needed: does not concern staff",
+"Öffentliche Stellen und alle, die KI für Kreditwürdigkeit oder Versicherungstarife nutzen, machen vorher eine Grundrechte-Folgenabschätzung.": "Public bodies and anyone who uses AI for creditworthiness or insurance pricing carry out a fundamental rights impact assessment beforehand.",
+"Nicht nötig": "Not needed",
+"Liegt vor": "Available",
+"Die Protokolle, die das KI-System selbst erzeugt, werden mindestens sechs Monate aufbewahrt.": "The logs the AI system creates itself are kept for at least six months.",
+"Eingabedaten, auf die wir Einfluss haben, passen zum Zweck.": "Input data that we control fits the purpose.",
+"Menschen, über die mit Hilfe der KI entschieden wird, werden darüber informiert.": "People about whom decisions are made with the help of the AI are informed.",
+"KI-Vorfall": "AI incident",
+"Eine KI hat einen Fehler gemacht, der Menschen schaden kann oder geschadet hat, oder verhält sich anders als vorgesehen": "An AI made a mistake that can harm or has harmed people, or behaves differently than intended",
+"Festgehalten ist, wann der Vorfall bemerkt wurde.": "It is recorded when the incident was noticed.",
+"Die Schwere des Vorfalls ist eingeordnet.": "The severity of the incident is classified.",
+"Kleiner Fehler ohne Schaden": "Minor error without harm",
+"Schaden möglich oder eingetreten": "Harm possible or done",
+"Schwerwiegend": "Serious",
+"Der Vorfall ist sofort an die für KI zuständige Person gemeldet, auch im Zweifel.": "The incident is reported immediately to the person responsible for AI, even when in doubt.",
+"Bei einem schwerwiegenden Vorfall mit Hochrisiko-KI: Nutzung aussetzen, Anbieter und Marktüberwachungsbehörde unverzüglich informieren.": "For a serious incident with high-risk AI: suspend use, inform the provider and the market surveillance authority without delay.",
+"Jeder Vorfall wird dokumentiert, auch ein kleiner.": "Every incident is documented, even a minor one.",
+"KI-System ins KI-Register aufnehmen": "Add an AI system to the AI register",
+"Jedes KI-Tool einmal erfassen: wofür, wer, welche Daten, welches Risiko. Ohne Prüfung auf verbotene Praktiken startet der Ablauf nicht.": "Record every AI tool once: what for, who, which data, which risk. Without a check for prohibited practices, the workflow does not start.",
+"KI-System": "AI system",
+"z. B. ChatGPT Team, Microsoft Copilot, Bewerber-Tool": "e.g. ChatGPT Team, Microsoft Copilot, applicant tool",
+"Anbieter": "Provider",
+"Firma hinter dem Tool": "Company behind the tool",
+"z. B. Texte entwerfen, Bewerbungen vorsortieren": "e.g. drafting texts, pre-sorting applications",
+"Wer nutzt es": "Who uses it",
+"z. B. Vertrieb, alle Beschäftigten": "e.g. sales, all staff",
+"Einsatzbereich": "Area of use",
+"Allgemein (Texte und Recherche)": "General (texts and research)",
+"Kundenkontakt (Chatbot oder Telefon)": "Customer contact (chatbot or phone)",
+"Inhalte für die Öffentlichkeit": "Content for the public",
+"Personalentscheidungen": "HR decisions",
+"Bildung und Prüfungen": "Education and exams",
+"Kreditwürdigkeit oder Versicherung": "Creditworthiness or insurance",
+"Sicherheitsbauteil eines Produkts": "Safety component of a product",
+"Anderes": "Other",
+"Risikoklasse": "Risk class",
+"Minimales Risiko": "Minimal risk",
+"Transparenzpflicht": "Transparency duty",
+"Hochrisiko": "High-risk",
+"Unklar: Fachperson fragen": "Unclear: ask an expert",
+"Personal, Bildung, Kreditwürdigkeit, Versicherung und Sicherheitsbauteile: Hochrisiko. Chatbots und KI-Inhalte für die Öffentlichkeit: Transparenzpflicht": "HR, education, creditworthiness, insurance and safety components: high-risk. Chatbots and AI content for the public: transparency duty",
+"Verbotene Praktik": "Prohibited practice",
+"Unklar": "Unclear",
+"Siehe Standard „Verbotene KI-Praktiken“. Bei „Unklar“ erst eine Fachperson fragen": "See the standard “Prohibited AI practices”. If unclear, ask an expert first",
+"Status": "Status",
+"In Nutzung": "In use",
+"Geplant": "Planned",
+"Nicht mehr in Nutzung": "No longer in use",
+"Vor der Aufnahme": "Before recording",
+"Bei Personal, Bildung, Kreditwürdigkeit, Versicherung oder Sicherheitsbauteil: Risikoklasse „Hochrisiko“ gewählt oder eine Fachperson hat anders entschieden": "For HR, education, creditworthiness, insurance or safety components: risk class “High-risk” chosen, or an expert decided otherwise",
+"Bei „Personenbezogen“: Datenschutz ist geprüft (z. B. Vertrag zur Auftragsverarbeitung)": "For “Personal data”: data protection is checked (e.g. data processing agreement)",
+"Alle, die das Tool nutzen, sind geschult (Ablauf „KI-Schulung festhalten“)": "Everyone who uses the tool is trained (workflow “Record AI training”)",
+"Bei „Hochrisiko“: Der Ablauf „Hochrisiko-KI vor dem Einsatz prüfen“ ist gestartet oder eingeplant. Bei „Unklar“: Eine Fachperson ist gefragt": "For “High-risk”: the workflow “Check high-risk AI before use” is started or scheduled. For “Unclear”: an expert has been asked",
+"KI-Register: {{KI-System}}": "AI register: {{AI system}}",
+"KI-System: {{KI-System}}\nAnbieter: {{Anbieter}}\nWofür: {{Wofür}}\nGenutzt von: {{Wer nutzt es}}\nEinsatzbereich: {{Einsatzbereich}}\nArt der Daten: {{Art der Daten}}\nRisikoklasse: {{Risikoklasse}}\nVerbotene Praktik: {{Verbotene Praktik}}\nStatus: {{Status}}\nVerantwortlich: {{Verantwortlich}}\nErfasst von: {{Mein Name}} am {{Datum:TT.MM.JJJJ}}": "AI system: {{AI system}}\nProvider: {{Provider}}\nPurpose: {{Purpose}}\nUsed by: {{Who uses it}}\nArea of use: {{Area of use}}\nType of data: {{Type of data}}\nRisk class: {{Risk class}}\nProhibited practice: {{Prohibited practice}}\nStatus: {{Status}}\nResponsible: {{Responsible}}\nRecorded by: {{Mein Name}} on {{Datum:TT.MM.JJJJ}}",
+"KI-Schulung festhalten": "Record AI training",
+"Wer wurde wann zu KI geschult? Inhalte abhaken, Nachweis ablegen.": "Who was trained on AI and when? Tick off the content, file the record.",
+"Person": "Person",
+"Rolle": "Role",
+"z. B. Vertrieb, Personal, Geschäftsführung": "e.g. sales, HR, management",
+"Art der Schulung": "Type of training",
+"Einweisung vor der ersten Nutzung": "Briefing before first use",
+"Auffrischung": "Refresher",
+"Vertiefung für die Rolle": "In-depth for the role",
+"Geschult am": "Trained on",
+"Durchgeführt von": "Given by",
+"Inhalte der Schulung": "Training content",
+"Was KI kann und wo sie Fehler macht (z. B. erfundene Fakten, Vorurteile)": "What AI can do and where it makes mistakes (e.g. invented facts, bias)",
+"Welche KI-Tools freigegeben sind und welche Daten hinein dürfen": "Which AI tools are approved and which data may go in",
+"Ergebnisse selbst prüfen und KI-Inhalte kennzeichnen": "Check results yourself and label AI content",
+"Was verboten ist und an wen man sich bei Fragen oder Vorfällen wendet": "What is prohibited and whom to contact with questions or incidents",
+"KI-Schulung: {{Person}}": "AI training: {{Person}}",
+"KI-Schulung: {{Person}} ({{Rolle}})\nArt: {{Art der Schulung}}\nGeschult am: {{Geschult am}}\nDurchgeführt von: {{Durchgeführt von}}": "AI training: {{Person}} ({{Role}})\nType: {{Type of training}}\nTrained on: {{Trained on}}\nGiven by: {{Given by}}",
+"KI-Inhalt veröffentlichen": "Publish AI content",
+"Vor dem Veröffentlichen klären, ob ein KI-Inhalt gekennzeichnet werden muss. Ohne diese Entscheidung startet der Ablauf nicht.": "Before publishing, clarify whether AI content must be labelled. Without this decision, the workflow does not start.",
+"Inhalt": "Content",
+"z. B. Blogartikel zu Energiepreisen, Produktvideo": "e.g. blog post on energy prices, product video",
+"Art des Inhalts": "Type of content",
+"Text": "Text",
+"Bild": "Image",
+"Video": "Video",
+"Ton oder Stimme": "Audio or voice",
+"Presse": "Press",
+"Anderer Kanal": "Other channel",
+"Wirkt echt": "Looks real",
+"Zeigt der Inhalt echt wirkende Personen, Orte oder Ereignisse? Dann ist es ein Deepfake": "Does the content show real-looking people, places or events? Then it is a deepfake",
+"Kennzeichnung": "Labelling",
+"Noch offen": "Still open",
+"Geprüft von": "Checked by",
+"Hinweis kopieren": "Copy notice",
+"Dieser Inhalt wurde mit KI erstellt.": "This content was created with AI.",
+"Bei „Ja“ im Feld Wirkt echt: Der Inhalt ist als KI-erzeugt gekennzeichnet (die Ausnahme „von einem Menschen geprüft“ gilt nur für Texte)": "If “Yes” in the field Looks real: the content is labelled as AI-generated (the exception “reviewed by a person” only applies to texts)",
+"Die Kennzeichnung ist gut sichtbar und verständlich": "The label is clearly visible and easy to understand",
+"Fakten, Zahlen und Namen sind von {{Geprüft von}} geprüft": "Facts, figures and names are checked by {{Checked by}}",
+"KI-Inhalt: {{Inhalt}}": "AI content: {{Content}}",
+"KI-Inhalt veröffentlicht: {{Inhalt}} ({{Art des Inhalts}}) auf {{Kanal}} am {{Datum:TT.MM.JJJJ}}\nWirkt echt: {{Wirkt echt}}\nKennzeichnung: {{Kennzeichnung}}\nGeprüft von: {{Geprüft von}}": "AI content published: {{Content}} ({{Type of content}}) on {{Channel}} on {{Datum:TT.MM.JJJJ}}\nLooks real: {{Looks real}}\nLabelling: {{Labelling}}\nChecked by: {{Checked by}}",
+"Hochrisiko-KI vor dem Einsatz prüfen": "Check high-risk AI before use",
+"Gebrauchsanweisung, menschliche Aufsicht, Information der Beschäftigten, Grundrechte. Pflicht ab 2. Dezember 2027, jetzt schon vorbereiten.": "Instructions for use, human oversight, informing staff, fundamental rights. Mandatory from 2 December 2027, get ready now.",
+"z. B. Bewerbungen vorsortieren": "e.g. pre-sorting applications",
+"Aufsicht durch": "Oversight by",
+"Name der geschulten Person, die Ergebnisse überstimmen kann": "Name of the trained person who can override results",
+"Gebrauchsanweisung": "Instructions for use",
+"Muss der Anbieter liefern": "The provider must supply them",
+"Beschäftigte informiert": "Staff informed",
+"Noch nicht": "Not yet",
+"Grundrechte-Folgenabschätzung": "Fundamental rights impact assessment",
+"Nötig für öffentliche Stellen und bei KI für Kreditwürdigkeit oder Versicherungstarife": "Required for public bodies and for AI used for creditworthiness or insurance pricing",
+"Kontakt des Anbieters": "Provider contact",
+"Für Vorfälle, z. B. support@anbieter.de": "For incidents, e.g. support@provider.com",
+"Vor dem Einsatz": "Before use",
+"{{Aufsicht durch}} ist geschult und darf Ergebnisse überstimmen oder den Einsatz stoppen": "{{Oversight by}} is trained and may override results or stop the use",
+"Die Protokolle des Systems werden mindestens sechs Monate aufbewahrt": "The system's logs are kept for at least six months",
+"Menschen, über die mit Hilfe der KI entschieden wird, werden darüber informiert": "People about whom decisions are made with the help of the AI are informed",
+"Das KI-System steht im KI-Register mit der Risikoklasse „Hochrisiko“": "The AI system is in the AI register with the risk class “High-risk”",
+"Hochrisiko-Check: {{KI-System}}": "High-risk check: {{AI system}}",
+"Hochrisiko-Check: {{KI-System}} für „{{Wofür}}“\nAufsicht: {{Aufsicht durch}}\nGebrauchsanweisung: {{Gebrauchsanweisung}}\nBeschäftigte informiert: {{Beschäftigte informiert}}\nGrundrechte-Folgenabschätzung: {{Grundrechte-Folgenabschätzung}}\nKontakt des Anbieters: {{Kontakt des Anbieters}}": "High-risk check: {{AI system}} for “{{Purpose}}”\nOversight: {{Oversight by}}\nInstructions for use: {{Instructions for use}}\nStaff informed: {{Staff informed}}\nFundamental rights impact assessment: {{Fundamental rights impact assessment}}\nProvider contact: {{Provider contact}}",
+"Einsatz überprüfen": "Review the use",
+"{{KI-System}}: Ergebnisse und Aufsicht nach den ersten Wochen überprüfen": "{{AI system}}: review results and oversight after the first weeks",
+"KI-Vorfall melden": "Report an AI incident",
+"Fehler oder Schaden durch eine KI sofort festhalten und intern melden. Bei schwerwiegenden Vorfällen mit Hochrisiko-KI gelten kurze Meldefristen.": "Record errors or harm caused by an AI immediately and report them internally. Short reporting deadlines apply to serious incidents with high-risk AI.",
+"Bemerkt am": "Noticed on",
+"Schwere": "Severity",
+"Schwerwiegend: Gesundheit, Grundrechte, große Sach- oder Umweltschäden, Störung wichtiger Infrastruktur": "Serious: health, fundamental rights, major damage to property or the environment, disruption of critical infrastructure",
+"z. B. Nutzung gestoppt, Ergebnis korrigiert": "e.g. use stopped, result corrected",
+"Zuständig für KI": "Responsible for AI",
+"E-Mail der Person, die bei euch für KI zuständig ist": "Email of the person responsible for AI in your company",
+"KI-Vorfall\n\nKI-System: {{KI-System}}\nWas ist passiert: {{Was ist passiert}}\nBemerkt am: {{Bemerkt am}}\nSchwere: {{Schwere}}\nSofortmaßnahmen: {{Sofortmaßnahmen}}\n\nGemeldet von {{Mein Name}} am {{Datum:TT.MM.JJJJ}}": "AI incident\n\nAI system: {{AI system}}\nWhat happened: {{What happened}}\nNoticed on: {{Noticed on}}\nSeverity: {{Severity}}\nImmediate measures: {{Immediate measures}}\n\nReported by {{Mein Name}} on {{Datum:TT.MM.JJJJ}}",
+"{{Zuständig für KI}}": "{{Responsible for AI}}",
+"KI-Vorfall: {{KI-System}}": "AI incident: {{AI system}}",
+"{{Meldung}}\n\nBei einem schwerwiegenden Vorfall mit Hochrisiko-KI: Nutzung aussetzen und Anbieter sowie Marktüberwachungsbehörde unverzüglich informieren.": "{{Report}}\n\nFor a serious incident with high-risk AI: suspend use and inform the provider and the market surveillance authority without delay.",
+"Meldungen und Maßnahmen": "Reports and measures",
+"Bei „Schwerwiegend“ mit Hochrisiko-KI: Nutzung ausgesetzt, Anbieter und Behörde informiert oder fest eingeplant": "For “Serious” with high-risk AI: use suspended, provider and authority informed or firmly scheduled",
+"Betroffene Personen sind informiert, falls ihnen ein Schaden entstanden ist": "People affected are informed if they have suffered harm",
+"Die Ursache ist bekannt oder eine Prüfung ist eingeplant": "The cause is known or an investigation is scheduled",
+"KI-Vorfall {{KI-System}} vom {{Bemerkt am}}: Maßnahmen nachkontrollieren": "AI incident {{AI system}} of {{Noticed on}}: follow up on measures"
 },
 "fields": {
 "Rabatt in %": "Discount in %",
@@ -4753,7 +4948,32 @@ window.ROSETTA_PACKS_EN={
 "Sofortmaßnahmen": "Immediate measures",
 "Meldung": "Report",
 "Dienstleister": "Service provider",
-"Vorhaben": "Project"
+"Vorhaben": "Project",
+"Geschult am": "Trained on",
+"Risikoklasse": "Risk class",
+"Verbotene Praktik": "Prohibited practice",
+"Kennzeichnung": "Labelling",
+"Gebrauchsanweisung": "Instructions for use",
+"Aufsicht durch": "Oversight by",
+"Beschäftigte informiert": "Staff informed",
+"Grundrechte-Folgenabschätzung": "Fundamental rights impact assessment",
+"Bemerkt am": "Noticed on",
+"Schwere": "Severity",
+"KI-System": "AI system",
+"Anbieter": "Provider",
+"Wer nutzt es": "Who uses it",
+"Einsatzbereich": "Area of use",
+"Status": "Status",
+"Person": "Person",
+"Rolle": "Role",
+"Art der Schulung": "Type of training",
+"Durchgeführt von": "Given by",
+"Inhalt": "Content",
+"Art des Inhalts": "Type of content",
+"Wirkt echt": "Looks real",
+"Geprüft von": "Checked by",
+"Kontakt des Anbieters": "Provider contact",
+"Zuständig für KI": "Responsible for AI"
 },
 "keywords": {
 "ki": "ai",
@@ -4843,7 +5063,36 @@ window.ROSETTA_PACKS_EN={
 "datenschutzhinweis": "privacy notice",
 "folgenabschätzung": "impact assessment",
 "dsfa": "dpia",
-"formular": "form"
+"formular": "form",
+"ki-verordnung": "ai regulation",
+"ai act": "ai act",
+"ki-verantwortung": "ai responsibility",
+"ki-beauftragte": "ai officer",
+"ki-kompetenz": "ai literacy",
+"ki-schulung": "ai training",
+"ki-register": "ai register",
+"ki-inventar": "ai inventory",
+"ki-system": "ai system",
+"risikoklasse": "risk class",
+"hochrisiko": "high-risk",
+"verbotene praktiken": "prohibited practices",
+"manipulation": "manipulation",
+"social scoring": "social scoring",
+"emotionserkennung": "emotion recognition",
+"biometrie": "biometrics",
+"kennzeichnung": "labelling",
+"deepfake": "deepfake",
+"ki-inhalt": "ai content",
+"chatbot": "chatbot",
+"transparenz": "transparency",
+"bewerberauswahl": "applicant screening",
+"kreditwürdigkeit": "creditworthiness",
+"menschliche aufsicht": "human oversight",
+"grundrechte": "fundamental rights",
+"ki-vorfall": "ai incident",
+"ki-fehler": "ai error",
+"vorfall": "incident",
+"störung": "malfunction"
 }
 };
 window.ROSETTA_START_EN={
@@ -5781,7 +6030,8 @@ function stepTexts(st,s){
 function flowResultKeys(f){return new Set(f.steps.filter(s=>RESULT_KINDS.has(s.kind)&&s.result).map(s=>normKey(s.result)));}
 function flowFields(st,f){
   const results=flowResultKeys(f),map=new Map();
-  f.fields.forEach(d=>{const ph=parsePh(d.name+(d.options.length?"|"+d.options.join(","):""));ph.name=d.name;map.set(ph.key,Object.assign(ph,{required:d.required,pattern:d.pattern,hint:d.hint,declared:true}));});
+  /* declared choices are taken as they are: a value may itself contain a comma ("Nein, alles kann gelöscht werden") */
+  f.fields.forEach(d=>{const ph=parsePh(d.name+(d.options.length?"|"+d.options.join(","):""));ph.name=d.name;if(d.options.length)ph.options=d.options.slice();map.set(ph.key,Object.assign(ph,{required:d.required,pattern:d.pattern,hint:d.hint,declared:true}));});
   f.steps.forEach(s=>{if(s.invalid)return;fieldsOf(...stepTexts(st,s)).forEach(ph=>{if(results.has(ph.key))return;
     if(!map.has(ph.key))map.set(ph.key,Object.assign(ph,{required:false,pattern:"",hint:"",declared:false}));
     else{const g=map.get(ph.key);if(!g.options&&ph.options){g.options=ph.options;g.type="select";}if(!g.def&&ph.def)g.def=ph.def;if(!g.fmt&&ph.fmt)g.fmt=ph.fmt;if(ph.type==="date"&&g.type==="text")g.type="date";if(ph.type==="long"&&g.type==="text")g.type="long";}});});
@@ -5996,7 +6246,7 @@ function normStandards(a){
    Stored as {regelwerk, stelle}; only a label, nothing is checked against the law text. ---- */
 const REF_LAWS=[
   {law:"DSGVO",en:"GDPR",refs:[["Art. 5","Grundsätze der Verarbeitung","Principles of processing"],["Art. 6","Rechtmäßigkeit der Verarbeitung","Lawfulness of processing"],["Art. 7","Einwilligung","Conditions for consent"],["Art. 12","Fristen und Form der Antwort","Time limits and form of replies"],["Art. 13","Informationspflichten","Information to be provided"],["Art. 14","Information bei Daten aus anderer Quelle","Information when data come from another source"],["Art. 15","Auskunftsrecht","Right of access"],["Art. 16","Recht auf Berichtigung","Right to rectification"],["Art. 17","Recht auf Löschung","Right to erasure"],["Art. 18","Einschränkung der Verarbeitung","Restriction of processing"],["Art. 19","Mitteilung an Empfänger","Notification of recipients"],["Art. 20","Datenübertragbarkeit","Data portability"],["Art. 21","Widerspruchsrecht","Right to object"],["Art. 24","Verantwortung des Verantwortlichen","Responsibility of the controller"],["Art. 25","Datenschutz durch Technikgestaltung","Data protection by design"],["Art. 28","Auftragsverarbeitung","Processor"],["Art. 30","Verzeichnis von Verarbeitungstätigkeiten","Records of processing activities"],["Art. 32","Sicherheit der Verarbeitung","Security of processing"],["Art. 33","Meldung von Datenschutzverletzungen","Notification of a personal data breach"],["Art. 34","Benachrichtigung der Betroffenen","Communication to the data subject"],["Art. 35","Datenschutz-Folgenabschätzung","Data protection impact assessment"],["Art. 37","Datenschutzbeauftragte","Data protection officer"],["Art. 44","Übermittlung in Drittländer","Transfers to third countries"]]},
-  {law:"EU AI Act",en:"EU AI Act",refs:[["Art. 4","KI-Kompetenz","AI literacy"],["Art. 5","Verbotene Praktiken","Prohibited practices"],["Art. 6","Einstufung als Hochrisiko","Classification as high-risk"],["Art. 9","Risikomanagement","Risk management"],["Art. 12","Aufzeichnungspflichten","Record-keeping"],["Art. 13","Transparenz für Betreiber","Transparency for deployers"],["Art. 14","Menschliche Aufsicht","Human oversight"],["Art. 26","Pflichten der Betreiber","Obligations of deployers"],["Art. 50","Transparenzpflichten","Transparency obligations"]]},
+  {law:"EU AI Act",en:"EU AI Act",refs:[["Art. 4","KI-Kompetenz","AI literacy"],["Art. 5","Verbotene Praktiken","Prohibited practices"],["Art. 6","Einstufung als Hochrisiko","Classification as high-risk"],["Art. 9","Risikomanagement","Risk management"],["Art. 12","Aufzeichnungspflichten","Record-keeping"],["Art. 13","Transparenz für Betreiber","Transparency for deployers"],["Art. 14","Menschliche Aufsicht","Human oversight"],["Art. 26","Pflichten der Betreiber","Obligations of deployers"],["Art. 27","Grundrechte-Folgenabschätzung","Fundamental rights impact assessment"],["Art. 50","Transparenzpflichten","Transparency obligations"],["Art. 73","Meldung schwerwiegender Vorfälle","Reporting of serious incidents"]]},
   {law:"ISO/IEC 42001",en:"ISO/IEC 42001",refs:[["Kap. 5","Führung und KI-Politik","Leadership and AI policy"],["Kap. 6","Planung, Risiken","Planning, risks"],["Kap. 7","Unterstützung, Kompetenz","Support, competence"],["Kap. 8","Betrieb","Operation"],["Kap. 9","Bewertung der Leistung","Performance evaluation"],["A.2","KI-Richtlinien","Policies related to AI"],["A.3","Interne Organisation","Internal organization"],["A.5","Folgen abschätzen","Assessing impacts"],["A.6","Lebenszyklus von KI-Systemen","AI system life cycle"],["A.7","Daten für KI-Systeme","Data for AI systems"],["A.8","Informationen für Beteiligte","Information for interested parties"],["A.9","Nutzung von KI-Systemen","Use of AI systems"],["A.10","Dritte und Kunden","Third parties and customers"]]},
   {law:"ISO/IEC 27001",en:"ISO/IEC 27001",refs:[["A.5","Organisatorische Maßnahmen","Organizational controls"],["A.6","Personelle Maßnahmen","People controls"],["A.7","Physische Maßnahmen","Physical controls"],["A.8","Technologische Maßnahmen","Technological controls"]]},
   {law:"NIS2",en:"NIS2",refs:[["Art. 20","Verantwortung der Leitung","Governance"],["Art. 21","Risikomanagement-Maßnahmen","Risk-management measures"],["Art. 23","Meldepflichten","Reporting obligations"]]},
@@ -6035,7 +6285,35 @@ const COVERAGE={DSGVO:{pack:"dsgvo",duties:[
   {id:"sicherheit",refs:["Art. 32"],de:"Daten schützen (Zugriff, Verschlüsselung)",en:"Protect data (access, encryption)"},
   {id:"panne",refs:["Art. 33","Art. 34"],de:"Datenpannen melden und dokumentieren",en:"Report and document data breaches"},
   {id:"folgenabschaetzung",refs:["Art. 35"],de:"Folgenabschätzung bei hohem Risiko",en:"Impact assessment when the risk is high"},
-  {id:"drittland",refs:["Art. 44"],de:"Daten außerhalb der EU nur mit Garantien",en:"Data outside the EU only with safeguards"}]}};
+  {id:"drittland",refs:["Art. 44"],de:"Daten außerhalb der EU nur mit Garantien",en:"Data outside the EU only with safeguards"}]},
+  /* EU AI Act for companies that use AI (deployers). Status December 2026, after the Digital Omnibus: Art. 4, 5 and 50 apply,
+     the high-risk duties for Annex III from 2 December 2027. */
+  "EU AI Act":{pack:"aiact",duties:[
+  {id:"kompetenz",refs:["Art. 4"],de:"Für KI-Kompetenz sorgen: wer KI nutzt, wird geschult",en:"Ensure AI literacy: everyone who uses AI is trained"},
+  {id:"verbote",refs:["Art. 5"],de:"Keine verbotenen KI-Praktiken einsetzen",en:"Do not use prohibited AI practices"},
+  {id:"register",refs:["Art. 6"],de:"KI-Systeme erfassen und Risiko einordnen (KI-Register)",en:"Record AI systems and classify their risk (AI register)"},
+  {id:"anleitung",refs:["Art. 13","Art. 26"],de:"Hochrisiko-KI nach Gebrauchsanweisung einsetzen, Protokolle aufbewahren, Beschäftigte und Betroffene informieren (ab 2. Dezember 2027)",en:"Use high-risk AI according to the instructions for use, keep its logs, inform staff and affected people (from 2 December 2027)"},
+  {id:"aufsicht",refs:["Art. 14"],de:"Menschliche Aufsicht bei Hochrisiko-KI (ab 2. Dezember 2027)",en:"Human oversight of high-risk AI (from 2 December 2027)"},
+  {id:"grundrechte",refs:["Art. 27"],de:"Grundrechte-Folgenabschätzung, wo vorgeschrieben (ab 2. Dezember 2027)",en:"Fundamental rights impact assessment where required (from 2 December 2027)"},
+  {id:"kennzeichnung",refs:["Art. 50"],de:"KI-Inhalte und Deepfakes kennzeichnen, über Kontakt mit einer KI informieren",en:"Label AI content and deepfakes, tell people when they deal with an AI"},
+  {id:"vorfall",refs:["Art. 73"],de:"Schwerwiegende Vorfälle melden",en:"Report serious incidents"}]}};
+/* ---- KI-Register: every run of the workflow "pk-aiact-register" leaves a note ("Label: value" per line). The register lists
+   the latest note per AI system; nothing else is stored and nothing leaves the device. Labels are read in German and English. ---- */
+const AI_REGISTER_FLOW="pk-aiact-register";
+const AI_REGISTER_COLS=[["name","KI-System","AI system"],["provider","Anbieter","Provider"],["purpose","Wofür","Purpose"],["users","Genutzt von","Used by"],["area","Einsatzbereich","Area of use"],
+  ["data","Art der Daten","Type of data"],["risk","Risikoklasse","Risk class"],["prohibited","Verbotene Praktik","Prohibited practice"],["status","Status","Status"],["owner","Verantwortlich","Responsible"]];
+function aiRegister(st){
+  const label={};AI_REGISTER_COLS.forEach(([k,de,en])=>{label[normKey(de)]=k;label[normKey(en)]=k;});
+  const latest=new Map();
+  (st.notes||[]).forEach((n,i)=>{if(n.flowId!==AI_REGISTER_FLOW)return;
+    const row={id:n.id,date:n.date,order:i};
+    str(n.text).split("\n").forEach(l=>{const m=/^([^:]{1,60}):\s*(.*)$/.exec(l.trim());const k=m&&label[normKey(m[1])];if(k&&!(k in row))row[k]=m[2].trim();});
+    if(!row.name)return;const key=normKey(row.name),was=latest.get(key);
+    if(!was||row.date>was.date||(row.date===was.date&&row.order>was.order))latest.set(key,row);});
+  return [...latest.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+/* high-risk or unclear entries need a look; "no longer in use" does not */
+const aiRegisterAttention=r=>!/^(nicht mehr|no longer)/i.test(str(r.status))&&/^(hochrisiko|high-risk|unklar|unclear)/i.test(str(r.risk));
 const lawOf=name=>{const k=normKey(name);return k?REF_LAWS.find(x=>normKey(x.law)===k||normKey(x.en)===k)||null:null;};
 /* "Art. 30 Abs. 1" and "Artikel 30" hit the place "Art. 30"; "Art. 3" does not */
 const refNorm=r=>str(r).trim().toLowerCase().replace(/\s+/g," ").replace(/^art(ikel|icle|\.)?\s*(?=\d)/,"art. ");
@@ -6480,7 +6758,108 @@ const PACKS=[
           {name:"Hohes Risiko",required:true,options:["Nein","Ja, Folgenabschätzung liegt vor","Ja, Folgenabschätzung fehlt"],hint:"Hoch z. B. bei vielen Gesundheitsdaten, Überwachung oder Profilbildung"}],
         steps:[{kind:"pruefen",title:"Vor dem Start",items:["Der Datenschutzhinweis ist angepasst und für die Betroffenen sichtbar","Nur nötige Angaben sind Pflichtfelder","Zugriff haben nur die Personen, die ihn brauchen","Neue Dienstleister sind über den Ablauf „Dienstleister freigeben (AV-Vertrag)“ freigegeben"]},
           {kind:"protokoll",title:"Check vermerken",noteKind:"protokoll",text:"Datenschutz-Check: {{Vorhaben}}. Zweck: {{Zweck}}. Daten: {{Art der Daten}}. Hohes Risiko: {{Hohes Risiko}}"},
-          {kind:"aufgabe",title:"Ins Verzeichnis aufnehmen",text:"{{Vorhaben}} im Verzeichnis der Verarbeitungen eintragen",week:"diese"}]}]}
+          {kind:"aufgabe",title:"Ins Verzeichnis aufnehmen",text:"{{Vorhaben}} im Verzeichnis der Verarbeitungen eintragen",week:"diese"}]}]},
+  /* Compliance-Paket 2: EU AI Act (Verordnung (EU) 2024/1689) für Unternehmen, die KI einsetzen (Betreiber), mit KI-Register.
+     Stand Dezember 2026, nach dem Digital Omnibus (Verordnung (EU) 2026/1744): Art. 4, 5 und 50 gelten, die Hochrisiko-Pflichten
+     für Anhang III ab 2. Dezember 2027. Hilfe zur Umsetzung, keine Rechtsberatung. */
+  {id:"aiact",title:"KI-Verordnung (EU AI Act)",area:"",law:"EU AI Act",hint:"Fertige Regeln und Abläufe für Unternehmen, die KI einsetzen: KI-Register, Schulung, verbotene Praktiken, Kennzeichnung, Vorfälle und die Vorbereitung auf die Hochrisiko-Pflichten ab Dezember 2027. Stand Dezember 2026. Hilfe zur Umsetzung, ersetzt keine Rechtsberatung.",
+    standards:[
+      {id:"std-pk-aiact-organisation",kind:"prozess",title:"KI-Verantwortung im Unternehmen",when:"Einmal einrichten, einmal im Jahr prüfen",keywords:["ki-verordnung","ai act","ki-verantwortung","ki-beauftragte"],
+        refs:[{law:"EU AI Act",ref:"Art. 4"}],
+        rules:[{text:"Eine Person ist für den Einsatz von KI zuständig und allen im Team bekannt.",required:true},
+          {text:"Alle wissen, wo das KI-Register liegt und welche KI-Tools darin freigegeben sind.",required:true},
+          {text:"Ein neues KI-Tool wird vor dem ersten Einsatz ins KI-Register aufgenommen.",required:true},
+          {text:"Einmal im Jahr die Abdeckung „EU AI Act“ in Rosetta durchgehen und offene Punkte einplanen.",required:false}]},
+      {id:"std-pk-aiact-kompetenz",kind:"prozess",title:"KI-Kompetenz und Schulung",when:"Jemand nutzt KI bei der Arbeit, zum ersten Mal oder in einer neuen Rolle",flowId:"pk-aiact-schulung",keywords:["ki-kompetenz","ki-schulung","schulung","einweisung"],
+        refs:[{law:"EU AI Act",ref:"Art. 4"}],
+        rules:[{text:"Wer KI bei der Arbeit nutzt, bekommt vorher eine Einweisung: was KI kann und wo sie Fehler macht, unsere Regeln und die Risiken.",required:true},
+          {text:"Jede Schulung ist mit Datum festgehalten.",required:true,check:{kind:"format",field:"Geschult am",pattern:"datum"}},
+          {text:"Die Schulung passt zur Rolle: Wer KI für Entscheidungen über Menschen nutzt, lernt mehr als jemand, der Texte kürzen lässt.",required:true},
+          {text:"Einmal im Jahr auffrischen und immer, wenn ein neues KI-Tool dazukommt.",required:false}]},
+      {id:"std-pk-aiact-register",kind:"prozess",title:"KI-Register",when:"Ein KI-Tool soll genutzt werden, wird anders genutzt als bisher oder wird abgeschaltet",flowId:"pk-aiact-register",keywords:["ki-register","ki-inventar","ki-system","risikoklasse","hochrisiko"],
+        refs:[{law:"EU AI Act",ref:"Art. 6"}],
+        rules:[{text:"Jedes KI-System, das wir nutzen oder planen, steht im KI-Register, auch kostenlose Tools und KI-Funktionen in vorhandener Software.",required:true},
+          {text:"Für jedes KI-System ist festgehalten, wofür es genutzt wird.",required:true,check:{kind:"feld",field:"Wofür"}},
+          {text:"Für jedes KI-System ist eine verantwortliche Person benannt.",required:true,check:{kind:"feld",field:"Verantwortlich"}},
+          {text:"Jedes KI-System ist einer Risikoklasse zugeordnet.",required:true,check:{kind:"feld",field:"Risikoklasse"}},
+          {text:"KI für Entscheidungen über Bewerbungen, Beförderung, Leistung oder Kündigung, für Bildung und Prüfungen, für Kreditwürdigkeit oder Versicherungstarife gilt als Hochrisiko, bis eine Fachperson etwas anderes sagt.",required:true},
+          {text:"Das Register wird bei jeder Änderung und einmal im Jahr durchgesehen.",required:false}]},
+      {id:"std-pk-aiact-verbote",kind:"szenario",title:"Verbotene KI-Praktiken",when:"Vor dem ersten Einsatz eines KI-Systems und wenn sich sein Zweck ändert",flowId:"pk-aiact-register",keywords:["verbotene praktiken","manipulation","social scoring","emotionserkennung","biometrie"],
+        refs:[{law:"EU AI Act",ref:"Art. 5"}],
+        rules:[{text:"Vor dem ersten Einsatz ist geprüft, dass das KI-System keine verbotene Praktik ausführt.",required:true,check:{kind:"auswahl",field:"Verbotene Praktik",values:["Geprüft: ausgeschlossen"]}},
+          {text:"Keine KI, die Menschen unterschwellig manipuliert oder ihre Schwächen ausnutzt, zum Beispiel Alter, Behinderung oder eine Notlage.",required:true},
+          {text:"Keine Bewertung von Menschen nach ihrem sozialen Verhalten oder ihrer Persönlichkeit (Social Scoring).",required:true},
+          {text:"Keine Erkennung von Gefühlen am Arbeitsplatz oder in der Ausbildung, außer aus medizinischen oder Sicherheitsgründen.",required:true},
+          {text:"Keine Einordnung von Menschen nach Herkunft, politischer Meinung, Religion, Gewerkschaft oder sexueller Orientierung anhand biometrischer Daten. Kein ungezieltes Sammeln von Gesichtsbildern.",required:true},
+          {text:"Keine KI, die Darstellungen von sexuellem Missbrauch von Kindern oder intime Bilder ohne Einwilligung erzeugt (verboten seit 2. Dezember 2026).",required:true}]},
+      {id:"std-pk-aiact-kennzeichnung",kind:"szenario",title:"KI-Inhalte kennzeichnen",when:"Ein Text, Bild, Video oder eine Tonaufnahme, die ganz oder überwiegend von KI stammt, wird veröffentlicht, oder Menschen sprechen mit einer KI von uns",flowId:"pk-aiact-kennzeichnung",keywords:["kennzeichnung","deepfake","ki-inhalt","chatbot","transparenz"],
+        refs:[{law:"EU AI Act",ref:"Art. 50"}],
+        rules:[{text:"Vor jeder Veröffentlichung eines KI-Inhalts ist entschieden, ob und wie er gekennzeichnet wird.",required:true,check:{kind:"auswahl",field:"Kennzeichnung",values:["Als KI-erzeugt gekennzeichnet","Nicht nötig: Text von einem Menschen geprüft und redaktionell verantwortet","Nicht nötig: kein echt wirkender Inhalt und kein Text zu Themen von öffentlichem Interesse"]}},
+          {text:"Bilder, Videos oder Tonaufnahmen, die echt wirken, aber mit KI erzeugt oder verändert sind (Deepfakes), sind als KI-erzeugt gekennzeichnet.",required:true},
+          {text:"Texte zu Themen von öffentlichem Interesse, die überwiegend von KI stammen, sind gekennzeichnet, außer ein Mensch hat sie geprüft und wir tragen die redaktionelle Verantwortung.",required:true},
+          {text:"Wer mit einem Chatbot oder einer KI-Stimme von uns spricht, erfährt das spätestens beim ersten Kontakt.",required:true},
+          {text:"Nutzt ihr erlaubte Gefühlserkennung oder biometrische Einordnung, werden die betroffenen Personen darüber informiert.",required:true}]},
+      {id:"std-pk-aiact-hochrisiko",kind:"szenario",title:"Hochrisiko-KI einsetzen",when:"KI hilft bei Entscheidungen über Menschen, zum Beispiel über Bewerbungen, Leistung, Bildung, Kreditwürdigkeit oder Versicherungstarife. Die Pflichten gelten ab 2. Dezember 2027.",flowId:"pk-aiact-hochrisiko",keywords:["hochrisiko","bewerberauswahl","kreditwürdigkeit","menschliche aufsicht","grundrechte"],
+        refs:[{law:"EU AI Act",ref:"Art. 13"},{law:"EU AI Act",ref:"Art. 14"},{law:"EU AI Act",ref:"Art. 26"},{law:"EU AI Act",ref:"Art. 27"}],
+        rules:[{text:"Vor dem Einsatz liegt die Gebrauchsanweisung des Anbieters vor, und wir halten uns daran.",required:true,check:{kind:"auswahl",field:"Gebrauchsanweisung",values:["Liegt vor und ist gelesen"]}},
+          {text:"Eine geschulte Person beaufsichtigt das KI-System und kann Ergebnisse überstimmen oder den Einsatz stoppen.",required:true,check:{kind:"feld",field:"Aufsicht durch"}},
+          {text:"Beschäftigte und ihre Vertretung (z. B. Betriebsrat) sind informiert, bevor die KI am Arbeitsplatz eingesetzt wird.",required:true,check:{kind:"auswahl",field:"Beschäftigte informiert",values:["Ja: informiert (auch Betriebsrat)","Nicht nötig: betrifft keine Beschäftigten"]}},
+          {text:"Öffentliche Stellen und alle, die KI für Kreditwürdigkeit oder Versicherungstarife nutzen, machen vorher eine Grundrechte-Folgenabschätzung.",required:true,check:{kind:"auswahl",field:"Grundrechte-Folgenabschätzung",values:["Nicht nötig","Liegt vor"]}},
+          {text:"Die Protokolle, die das KI-System selbst erzeugt, werden mindestens sechs Monate aufbewahrt.",required:true},
+          {text:"Eingabedaten, auf die wir Einfluss haben, passen zum Zweck.",required:true},
+          {text:"Menschen, über die mit Hilfe der KI entschieden wird, werden darüber informiert.",required:true}]},
+      {id:"std-pk-aiact-vorfall",kind:"szenario",title:"KI-Vorfall",when:"Eine KI hat einen Fehler gemacht, der Menschen schaden kann oder geschadet hat, oder verhält sich anders als vorgesehen",flowId:"pk-aiact-vorfall",keywords:["ki-vorfall","ki-fehler","vorfall","störung"],
+        refs:[{law:"EU AI Act",ref:"Art. 73"}],
+        rules:[{text:"Festgehalten ist, wann der Vorfall bemerkt wurde.",required:true,check:{kind:"format",field:"Bemerkt am",pattern:"datum"}},
+          {text:"Die Schwere des Vorfalls ist eingeordnet.",required:true,check:{kind:"auswahl",field:"Schwere",values:["Kleiner Fehler ohne Schaden","Schaden möglich oder eingetreten","Schwerwiegend"]}},
+          {text:"Der Vorfall ist sofort an die für KI zuständige Person gemeldet, auch im Zweifel.",required:true},
+          {text:"Bei einem schwerwiegenden Vorfall mit Hochrisiko-KI: Nutzung aussetzen, Anbieter und Marktüberwachungsbehörde unverzüglich informieren.",required:true},
+          {text:"Jeder Vorfall wird dokumentiert, auch ein kleiner.",required:true}]}],
+    flows:[
+      {id:"pk-aiact-register",title:"KI-System ins KI-Register aufnehmen",desc:"Jedes KI-Tool einmal erfassen: wofür, wer, welche Daten, welches Risiko. Ohne Prüfung auf verbotene Praktiken startet der Ablauf nicht.",
+        fields:[{name:"KI-System",required:true,hint:"z. B. ChatGPT Team, Microsoft Copilot, Bewerber-Tool"},{name:"Anbieter",required:true,hint:"Firma hinter dem Tool"},
+          {name:"Wofür",required:true,hint:"z. B. Texte entwerfen, Bewerbungen vorsortieren"},{name:"Wer nutzt es",required:true,hint:"z. B. Vertrieb, alle Beschäftigten"},
+          {name:"Einsatzbereich",required:true,options:["Allgemein (Texte und Recherche)","Kundenkontakt (Chatbot oder Telefon)","Inhalte für die Öffentlichkeit","Personalentscheidungen","Bildung und Prüfungen","Kreditwürdigkeit oder Versicherung","Sicherheitsbauteil eines Produkts","Anderes"]},
+          {name:"Art der Daten",required:true,options:["Öffentlich","Intern","Vertraulich","Personenbezogen"]},
+          {name:"Risikoklasse",required:true,options:["Minimales Risiko","Transparenzpflicht","Hochrisiko","Unklar: Fachperson fragen"],hint:"Personal, Bildung, Kreditwürdigkeit, Versicherung und Sicherheitsbauteile: Hochrisiko. Chatbots und KI-Inhalte für die Öffentlichkeit: Transparenzpflicht"},
+          {name:"Verbotene Praktik",required:true,options:["Geprüft: ausgeschlossen","Unklar"],hint:"Siehe Standard „Verbotene KI-Praktiken“. Bei „Unklar“ erst eine Fachperson fragen"},
+          {name:"Status",required:true,options:["In Nutzung","Geplant","Nicht mehr in Nutzung"]},{name:"Verantwortlich",required:true}],
+        steps:[{kind:"pruefen",title:"Vor der Aufnahme",items:["Bei Personal, Bildung, Kreditwürdigkeit, Versicherung oder Sicherheitsbauteil: Risikoklasse „Hochrisiko“ gewählt oder eine Fachperson hat anders entschieden","Bei „Personenbezogen“: Datenschutz ist geprüft (z. B. Vertrag zur Auftragsverarbeitung)","Alle, die das Tool nutzen, sind geschult (Ablauf „KI-Schulung festhalten“)","Bei „Hochrisiko“: Der Ablauf „Hochrisiko-KI vor dem Einsatz prüfen“ ist gestartet oder eingeplant. Bei „Unklar“: Eine Fachperson ist gefragt"]},
+          {kind:"protokoll",title:"KI-Register: {{KI-System}}",noteKind:"protokoll",text:"KI-System: {{KI-System}}\nAnbieter: {{Anbieter}}\nWofür: {{Wofür}}\nGenutzt von: {{Wer nutzt es}}\nEinsatzbereich: {{Einsatzbereich}}\nArt der Daten: {{Art der Daten}}\nRisikoklasse: {{Risikoklasse}}\nVerbotene Praktik: {{Verbotene Praktik}}\nStatus: {{Status}}\nVerantwortlich: {{Verantwortlich}}\nErfasst von: {{Mein Name}} am {{Datum:TT.MM.JJJJ}}"}]},
+      {id:"pk-aiact-schulung",title:"KI-Schulung festhalten",desc:"Wer wurde wann zu KI geschult? Inhalte abhaken, Nachweis ablegen.",
+        fields:[{name:"Person",required:true},{name:"Rolle",required:true,hint:"z. B. Vertrieb, Personal, Geschäftsführung"},
+          {name:"Art der Schulung",required:true,options:["Einweisung vor der ersten Nutzung","Auffrischung","Vertiefung für die Rolle"]},
+          {name:"Geschult am",required:true,pattern:"datum"},{name:"Durchgeführt von",required:true}],
+        steps:[{kind:"pruefen",title:"Inhalte der Schulung",items:["Was KI kann und wo sie Fehler macht (z. B. erfundene Fakten, Vorurteile)","Welche KI-Tools freigegeben sind und welche Daten hinein dürfen","Ergebnisse selbst prüfen und KI-Inhalte kennzeichnen","Was verboten ist und an wen man sich bei Fragen oder Vorfällen wendet"]},
+          {kind:"protokoll",title:"KI-Schulung: {{Person}}",noteKind:"protokoll",text:"KI-Schulung: {{Person}} ({{Rolle}})\nArt: {{Art der Schulung}}\nGeschult am: {{Geschult am}}\nDurchgeführt von: {{Durchgeführt von}}"}]},
+      {id:"pk-aiact-kennzeichnung",title:"KI-Inhalt veröffentlichen",desc:"Vor dem Veröffentlichen klären, ob ein KI-Inhalt gekennzeichnet werden muss. Ohne diese Entscheidung startet der Ablauf nicht.",
+        fields:[{name:"Inhalt",required:true,hint:"z. B. Blogartikel zu Energiepreisen, Produktvideo"},{name:"Art des Inhalts",required:true,options:["Text","Bild","Video","Ton oder Stimme"]},
+          {name:"Kanal",required:true,options:["Website","LinkedIn","Instagram","Newsletter","Presse","Anderer Kanal"]},
+          {name:"Wirkt echt",required:true,options:["Nein","Ja"],hint:"Zeigt der Inhalt echt wirkende Personen, Orte oder Ereignisse? Dann ist es ein Deepfake"},
+          {name:"Kennzeichnung",required:true,options:["Als KI-erzeugt gekennzeichnet","Nicht nötig: Text von einem Menschen geprüft und redaktionell verantwortet","Nicht nötig: kein echt wirkender Inhalt und kein Text zu Themen von öffentlichem Interesse","Noch offen"]},
+          {name:"Geprüft von",required:true}],
+        steps:[{kind:"kopieren",title:"Hinweis kopieren",text:"Dieser Inhalt wurde mit KI erstellt."},
+          {kind:"pruefen",title:"Vor der Veröffentlichung",items:["Bei „Ja“ im Feld Wirkt echt: Der Inhalt ist als KI-erzeugt gekennzeichnet (die Ausnahme „von einem Menschen geprüft“ gilt nur für Texte)","Die Kennzeichnung ist gut sichtbar und verständlich","Fakten, Zahlen und Namen sind von {{Geprüft von}} geprüft"]},
+          {kind:"protokoll",title:"KI-Inhalt: {{Inhalt}}",noteKind:"protokoll",text:"KI-Inhalt veröffentlicht: {{Inhalt}} ({{Art des Inhalts}}) auf {{Kanal}} am {{Datum:TT.MM.JJJJ}}\nWirkt echt: {{Wirkt echt}}\nKennzeichnung: {{Kennzeichnung}}\nGeprüft von: {{Geprüft von}}"}]},
+      {id:"pk-aiact-hochrisiko",title:"Hochrisiko-KI vor dem Einsatz prüfen",desc:"Gebrauchsanweisung, menschliche Aufsicht, Information der Beschäftigten, Grundrechte. Pflicht ab 2. Dezember 2027, jetzt schon vorbereiten.",
+        fields:[{name:"KI-System",required:true},{name:"Wofür",required:true,hint:"z. B. Bewerbungen vorsortieren"},{name:"Aufsicht durch",required:true,hint:"Name der geschulten Person, die Ergebnisse überstimmen kann"},
+          {name:"Gebrauchsanweisung",required:true,options:["Liegt vor und ist gelesen","Fehlt"],hint:"Muss der Anbieter liefern"},
+          {name:"Beschäftigte informiert",required:true,options:["Ja: informiert (auch Betriebsrat)","Nicht nötig: betrifft keine Beschäftigten","Noch nicht"]},
+          {name:"Grundrechte-Folgenabschätzung",required:true,options:["Nicht nötig","Liegt vor","Fehlt"],hint:"Nötig für öffentliche Stellen und bei KI für Kreditwürdigkeit oder Versicherungstarife"},
+          {name:"Kontakt des Anbieters",required:true,hint:"Für Vorfälle, z. B. support@anbieter.de"}],
+        steps:[{kind:"pruefen",title:"Vor dem Einsatz",items:["{{Aufsicht durch}} ist geschult und darf Ergebnisse überstimmen oder den Einsatz stoppen","Die Protokolle des Systems werden mindestens sechs Monate aufbewahrt","Menschen, über die mit Hilfe der KI entschieden wird, werden darüber informiert","Das KI-System steht im KI-Register mit der Risikoklasse „Hochrisiko“"]},
+          {kind:"protokoll",title:"Hochrisiko-Check: {{KI-System}}",noteKind:"protokoll",text:"Hochrisiko-Check: {{KI-System}} für „{{Wofür}}“\nAufsicht: {{Aufsicht durch}}\nGebrauchsanweisung: {{Gebrauchsanweisung}}\nBeschäftigte informiert: {{Beschäftigte informiert}}\nGrundrechte-Folgenabschätzung: {{Grundrechte-Folgenabschätzung}}\nKontakt des Anbieters: {{Kontakt des Anbieters}}"},
+          {kind:"aufgabe",title:"Einsatz überprüfen",text:"{{KI-System}}: Ergebnisse und Aufsicht nach den ersten Wochen überprüfen",week:"uebernaechste"}]},
+      {id:"pk-aiact-vorfall",title:"KI-Vorfall melden",desc:"Fehler oder Schaden durch eine KI sofort festhalten und intern melden. Bei schwerwiegenden Vorfällen mit Hochrisiko-KI gelten kurze Meldefristen.",
+        fields:[{name:"KI-System",required:true},{name:"Was ist passiert",required:true},{name:"Bemerkt am",required:true,pattern:"datum"},
+          {name:"Schwere",required:true,options:["Kleiner Fehler ohne Schaden","Schaden möglich oder eingetreten","Schwerwiegend"],hint:"Schwerwiegend: Gesundheit, Grundrechte, große Sach- oder Umweltschäden, Störung wichtiger Infrastruktur"},
+          {name:"Sofortmaßnahmen",required:true,hint:"z. B. Nutzung gestoppt, Ergebnis korrigiert"},
+          {name:"Zuständig für KI",required:true,pattern:"email",hint:"E-Mail der Person, die bei euch für KI zuständig ist"}],
+        steps:[{kind:"text",title:"Meldung zusammenstellen",result:"Meldung",text:"KI-Vorfall\n\nKI-System: {{KI-System}}\nWas ist passiert: {{Was ist passiert}}\nBemerkt am: {{Bemerkt am}}\nSchwere: {{Schwere}}\nSofortmaßnahmen: {{Sofortmaßnahmen}}\n\nGemeldet von {{Mein Name}} am {{Datum:TT.MM.JJJJ}}"},
+          {kind:"mail",title:"Intern melden",to:"{{Zuständig für KI}}",subject:"KI-Vorfall: {{KI-System}}",text:"{{Meldung}}\n\nBei einem schwerwiegenden Vorfall mit Hochrisiko-KI: Nutzung aussetzen und Anbieter sowie Marktüberwachungsbehörde unverzüglich informieren."},
+          {kind:"pruefen",title:"Meldungen und Maßnahmen",items:["Bei „Schwerwiegend“ mit Hochrisiko-KI: Nutzung ausgesetzt, Anbieter und Behörde informiert oder fest eingeplant","Betroffene Personen sind informiert, falls ihnen ein Schaden entstanden ist","Die Ursache ist bekannt oder eine Prüfung ist eingeplant"]},
+          {kind:"protokoll",title:"KI-Vorfall: {{KI-System}}",noteKind:"protokoll",text:"{{Meldung}}"},
+          {kind:"aufgabe",title:"Nachkontrolle einplanen",text:"KI-Vorfall {{KI-System}} vom {{Bemerkt am}}: Maßnahmen nachkontrollieren",week:"naechste"}]}]}
 ];
 
 /* qrcode-generator 1.4.4, (c) Kazuhiko Arase, MIT license */
@@ -12779,14 +13158,14 @@ let stdKind="",stdLaw="",stdView="list",covLaw="DSGVO";
 function renderStandards(){
   const el=$("#stdArea");if(!el)return;
   if(area!=="std"){el.hidden=true;return;}
-  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}
+  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}if(stdView==="register"){el.innerHTML=registerHtml();return;}
   const q=normKey(query||"");
   const all=allStandards(state),laws=[...new Set(all.flatMap(s=>(s.refs||[]).map(r=>r.law)))].sort((a,b)=>a.localeCompare(b));
   if(stdLaw&&!laws.includes(stdLaw))stdLaw="";
   const list=all.filter(s=>(!stdKind||s.kind===stdKind)&&(!stdLaw||(s.refs||[]).some(r=>r.law===stdLaw))&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")+" "+refsText(s.refs||[])).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
-    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button></div>`+
+    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${flowById(AI_REGISTER_FLOW)||aiRegister(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}</div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
       ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${refTagsHtml(s.refs)}
@@ -12796,7 +13175,9 @@ function renderStandards(){
 $("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}if(e.target.id==="covLaw"){covLaw=e.target.value;renderStandards();}});
 $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
   const k=e.target.closest("[data-std-kind]");if(k){stdKind=k.dataset.stdKind;renderStandards();return;}
-  const v=e.target.closest("[data-std-view]");if(v){stdView=v.dataset.stdView==="cover"?"cover":"list";renderStandards();return;}
+  const v=e.target.closest("[data-std-view]");if(v){stdView=["cover","register"].includes(v.dataset.stdView)?v.dataset.stdView:"list";renderStandards();return;}
+  const rn=e.target.closest("[data-reg-note]");if(rn){openNoteDlg(rn.dataset.regNote);return;}
+  if(e.target.closest("[data-reg-csv]")){downloadFile(L("KI-Register_","AI-register_")+iso(new Date())+".csv",registerCsv(aiRegister(state)),"text/csv");return;}
   const cn=e.target.closest("[data-cov-new]");if(cn){const c=coverNow(),d=c&&c.rows.find(r=>r.id===cn.dataset.covNew);
     if(d)openStdDlg(null,{kind:"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:d.refs.map(x=>({law:isEn()?c.en:c.law,ref:x}))});return;}
   const cr=e.target.closest("[data-cov-run]");if(cr){openRun(cr.dataset.covRun);return;}
@@ -12823,9 +13204,27 @@ function coverHtml(){
       <div class="cov-meter" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></div>
       <p class="hint">${esc(c.catalog?L(`Die Liste nennt die Pflichten aus ${lawName}, die in kleinen und mittleren Unternehmen am häufigsten gelten. Sie ist nicht vollständig.`,`The list names the duties from ${lawName} that most often apply in small and medium-sized companies. It is not complete.`)
         :L(`Für ${lawName} gibt es noch kein fertiges Paket. Die Liste zeigt häufig genutzte Stellen, nicht alle Pflichten.`,`There is no ready-made pack for ${lawName} yet. The list shows frequently used places, not all duties.`))} ${esc(L("Die Abdeckung zeigt, wofür ihr in Rosetta Regeln, Abläufe und Nachweise habt. Sie ist keine Rechtsberatung und keine Bestätigung, dass ihr das Regelwerk einhaltet.","Coverage shows what you have rules, workflows and records for in Rosetta. It is not legal advice and does not confirm that you comply with the regulation."))}</p></section>`+
+    (c.pack==="aiact"&&(flowById(AI_REGISTER_FLOW)||aiRegister(state).length)?`<div class="std-chips"><button type="button" class="reg-open" data-std-view="register">${esc(L(`KI-Register öffnen (${aiRegister(state).length})`,`Open AI register (${aiRegister(state).length})`))}</button></div>`:"")+
     (pk&&!pkIn?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L(`${pk.standards.length} Standards und ${pk.flows.length} Abläufe decken jede Zeile dieser Liste ab. Nichts wird überschrieben, du kannst danach alles anpassen.`,`${pk.standards.length} standards and ${pk.flows.length} workflows cover every line of this list. Nothing is overwritten, and you can adjust everything afterwards.`))}</p></div>
       <div class="team-acts"><button class="btn primary" type="button" data-cov-pack="${esc(pk.id)}">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"")+
     `<div class="cov-list">${c.rows.map(row).join("")}</div>`;
+}
+/* ---------- KI-Register: jüngster Eintrag je KI-System aus dem Ablauf „KI-System ins KI-Register aufnehmen“ (Logik: aiRegister() im Kern) ---------- */
+function registerHtml(){
+  const rows=aiRegister(state),has=!!flowById(AI_REGISTER_FLOW),pk=PACKS.find(p=>p.id==="aiact"),gone=r=>/^(nicht mehr|no longer)/i.test(str(r.status));
+  const att=rows.filter(aiRegisterAttention).length,active=rows.filter(r=>!gone(r)).length,day=v=>isEn()?v:isoToDe(v);
+  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button>${has?`<button type="button" class="reg-open" data-cov-run="${AI_REGISTER_FLOW}">${esc(L("KI-System erfassen","Record an AI system"))}</button>`:""}${rows.length?`<button type="button" data-reg-csv>${esc(L("Als Tabelle (CSV) speichern","Save as table (CSV)"))}</button>`:""}</div>`;
+  const sum=`<section class="cov-sum"><div class="cov-sum-top"><b>${esc(L(`${rows.length} KI-System${rows.length===1?"":"e"} im KI-Register`,`${rows.length} AI system${rows.length===1?"":"s"} in the AI register`))}</b><span>${esc(L(`${active} in Nutzung oder geplant · ${att} mit Hochrisiko oder unklar`,`${active} in use or planned · ${att} high-risk or unclear`))}</span></div>
+    <p class="hint">${esc(L("Jeder Lauf von „KI-System ins KI-Register aufnehmen“ legt einen Eintrag unter Notizen ab; hier steht der jüngste je KI-System. Ändert sich etwas, erfasst das System einfach neu. Das Register liegt nur bei euch. Die Risikoklasse trägt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","Every run of “Add an AI system to the AI register” leaves an entry under Notes; this list shows the latest one per AI system. If something changes, simply record the system again. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice."))}</p></section>`;
+  const offer=!has&&pk?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L("Das Paket bringt den Ablauf für das KI-Register mit, dazu Schulung, Kennzeichnung, Vorfälle und den Hochrisiko-Check.","The pack brings the workflow for the AI register, plus training, labelling, incidents and the high-risk check."))}</p></div><div class="team-acts"><button class="btn primary" type="button" data-cov-pack="aiact">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"";
+  if(!rows.length)return head+sum+offer+`<div class="empty-big"><strong>${esc(L("Noch kein KI-System erfasst","No AI system recorded yet"))}</strong>${esc(L("Erfasse jedes KI-Tool, das ihr nutzt oder plant, auch kostenlose Tools und KI-Funktionen in vorhandener Software.","Record every AI tool you use or plan to use, including free tools and AI features in existing software."))}</div>`;
+  const th=[L("KI-System","AI system"),L("Wofür","Purpose"),L("Risikoklasse","Risk class"),L("Verantwortlich","Responsible"),L("Status","Status"),L("Stand","As of")];
+  return head+sum+offer+`<div class="reg-wrap"><table class="reg-table"><thead><tr>${th.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${aiRegisterAttention(r)?"reg-att":""}${gone(r)?" reg-gone":""}" data-reg-row="${esc(r.name)}">
+    <td><button class="link-btn" type="button" data-reg-note="${esc(r.id)}" data-no-i18n>${esc(r.name)}</button>${r.provider?`<small data-no-i18n>${esc(r.provider)}</small>`:""}</td><td data-no-i18n>${esc(r.purpose||"")}</td><td data-no-i18n><span class="reg-risk">${esc(r.risk||"")}</span></td><td data-no-i18n>${esc(r.owner||"")}</td><td data-no-i18n>${esc(r.status||"")}</td><td data-no-i18n>${esc(day(r.date))}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function registerCsv(rows){
+  const q=v=>{v=str(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;};
+  return "\ufeff"+[AI_REGISTER_COLS.map(c=>L(c[1],c[2])).concat([L("Stand","As of")]).join(";")].concat(rows.map(r=>AI_REGISTER_COLS.map(c=>r[c[0]]||"").concat([r.date]).map(q).join(";"))).join("\r\n")+"\r\n";
 }
 let editingStd=null;
 function openStdDlg(id,preset){
