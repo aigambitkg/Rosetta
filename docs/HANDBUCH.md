@@ -39,7 +39,8 @@ python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 ## Was ist neu?
 
 Alle Änderungen je Version stehen im [Changelog](../CHANGELOG.md), die Hinweise zum aktuellen Release in
-[`docs/releases/`](releases/). Aktuell: **2026.12.05.1** (vorbereitet am 05.12.2026, Vorversion 2026.12.04.1).
+[`docs/releases/`](releases/). Aktuell: **2026.12.06.1** (06.12.2026, Vorversion 2026.12.05.1). Ab dieser Version kann Rosetta neue Versionen
+selbst melden und per Klick installieren, wenn du das unter Einstellungen > Updates einschaltest.
 
 Wichtig im Überblick:
 

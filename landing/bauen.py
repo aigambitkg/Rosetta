@@ -38,12 +38,16 @@ META = {
 FEATURES = {
     "de": ["Geführte Abläufe ohne Programmieren", "Pflicht-Regeln je Tool", "Vorlagen mit Feldern",
            "Team-Standard über geteilten Ordner, digital signiert", "Pfad „Deine erste Woche“ für neue Mitarbeitende",
-           "Manipulationssicheres Freigabe-Protokoll mit PDF- und CSV-Export", "Übersicht für die Leitung",
+           "Nachvollziehbares, signiertes Freigabe-Protokoll mit PDF- und CSV-Export", "Übersicht für die Leitung",
+           "Compliance-Pakete DSGVO und EU AI Act mit Abdeckung und KI-Register",
+           "Updates per Klick nach Zustimmung", "Optionale Bestätigung über das Firmenkonto (SSO)",
            "KI optional: lokal oder Claude nach Freigabe, mit Pseudonymisierung", "MCP-Server für KI-Assistenten",
            "Deutsch und Englisch"],
     "en": ["Guided no-code workflows", "Mandatory rules per tool", "Templates with fields",
            "Team standard via shared folder, digitally signed", "“Your first week” path for new employees",
            "Tamper-evident approval log with PDF and CSV export", "Management overview",
+           "Compliance packs for GDPR and the EU AI Act with coverage view and AI register",
+           "One-click updates after consent", "Optional confirmation via company account (SSO)",
            "Optional AI: local or Claude after approval, with pseudonymisation", "MCP server for AI assistants",
            "English and German"],
 }

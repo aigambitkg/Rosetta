@@ -1,6 +1,6 @@
 # Rosetta – Konzept
 
-**Stand:** 05.12.2026 · aktuelle Version 2026.12.05.1 (vorbereitet; veröffentlicht: 2026.12.04.1) · Grundlage: Cockpit (Version 2026-11-04.1)
+**Stand:** 06.12.2026 · aktuelle Version 2026.12.06.1 (Vorversion 2026.12.05.1) · Grundlage: Cockpit (Version 2026-11-04.1)
 
 Was sich je Version geändert hat: [`CHANGELOG.md`](../CHANGELOG.md). Wie Änderungen ab jetzt geplant und geprüft werden:
 [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
@@ -237,13 +237,13 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 ## Wünsche nach dem Windows-Test (05.12.2026)
 
 - Windows 10 auf echter Hardware getestet (Kev): funktioniert.
-- Umgesetzt (noch unveröffentlicht, siehe Changelog): Compliance-Verweise an Standards (Regelwerk und Artikel, auch im
+- Umgesetzt (veröffentlicht in 2026.12.05.1): Compliance-Verweise an Standards (Regelwerk und Artikel, auch im
   Freigabe-Protokoll), Feld „Meine Aufgaben“ über den Tools, „Vorlagen“ im Hauptfeld und „Aufgaben“ unter „Mehr“,
   Ansicht mit 1, 2 oder 4 Tabs in allen drei Apps.
 - Naheliegender nächster Schritt, noch nicht geplant: eine Abdeckungsansicht je Regelwerk („welche Artikel sind durch
   welche Standards belegt“) als Baustein für den ISO-42001-Nachweis.
 
-## Release 2026.12.05.1 (vorbereitet 05.12.2026)
+## Release 2026.12.05.1 (veröffentlicht 05.12.2026)
 
 - **Enthält:** die Wünsche nach dem Windows-Test (oben) sowie drei geschlossene Lücken: Probelauf und MCP-Probelauf
   zeigen den Schritt „Pflicht-Regeln bestätigen“; englische Oberfläche ohne deutsche Resttexte; mitgelieferte
@@ -254,14 +254,15 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 - **Bewusst offen:** Menüs der App-Fenster (Mac, Windows, Linux) auf Englisch; Probelauf „Angebot 6.000 €“ in der
   Einrichtung (Vorschlag aus der Zielgruppen-Prüfung, Entscheidung bei Kev).
 
-## Automatische Updates (gebaut 05.12.2026, noch unveröffentlicht)
+## Automatische Updates (gebaut 05.12.2026, veröffentlicht in 2026.12.06.1)
 
 - **Entscheidung Kev (05.12.2026):** „Anzeigen, Installieren per Klick“: aus, bis die Person einschaltet; dann täglich
   prüfen; Installation erst nach Klick; Eintrag im Freigabe-Protokoll. Signierte Installer bewusst später.
 - **Sicherheit ohne Code-Signatur:** eigene Signatur der Update-Datei (ECDSA P-256), nur höhere Versionen, nur GitHub,
   SHA-256 vor dem Start. Befund U1 in [`DATENSCHUTZ-UND-SICHERHEIT.md`](DATENSCHUTZ-UND-SICHERHEIT.md).
-- **Vor dem ersten Release damit:** Kev erzeugt einmal den Update-Schlüssel (`pakete/update_signieren.py schluessel`)
-  auf dem Release-Rechner. Danach: Schlüssel im Schlüsselbund (nächster Schritt).
+- **Update-Schlüssel:** von Kev am 05.12.2026 auf dem Release-Rechner erzeugt und eingebaut. Jedes Release bekommt
+  eine signierte `rosetta-update.json` (`pakete/update_signieren.py signieren`). Schlüssel im Schlüsselbund: von Kev
+  am 05.12.2026 zurückgestellt.
 - **Mögliche Ergänzung, nicht geplant:** Vorgabe „Updates aus“ im Team-Standard für Gestaltende.
 
 ## Weitere Ideen (bewusst noch nicht geplant)
@@ -272,10 +273,21 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 3. **Auslöser:** Abläufe zu festen Zeiten vorschlagen („Jeden Freitag: Wochenabschluss“), weiterhin mit Start per Klick.
 4. **Bedingungen:** einfache Verzweigung „wenn Feld X = Y, Schritt überspringen“.
 
-## Stand Firmenkonto und Verteilung (05.12.2026, noch nicht veröffentlicht)
+## Stand Firmenkonto und Verteilung (05.12.2026, veröffentlicht in 2026.12.06.1)
 
 - **SSO als Identitätsnachweis, nicht als Anmeldung:** optional, aus ab Werk, per Richtlinie abschaltbar. Der
   Anmeldedienst der Firma bestätigt den Namen im Freigabe-Protokoll, gebunden an den persönlichen Schlüssel.
   „Lokal, ohne Server und Konto“ bleibt gültig.
 - **MDM-Verteilung:** einheitliche Richtlinien und Vorlagen für Windows, Mac und Linux, siehe [`VERTEILUNG.md`](VERTEILUNG.md).
 - **Offen:** Probe mit echten Mandanten, signierte Installer.
+
+## Release 2026.12.06.1 (06.12.2026)
+
+- **Enthält:** automatische Updates nach Zustimmung (erstes Release mit signierter `rosetta-update.json`),
+  Bestätigung über das Firmenkonto (SSO, abschaltbar) und zentrale Verteilung, DSGVO-Paket und EU-AI-Act-Paket mit
+  Abdeckung und KI-Register, zwei Onboarding-Probeläufe, App-Fenster auf Deutsch und Englisch, geteilte Ansicht mit
+  ganzen Seiten. Einzelheiten im [Changelog](../CHANGELOG.md).
+- **Wirkung der Updates:** Wer 2026.12.05.1 oder älter nutzt, installiert diese Version noch einmal von Hand. Ab hier
+  meldet Rosetta neue Versionen selbst, wenn die Person es einschaltet.
+- **Weiter offen:** signierte Installer (von Kev zurückgestellt), Schlüssel im Schlüsselbund, Probe mit echten
+  Entra-/Google-Mandanten, fachliche Durchsicht der Compliance-Pakete.

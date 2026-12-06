@@ -8,6 +8,24 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+Noch nichts. / *Nothing yet.*
+
+## [2026.12.06.1] – 06.12.2026
+
+Enthält die Pull Requests #10 bis #19 (Abschnitte unten). Erstes Release mit automatischen Updates: Ab dieser Version
+melden die Apps neue Versionen, wenn die Person es einschaltet; von 2026.12.05.1 aus wird diese Version noch einmal von
+Hand installiert. Installer weiter unsigniert (bewusst zurückgestellt).
+
+### Release vorbereitet (06.12.2026, Risiko klein)
+- Version 2026.12.06.1 in App und MCP-Server; Release-Notizen `docs/releases/2026.12.06.1.md` (daraus entstehen
+  auch die Notizen in der signierten `rosetta-update.json`).
+- Landingpage: „Updates mit einem Klick“ als verfügbar; Roadmap „Schon da“ um Updates, Firmenkonto, zentrale
+  Verteilung und Compliance-Pakete ergänzt; Schlüssel im Schlüsselbund nach „Als Nächstes“ (von Kev zurückgestellt).
+- Handbuch, Konzept und Datenschutz-Dokument nennen 2026.12.06.1 statt „nächste Version“.
+
+*EN: Release 2026.12.06.1: version bump in app and MCP server, release notes (also used for the signed update file),
+landing page and roadmap updated, documents name 2026.12.06.1 instead of "next version".*
+
 ### Prozess: Info für Datenschutzbeauftragte bei jeder Änderung prüfen (06.12.2026, Risiko klein)
 - Neuer Prüfpunkt in `docs/ENTWICKLUNGSPROZESS.md` (Check und Release) und in der Vorlage für Pull Requests: Bei jeder
   Änderung wird geprüft, ob die zweiseitige Info für Datenschutzbeauftragte (Deutsch und Englisch) noch stimmt, und
