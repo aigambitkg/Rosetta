@@ -115,7 +115,7 @@ Netz nachprüfbar ist. Zugangs-Token werden verworfen, Passwörter sieht Rosetta
 Anmeldedienst der Firma; Rechtsgrundlage und Vertrag dafür bestehen bei der Firma bereits. Wer ein Mitglied darüber
 bestätigt, ruft einmal die öffentlichen Schlüssel des Anmeldedienstes ab (ohne Personendaten).
 
-Hinweis Updates (ab der Version nach 2026.12.05.1, Standard aus): Schaltet die Person „Neue Versionen anzeigen“ ein
+Hinweis Updates (ab Version 2026.12.06.1, Standard aus): Schaltet die Person „Neue Versionen anzeigen“ ein
 (Einstellungen > Updates oder die einmalige Frage auf der Startseite), fragt die App höchstens einmal am Tag
 `https://github.com/aigambitkg/Rosetta/releases/latest/download/rosetta-update.json` ab. Übertragen wird nur die Anfrage
 selbst: GitHub (Microsoft, USA) sieht IP-Adresse und Uhrzeit; keine Cookies, keine Rosetta-Version, keine Kennung,
