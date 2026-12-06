@@ -1211,6 +1211,22 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
 .trust-card{margin-top:4px}
 .onb-more p{color:var(--muted);margin:8px 0 0}
 #summary.warn-line{color:var(--danger);font-weight:700}
+
+/* ===== Probeläufe (probelauf.js): Hinweis im Ablauf-Fenster, Nachweis am Ende ===== */
+.probe-h{margin:18px 0 0}
+.probe-grid{margin-top:8px}
+.probe-card .badge-kind{align-self:flex-start}
+.probe-note{display:flex;flex-direction:column;gap:4px;align-items:flex-start;margin:0 0 10px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:var(--r);background:color-mix(in srgb,var(--brand) 6%,var(--panel))}
+.probe-note span{color:var(--muted)}
+.probe-note.stop{border-left-color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--panel))}
+.probe-note.ok{border-left-color:var(--ok,var(--brand))}
+.probe-note .btn{margin-top:4px}
+.probe-proof{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:var(--r);background:var(--panel)}
+.probe-proof h4{margin:0 0 8px;font-family:var(--font-display)}
+.probe-proof dl{display:grid;gap:4px;margin:0}
+.probe-proof dl div{display:grid;grid-template-columns:90px 1fr;gap:10px}
+.probe-proof dt{color:var(--muted);font-weight:650}
+.probe-proof dd{margin:0}
 </style>
 </head>
 <body>
@@ -2209,6 +2225,7 @@ window.ROSETTA_EN={
 "Angebot nach Standard, Lead nachfassen, Gesprächsnotiz.": "Quote per standard, follow up a lead, meeting note.",
 "Angebot senden": "Send quote",
 "Angebot unter dem kopierten Namen gespeichert": "Quote saved under the copied name",
+"Angebot über 6.000 €": "Quote over €6,000",
 "Angebote": "Quotes",
 "Angehalten": "Stopped",
 "Anhalten": "Pause",
@@ -2445,7 +2462,9 @@ window.ROSETTA_EN={
 "Datenordner wieder verbunden": "Data folder reconnected",
 "Datenordner „{}“ verbunden. Jede Änderung wird dort als Datei gespeichert.": "Data folder “{}” connected. Every change is saved there as a file.",
 "Datenschutz": "Privacy",
+"Datenschutz-Auskunft": "Data access request",
 "Datum": "Date",
+"Datum eintragen": "Enter a date",
 "Dazu gibt es noch nichts": "Nothing there yet",
 "Dazu gibt es noch nichts.": "Nothing there yet.",
 "Dein Browser kann nicht direkt in Dateien schreiben. In Chrome oder Edge geht das. Alternativ unten als HTML herunterladen.": "Your browser cannot write to files directly. Chrome or Edge can. Alternatively download as HTML below.",
@@ -2488,6 +2507,7 @@ window.ROSETTA_EN={
 "Der Code wird hier im Browser erzeugt, die Adresse geht an keinen fremden Dienst.": "The code is generated here in the browser, the address goes to no outside service.",
 "Der Datenordner wird nicht abgeglichen. Es gibt nichts umzuziehen.": "The data folder is not synced. There is nothing to move.",
 "Der Explorer ließ sich nicht öffnen.": "Explorer could not be opened.",
+"Der Nachweis: diesen Eintrag schreibt ein echter Lauf ins Freigabe-Protokoll": "The proof: a real run writes this entry into the approval log",
 "Der Name darf nicht leer sein": "The name must not be empty",
 "Der Name „{}“ wird schon in Schritt {} vergeben.": "The name “{}” is already used in step {}.",
 "Der Ordner konnte nicht verbunden werden": "The folder could not be connected",
@@ -2635,6 +2655,7 @@ window.ROSETTA_EN={
 "Eigene Variablen aus Vorlagen und Abläufen": "Your own variables from templates and workflows",
 "Eigene Vorlage": "Own template",
 "Ein Ablauf verbindet deine Tools zu festen Schritten: Text vorbereiten, Tool öffnen, Checkliste abhaken, Aufgabe anlegen. Einmal gebaut, für alle gleich.": "A workflow connects your tools into fixed steps: prepare text, open tool, tick off checklist, create task. Built once, the same for everyone.",
+"Ein Angebot über 6.000 € netto mit 15 % Rabatt. Eure Regel erlaubt ohne Rücksprache höchstens 10 %. Klick auf „Los geht's“ und sieh, was passiert.": "A quote over €6,000 net with a 15% discount. Your rule allows at most 10% without consulting management. Click “Let's go” and see what happens.",
 "Ein Dateiname hat nur eine Zeile.": "A file name has only one line.",
 "Ein Deal hat immer Phase, Betrag und erwartetes Abschlussdatum.": "A deal always has a stage, amount and expected close date.",
 "Ein Feld hat ein Format": "A field has a format",
@@ -2645,10 +2666,12 @@ window.ROSETTA_EN={
 "Ein KI-Tool, das noch nicht freigegeben ist, zur Prüfung geben.": "Submit an AI tool that is not approved yet for review.",
 "Ein Kunde ist unzufrieden oder beschwert sich": "A client is unhappy or complains",
 "Ein Modell über Ollama. Nichts verlässt den Rechner.": "A model via Ollama. Nothing leaves the computer.",
+"Ein Probelauf zeigt in einer Minute, wie Rosetta bei der Arbeit auf eure Regeln achtet und was als Nachweis bleibt. Nichts wird gespeichert oder gesendet.": "A test run shows in one minute how Rosetta keeps to your rules while you work and what stays as proof. Nothing is saved or sent.",
 "Ein Punkt pro Zeile": "One item per line",
 "Ein Satz. Damit findet der Wegweiser das richtige Tool.": "One sentence. It helps the guide find the right tool.",
 "Ein Team-Standard ist ein Ordner, den deine Firma schon teilt, zum Beispiel in OneDrive, SharePoint oder Google Drive. Rosetta legt dort nur den Standard ab: Tools, Regeln, Abläufe, Vorlagen. Persönliches bleibt auf jedem Rechner.": "A team standard is a folder your company already shares, for example in OneDrive, SharePoint or Google Drive. Rosetta only stores the standard there: tools, rules, workflows, templates. Personal things stay on each computer.",
 "Ein Text enthält Namen, Kontaktdaten, Gesundheits- oder Personaldaten": "A text contains names, contact details, health or HR data",
+"Ein vorbereiteter Ablauf mit echten Regeln. Rosetta hält an, wenn eine Regel verletzt ist, und zeigt am Ende den Nachweis. Nichts wird gespeichert, angelegt oder gesendet.": "A prepared workflow with real rules. Rosetta stops when a rule is broken and shows the proof at the end. Nothing is saved, created or sent.",
 "Eine Sicherung ist eine Kopie deines kompletten Rosetta-Stands als Text: Tools mit Regeln, Standards, Vorlagen, Prompts, Abläufe, Aufgaben, Notizen und Einstellungen. Angehängte Dateien und KI-Schlüssel sind nicht enthalten.": "A backup is a copy of your complete Rosetta state as text: tools with rules, standards, templates, prompts, workflows, tasks, notes and settings. Attached files and AI keys are not included.",
 "Eine Zahl liegt im Bereich": "A number is within a range",
 "Eine Zeile = ein Haken": "One line = one checkbox",
@@ -2698,6 +2721,7 @@ window.ROSETTA_EN={
 "Erlaubte Werte, mit Komma": "Allowed values, separated by commas",
 "Erledigt": "Done",
 "Ersetzen": "Replace",
+"Erst ausprobieren?": "Try it first?",
 "Erste Antwort (in 24 h)": "First answer (within 24 h)",
 "Erste Nachricht ausfüllen": "Fill in first message",
 "Erste Nachricht senden": "Send first message",
@@ -2822,6 +2846,7 @@ window.ROSETTA_EN={
 "Gelöschte Vorlagen bleiben unbegrenzt im Archiv": "Deleted templates stay in the archive indefinitely",
 "Gelöschte Vorlagen im Archiv aufbewahren": "Keep deleted templates in the archive",
 "Gelöschte Vorlagen werden nach {} Tagen endgültig entfernt": "Deleted templates are removed permanently after {} days",
+"Genau so hält Rosetta bei der Arbeit an: am Feld, mit der Regel dazu.": "This is how Rosetta stops at work: at the field, with the rule next to it.",
 "Geprüft und gespeichert: {*}. Installieren im Terminal mit: sudo apt install {*}": "Checked and saved: {*}. Install in the terminal with: sudo apt install {*}",
 "Geprüft: {}": "Checked: {}",
 "Geschäftsführung": "Management",
@@ -2937,6 +2962,7 @@ window.ROSETTA_EN={
 "Jedes Angebot hat ein Gültigkeitsdatum.": "Every quote has a validity date.",
 "Jedes Projekt hat eine verantwortliche Person und ein Enddatum.": "Every project has a responsible person and an end date.",
 "Jedes Projekt mit mehr als einer Person": "Every project with more than one person",
+"Jemand möchte wissen, welche Daten ihr über ihn gespeichert habt. Der Eingang ist nur als „letzte Woche“ notiert. Klick auf „Los geht's“ und sieh, was passiert.": "Someone wants to know which data you hold about them. The receipt is only noted as “last week”. Click “Let's go” and see what happens.",
 "Jetzt": "Now",
 "Jetzt eine Version speichern": "Save a version now",
 "Jetzt erneut versuchen": "Try again now",
@@ -3011,6 +3037,7 @@ window.ROSETTA_EN={
 "Keine passende Notiz.": "No matching note.",
 "Keine personenbezogenen oder vertraulichen Daten in nicht freigegebene Tools geben.": "Do not put personal or confidential data into tools that are not approved.",
 "Kick-off mit klarer Verantwortung und Terminen.": "Kick-off with clear responsibilities and dates.",
+"Klick noch einmal auf „Los geht's“.": "Click “Let's go” again.",
 "Klick öffnet das Tool": "Click opens the tool",
 "Klick öffnet das Tool hier in Rosetta": "Click opens the tool here in Rosetta",
 "Klick öffnet das Tool im Browser": "Click opens the tool in the browser",
@@ -3039,6 +3066,7 @@ window.ROSETTA_EN={
 "Kopiert. In {} einfügen.": "Copied. Paste it in {}.",
 "Kopiert: {}": "Copied: {}",
 "Kopierte Sicherung hier einfügen": "Paste the copied backup here",
+"Korrigiert.": "Corrected.",
 "Kritisch": "Critical",
 "Kunde": "Client",
 "Kunde oder Projekt": "Client or project",
@@ -3248,6 +3276,7 @@ window.ROSETTA_EN={
 "Oder den kopierten Paketinhalt bzw. den Text einer .md-Datei hier einfügen": "Or paste the copied package content or the text of an .md file here",
 "Offene Aufgaben im Zeitraum (KW {}{})": "Open tasks in the period (week {}{})",
 "Ohne Ablauf": "No workflow",
+"Ohne Inhalte: keine Namen, Beträge oder Texte, nur wer, wann, was und welcher Regelstand. Der Eintrag bleibt auf diesem Rechner. Im Probelauf wurde er nicht geschrieben.": "No content: no names, amounts or texts, only who, when, what and which rule state. The entry stays on this computer. The test run did not write it.",
 "Ohne KI funktioniert alles genauso. Freigeben, Absenden und Löschen macht immer ein Mensch.": "Everything works the same without AI. A person always approves, sends and deletes.",
 "Ohne Klick erlauben": "Allow without a click",
 "Ohne Schreibrecht kann das HUD nicht versorgt werden": "Without write access the HUD cannot be fed",
@@ -3295,8 +3324,21 @@ window.ROSETTA_EN={
 "Postleitzahl": "Postcode",
 "Privater Schlüssel zum Signieren des Team-Standards. Bleibt auf diesem Rechner, nie weitergeben.": "Private key for signing the team standard. Stays on this computer, never share it.",
 "Probelauf": "Test run",
+"Probelauf beenden": "End test run",
+"Probelauf geschafft.": "Test run done.",
+"Probelauf: Aufgabe nicht angelegt ({}): {}": "Test run: task not created ({}): {}",
+"Probelauf: Datei {} nicht gespeichert": "Test run: file {} not saved",
+"Probelauf: E-Mail an {} nicht geöffnet": "Test run: e-mail to {} not opened",
 "Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.": "Test run: fields may stay empty, nothing is created, copied or opened.",
+"Probelauf: Nichts an eine KI gesendet": "Test run: nothing sent to an AI",
+"Probelauf: Nichts kopiert": "Test run: nothing copied",
+"Probelauf: Notiz nicht abgelegt: {}": "Test run: note not filed: {}",
+"Probelauf: Schritt erledigt, ohne zu senden": "Test run: step done without sending",
 "Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.": "Test run: this is what the result looks like. Nothing was created, copied or opened.",
+"Probelauf: nichts wird gespeichert oder gesendet.": "Test run: nothing is saved or sent.",
+"Probelauf: so arbeitet Rosetta": "Test run: how Rosetta works",
+"Probelauf: {}": "Test run: {}",
+"Probelauf: {} nicht geöffnet": "Test run: {} not opened",
 "Probier deinen ersten Ablauf: Felder ausfüllen, dann Schritt für Schritt.": "Try your first workflow: fill in the fields, then go step by step.",
 "Programme und Skripte öffnet Rosetta nicht direkt. Der Finder zeigt die Datei.": "Rosetta does not open programs and scripts directly. Finder shows the file.",
 "Programme und Skripte öffnet Rosetta nicht direkt. Der Ordner ist offen.": "Rosetta does not open programs and scripts directly. The folder is open.",
@@ -3342,6 +3384,7 @@ window.ROSETTA_EN={
 "Quelle": "Source",
 "Quiz": "Quiz",
 "Quiz erstellen": "Create quiz",
+"Rabatt auf 10 % setzen": "Set the discount to 10%",
 "Rabatte über 10 % nur nach Rücksprache mit der Leitung.": "Discounts over 10% only after consulting management.",
 "Raster anordnen": "Arrange grid",
 "Raster neu angeordnet": "Grid rearranged",
@@ -3367,12 +3410,19 @@ window.ROSETTA_EN={
 "Rosetta": "Rosetta",
 "Rosetta darf sich in diesem Ordner nicht selbst ersetzen.": "Rosetta may not replace itself in this folder.",
 "Rosetta führt dich Schritt für Schritt durch wiederkehrende Aufgaben und achtet dabei auf eure Regeln. Vorher das Wichtigste:": "Rosetta guides you step by step through recurring tasks and keeps to your rules. First, what matters most:",
+"Rosetta führt dich Schritt für Schritt. E-Mails und Tools würden sich hier öffnen, im Probelauf passiert nichts.": "Rosetta guides you step by step. E-mails and tools would open here; in a test run nothing happens.",
+"Rosetta hat angehalten, als eine Regel verletzt war, und erst weitergemacht, als alles stimmte.": "Rosetta stopped when a rule was broken and only went on once everything was right.",
+"Rosetta hat angehalten, weil eine Regel verletzt ist. Ohne Eingangsdatum lässt sich die Frist von einem Monat nicht belegen.": "Rosetta stopped because a rule is broken. Without a date of receipt the one-month deadline cannot be shown.",
+"Rosetta hat angehalten, weil eine Regel verletzt ist. So geht das Angebot nicht raus.": "Rosetta stopped because a rule is broken. The quote does not go out like this.",
+"Rosetta hat geprüft, was sich prüfen lässt. Den Rest bestätigt ein Mensch: Ohne Haken geht es nicht weiter.": "Rosetta checked what can be checked. A person confirms the rest: without the ticks it does not go on.",
 "Rosetta ist mit einer Datei verbunden. Bestätige einmal, damit Änderungen wieder direkt gespeichert werden.": "Rosetta is connected to a file. Confirm once so changes are saved directly again.",
 "Rosetta kopiert alles nach „{}“, prüft jede Datei und fragt erst danach, ob der alte Ordner weg soll.": "Rosetta copies everything to “{}”, checks every file and only then asks whether the old folder should go.",
 "Rosetta prüft selbst": "Rosetta checks this itself",
 "Rosetta prüft:": "Rosetta checks:",
 "Rosetta sendet nichts ohne dein OK.": "Rosetta sends nothing without your OK.",
 "Rosetta sendet nichts. {} kopiert diesen Ordner aber automatisch in die Cloud: „{}“.": "Rosetta sends nothing. But {} automatically copies this folder to the cloud: “{}”.",
+"Rosetta stoppt einen zu hohen Rabatt und verlangt die Vier-Augen-Prüfung.": "Rosetta stops a discount that is too high and asks for the four-eyes check.",
+"Rosetta verlangt ein Eingangsdatum, damit die Monatsfrist stimmt, und belegt Art. 12 und 15 DSGVO.": "Rosetta asks for the date of receipt so the one-month deadline holds, and records GDPR Art. 12 and 15.",
 "Rosetta zieht um und prüft jede Datei …": "Rosetta is moving and checking every file …",
 "Rosettas Werkzeuge geben dann nur Platzhalter aus": "Rosetta's tools then only output placeholders",
 "Rückblick ablegen": "File review",
@@ -3407,6 +3457,7 @@ window.ROSETTA_EN={
 "Schritten angehalten. Schreib „weiter“, wenn die KI weitermachen soll.": "steps paused. Write “continue” if the AI should carry on.",
 "Schutzliste": "Protection list",
 "Schutzliste gespeichert ({} Begriffe)": "Protection list saved ({} terms)",
+"Sehen, wie Rosetta auf Regeln achtet. Nichts wird gespeichert oder gesendet.": "See how Rosetta keeps to rules. Nothing is saved or sent.",
 "Seite": "Page",
 "Seite im Tool": "Page in the tool",
 "Seite {}": "Page {}",
@@ -3707,6 +3758,7 @@ window.ROSETTA_EN={
 "Was du in diese Felder einträgst, geht nur als Platzhalter raus, z. B. [KUNDE_1].": "What you enter in these fields only goes out as a placeholder, e.g. [KUNDE_1].",
 "Was genau passiert mit meinen Daten?": "What exactly happens to my data?",
 "Was gilt in diesem Tool? Pflicht-Regeln kommen in jeden Ablauf, der das Tool öffnet. Wo es geht, prüft Rosetta die Regel selbst.": "What applies in this tool? Mandatory rules are added to every workflow that opens the tool. Where possible, Rosetta checks the rule itself.",
+"Was im Probelauf nicht passiert ist": "What did not happen in the test run",
 "Was in einer bestimmten Lage gilt. Z. B. „Beschwerde eines Kunden“: innerhalb von 24 h antworten, Teamleitung in Kopie.": "What applies in a specific situation. E.g. “Customer complaint”: answer within 24 h, team lead in copy.",
 "Was ist eine Sicherung?": "What is a backup?",
 "Was möchtest du tun?": "What do you want to do?",
@@ -3835,6 +3887,7 @@ window.ROSETTA_EN={
 "ausgabeformat: {}": "output format: {}",
 "automatisch: {}": "automatic: {}",
 "bis": "to",
+"ca. 1 Minute · nichts wird gespeichert oder gesendet": "about 1 minute · nothing is saved or sent",
 "das vorgegebene Format": "the given format",
 "diese Woche": "this week",
 "diese, naechste oder z. B. 2026-W49": "this, next or e.g. 2026-W49",
@@ -4076,6 +4129,7 @@ window.ROSETTA_EN={
 };
 window.ROSETTA_PACKS_EN={
 "text": {
+"Rabatt in %": "Discount in %",
 "KI sicher nutzen": "Use AI safely",
 "Welche KI-Tools erlaubt sind, welche Daten hinein dürfen, Prüfung vor dem Einsatz. Passt zur Pflicht aus Art. 4 KI-Verordnung (KI-Kompetenz).": "Which AI tools are allowed, which data may go in, a check before use. Fits the duty from Art. 4 of the EU AI Act (AI literacy).",
 "KI im Arbeitsalltag": "AI in everyday work",
@@ -4614,6 +4668,7 @@ window.ROSETTA_PACKS_EN={
 "{{Datum:JJJJ-MM-TT}}_Verzeichnis_{{Name der Verarbeitung}}.txt": "{{Datum:JJJJ-MM-TT}}_Records_{{Name of the processing}}.txt"
 },
 "fields": {
+"Rabatt in %": "Discount in %",
 "KI-Tool": "AI tool",
 "Art der Daten": "Type of data",
 "Wofür": "Purpose",
@@ -10361,6 +10416,7 @@ function buildPalette(q){
   items.push({label:"Vorlagenpakete",sub:"Teilen oder importieren, auch .md-Dateien",kind:"Aktion",act:openPkg,hay:"paket import export teilen md markdown"});
   items.push({label:"Startpakete",sub:"Fertige Abläufe und Regeln je Bereich hinzufügen",kind:"Aktion",act:()=>openPacks(),hay:"startpaket paket vertrieb marketing personal buchhaltung projekt service ki sicher"});
   items.push({label:"Team-Standard",sub:team().role==="gestalten"?"Veröffentlichen, erste Woche, Code":team().role==="nutzen"?"Dein Team, einfache Ansicht":"Einem Team beitreten oder einen Standard einrichten",kind:"Aktion",act:()=>openTeamBox(),hay:"team standard teilen gestalten nutzen ordner onedrive sharepoint drive beitreten code"});
+  if(PROBE_SWITCH)items.push({label:"Probelauf",sub:"Sehen, wie Rosetta auf Regeln achtet. Nichts wird gespeichert oder gesendet.",kind:"Aktion",act:()=>openProbes(),hay:"probelauf ausprobieren demo test angebot auskunft dsgvo regel nachweis"});
   items.push({label:"Einrichtung wiederholen",sub:"Die 5 Fragen vom ersten Start",kind:"Aktion",act:()=>onbRestart(),hay:"einrichtung onboarding fragen neu start assistent"});
   items.push({label:"QR-Code erstellen",sub:"Für einen beliebigen Link",kind:"Aktion",act:()=>openQr("","qr-code"),hay:"qr code link folie"});
   items.push({label:"Ausgabeformate",sub:"Formate für Prompt-Vorlagen verwalten",kind:"Aktion",act:openFormats,hay:"format ausgabe prompt json tabelle"});
@@ -10555,8 +10611,8 @@ function openRun(flowOrId,opts){
   opts=opts||{};const f=typeof flowOrId==="string"?flowById(flowOrId):flowOrId;if(!f)return;
   const vals={},fields=flowFields(state,f),given=opts.vals||{};
   fields.forEach(x=>{const v=Object.keys(given).find(k=>normKey(k)===x.key);vals[x.key]=v!==undefined?String(given[v]):(x.key==="datum"||x.key==="heute")?fmtDate.format(new Date()):(meValue(state,x.key)||x.def||"");});
-  run={flow:f,vals,fields,answers:{},aiWait:null,filling:false,filled:new Set(),autoVals:new Set(fields.filter(x=>vals[x.key]&&!Object.keys(given).some(k=>normKey(k)===x.key)).map(x=>x.key)),now:new Date(),phase:"form",actions:[],done:new Set(),skipped:new Set(),checks:{},cur:0,dry:!!opts.dry,orderId:opts.orderId||"",issues:[],startedAt:Date.now(),log:[]};
-  $("#runH").textContent=(run.dry?tUI("Probelauf")+": ":"")+tUI(f.title);$("#runEdit").hidden=run.dry||!flowById(f.id);
+  run={flow:f,vals,fields,answers:{},aiWait:null,filling:false,filled:new Set(),autoVals:new Set(fields.filter(x=>vals[x.key]&&!Object.keys(given).some(k=>normKey(k)===x.key)).map(x=>x.key)),now:new Date(),phase:"form",actions:[],done:new Set(),skipped:new Set(),checks:{},cur:0,dry:!!opts.dry,probe:opts.probe||null,orderId:opts.orderId||"",issues:[],startedAt:Date.now(),log:[]};
+  $("#runH").textContent=(run.dry||run.probe?tUI("Probelauf")+": ":"")+tUI(f.title);$("#runEdit").hidden=run.dry||!!run.probe||!flowById(f.id);
   if(!fields.length)startRun();else renderRun();
   if(!$("#runDlg").open)$("#runDlg").showModal();
   const first=$("#runBody").querySelector("[data-rv]");if(first)first.focus();
@@ -10567,13 +10623,17 @@ function openRun(flowOrId,opts){
 const RULE_SWITCH=true;   // PACE "Alternative": false = runs behave as before 2026-12-03
 function runRuleItems(){
   if(!RULE_SWITCH||!run)return [];   /* a dry run shows the rule step too, so it shows the whole run */
+  if(run.probe)return run.probe.rules;   /* a probe brings its own rules (probelauf.js) */
   return flowRules(state,run.flow,true).map(r=>({text:r.text,rule:true,tool:r.source,check:r.check,refs:r.refs||[]}));
 }
 function runResolve(){
   const acts=resolveFlow(state,run.flow,run.vals,run.now,run.answers);
   const have=new Set();acts.forEach(a=>{if(a.kind==="pruefen")a.items.forEach(it=>{if(it.rule)have.add(normKey(it.text));});});
   const rest=runRuleItems().filter(it=>!have.has(normKey(it.text)));
-  if(rest.length)acts.push({i:acts.length,id:"pflicht-regeln",kind:"pruefen",title:"Pflicht-Regeln bestätigen",auto:false,items:rest,added:true});
+  if(rest.length){const step={i:acts.length,id:"pflicht-regeln",kind:"pruefen",title:"Pflicht-Regeln bestätigen",auto:false,items:rest,added:true};
+    /* in a probe the rules are confirmed before anything would leave, so the four-eyes check comes before the e-mail */
+    const out=run.probe?acts.findIndex(a=>OUT_KINDS.has(a.kind)):-1;
+    if(out>=0){acts.splice(out,0,step);acts.forEach((a,k)=>{a.i=k;});}else acts.push(step);}
   return acts;
 }
 const runCtx=only=>({fields:run.fields,vals:run.vals,actions:only||run.actions.filter((a,i)=>!run.skipped.has(i))});
@@ -10607,19 +10667,26 @@ function advance(){
     const a=run.actions[run.cur];
     if(run.dry){run.cur=run.actions.length;break;}
     if(!a.auto)break;
-    if(a.kind==="aufgabe"&&a.text){state.tasks.push({id:uid(),text:a.text,week:a.week,done:false,doneAt:0,flowId:a.flowId||""});run.log.push(`Aufgabe angelegt (${a.weekLabel}): ${a.text}`);}
-    if(a.kind==="protokoll"&&a.text.trim()){state.notes.push(normNotes([{kind:a.noteKind,title:a.noteTitle,date:a.date,text:a.text,flowId:a.flowId||""}])[0]);run.log.push(`Notiz abgelegt: ${a.noteTitle}`);}
+    if(run.probe){if(a.kind==="aufgabe"&&a.text)run.log.push(`Probelauf: Aufgabe nicht angelegt (${a.weekLabel}): ${a.text}`);if(a.kind==="protokoll")run.log.push(`Probelauf: Notiz nicht abgelegt: ${a.noteTitle}`);}
+    else if(a.kind==="aufgabe"&&a.text){state.tasks.push({id:uid(),text:a.text,week:a.week,done:false,doneAt:0,flowId:a.flowId||""});run.log.push(`Aufgabe angelegt (${a.weekLabel}): ${a.text}`);}
+    else if(a.kind==="protokoll"&&a.text.trim()){state.notes.push(normNotes([{kind:a.noteKind,title:a.noteTitle,date:a.date,text:a.text,flowId:a.flowId||""}])[0]);run.log.push(`Notiz abgelegt: ${a.noteTitle}`);}
     run.done.add(run.cur);run.cur++;
   }
   if(!run.dry&&run.cur>=run.actions.length)finishRun();
-  else{if(!run.dry)commit();renderRun();}
+  else{if(!run.dry&&!run.probe)commit();renderRun();}
+}
+/* the approval-log entry of a finished run: written by a real run, only shown by a probe */
+function runAuditEntry(){
+  const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
+  run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
+  const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems());
+  return {art:"lauf",objekt:run.flow.title,text:L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`)+refsAuditText(refs),
+    daten:Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},refs.length?{verweise:refs.map(refLabel)}:{})};
 }
 function finishRun(){
   run.phase="done";
-  {const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
-    run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
-    const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems());
-    audit("lauf",run.flow.title,L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`)+refsAuditText(refs),Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},refs.length?{verweise:refs.map(refLabel)}:{}));}
+  if(run.probe){run.proof=Object.assign({zeit:new Date(),wer:auditWer()},runAuditEntry());renderRun();if(window.RosettaFx)RosettaFx.celebrate();return;}
+  {const e=runAuditEntry();audit(e.art,e.objekt,e.text,e.daten);}
   const f=flowById(run.flow.id);if(f)f.usedAt=Date.now();
   if(run.orderId)state.orders=state.orders.filter(o=>o.id!==run.orderId);
   commit();renderRun();
@@ -10651,22 +10718,44 @@ function runDocsHtml(f){
   renderDocs("#runDocsTmp",[["ablauf",f.id]].concat(flowTools(state,f).map(id=>["tool",id])).concat(f.steps.filter(s=>s.tplId).map(s=>["vorlage",s.tplId])),"Unterlagen");
   const h=tmp.innerHTML;tmp.remove();return h;
 }
+/* probe (probelauf.js): what to expect, the stop with its fix, and at the end the proof a real run would write */
+function probeNoteHtml(){
+  const p=run&&run.probe;if(!p)return "";
+  if(run.phase==="form"){const stop=run.issues.some(x=>x.rule);
+    if(stop)return `<div class="probe-note stop" role="status"><b>${esc(p.stop)}</b><span>Genau so hält Rosetta bei der Arbeit an: am Feld, mit der Regel dazu.</span>${p.fix?`<button class="btn small primary" type="button" data-probe-fix>${esc(p.fix.label)}</button>`:""}</div>`;
+    if(p.fixed)return `<div class="probe-note ok" role="status"><b>Korrigiert.</b><span>Klick noch einmal auf „Los geht's“.</span></div>`;
+    return `<div class="probe-note"><b>Probelauf: nichts wird gespeichert oder gesendet.</b><span>${esc(p.intro)}</span></div>`;}
+  if(run.phase==="run"){const a=run.actions[run.cur]||{};
+    return `<div class="probe-note"><b>Probelauf: nichts wird gespeichert oder gesendet.</b><span>${a.id==="pflicht-regeln"?"Rosetta hat geprüft, was sich prüfen lässt. Den Rest bestätigt ein Mensch: Ohne Haken geht es nicht weiter.":"Rosetta führt dich Schritt für Schritt. E-Mails und Tools würden sich hier öffnen, im Probelauf passiert nichts."}</span></div>`;}
+  return "";
+}
+function probeDoneHtml(){
+  const e=run.proof,z=e.zeit;
+  const row=(k,v)=>`<div><dt>${esc(k)}</dt><dd data-no-i18n>${esc(v)}</dd></div>`;
+  return `<div class="run-done"><div class="big-ok" aria-hidden="true">✓</div><b>Probelauf geschafft.</b><span class="hint">Rosetta hat angehalten, als eine Regel verletzt war, und erst weitergemacht, als alles stimmte.</span></div>
+    <section class="probe-proof"><h4>Der Nachweis: diesen Eintrag schreibt ein echter Lauf ins Freigabe-Protokoll</h4>
+    <dl>${row(L("Wann","When"),`${fmtDate.format(z)}, ${fmtTime.format(z)}${isEn()?"":" Uhr"}`)}${row(L("Wer","Who"),e.wer)}${row(L("Was","What"),artName(e.art))}${row(L("Ablauf","Workflow"),e.objekt)}${row(L("Ergebnis","Result"),e.text)}</dl>
+    <p class="hint">Ohne Inhalte: keine Namen, Beträge oder Texte, nur wer, wann, was und welcher Regelstand. Der Eintrag bleibt auf diesem Rechner. Im Probelauf wurde er nicht geschrieben.</p></section>`+
+    (run.log.length?`<details class="onb-more"><summary>Was im Probelauf nicht passiert ist</summary><ul class="run-log">${run.log.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:"");
+}
 function renderRun(){
   const f=run.flow,body=$("#runBody"),foot=$("#runFoot");
   $("#runSub").textContent=run.phase==="form"?`${run.fields.length} Feld${run.fields.length===1?"":"er"} · ${f.steps.length} Schritte`:run.phase==="done"?"Fertig":run.dry?"Nichts wird ausgeführt":`Schritt ${Math.min(run.cur+1,run.actions.length)} von ${run.actions.length}`;
   if(run.phase==="form"){
     const bad=new Map(run.issues.map(x=>[x.key,x.text])),badRule=new Map(run.issues.filter(x=>x.rule).map(x=>[x.key,x.rule]));
-    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+
+    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+probeNoteHtml()+
       `<div class="ph-grid run-form">${run.fields.map(x=>{let h=fieldHtml(x,run.vals[x.key]||"","field","data-rv");
         const tag=(x.required?" *":"")+(x.pattern&&FIELD_PATTERNS[x.pattern]?` <small>${esc(FIELD_PATTERNS[x.pattern].label)}</small>`:"")+(x.hint?` <small>${esc(x.hint)}</small>`:"");
         h=h.replace(`>${esc(x.name)}<`,`>${esc(x.name)}${tag}<`);
         if(run.filled.has(x.key))h=h.replace('class="f','class="f ai-filled').replace("</label>",`<span class="hint ai-tag">aus der Datei, bitte prüfen</span></label>`);
         return bad.has(x.key)?h.replace('class="f','class="f bad').replace("</label>",`<span class="err"><span>${esc(bad.get(x.key))}</span>${badRule.has(x.key)?ruleRefHtml(badRule.get(x.key)):""}</span></label>`):h;}).join("")}</div>`+
       `<ol class="run-steps preview-list">${f.steps.map(s=>`<li><span class="step-ico">${STEP_KINDS[s.kind]?STEP_KINDS[s.kind].icon:"?"}</span>${esc(s.title||(STEP_KINDS[s.kind]||{label:s.kind}).label)}</li>`).join("")}</ol>`;
-    const fillBtn=!run.dry&&run.fields.length&&aiCanRun()?`<button class="btn" type="button" id="runFill"${run.filling?" disabled":""} title="Ein Foto oder PDF wählen, die KI schlägt die Werte vor">${run.filling?"Liest die Datei …":"Aus Foto oder PDF ausfüllen"}</button>`:"";
+    const fillBtn=!run.dry&&!run.probe&&run.fields.length&&aiCanRun()?`<button class="btn" type="button" id="runFill"${run.filling?" disabled":""} title="Ein Foto oder PDF wählen, die KI schlägt die Werte vor">${run.filling?"Liest die Datei …":"Aus Foto oder PDF ausfüllen"}</button>`:"";
     foot.innerHTML=`${fillBtn}<span class="spacer"></span><button class="btn" type="button" data-close>Abbrechen</button><button class="btn go" type="button" id="runGo">${run.dry?"Ergebnis zeigen":"Los geht's"}</button>`;
     return;
   }
+  if(run.phase==="done"&&run.probe){body.innerHTML=probeDoneHtml();
+    foot.innerHTML=`<button class="btn" type="button" id="runAgain">Noch einmal</button><span class="spacer"></span>${PROBES.filter(p=>p.id!==run.probe.id).map(p=>`<button class="btn" type="button" data-probe="${esc(p.id)}">Probelauf: ${esc(p.title)}</button>`).join("")}<button class="btn primary" type="button" data-close>Fertig</button>`;return;}
   if(run.phase==="done"){
     const skipped=[...run.skipped].map(i=>run.actions[i].title);
     body.innerHTML=`<div class="run-done"><div class="big-ok" aria-hidden="true">✓</div><b>${esc(f.title)} ist erledigt.</b><span class="hint">${run.actions.length-run.skipped.size} von ${run.actions.length} Schritten ausgeführt${skipped.length?`, übersprungen: ${esc(skipped.join(", "))}`:""}.</span></div>`+
@@ -10674,25 +10763,28 @@ function renderRun(){
     foot.innerHTML=`<button class="btn" type="button" id="runProof">Nachweis unter Notizen ablegen</button><span class="spacer"></span><button class="btn" type="button" id="runAgain">Noch einmal</button><button class="btn primary" type="button" data-close>Schließen</button>`;
     return;
   }
-  body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:runDocsHtml(f))+
+  body.innerHTML=(run.dry?`<p class="dry-note">Probelauf: So sieht das Ergebnis aus. Nichts wurde angelegt, kopiert oder geöffnet.</p>`:run.probe?probeNoteHtml():runDocsHtml(f))+
     `<ol class="run-steps">${run.actions.map((a,i)=>{const st=run.skipped.has(i)?"skip":run.done.has(i)?"done":i===run.cur?"cur":"open";
       return `<li class="rs ${st}"><div class="rs-head"><span class="rs-state" aria-hidden="true">${st==="done"?"✓":st==="skip"?"–":i+1}</span><b>${esc(a.title)}</b><span class="badge-kind">${esc(STEP_KINDS[a.kind].label)}</span>${(a.result&&(a.kind!=="ki"||a.answered))||a.kind==="kopieren"?`<button class="link-btn rs-copy" type="button" data-copy-act="${i}">kopieren</button>`:""}</div>
         <div class="rs-body">${actionPreview(a,run.dry||st==="cur")}${a.kind==="pruefen"?checklistHtml(a,i,st==="cur"):""}${(()=>{const b=st==="cur"&&!run.dry?actionRuleBlock(a):null;return b?`<p class="rule-stop"><b>Geht so nicht raus.</b> <span>${esc(b.why)}</span>${ruleRefHtml(b.rule)}</p>`:"";})()}</div></li>`;}).join("")}</ol>`;
   if(run.dry){foot.innerHTML=`<span class="spacer"></span><button class="btn primary" type="button" data-close>Schließen</button>`;return;}
   const a=run.actions[run.cur],need=(a.kind==="pruefen"&&checksOpen(run.cur))||run.aiWait!=null||!!actionRuleBlock(a);
   const label=a.kind==="oeffnen"&&a.toolName?`${a.toolName} öffnen`:ACTION_BTN[a.kind]||"Weiter";
-  foot.innerHTML=`<button class="btn" type="button" id="runSkip"${a.kind==="pruefen"?` disabled title="Checklisten sichern den Standard und lassen sich nicht überspringen"`:""}>Überspringen</button><span class="spacer"></span><button class="btn" type="button" data-close>Später weiter</button><button class="btn primary" type="button" id="runNext"${need?" disabled":""}>${esc(label)}</button>`;
+  foot.innerHTML=`<button class="btn" type="button" id="runSkip"${a.kind==="pruefen"?` disabled title="Checklisten sichern den Standard und lassen sich nicht überspringen"`:""}>Überspringen</button><span class="spacer"></span><button class="btn" type="button" data-close>${run.probe?"Probelauf beenden":"Später weiter"}</button><button class="btn primary" type="button" id="runNext"${need?" disabled":""}>${esc(label)}</button>`;
   const cur=body.querySelector(".rs.cur");if(cur)cur.scrollIntoView({block:"nearest"});
 }
 async function doAction(){
   const a=run.actions[run.cur];if(!a)return;
   {const b=actionRuleBlock(a);if(b){toast(b.why);return;}}
+  if(run.probe&&a.kind!=="pruefen"){   /* a probe never copies, opens, saves or sends anything */
+    const what=a.kind==="mail"?`E-Mail an ${a.to||"(offen)"} nicht geöffnet`:a.kind==="oeffnen"?`${a.toolName||a.url} nicht geöffnet`:a.kind==="datei"?`Datei ${a.fileName} nicht gespeichert`:a.kind==="ki"?"Nichts an eine KI gesendet":"Nichts kopiert";
+    run.log.push(`Probelauf: ${what}`);toast("Probelauf: Schritt erledigt, ohne zu senden");run.done.add(run.cur);run.cur++;advance();return;}
   if(a.kind==="ki"){aiSend(a);return;}
   if(a.kind==="kopieren"){await copyText(a.text);toast("Kopiert. Im nächsten Tool einfügen.");run.log.push(`Kopiert: ${a.title}`);}
   else if(a.kind==="oeffnen"){if(!a.url){toast("Keine gültige Adresse hinterlegt");return;}openUrl(a.url,a.toolName);run.log.push(`Geöffnet: ${a.toolName||a.url}`);}
   else if(a.kind==="mail"){if(APP)appPost({type:"open",url:a.url});else location.href=a.url;run.log.push(`E-Mail vorbereitet an ${a.to||"(offen)"}`);}
   else if(a.kind==="datei"){await downloadFile(a.fileName,a.text,"text/plain;charset=utf-8");run.log.push(`Datei gespeichert: ${a.fileName}`);}
-  else if(a.kind==="pruefen"){if(checksOpen(run.cur))return;run.log.push(`Geprüft: ${a.items.map(x=>x.text+(itemEval(x).state==="ok"?" (von Rosetta geprüft)":"")).join("; ")}`);}
+  else if(a.kind==="pruefen"){if(checksOpen(run.cur))return;run.log.push(L("Geprüft: ","Checked: ")+a.items.map(x=>x.text+(itemEval(x).state==="ok"?L(" (von Rosetta geprüft)"," (checked by Rosetta)"):"")).join("; "));}
   run.done.add(run.cur);run.cur++;advance();
 }
 /* Stufe C: start form from a photo or PDF. Cloud only if the flow is released for it, otherwise the local model. */
@@ -10757,7 +10849,8 @@ $("#runDlg").addEventListener("click",async e=>{
   if(t.id==="runNext"){doAction();return;}
   if(t.id==="runSkip"){run.skipped.add(run.cur);run.log.push(`Übersprungen: ${run.actions[run.cur].title}`);run.cur++;advance();return;}
   if(t.id==="runProof"){proofNote();return;}
-  if(t.id==="runAgain"){openRun(run.flow.id);return;}
+  if(t.id==="runAgain"){if(run.probe)probeRun(run.probe.id);else openRun(run.flow.id);return;}
+  if(t.closest("[data-probe-fix]")&&run.probe&&run.probe.fix){const x=run.fields.find(y=>y.name===run.probe.fix.field);if(x){run.vals[x.key]=run.probe.fix.value;run.autoVals.delete(x.key);run.issues=[];run.probe.fixed=true;renderRun();const el=$("#runBody").querySelector(`[data-rv="${CSS.escape(x.key)}"]`);if(el)el.focus();}return;}
   const c=t.closest("[data-copy-act]");if(c){const a=run.actions[Number(c.dataset.copyAct)];if(a){await copyText(a.text);toast("Kopiert");}return;}
 });
 $("#runDlg").addEventListener("input",e=>{const k=e.target.dataset.rv;if(k!==undefined){run.vals[k]=readField(e.target);run.autoVals.delete(k);return;}});
@@ -10768,7 +10861,7 @@ $("#runDlg").addEventListener("change",e=>{
 });
 $("#runDlg").addEventListener("keydown",e=>{if(e.key==="Enter"&&run&&run.phase==="form"&&e.target.tagName==="INPUT"){e.preventDefault();startRun();}});
 $("#runEdit").addEventListener("click",()=>{const id=run&&run.flow.id;$("#runDlg").close();if(id)openFlowDlg(id);});
-$("#runDlg").addEventListener("close",()=>{if(run&&!run.dry&&run.phase==="run"&&run.done.size)toast("Ablauf pausiert. Erledigte Schritte bleiben erledigt.");});
+$("#runDlg").addEventListener("close",()=>{if(run&&!run.dry&&!run.probe&&run.phase==="run"&&run.done.size)toast("Ablauf pausiert. Erledigte Schritte bleiben erledigt.");});
 
 /* ---------- Building a flow ---------- */
 let edFlow=null,edFocus=null,edTimer=null;
@@ -11280,6 +11373,7 @@ function renderStart(){
       <button class="start-tile" type="button" data-area="std"><b>${allStandards(state).length}</b><span>Standards, die für dich gelten</span></button>
       <button class="start-tile" type="button" data-start-act="audit"><b>✓</b><span>Freigabe-Protokoll: wer hat was freigegeben</span></button>
       <button class="start-tile" type="button" data-start-act="packs"><b>+</b><span>Startpaket hinzufügen</span></button>
+      ${PROBE_SWITCH?`<button class="start-tile" type="button" data-start-act="probe"><b>▶</b><span>Probelauf: so arbeitet Rosetta</span></button>`:""}
       ${typeof APP_TEAM!=="undefined"&&APP_TEAM?`<button class="start-tile" type="button" data-start-act="team"><b>${team().role?"✓":"Team"}</b><span>${team().role==="gestalten"?"Team-Standard veröffentlichen":team().role==="nutzen"?"Dein Team-Standard":"Mit dem Team teilen"}</span></button>`:""}
     </div>`;
   if(window.RosettaFx&&RosettaFx.stagger)RosettaFx.stagger("#startBody .fcard,#startBody .start-tile");
@@ -11296,6 +11390,7 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
   const h=e.target.closest("[data-hit]");if(h){const it=($("#startHits")._items||[])[Number(h.dataset.hit)];if(it){startQuery="";it.act();}return;}
   const a=e.target.closest("[data-start-act]");if(!a)return;
   if(a.dataset.startAct==="packs")openPacks();
+  if(a.dataset.startAct==="probe")openProbes();
   if(a.dataset.startAct==="team")openTeamBox();
   if(a.dataset.startAct==="audit"&&typeof openAudit==="function")openAudit();
   if(a.dataset.startAct==="newflow"){const t=startQuery.trim();startQuery="";openFlowDlg(null,{title:t.charAt(0).toUpperCase()+t.slice(1)});}
@@ -11335,6 +11430,7 @@ function trustHtml(){
       <p>Arbeitet ihr im Team, liegen im gemeinsamen Ordner nur Regeln, Abläufe und Vorlagen. Deine Aufgaben, Notizen, Eingaben und Angaben bleiben immer bei dir.</p>
       <p>Schaltest du später eine KI ein, geht nur das an sie, was du in dem Moment freigibst. Namen und Kontaktdaten werden vorher ersetzt. Deinstallierst du Rosetta, bleiben deine Daten im Datenordner erhalten.</p>
     </details>
+    ${PROBE_SWITCH?`<h3 class="probe-h">Erst ausprobieren?</h3><p class="onb-lead">Ein Probelauf zeigt in einer Minute, wie Rosetta bei der Arbeit auf eure Regeln achtet und was als Nachweis bleibt. Nichts wird gespeichert oder gesendet.</p>${probeCardsHtml()}`:""}
     <div class="onb-nav"><span class="spacer"></span><button class="btn primary" type="button" data-onb="trusted">Verstanden, weiter</button></div>`;
 }
 function renderOnboarding(el){
@@ -12351,6 +12447,75 @@ $("#mgmtDlg").addEventListener("click",async e=>{const b=e.target.closest("butto
   if(b.id==="mgmtPdf"){if(await downloadFile(`${L("Uebersicht-Einhaltung","Compliance-overview")}_${iso(new Date())}.pdf`,mgmtPdf(),"application/pdf"))audit("protokoll-export",L("Übersicht für die Leitung","Management overview"),L(`Als PDF, letzte ${mgmtDays} Tage.`,`As PDF, last ${mgmtDays} days.`));}
   if(b.id==="mgmtAudit"){$("#mgmtDlg").close();openAudit();}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-mgmt-open]")){if($("#setDlg").open)$("#setDlg").close();openMgmt();}});
+
+/* ===== Probeläufe: in 2 Minuten sehen, was Rosetta tut (Onboarding, 05.12.2026) =====
+   Zwei vorbereitete Abläufe laufen im echten Ablauf-Fenster, mit echten Regeln und der echten Prüfung von Rosetta.
+   Unterschied zu einem normalen Lauf: Nichts wird gespeichert, angelegt, kopiert, geöffnet oder gesendet, und es entsteht
+   kein Eintrag im Freigabe-Protokoll. Stattdessen zeigt Rosetta am Ende genau den Eintrag, den ein echter Lauf schreiben würde.
+   Die Daten der Probeläufe sind auf Deutsch geschrieben und laufen wie die Startpakete durch packEn (startpakete-en.json);
+   Texte der Oberfläche stehen in sprache-en.json. */
+const PROBE_SWITCH=true;   // PACE "Alternative": false = keine Probeläufe anbieten, alles andere bleibt wie vorher
+const probeDate=days=>{const d=new Date();d.setDate(d.getDate()+days);return fmtDate.format(d);};
+const PROBES=[
+  {id:"angebot",title:"Angebot über 6.000 €",hint:"Rosetta stoppt einen zu hohen Rabatt und verlangt die Vier-Augen-Prüfung.",
+    intro:"Ein Angebot über 6.000 € netto mit 15 % Rabatt. Eure Regel erlaubt ohne Rücksprache höchstens 10 %. Klick auf „Los geht's“ und sieh, was passiert.",
+    stop:"Rosetta hat angehalten, weil eine Regel verletzt ist. So geht das Angebot nicht raus.",
+    fix:{field:"Rabatt in %",value:"10",label:"Rabatt auf 10 % setzen"},
+    std:"Angebote",refs:[],
+    rules:[{text:"Rabatte über 10 % nur nach Rücksprache mit der Leitung.",check:{kind:"zahl",field:"Rabatt in %",max:10}},
+      {text:"Jedes Angebot hat ein Gültigkeitsdatum.",check:{kind:"format",field:"Gültig bis",pattern:"datum"}},
+      {text:"Ab 5.000 € netto prüft eine zweite Person vor dem Versand (Vier-Augen-Prinzip).",check:null}],
+    vals:()=>({"Kunde":L("Muster GmbH","Sample Ltd"),"Ansprechperson":L("Erika Muster","Jane Sample"),"E-Mail":L("erika.muster@example.com","jane.sample@example.com"),"Betrag netto":"6000","Rabatt in %":"15","Gültig bis":probeDate(30)}),
+    flow:{id:"probe-angebot",title:"Angebot erstellen und versenden",desc:"Einheitlicher Dateiname, Vier-Augen-Prüfung, Nachfassen ist eingeplant.",
+      fields:[{name:"Kunde",required:true},{name:"Ansprechperson",required:true},{name:"E-Mail",required:true,pattern:"email"},{name:"Betrag netto",required:true,pattern:"zahl"},
+        {name:"Rabatt in %",required:true},{name:"Gültig bis"}],
+      steps:[{kind:"text",title:"Dateinamen bilden",result:"Dateiname",text:"{{Datum:JJJJ-MM-TT}}_Angebot_{{Kunde}}"},
+        {kind:"mail",title:"Angebot senden",to:"{{E-Mail}}",subject:"Ihr Angebot von uns",text:"Guten Tag {{Ansprechperson}},\n\nanbei erhalten Sie wie besprochen unser Angebot. Es ist gültig bis {{Gültig bis}}.\n\nBei Fragen melden Sie sich gern.\n\nViele Grüße\n{{Mein Name}}"},
+        {kind:"aufgabe",title:"Nachfassen einplanen",text:"Angebot {{Kunde}} nachfassen ({{Betrag netto}} €)",week:"naechste"}]}},
+  {id:"auskunft",title:"Datenschutz-Auskunft",hint:"Rosetta verlangt ein Eingangsdatum, damit die Monatsfrist stimmt, und belegt Art. 12 und 15 DSGVO.",
+    intro:"Jemand möchte wissen, welche Daten ihr über ihn gespeichert habt. Der Eingang ist nur als „letzte Woche“ notiert. Klick auf „Los geht's“ und sieh, was passiert.",
+    stop:"Rosetta hat angehalten, weil eine Regel verletzt ist. Ohne Eingangsdatum lässt sich die Frist von einem Monat nicht belegen.",
+    fix:{field:"Eingegangen am",value:()=>probeDate(-6),label:"Datum eintragen"},
+    std:"Auskunftsersuchen",refs:[{law:"DSGVO",ref:"Art. 12"},{law:"DSGVO",ref:"Art. 15"}],
+    rules:[{text:"Der Eingang des Auskunftsersuchens ist mit Datum festgehalten.",check:{kind:"format",field:"Eingegangen am",pattern:"datum"}},
+      {text:"Auskunft nur, wenn die Identität der Person geprüft ist.",check:null},
+      {text:"Daten anderer Personen sind aus der Kopie entfernt oder geschwärzt.",check:null}],
+    vals:()=>({"Anfragende Person":L("Max Beispiel","John Example"),"E-Mail":L("max.beispiel@example.com","john.example@example.com"),"Eingegangen am":L("letzte Woche","last week"),"Systeme":L("CRM, Mailprogramm","CRM, email")}),
+    flow:{id:"probe-auskunft",title:"Auskunftsersuchen beantworten",desc:"Identität prüfen, Daten zusammentragen, vollständig und fristgerecht antworten.",
+      fields:[{name:"Anfragende Person",required:true},{name:"E-Mail",required:true,pattern:"email"},{name:"Eingegangen am"},
+        {name:"Systeme",required:true,hint:"Wo liegen Daten der Person? z. B. CRM, Mailprogramm, Buchhaltung"}],
+      steps:[{kind:"text",title:"Auskunft formulieren",result:"Auskunftstext",text:"Guten Tag,\n\nSie haben am {{Eingegangen am}} um Auskunft über Ihre Daten gebeten. Hier ist unsere Auskunft nach Art. 15 DSGVO.\n\nWelche Daten wir von Ihnen gespeichert haben: siehe beigefügte Kopie.\nWofür wir sie nutzen: [Zwecke eintragen]\nAn wen wir sie weitergeben: [Empfänger eintragen oder „an niemanden“]\nWie lange wir sie speichern: [Dauer oder Kriterien eintragen]\nWoher wir sie haben: [von Ihnen selbst oder Quelle eintragen]\n\nSie können verlangen, dass wir Ihre Daten berichtigen, löschen oder ihre Verarbeitung einschränken, und Sie können der Verarbeitung widersprechen. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren.\n\nFreundliche Grüße\n{{Mein Name}}"},
+        {kind:"mail",title:"Auskunft senden",to:"{{E-Mail}}",subject:"Auskunft über Ihre Daten",text:"{{Auskunftstext}}"},
+        {kind:"protokoll",title:"Auskunft vermerken",noteKind:"protokoll",text:"Auskunft an {{Anfragende Person}}: Eingang {{Eingegangen am}}, beantwortet am {{Datum:TT.MM.JJJJ}}"}]}}
+];
+const probeById=id=>PROBES.find(p=>p.id===id)||null;
+/* the probe as it runs: flow and rules in the chosen language, field values keyed by the (translated) field names */
+function probeRun(id){
+  const p=probeById(id);if(!PROBE_SWITCH||!p)return;
+  const flow=normFlow(packEn(clone(p.flow))),std=packEn(p.std,"title");
+  const refs=p.refs.map(r=>{const c=isEn()?REF_LAWS.find(l=>l.law===r.law):null;return {law:c?c.en:r.law,ref:r.ref};});
+  const rules=p.rules.map(r=>({text:packEn(r.text,"text"),rule:true,tool:std,check:r.check?normCheck(packEn(clone(r.check))):null,refs}));
+  const vals={};Object.entries(p.vals()).forEach(([k,v])=>{vals[packEn(k,"field")]=v;});
+  const fix=p.fix?{field:packEn(p.fix.field,"field"),value:typeof p.fix.value==="function"?p.fix.value():p.fix.value,label:p.fix.label}:null;
+  openRun(flow,{vals,probe:{id:p.id,rules,intro:p.intro,stop:p.stop,fix}});
+}
+/* the two cards: on the trust page before the setup and on the start page */
+function probeCardsHtml(){
+  if(!PROBE_SWITCH)return "";
+  return `<div class="onb-grid probe-grid">${PROBES.map(p=>`<button type="button" class="onb-pack probe-card" data-probe="${esc(p.id)}"><span class="badge-kind">Probelauf</span><b>${esc(p.title)}</b><small>${esc(p.hint)}</small><span class="onb-pack-n">ca. 1 Minute · nichts wird gespeichert oder gesendet</span></button>`).join("")}</div>`;
+}
+function openProbes(){
+  if(!PROBE_SWITCH)return;
+  area="start";render();const body=$("#startBody");if(!body)return;
+  {const old=$("#probeBox");if(old)old.remove();}
+  body.insertAdjacentHTML("afterbegin",`<section class="pack-box" id="probeBox"><div class="col-head"><b>Probelauf: so arbeitet Rosetta</b><button class="btn small" type="button" data-probe-close>Schließen</button></div>
+    <p class="hint">Ein vorbereiteter Ablauf mit echten Regeln. Rosetta hält an, wenn eine Regel verletzt ist, und zeigt am Ende den Nachweis. Nichts wird gespeichert, angelegt oder gesendet.</p>${probeCardsHtml()}</section>`);
+  $("#probeBox").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-probe]");if(b){probeRun(b.dataset.probe);return;}
+  if(e.target.closest("[data-probe-close]")){const x=$("#probeBox");if(x)x.remove();}
+});
 
 /* ===== Firmenkonto (SSO): Identitätsnachweis für das Freigabe-Protokoll =====
    Wozu: Der Name im Protokoll ist selbst eingetragen. Mit dem Firmenkonto bestätigt der Anmeldedienst der Firma
