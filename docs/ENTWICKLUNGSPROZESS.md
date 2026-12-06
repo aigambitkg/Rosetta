@@ -66,6 +66,11 @@ Die Prüfliste steht in der Vorlage für Pull Requests (`.github/pull_request_te
 - **Sicherheit unverändert:** Content Security Policy (`web/quellen/csp.txt`) nicht gelockert, kein neuer Netzwerkzugriff
   der Oberfläche, KI-Rechte nicht erweitert, Flags wie `ohne_klick` und `cloud_erlaubt` weiterhin nur durch Menschen setzbar.
 - **Nachweis:** Neue freigabepflichtige Aktionen erzeugen einen Eintrag im Freigabe-Protokoll.
+- **Info für Datenschutzbeauftragte noch aktuell:** Die zweiseitige Info (Deutsch und Englisch, PDF, wird außerhalb
+  des Repos gepflegt) beschreibt, was Rosetta verarbeitet, was den Rechner verlässt und welche Grenzen bekannt sind.
+  Bei jeder Änderung prüfen, ob sie noch stimmt: neuer oder geänderter Datenfluss, neue Voreinstellung, neue Richtlinie,
+  geänderte Aufbewahrung oder Löschung, eine gelöste oder neue Grenze. Wenn nicht, im selben Zug neu erstellen;
+  Gelöstes kommt aus „Bekannte Grenzen“ heraus.
 - **Rückweg getestet** bei mittel und hoch: Daten der neuen Version mit der Vorversion öffnen.
 - **Automatische Prüfungen:** `tests/bauen-und-pruefen.sh` baut und prüft Freigabe-Protokoll und Regeln im
   echten Browser (Playwright). Alle Prüfungen müssen bestehen; neue Funktionen in diesen Bereichen bringen ihre
@@ -77,7 +82,8 @@ Die Prüfliste steht in der Vorlage für Pull Requests (`.github/pull_request_te
 - **Merge** durch Kev. **Release** und **Push** nur nach Kevs OK.
 - **Release:** Version in `web/quellen/app.js` (`COCKPIT_VERSION`) erhöhen, Pakete bauen, `SHA256SUMS.txt`,
   Release Notes in `docs/releases/<Version>.md`, Changelog-Abschnitt „Unveröffentlicht“ zur Version machen,
-  Badge im README, Roadmap auf der Landingpage und intern nachziehen.
+  Badge im README, Roadmap auf der Landingpage und intern nachziehen; in der Info für Datenschutzbeauftragte Stand und
+  Hinweis zur Version anpassen.
 - **Update-Datei:** nach dem Bauen von exe, dmg und deb auf dem Release-Rechner
   `python3 pakete/update_signieren.py signieren --version <Version> --ordner <Ordner mit den Dateien>` und
   `rosetta-update.json` mit ins GitHub-Release laden. Ohne diese Datei sehen installierte Apps das Release nicht
@@ -145,7 +151,9 @@ Never commit keys, certificates, customer data or personal files.
 acceptance criteria shown in both languages; CSP not loosened, no new network access from the UI, AI permissions not widened;
 new approvals appear in the approval log; for medium and high risk, data from the new version opens in the previous version.
 `tests/bauen-und-pruefen.sh` builds and runs the automated checks for the approval log and rules (Playwright); all must pass.
-Everything else is still checked by hand and recorded in the pull request.
+Everything else is still checked by hand and recorded in the pull request. Every change also checks whether the two-page
+information for data protection officers (German and English PDF, kept outside the repository) is still correct: data
+flows, defaults, policies, retention, known limits. If not, it is rebuilt with the change; resolved limits are removed.
 
 **Act.** Kev merges, releases and approves every push. A release bumps `COCKPIT_VERSION`, builds packages and checksums,
 adds release notes, turns "Unreleased" in the changelog into the version, updates the README badge and both roadmaps.

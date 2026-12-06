@@ -34,6 +34,7 @@ Was wurde geändert? / What changed?
 - [ ] Neue Freigaben stehen im Freigabe-Protokoll / new approvals are logged
 - [ ] Bei mittel/hoch: Daten mit der Vorversion geöffnet / medium/high: data opens in previous version
 - [ ] Changelog („Unveröffentlicht“) und betroffene Doku aktualisiert / changelog and docs updated
+- [ ] Info für Datenschutzbeauftragte (PDF, DE und EN) geprüft, bei Bedarf neu erstellt / DPO information sheet checked, rebuilt if needed
 - [ ] Keine Schlüssel, Zertifikate, Kunden- oder Personendaten / no secrets or personal data
 
 ## Act

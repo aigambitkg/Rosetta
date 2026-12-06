@@ -8,6 +8,14 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Prozess: Info für Datenschutzbeauftragte bei jeder Änderung prüfen (06.12.2026, Risiko klein)
+- Neuer Prüfpunkt in `docs/ENTWICKLUNGSPROZESS.md` (Check und Release) und in der Vorlage für Pull Requests: Bei jeder
+  Änderung wird geprüft, ob die zweiseitige Info für Datenschutzbeauftragte (Deutsch und Englisch) noch stimmt, und
+  sie wird sonst neu erstellt. Gelöstes kommt aus „Bekannte Grenzen“ heraus. Keine Änderung an der App.
+
+*EN: Process: every change now checks whether the two-page information for data protection officers (DE and EN) is
+still correct and rebuilds it if not. No change to the app.*
+
 ### EU-AI-Act-Paket mit KI-Register (05.12.2026, Risiko mittel)
 - **Neues Compliance-Paket „KI-Verordnung (EU AI Act)“** bei den Startpaketen (als „Compliance-Paket“ markiert, nie
   vorausgewählt, an keine Lizenz gebunden) für Unternehmen, die KI einsetzen: 7 Standards mit Verweisen und 5 Abläufe:
