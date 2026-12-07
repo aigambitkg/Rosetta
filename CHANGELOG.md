@@ -8,6 +8,20 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### README auf den aktuellen Stand (07.12.2026, Risiko klein)
+- Freigabe-Protokoll heißt jetzt „nachvollziehbar“ statt „manipulationssicher“ (EN „traceable“ statt „tamper-evident“),
+  wie auf der Landingpage.
+- Funktionen ergänzt, die mit 2026.12.06.1 erschienen sind: Probeläufe, Updates per Klick, Firmenkonto (SSO) und
+  zentrale Verteilung, App-Fenster auf Deutsch und Englisch; im englischen Teil auch die Compliance-Pakete.
+- Datenschutz und FAQ nennen, was nur nach Einschalten ins Netz geht (KI-Schritt, Update-Abfrage, Firmenkonto).
+- Neuer Abschnitt Roadmap (DE/EN) in Kevs Reihenfolge vom 07.12.2026: Schlüsselbund (in Arbeit), Erinnerung zur Pflege,
+  Teams und Rollen, optionale Team-Cloud in Deutschland bzw. der EU; signierte Installer offen.
+- Info für Datenschutzbeauftragte geprüft: nicht betroffen, keine Änderung. Keine Änderung an der App.
+
+*EN: README brought up to date: "traceable" instead of "tamper-evident" approval log, features shipped in 2026.12.06.1
+added, what goes online only when switched on, new roadmap section. Information for data protection officers needed
+no change. No change to the app.*
+
 ### Windows-Praxistest abgehakt (07.12.2026, Risiko klein)
 - Landingpage: Roadmap „Jetzt“ nennt beim Pilot keinen Windows-Test mehr („Rückmeldungen aus dem echten
   Arbeitsalltag“). Die Kachel „Praxistest auf Windows-Arbeitsplätzen“ (In Arbeit) wird zu „Eigene App für Windows,
