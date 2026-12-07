@@ -77,7 +77,7 @@ Wichtig im Überblick:
   Schlüssel-Code (am besten am Telefon oder persönlich vergleichen); Rosetta meldet fehlende Einträge am Ende
   und **Übersicht für die Leitung** ohne Zahlen je Person.
 - **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux
-  (noch nicht auf echter Windows-Hardware getestet).
+  (auf echter Hardware mit Windows 10 getestet, 05.12.2026).
 - **Installer:** `Rosetta-Setup.exe` (Windows), `.deb` (Ubuntu, Pop!_OS), `Rosetta.dmg` (Mac). Noch ohne Signatur;
   Signieren ist vorbereitet (`ROSETTA_WIN_SIGN`, `ROSETTA_SIGN_ID`, `ROSETTA_NOTARY_PROFILE`).
 - Tools und Websites öffnen in den Apps **als Tab in Rosetta** (eine Website, ein Tab; Anmeldungen bleiben).

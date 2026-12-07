@@ -211,9 +211,9 @@ der dieselben Bausteine nutzt wie ein Mensch, nie mehr Rechte hat und jede Wirku
 - Entscheidung (Kev, 2026-11-30): Rosetta darf selbst an Cloud-Anbieter senden, aber nur nach Freigabe
   **je Ablauf**. Ohne Freigabe bleibt alles lokal.
 
-**Stufe E – Windows mit echten Tabs** ✓ gebaut in 2026.12.01.5, **noch nicht auf echter Windows-Hardware getestet**
+**Stufe E – Windows mit echten Tabs** ✓ gebaut in 2026.12.01.5, ✓ auf echter Hardware mit Windows 10 getestet (Kev, 05.12.2026)
 - Eigene Windows-App mit WebView2 (wie Mac/Linux): Tabs, Anhänge, KI und Chat, gleicher Datenordner, Setup ohne Administratorrechte.
-- Schlüssel für Anthropic in der Windows-Anmeldeinformationsverwaltung. Test auf echter Hardware gehört zum Pilot.
+- Schlüssel für Anthropic in der Windows-Anmeldeinformationsverwaltung. Test auf echter Hardware bestanden (05.12.2026).
 
 Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist einzeln nutzbar und abschaltbar.
 
@@ -236,7 +236,8 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 
 ## Wünsche nach dem Windows-Test (05.12.2026)
 
-- Windows 10 auf echter Hardware getestet (Kev): funktioniert.
+- Windows 10 auf echter Hardware getestet (Kev): funktioniert. Auf der Landingpage am 07.12.2026 abgehakt
+  (Roadmap „Jetzt“ ohne Windows-Test, Nutzen-Kachel „Eigene App für Windows, Mac und Linux“ als verfügbar).
 - Umgesetzt (veröffentlicht in 2026.12.05.1): Compliance-Verweise an Standards (Regelwerk und Artikel, auch im
   Freigabe-Protokoll), Feld „Meine Aufgaben“ über den Tools, „Vorlagen“ im Hauptfeld und „Aufgaben“ unter „Mehr“,
   Ansicht mit 1, 2 oder 4 Tabs in allen drei Apps.

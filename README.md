@@ -77,7 +77,7 @@ Fertige Installer gibt es unter **[Releases](../../releases)**. Kein Konto, kein
 
 > **Vorabversion:** Die Installer sind noch nicht signiert. Windows zeigt deshalb „Der Computer wurde durch Windows geschützt“
 > (dann „Weitere Informationen“ und „Trotzdem ausführen“), macOS beim ersten Start einen Hinweis (Rechtsklick auf Rosetta, dann „Öffnen“).
-> Die Windows-App ist bisher nur gebaut, noch nicht auf echter Windows-Hardware getestet. Rückmeldungen sind willkommen.
+> Die Windows-App ist auf echter Hardware mit Windows 10 getestet. Rückmeldungen sind willkommen.
 
 ## In drei Schritten startklar
 
@@ -229,8 +229,8 @@ Installers are on the **[Releases](../../releases)** page. No account, no admin 
 | **No install** | `web/rosetta.html` | Open in a browser. |
 
 > **Pre-release:** installers are not signed yet. Windows shows “Windows protected your PC” (choose “More info”, then
-> “Run anyway”), macOS asks on first launch (right-click Rosetta, then “Open”). The Windows app has been built but not yet
-> tested on real Windows hardware. Feedback is welcome.
+> “Run anyway”), macOS asks on first launch (right-click Rosetta, then “Open”). The Windows app has been tested on real
+> hardware running Windows 10. Feedback is welcome.
 
 ### FAQ
 
