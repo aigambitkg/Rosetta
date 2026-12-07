@@ -8,7 +8,16 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
-Noch nichts. / *Nothing yet.*
+### Windows-Praxistest abgehakt (07.12.2026, Risiko klein)
+- Landingpage: Roadmap „Jetzt“ nennt beim Pilot keinen Windows-Test mehr („Rückmeldungen aus dem echten
+  Arbeitsalltag“). Die Kachel „Praxistest auf Windows-Arbeitsplätzen“ (In Arbeit) wird zu „Eigene App für Windows,
+  Mac und Linux“ (Verfügbar), weil Kev die Windows-App am 05.12.2026 auf echter Hardware (Windows 10) getestet hat.
+- README, Handbuch und Konzept nennen den bestandenen Test statt „noch nicht auf echter Hardware getestet“.
+- Info für Datenschutzbeauftragte geprüft: nennt den Windows-Test nicht, keine Änderung nötig. Keine Änderung an der App.
+
+*EN: Windows field test ticked off: the roadmap's "Now" no longer mentions a Windows test, the "Field test on Windows
+desks" card becomes "Native app for Windows, Mac and Linux" (available); README, manual and concept updated. The
+information for data protection officers needed no change. No change to the app.*
 
 ## [2026.12.06.1] – 06.12.2026
 
