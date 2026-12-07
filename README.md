@@ -20,7 +20,7 @@
 
 **Rosetta ist eine kostenlose Open-Source-Desktop-App, die jeder Abteilung zeigt, wie eine Aufgabe im Unternehmen richtig erledigt wird:
 welches Tool, welche Regeln, welche Vorlage, Schritt für Schritt.** Wiederkehrende Aufgaben werden zu geführten
-**Abläufen** mit eingebauten **Standards**, Pflicht-Regeln lassen sich nicht überspringen, und ein manipulationssicheres
+**Abläufen** mit eingebauten **Standards**, Pflicht-Regeln lassen sich nicht überspringen, und ein nachvollziehbares
 **Freigabe-Protokoll** hält fest, wer wann was freigegeben hat. Rosetta läuft lokal auf Windows, macOS und Linux,
 deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 
@@ -38,6 +38,7 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 - [In drei Schritten startklar](#in-drei-schritten-startklar)
 - [Datenschutz und Compliance](#datenschutz-und-compliance)
 - [KI-Anbindung (lokal, Claude, MCP)](#ki-anbindung-lokal-claude-mcp)
+- [Roadmap](#roadmap)
 - [Selbst bauen](#selbst-bauen)
 - [FAQ](#faq)
 - [Lizenz](#lizenz)
@@ -52,12 +53,15 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 | **Standards je Tool** | Zweck, Zuständigkeit und Regeln (Pflicht oder Hinweis) für jedes Tool. Pflicht-Regeln erscheinen im Ablauf als Haken, die niemand überspringen kann. |
 | **Startpakete** | Fertige Abläufe für Vertrieb, Marketing, Personal, Buchhaltung, Projekte, Service, Leitung und „KI sicher nutzen“. Dazu die Compliance-Pakete „Datenschutz (DSGVO)“ und „KI-Verordnung (EU AI Act)“ mit KI-Register und Abdeckungsansicht (Hilfe zur Umsetzung, keine Rechtsberatung). |
 | **Team-Standard** | Eine Person gestaltet, alle anderen übernehmen per Code. Verteilt über einen Ordner, den die Firma schon teilt (OneDrive, SharePoint, Google Drive, Netzlaufwerk), jede Version digital signiert (ECDSA P-256). |
-| **Freigabe-Protokoll** | SHA-256-verkettet, nachträgliche Änderungen fallen auf. Export als PDF und CSV, einstellbare Aufbewahrung, fertige Beschreibung für Datenschutzbeauftragte. |
+| **Freigabe-Protokoll** | Nachvollziehbar: Einträge sind verkettet (SHA-256), nachträgliche Änderungen fallen auf. Export als PDF und CSV, einstellbare Aufbewahrung, fertige Beschreibung für Datenschutzbeauftragte. |
 | **Übersicht für die Leitung** | Kennzahlen zur Einhaltung der Standards, bewusst ohne Zahlen je Person. |
 | **Vorlagen, Aufgaben, Notizen** | Textvorlagen mit Feldern, Aufgaben je Kalenderwoche, Besprechungsnotizen, Abwesenheiten mit Vertretung und Übergabe. |
 | **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. Mit einem Klick 1, 2 oder 4 Tabs nebeneinander. |
 | **Compliance-Verweise** | Optional je Standard: für welches Regelwerk und welchen Artikel er dient (z. B. DSGVO Art. 30, EU AI Act Art. 4), sichtbar bis ins Freigabe-Protokoll. |
-| **Zweisprachig** | Deutsch und Englisch, beim ersten Start wählbar. |
+| **Probeläufe zum Kennenlernen** | „Angebot über 6.000 €“ und „Datenschutz-Auskunft“ zeigen in einer Minute, wie Rosetta an einer Regel anhält und was im Nachweis steht. Dabei passiert nichts wirklich. |
+| **Updates per Klick** | Rosetta meldet neue Versionen und installiert sie erst nach deiner Bestätigung. Aus, bis du es einschaltest. Die Update-Datei ist signiert und wird vor jeder Installation geprüft. |
+| **Für die IT** | Optionale Bestätigung über das Firmenkonto (SSO, ab Werk aus, abschaltbar) und Vorlagen für die zentrale Verteilung mit Intune, Jamf und Linux. |
+| **Zweisprachig** | Deutsch und Englisch, beim ersten Start wählbar. Auch Menüs, Dialoge und Meldungen der App-Fenster folgen der Sprache. |
 
 <p align="center">
   <img src="docs/bilder/screenshot-ablauf-de.png" alt="Ablauf bearbeiten: Schritte wie Text vorbereiten, in die Zwischenablage kopieren und Checkliste" width="49%">
@@ -79,6 +83,9 @@ Fertige Installer gibt es unter **[Releases](../../releases)**. Kein Konto, kein
 > (dann „Weitere Informationen“ und „Trotzdem ausführen“), macOS beim ersten Start einen Hinweis (Rechtsklick auf Rosetta, dann „Öffnen“).
 > Die Windows-App ist auf echter Hardware mit Windows 10 getestet. Rückmeldungen sind willkommen.
 
+**Updates:** Ab Version 2026.12.06.1 kommen neue Versionen per Klick (in den Einstellungen einschalten).
+Wer 2026.12.05.1 oder älter nutzt, installiert 2026.12.06.1 einmal von Hand. Der Datenordner bleibt erhalten.
+
 ## In drei Schritten startklar
 
 1. **Installieren** und Rosetta starten.
@@ -92,10 +99,15 @@ Details zu jedem Ordner und Dateiformat: [Handbuch](docs/HANDBUCH.md).
 
 - **Lokal zuerst:** kein Tracking, keine Online-Schriften, keine nachgeladenen Bibliotheken. Die Oberfläche sperrt
   jeden Netzwerkzugriff per Content Security Policy, die App blockiert zusätzlich alle Anfragen der Oberfläche.
+- **Nur was du einschaltest, geht ins Netz:** ein KI-Schritt, den du abschickst; die Update-Abfrage (höchstens
+  einmal am Tag bei GitHub, aus ab Werk); die Bestätigung über das Firmenkonto (nur wenn eure Firma sie eingerichtet
+  hat und du klickst). Updates und Firmenkonto kann die IT per Richtlinie abschalten.
 - **Feste Regeln:** Cloud nur nach Freigabe je Ablauf. Alles, was nach außen geht, gibt eine Person frei.
   Vor jedem Cloud-Versand werden Namen und Kontaktdaten pseudonymisiert.
-- **Nachweisbar:** Das Freigabe-Protokoll ist verkettet (SHA-256), exportierbar (PDF, CSV) und mit Aufbewahrungsfrist
+- **Nachvollziehbar:** Das Freigabe-Protokoll ist verkettet (SHA-256), exportierbar (PDF, CSV) und mit Aufbewahrungsfrist
   (Standard sechs Jahre).
+- **Compliance-Pakete** für DSGVO und EU AI Act ordnen Abläufe den Pflichten zu und zeigen, was abgedeckt ist.
+  Sie ersetzen keine Rechtsberatung.
 - Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis: [`docs/DATENSCHUTZ-UND-SICHERHEIT.md`](docs/DATENSCHUTZ-UND-SICHERHEIT.md)
 - Für die IT: zentrale Verteilung (Intune, Jamf), Richtlinien und optionale Bestätigung über das Firmenkonto (SSO): [`docs/VERTEILUNG.md`](docs/VERTEILUNG.md) *(with English summary)*
 
@@ -113,6 +125,18 @@ python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 ```
 
 Mehr dazu: [`docs/KI-ANBINDUNG.md`](docs/KI-ANBINDUNG.md) · [`docs/MCP-Konzept.md`](docs/MCP-Konzept.md)
+
+## Roadmap
+
+Ohne Termine, mit klarer Reihenfolge. Jede Stufe erscheint, wenn sie fertig und getestet ist.
+
+1. **Schlüssel sicher im System verwahrt:** im Schlüsselbund von Mac, Windows und Linux (in Arbeit).
+2. **Erinnerung zur Pflege:** Rosetta meldet, wenn eine Regel lange nicht geprüft wurde, damit alle mit dem aktuellen Stand arbeiten.
+3. **Teams und Rollen:** mehrere Teams je Person (z. B. für externe Beratende), Rechte je Team, Einladen.
+4. **Optionale Team-Cloud** mit Hosting in Deutschland bzw. der EU. Der lokale Weg bleibt, die Daten bleiben bei euch.
+
+Außerdem offen: **signierte Installer**, damit Windows und macOS bei der Installation nicht mehr nachfragen.
+Wünsche und Ideen gern als [Issue](../../issues).
 
 ## Selbst bauen
 
@@ -150,7 +174,8 @@ Ja. Rosetta ist Open Source unter der Apache-2.0-Lizenz und kann kostenlos genut
 
 ### Werden meine Daten in die Cloud geschickt?
 Nein. Rosetta speichert alles lokal als Dateien. Nur wenn du einen KI-Schritt mit Claude ausdrücklich freigibst,
-geht dieser eine Text pseudonymisiert an Anthropic. Ohne Freigabe verlässt nichts den Rechner.
+geht dieser eine Text pseudonymisiert an Anthropic. Schaltest du Updates ein, fragt Rosetta höchstens einmal am Tag
+bei GitHub nach einer neuen Version; dabei werden keine Inhalte gesendet. Ohne deine Freigabe verlässt nichts den Rechner.
 
 ### Ist Rosetta DSGVO-konform einsetzbar?
 Rosetta ist auf Datensparsamkeit ausgelegt: lokal, ohne Tracking, mit Freigabe-Protokoll und Beschreibung für
@@ -189,7 +214,7 @@ Was sich geändert hat, steht im [Changelog](CHANGELOG.md).
 
 **Rosetta is a free, open-source desktop app that shows every department how a task is done right in your company:
 which tool, which rules, which template, step by step.** Recurring tasks become guided **workflows** with built-in
-**standards**, mandatory rules cannot be skipped, and a tamper-evident **approval log** records who approved what and when.
+**standards**, mandatory rules cannot be skipped, and a traceable **approval log** records who approved what and when.
 Rosetta runs locally on Windows, macOS and Linux, and your data stays on your computer. Interface in English and German.
 
 <p align="center">
@@ -204,11 +229,19 @@ Rosetta runs locally on Windows, macOS and Linux, and your data stays on your co
 - **Standards per tool:** purpose, owner and rules (mandatory or advisory). Mandatory rules become checkboxes nobody can skip.
   Optional compliance references (e.g. GDPR Art. 30, EU AI Act Art. 4) show which regulation a standard serves, down to the approval log.
 - **Tools as tabs** in the Windows, Mac and Linux apps, with 1, 2 or 4 tabs side by side in one click.
-- **Starter packs** for sales, marketing, HR, accounting, projects, service, management and “Using AI safely”.
+- **Starter packs** for sales, marketing, HR, accounting, projects, service, management and “Using AI safely”,
+  plus the compliance packs “GDPR” and “EU AI Act” with coverage view and AI register (support, not legal advice).
+- **Test runs:** “Quote over €6,000” and “Data access request” show in one minute how Rosetta stops at a rule and what
+  the record says. Nothing really happens.
+- **One-click updates:** Rosetta reports new versions and installs them only after you confirm. Off until you switch it
+  on; the update file is signed and checked before every install.
+- **For IT:** optional confirmation through the company account (SSO, off by default, can be switched off) and templates
+  for central rollout with Intune, Jamf and Linux ([`docs/VERTEILUNG.md`](docs/VERTEILUNG.md)).
 - **Team standard:** one person designs, everyone else joins with a code, shared through a folder the company already uses
   (OneDrive, SharePoint, Google Drive, network drive), each version signed with ECDSA P-256.
-- **Approval log:** SHA-256 hash chain, PDF and CSV export, retention period, description for the data protection officer.
+- **Approval log:** traceable, entries chained with SHA-256 so later changes stand out, PDF and CSV export, retention period, description for the data protection officer.
 - **Management overview** with compliance figures, deliberately without per-person numbers.
+- **Bilingual:** English and German, including the menus, dialogs and messages of the app windows.
 - **AI optional:** local via Ollama, or Claude only after approval per workflow with pseudonymization, plus an MCP server
   (`mcp/rosetta_mcp.py`) so an AI can draft workflows that a human approves.
 
@@ -232,6 +265,20 @@ Installers are on the **[Releases](../../releases)** page. No account, no admin 
 > “Run anyway”), macOS asks on first launch (right-click Rosetta, then “Open”). The Windows app has been tested on real
 > hardware running Windows 10. Feedback is welcome.
 
+**Updates:** from version 2026.12.06.1, new versions arrive with one click (switch it on in the settings). If you use
+2026.12.05.1 or older, install 2026.12.06.1 once by hand. Your data folder is kept.
+
+### Roadmap
+
+No dates, a clear order. Each stage ships when it is done and tested.
+
+1. **Keys kept safe by the system** in the keychain of Mac, Windows and Linux (in progress).
+2. **Maintenance reminders** when a rule has not been reviewed for a while, so everyone works with the current version.
+3. **Teams and roles:** several teams per person (e.g. for external consultants), rights per team, invitations.
+4. **Optional team cloud** hosted in Germany or the EU. The local way stays, and your data stays with you.
+
+Also pending: **signed installers**, so Windows and macOS no longer ask during installation.
+
 ### FAQ
 
 **What is Rosetta?** A desktop app that brings workflows and company standards together in one place and guides people
@@ -240,7 +287,8 @@ through each recurring task with the right tool, rules and template.
 **Is Rosetta free?** Yes. It is open source under the Apache 2.0 license.
 
 **Does my data go to the cloud?** No. Everything is stored locally as files. Only an AI step with Claude that you explicitly
-approve sends that one text, pseudonymized, to Anthropic.
+approve sends that one text, pseudonymized, to Anthropic. If you switch on updates, Rosetta checks GitHub for a new
+version at most once a day, without sending any content.
 
 **Is it an alternative to n8n, Zapier or Make?** No, it complements them. Automation tools connect systems in the background;
 Rosetta guides people through tasks, keeps results consistent and documents approvals.
