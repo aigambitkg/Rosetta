@@ -108,6 +108,12 @@ Details zu jedem Ordner und Dateiformat: [Handbuch](docs/HANDBUCH.md).
   (Standard sechs Jahre).
 - **Compliance-Pakete** für DSGVO und EU AI Act ordnen Abläufe den Pflichten zu und zeigen, was abgedeckt ist.
   Sie ersetzen keine Rechtsberatung.
+- **Grenzen, offen gesagt:** Rosetta hilft, Regeln umzusetzen und zu belegen. Ob ein Unternehmen DSGVO, EU AI Act oder
+  eine Norm erfüllt, entscheidet und verantwortet es weiter selbst. Regeln greifen in Rosetta: Wer eine Aufgabe außerhalb
+  erledigt (zum Beispiel ein Angebot direkt aus dem Mailprogramm schickt), wird nicht aufgehalten. Rosetta führt und
+  belegt, es sperrt keine anderen Programme. Das Protokoll zeigt, wer was bestätigt hat, nicht, ob die Angabe stimmt.
+- Info für Datenschutzbeauftragte (PDF, 2 Seiten): [Deutsch](landing/dokumente/Rosetta-Info-Datenschutzbeauftragte-DE.pdf) ·
+  [English](landing/dokumente/Rosetta-Info-Data-Protection-Officers-EN.pdf)
 - Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis: [`docs/DATENSCHUTZ-UND-SICHERHEIT.md`](docs/DATENSCHUTZ-UND-SICHERHEIT.md)
 - Für die IT: zentrale Verteilung (Intune, Jamf), Richtlinien und optionale Bestätigung über das Firmenkonto (SSO): [`docs/VERTEILUNG.md`](docs/VERTEILUNG.md) *(with English summary)*
 
@@ -202,6 +208,8 @@ in klare Schritte für jedes Tool. Das Logo zeigt den Stein mit seinen drei Schr
 Fehler und Ideen gern als [Issue](../../issues). Bitte keine echten Kunden- oder Personendaten in Issues oder Pull Requests.
 Jede Änderung folgt dem [Entwicklungsprozess](docs/ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan); die Vorlage für Pull Requests fragt ihn ab.
 Was sich geändert hat, steht im [Changelog](CHANGELOG.md).
+Sicherheitslücken bitte nicht als öffentliches Issue melden, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
+Rosetta im eigenen Unternehmen als Pilot testen: Anfrage über [rosetta.ing](https://rosetta.ing/#pilot).
 
 ## Lizenz
 
@@ -241,6 +249,11 @@ Rosetta runs locally on Windows, macOS and Linux, and your data stays on your co
   (OneDrive, SharePoint, Google Drive, network drive), each version signed with ECDSA P-256.
 - **Approval log:** traceable, entries chained with SHA-256 so later changes stand out, PDF and CSV export, retention period, description for the data protection officer.
 - **Management overview** with compliance figures, deliberately without per-person numbers.
+- **Limits, plainly:** Rosetta helps put rules into practice and keeps a record. Whether a company meets the GDPR, the
+  EU AI Act or a standard stays its own decision and responsibility. Rules apply inside Rosetta: someone who does a task
+  outside it (for example sends a quote straight from their mail program) is not stopped. Rosetta guides and records; it
+  does not lock other programs. The log shows who confirmed what, not whether the statement is true.
+  Security issues: see [SECURITY.md](SECURITY.md). Pilots: [rosetta.ing/en](https://rosetta.ing/en/#pilot).
 - **Bilingual:** English and German, including the menus, dialogs and messages of the app windows.
 - **AI optional:** local via Ollama, or Claude only after approval per workflow with pseudonymization, plus an MCP server
   (`mcp/rosetta_mcp.py`) so an AI can draft workflows that a human approves.

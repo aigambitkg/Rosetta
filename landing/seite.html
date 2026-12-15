@@ -179,7 +179,7 @@ h2{font:800 clamp(26px,3.4vw,40px)/1.15 var(--display);margin:10px 0 14px;max-wi
 .ben .ic{width:40px;height:40px;display:grid;place-items:center;background:var(--brand);color:#fff;margin-bottom:14px;clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
 .ben.wipc .ic{background:var(--gold);color:var(--ink)}
 .ben .ic svg{width:22px;height:22px}
-.ben h3{font:700 18px/1.3 var(--display);margin:10px 0 8px}
+.ben h3,.ben h4{font:700 18px/1.3 var(--display);margin:10px 0 8px}
 .ben p{margin:0;color:var(--soft);font-size:15px}
 .ben .how{display:block;margin-top:10px;font-size:13px;color:var(--soft);border-top:1px solid var(--edge);padding-top:10px}
 .ben .how b{color:var(--fg);font-weight:600}
@@ -241,6 +241,7 @@ h2{font:800 clamp(26px,3.4vw,40px)/1.15 var(--display);margin:10px 0 14px;max-wi
 .col li{background:var(--panel);border:1px solid var(--edge);padding:12px 14px;font-size:14.5px;--c:10px}
 .col li b{display:block;font:700 15px var(--display);margin-bottom:2px}
 .col li span{color:var(--soft)}
+.col li span a{color:inherit}
 .col.now li{border-color:color-mix(in srgb,var(--gold) 55%,var(--edge))}
 .col.later li{border-style:dashed;background:transparent}
 .road-note{margin-top:22px;font-size:14px;color:var(--soft)}
@@ -292,6 +293,61 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
 .nums b{display:block;font:800 clamp(28px,3.4vw,40px)/1 var(--display);color:var(--brand);font-variant-numeric:tabular-nums}
 .nums span{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
 
+/* Landingpage-Paket 15.12.2026: Einsatzfelder, Säulen, zweite Demo, Grenzen, Pilot */
+.plink{display:inline-block;margin-top:16px;color:#eef2ef;font:600 15px var(--display);text-underline-offset:4px}
+.plink:hover{color:var(--gold)}
+.ugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:u}
+.use{background:var(--panel);border:1px solid var(--edge);border-top:4px solid var(--brand);padding:20px 22px 18px;transition:transform .35s var(--ease),border-color .25s}
+.use:hover{transform:translateY(-3px)}
+.use::before{counter-increment:u;content:"0" counter(u);display:block;font:800 13px var(--display);letter-spacing:.12em;color:var(--brand);margin-bottom:8px}
+.use h3{font:700 18px/1.3 var(--display);margin:0 0 8px}
+.use p{margin:0;color:var(--soft);font-size:15px}
+.use .how{display:block;margin-top:10px;font-size:13px;color:var(--soft);border-top:1px solid var(--edge);padding-top:10px}
+.use .how b{color:var(--fg);font-weight:600}
+.use .how a{color:inherit}
+.pil{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:44px 0 16px;font:800 22px/1.25 var(--display)}
+.pil.first{margin-top:0}
+.pil b{font:800 13px var(--display);letter-spacing:.12em;color:var(--brand)}
+.pil small{flex-basis:100%;font:400 16px var(--text);color:var(--soft)}
+.demo-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:-12px 0 26px}
+.demo-tabs button{all:unset;cursor:pointer;padding:10px 16px;border:1px solid #2c5059;color:#c9d6d3;font:700 15px var(--display);transition:border-color .2s,background .2s,color .2s}
+.demo-tabs button small{display:block;font:400 12.5px var(--text);color:#8fa6a2;margin-top:2px}
+.demo-tabs button:hover{border-color:var(--brand-300)}
+.demo-tabs button[aria-selected="true"]{border-color:var(--gold);background:rgba(212,175,55,.1);color:#fff}
+.demo-tabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.demo[hidden]{display:none}
+.fields.q{grid-template-columns:1fr 1fr}
+.stop{display:none;background:#fdecea;border-left:4px solid #b3261e;padding:12px 14px;margin:0 0 14px;font-size:13.5px}
+.stop.show{display:block;animation:paneIn .4s var(--ease)}
+.stop.ok{background:var(--brand-50);border-left-color:var(--brand)}
+.stop b{display:block;font-family:var(--display);margin-bottom:4px}
+.stop .abtn{margin-top:10px}
+.checks .tag.self{background:var(--brand-50);color:var(--brand-600)}
+.checks label.auto{cursor:default}
+.pane .after{font-size:13px;color:#5d6d70;margin:0 0 14px}
+.pane .more{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13.5px}
+.pane .more a{color:var(--brand-600);font-weight:600}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lim{background:var(--panel);border:1px solid var(--edge);border-left:4px solid var(--gold);padding:18px 20px}
+.lim h3{font:700 17px/1.3 var(--display);margin:0 0 6px}
+.lim p{margin:0;color:var(--soft);font-size:15px}
+.lim a{color:inherit}
+.docs{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-top:26px;font-size:15px}
+.docs b{font-family:var(--display)}
+.docs a{color:var(--fg);font-weight:600;text-underline-offset:3px}
+.pilot{display:grid;grid-template-columns:1.25fr .75fr;gap:34px;align-items:center;background:var(--panel);border:1px solid var(--edge);padding:34px;--c:24px}
+.pilot h2{margin-top:6px}
+.pilot p{color:var(--soft);margin:0 0 14px;max-width:40em}
+.pilot ol{margin:0;padding-left:22px;color:var(--soft);font-size:15.5px;display:flex;flex-direction:column;gap:6px}
+.pilot ol b{color:var(--fg);font-weight:600}
+.pilot .box{text-align:center}
+.pilot .box small{display:block;margin-top:12px;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.pilot .box small a{color:inherit}
+.cta .btns .btn-sec{color:var(--fg)}
+.cta .btns .btn-sec:hover{background:var(--fg);color:var(--bg)}
+@media (max-width:980px){.ugrid{grid-template-columns:1fr 1fr}}
+@media (max-width:860px){.lgrid,.pilot{grid-template-columns:1fr}.pilot{padding:24px}.pil{font-size:20px}}
+@media (max-width:560px){.ugrid,.fields.q{grid-template-columns:1fr}}
 /* live demo */
 .demo-sec{background:var(--night);color:#eef2ef;overflow:hidden;isolation:isolate}
 .demo-sec .sh{color:var(--brand-300)}
@@ -560,6 +616,7 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
     <a class="hide-m" href="#team">Team</a>
     <a class="hide-m" href="#roadmap">Roadmap</a>
     <a class="hide-m" href="#faq">FAQ</a>
+    <a class="hide-m" href="#pilot">Pilot</a>
     <a class="gh" href="/*@@GITHUB@@*/" rel="noopener"><svg aria-hidden="true"><use href="#gh"/></svg><span>GitHub</span></a>
     <a class="hdl cut" href="/*@@RELEASES@@*/" data-head-dl>⟦Herunterladen¦Download⟧</a>
     <a class="lang" href="/*@@OTHER@@*/" hreflang="/*@@OTHERCODE@@*/" data-lang="/*@@OTHERCODE@@*/">/*@@OTHERNAME@@*/</a>
@@ -571,7 +628,7 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
   <div>
     <span class="kicker">⟦Open Source · für alle Abteilungen¦Open source · for every department⟧</span>
     <h1>⟦Dein Arbeitsplatz mit <em>eingebautem Standard</em>.¦Your workplace with the <em>standard built in</em>.⟧</h1>
-    <p class="lead">⟦Rosetta zeigt bei jeder Aufgabe, wie sie bei euch richtig geht: welches Tool, welche Regeln, welche Vorlage. Neue im Team sind vom ersten Tag an auf Stand, KI wird nach euren Regeln genutzt, und alles läuft auf eurem Rechner.¦For every task, Rosetta shows how your company does it right: which tool, which rules, which template. New people are up to speed from day one, AI is used by your rules, and everything runs on your own computer.⟧</p>
+    <p class="lead">⟦<strong>Damit jeder im Team weiß, wie die Arbeit bei euch richtig gemacht wird.</strong> Rosetta zeigt bei jeder Aufgabe das richtige Tool, die Regeln und die Vorlage. Neue sind vom ersten Tag an auf Stand, Freigaben sind belegt, KI läuft nach euren Regeln, und alles bleibt auf eurem Rechner.¦<strong>So everyone on the team knows how work is done right at your company.</strong> For every task, Rosetta shows the right tool, the rules, the template. New people are up to speed from day one, approvals are on record, AI follows your rules, with everything kept on your own computer.⟧</p>
     <div class="dl" data-dl>
       <div class="btns">
         <a class="btn-dl cut" href="/*@@RELEASES@@*/" data-main><svg aria-hidden="true"><use href="#dl"/></svg><span><span data-label>⟦Rosetta herunterladen¦Download Rosetta⟧</span><small data-meta>⟦Kostenlos, ohne Konto¦Free, no account⟧</small></span></a>
@@ -580,6 +637,7 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
       <span class="other" data-other></span>
     </div>
     <a class="vlink" href="#video" data-vlink><span class="pl" aria-hidden="true"></span><span>⟦Erklärvideo ansehen¦Watch the explainer⟧<small>/*@@VIDEODAUER@@*/ · ⟦mit Ton und Untertiteln¦with voice and subtitles⟧</small></span></a>
+    <br><a class="plink" href="#pilot">⟦Im eigenen Unternehmen testen: Pilot anfragen¦Try it in your own company: ask for a pilot⟧ →</a>
     <ul class="facts"><li>⟦Open Source (Apache 2.0)¦Open source (Apache 2.0)⟧</li><li>⟦Kein Konto¦No account⟧</li><li>⟦Keine Administratorrechte¦No admin rights⟧</li><li>Windows · macOS · Linux</li></ul>
   </div>
   <div class="mock cut" aria-hidden="true">
@@ -626,6 +684,32 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
   <div><b data-count="0">0</b><span>⟦Tracker, Konten, Cloud-Pflicht¦trackers, accounts, cloud lock-in⟧</span></div>
 </div></div></section>
 
+<section class="band-s" id="einsatz" style="padding-top:0"><div class="wrap">
+  <span class="sh">⟦Einsatzfelder¦Where it helps⟧</span>
+  <h2>⟦Wofür Teams Rosetta einsetzen.¦What teams use Rosetta for.⟧</h2>
+  <p class="sub">⟦Sechs Felder, in denen ein eingebauter Standard sofort Arbeit spart. Alle laufen mit der aktuellen Version.¦Six areas where a built-in standard saves work right away. All of them run on the current version.⟧</p>
+  <div class="ugrid">
+    <article class="use cut rv"><h3>⟦Schneller eingearbeitet¦Faster onboarding⟧</h3>
+      <p>⟦Neue arbeiten ab dem ersten Tag nach euren Abläufen, statt wochenlang nachzufragen. Wer etwas tun will, tippt es ein, Rosetta zeigt den Weg.¦New people work by your workflows from day one instead of asking around for weeks. Whoever wants to do something types it in; Rosetta shows the way.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Pfad „Deine erste Woche“, Beitritt mit Team-Code¦“Your first week” path, joining with a team code⟧</span></article>
+    <article class="use cut rv"><h3>⟦Fest verankerte Arbeitsanweisungen (SOPs)¦SOPs that are anchored in the work⟧</h3>
+      <p>⟦Die Anweisung steht nicht im Wiki, sie läuft beim Arbeiten mit: Schritt für Schritt, mit jeder Regel an der Stelle, an der sie gilt.¦The instruction does not sit in a wiki, it runs alongside the work: step by step, with every rule at the point where it applies.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Geführte Abläufe, Pflicht-Regeln als Haken¦Guided workflows, mandatory rules as checkboxes⟧</span></article>
+    <article class="use cut rv"><h3>⟦Freigaben und Vier-Augen-Prinzip¦Approvals with a four-eyes check⟧</h3>
+      <p>⟦Rosetta hält an, wenn eine Regel verletzt ist, und verlangt die zweite Prüfung, bevor etwas rausgeht. Zum Beispiel bei einem Angebot über 6.000 €.¦Rosetta stops when a rule is broken, asking for the second check before anything goes out. A quote over €6,000, for example.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦<a href="#demo">In der Live-Demo ausprobieren</a>¦<a href="#demo">Try it in the live demo</a>⟧</span></article>
+    <article class="use cut rv"><h3>⟦Nachweis für Datenschutz und Audit¦Evidence for privacy audits⟧</h3>
+      <p>⟦Wer wann was freigegeben hat, entsteht nebenbei, ohne zusätzliche Liste. Mit Verweisen auf DSGVO, EU AI Act und ISO 42001 an jedem Standard.¦Who approved what, at which time, is recorded as a by-product, with no extra list. With references to GDPR, EU AI Act, ISO 42001 on every standard.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Freigabe-Protokoll, Compliance-Pakete, Abdeckung¦Approval log, compliance packs, coverage view⟧</span></article>
+    <article class="use cut rv"><h3>⟦KI nach euren Regeln¦AI by your rules⟧</h3>
+      <p>⟦Welche KI wofür erlaubt ist, steht am Tool. Cloud-KI läuft nur nach Freigabe je Ablauf, und das KI-Register führt ihr gleich mit.¦Which AI is allowed for what is written on the tool. Cloud AI only runs once approved per workflow, with the AI register kept along the way.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Startpaket „KI sicher nutzen“, KI-Register¦“Use AI safely” starter pack, AI register⟧</span></article>
+    <article class="use cut rv"><h3>⟦Vertretung und Übergabe¦Cover for absences, clean handovers⟧</h3>
+      <p>⟦Wer einspringt, findet denselben Ablauf, dieselbe Vorlage und dieselben Regeln. Das Wissen hängt nicht mehr an einer Person.¦Whoever steps in finds the same workflow, the same template, the same rules. Knowledge no longer depends on one person.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Team-Standard über den geteilten Ordner¦Team standard via the shared folder⟧</span></article>
+  </div>
+</div></section>
+
 <section class="band-s" id="video" style="padding-top:0"><div class="wrap">
   <span class="sh">⟦Erklärvideo¦Explainer video⟧</span>
   <h2>⟦Rosetta in 100 Sekunden.¦Rosetta in 100 seconds.⟧</h2>
@@ -661,8 +745,75 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
 <section class="band-s demo-sec" id="demo"><div class="script full" data-script="demo" aria-hidden="true"></div><div class="wrap">
   <span class="sh">⟦Live-Demo¦Live demo⟧</span>
   <h2>⟦Probier einen Ablauf direkt hier aus.¦Try a workflow right here.⟧</h2>
-  <p class="sub">⟦Das ist der Beispiel-Ablauf „Datei nach Standard ablegen“, der in Rosetta mitgeliefert wird. Gleiche Schritte, gleiche Regeln, nur hier im Browser nachgebaut.¦This is the sample workflow “File by the standard”, which ships with Rosetta. Same steps, same rules, just rebuilt here in the browser.⟧</p>
-  <div class="demo" data-demo>
+  <p class="sub">⟦Zwei Beispiele, die in Rosetta mitgeliefert werden: ein Angebot, bei dem eine Regel greift, und eine Dateiablage nach Standard. Gleiche Schritte, gleiche Regeln, nur hier im Browser nachgebaut.¦Two samples that ship with Rosetta: a quote where a rule kicks in, plus filing a document by the standard. Same steps, same rules, just rebuilt here in the browser.⟧</p>
+  <div class="demo-tabs" role="tablist" aria-label="⟦Beispiel wählen¦Choose a sample⟧" data-demotabs>
+    <button type="button" role="tab" aria-selected="true" data-tab="q">⟦Angebot über 6.000 €¦Quote over €6,000⟧<small>⟦Regel-Stopp, Vier-Augen-Prüfung, Nachweis¦Rule stop, four-eyes check, proof⟧</small></button>
+    <button type="button" role="tab" aria-selected="false" data-tab="f">⟦Datei nach Standard ablegen¦File by the standard⟧<small>⟦Gleicher Name, richtige Ablage¦Same name, right place⟧</small></button>
+  </div>
+  <div class="demo" data-demo2 data-tabp="q">
+    <div class="demo-side rv">
+      <ol>
+        <li data-s="0">⟦Aufgabe eintippen¦Type the task⟧</li>
+        <li data-s="1">⟦Angebot ausfüllen¦Fill in the quote⟧</li>
+        <li data-s="2">⟦Rosetta hält an der Regel an¦Rosetta stops at the rule⟧</li>
+        <li data-s="3">⟦Dateinamen bilden¦Build the file name⟧</li>
+        <li data-s="4">⟦Vier-Augen-Prüfung bestätigen¦Confirm the four-eyes check⟧</li>
+        <li data-s="5">⟦Nachweis im Protokoll¦Proof in the log⟧</li>
+      </ol>
+      <p class="note">⟦In der Demo wird nichts gespeichert oder gesendet. In der App gibt es denselben Lauf als Probelauf, dort mit euren eigenen Regeln.¦Nothing is saved or sent in this demo. The app has the same run as a test run, there with your own rules.⟧</p>
+    </div>
+    <div class="app cut rv" aria-live="polite">
+      <div class="app-top"><img src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="" width="24" height="24"><b>Rosetta</b><div class="app-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span data-q></span></div></div>
+      <div class="app-body">
+        <div class="pane on" data-p="0">
+          <h4>⟦Was möchtest du tun?¦What do you want to do?⟧</h4>
+          <p class="muted">⟦Rosetta sucht in Abläufen, Tools und Stichworten.¦Rosetta searches workflows, tools and keywords.⟧</p>
+          <div class="hitcard cut" data-hit><div><b>⟦Angebot erstellen und versenden¦Create and send a quote⟧</b><small>⟦3 Schritte · Standard „Angebote“ · 3 Regeln¦3 steps · “Quotes” standard · 3 rules⟧</small></div><button class="abtn pulse cut" type="button" data-go="1">▸ ⟦Starten¦Start⟧</button></div>
+        </div>
+        <div class="pane" data-p="1">
+          <h4>⟦Angebot erstellen und versenden¦Create and send a quote⟧</h4>
+          <p class="muted">⟦Ein Angebot über 6.000 € netto mit 15 % Rabatt. Eure Regel erlaubt ohne Rücksprache höchstens 10 %. Klick auf „Los geht's“ und sieh, was passiert.¦A quote over €6,000 net with a 15% discount. Your rule allows at most 10% without consulting management. Click “Let's go” to see what happens.⟧</p>
+          <div class="fields q">
+            <label><span>⟦Kunde¦Client⟧ <em>*</em></span><input data-f="kunde" value="⟦Muster GmbH¦Sample Ltd⟧" maxlength="40" autocomplete="off"></label>
+            <label><span>⟦Betrag netto in €¦Net amount in €⟧ <em>*</em></span><input data-f="betrag" type="number" min="0" max="9999999" step="100" value="6000"></label>
+            <label><span>⟦Rabatt in %¦Discount in %⟧ <em>*</em></span><input data-f="rabatt" type="number" min="0" max="100" value="15"></label>
+            <label>⟦Gültig bis¦Valid until⟧<input data-f="bis" maxlength="12" autocomplete="off"></label>
+          </div>
+          <div class="stop" data-stop role="status"><b data-stop-h></b><span data-stop-t></span><div><button class="abtn cut" type="button" data-fix></button></div></div>
+          <button class="abtn cut" type="button" data-check>⟦Los geht's¦Let's go⟧ →</button>
+          <div class="fb" data-fb1></div>
+        </div>
+        <div class="pane" data-p="2">
+          <h4>⟦Schritt 1 · Dateinamen bilden¦Step 1 · Build the file name⟧</h4>
+          <p class="muted">⟦Alle Regeln sind eingehalten, Rosetta führt weiter. Gleiche Eingaben ergeben immer denselben Namen, bei allen im Team.¦All rules are met, Rosetta carries on. The same input always gives the same name, across the whole team.⟧</p>
+          <div class="result"><small>⟦Ergebnis¦Result⟧</small><span data-name></span></div>
+          <button class="abtn cut" type="button" data-go="3">⟦Weiter¦Next⟧ →</button>
+        </div>
+        <div class="pane" data-p="3">
+          <h4>⟦Schritt 2 · Regeln bestätigen, bevor das Angebot rausgeht¦Step 2 · Confirm the rules before the quote goes out⟧</h4>
+          <p class="muted">⟦Was Rosetta selbst prüfen kann, ist schon abgehakt. Den Rest bestätigt ein Mensch.¦What Rosetta can check itself is already ticked. A person confirms the rest.⟧</p>
+          <ul class="checks">
+            <li><label class="auto done"><input type="checkbox" checked disabled>⟦Rabatte über 10 % nur nach Rücksprache mit der Leitung.¦Discounts over 10% only after consulting management.⟧<span class="tag self">⟦Rosetta prüft selbst¦Checked by Rosetta⟧</span></label></li>
+            <li><label class="auto done"><input type="checkbox" checked disabled>⟦Jedes Angebot hat ein Gültigkeitsdatum.¦Every quote has a validity date.⟧<span class="tag self">⟦Rosetta prüft selbst¦Checked by Rosetta⟧</span></label></li>
+            <li><label><input type="checkbox" data-c>⟦Ab 5.000 € netto prüft eine zweite Person vor dem Versand (Vier-Augen-Prinzip).¦From €5,000 net a second person checks before sending (four-eyes principle).⟧<span class="tag">⟦Pflicht-Regel¦Mandatory⟧</span></label></li>
+          </ul>
+          <p class="after">⟦Danach öffnet Rosetta die E-Mail aus eurer Vorlage und plant das Nachfassen für nächste Woche ein. In der Demo ist das nur angedeutet.¦After that Rosetta opens the e-mail from your template, then schedules the follow-up for next week. The demo only hints at this.⟧</p>
+          <button class="abtn green cut" type="button" data-finish aria-disabled="true">✓ ⟦Ablauf abschließen¦Finish workflow⟧</button>
+          <div class="fb" data-fb3></div>
+        </div>
+        <div class="pane" data-p="4">
+          <span class="stamp" data-stamp>✓ ⟦Erledigt nach Standard¦Done by the standard⟧</span>
+          <p class="muted" style="margin-top:14px">⟦Das steht jetzt im Freigabe-Protokoll: wer, wann, welcher Ablauf, welche Regeln. Ohne Inhalte, also keine Namen, Beträge oder Texte. Jeder Eintrag enthält die Prüfsumme des vorherigen, nachträgliche Änderungen fallen auf.¦This is now in the approval log: who, at which time, which workflow, which rules. No content, so no names, amounts or texts. Each entry contains the checksum of the previous one, so later changes stand out.⟧</p>
+          <div class="log" data-log>
+            <div><span>⟦Zeit¦Time⟧</span><span>⟦Eintrag¦Entry⟧</span><span>SHA-256</span></div>
+            <div><span data-t0></span><span>⟦Ablauf „Angebot erstellen und versenden“ freigegeben¦Workflow “Create and send a quote” approved⟧</span><code data-h0></code></div>
+          </div>
+          <div class="more"><button class="abtn ghost cut" type="button" data-again>↺ ⟦Noch einmal¦Run again⟧</button><a href="#pilot">⟦Mit euren eigenen Regeln testen¦Test it with your own rules⟧ →</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="demo" data-demo data-tabp="f" hidden>
     <div class="demo-side rv">
       <ol>
         <li data-s="0">⟦Aufgabe eintippen¦Type the task⟧</li>
@@ -686,8 +837,8 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
           <h4>⟦Datei nach Standard ablegen¦File by the standard⟧</h4>
           <p class="muted">⟦Einmal ausfüllen. Rosetta setzt daraus alles Weitere zusammen.¦Fill in once. Rosetta builds everything else from it.⟧</p>
           <div class="fields">
-            <label>⟦Dokumentart¦Document type⟧ <em>*</em><select data-f="art"><option>⟦Angebot¦Quote⟧</option><option>⟦Rechnung¦Invoice⟧</option><option>⟦Vertrag¦Contract⟧</option><option>⟦Protokoll¦Minutes⟧</option><option>⟦Präsentation¦Presentation⟧</option></select></label>
-            <label>⟦Kunde oder Projekt¦Client or project⟧ <em>*</em><input data-f="kunde" value="⟦Müller GmbH¦Miller Ltd⟧" maxlength="40" autocomplete="off"></label>
+            <label><span>⟦Dokumentart¦Document type⟧ <em>*</em></span><select data-f="art"><option>⟦Angebot¦Quote⟧</option><option>⟦Rechnung¦Invoice⟧</option><option>⟦Vertrag¦Contract⟧</option><option>⟦Protokoll¦Minutes⟧</option><option>⟦Präsentation¦Presentation⟧</option></select></label>
+            <label><span>⟦Kunde oder Projekt¦Client or project⟧ <em>*</em></span><input data-f="kunde" value="⟦Müller GmbH¦Miller Ltd⟧" maxlength="40" autocomplete="off"></label>
             <label>Version<input data-f="v" type="number" min="1" max="99" value="1"></label>
           </div>
           <div class="result"><small>⟦Schritt 1 · Dateinamen bilden¦Step 1 · Build file name⟧</small><span data-name></span></div>
@@ -739,53 +890,63 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
 <section class="band-s" id="nutzen" style="padding-top:0"><div class="wrap">
   <span class="sh">⟦Was ihr davon habt¦What you get⟧</span>
   <h2>⟦Weniger Nachfragen. Gleiche Qualität. Vom ersten Tag an.¦Fewer questions. Same quality. From day one.⟧</h2>
-  <p class="sub">⟦Ehrlich markiert: Was in der aktuellen Version schon drin ist, und woran wir gerade arbeiten.¦Honestly labelled: what is already in the current version, and what we are working on right now.⟧</p>
+  <p class="sub">⟦Drei Dinge, die Rosetta für euch tut. Ehrlich markiert: Was in der aktuellen Version schon drin ist, und woran wir gerade arbeiten.¦Three things Rosetta does for you. Honestly labelled: what is already in the current version, plus what we are working on right now.⟧</p>
   <div class="legend"><span class="st ok cut">⟦Verfügbar¦Available⟧</span><span class="st wip cut">⟦In Arbeit¦In progress⟧</span></div>
+  <h3 class="pil first rv"><b>01</b>⟦Gleiche Abläufe für alle¦The same workflows across the team⟧<small>⟦Jede Aufgabe läuft so, wie ihr sie festgelegt habt. Auch am ersten Tag, auch in der Vertretung.¦Every task runs the way you defined it. On day one too, even when someone covers.⟧</small></h3>
   <div class="bgrid">
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Neue Mitarbeitende schneller startklar¦New employees productive faster⟧</h3>
+      <h4>⟦Neue Mitarbeitende schneller startklar¦New employees productive faster⟧</h4>
       <p>⟦Mit einem Team-Code hat die neue Kollegin sofort alle Abläufe, Regeln und Vorlagen ihres Bereichs. Kein Einarbeitungsordner, kein „Wie macht ihr das hier?“.¦With a team code, a new colleague instantly has every workflow, rule and template of their department. No onboarding binder, no “how do you do this here?”.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Pfad „Deine erste Woche“ mit den 5 wichtigsten Abläufen¦“Your first week” path with the 5 key workflows⟧</span></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Standards, die wirklich gelten¦Standards that actually apply⟧</h3>
+      <h4>⟦Standards, die wirklich gelten¦Standards that actually apply⟧</h4>
       <p>⟦Für jedes Tool stehen Zweck, Zuständigkeit und Regeln fest. Pflicht-Regeln erscheinen im Ablauf als Haken, die niemand überspringen kann.¦Every tool has a set purpose, owner and rules. Mandatory rules show up in the workflow as checkboxes nobody can skip.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Regeln je Tool, Bereich „Standards“¦Rules per tool, “Standards” area⟧</span></article>
-    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Klare Regeln für die Arbeit mit KI¦Clear rules for working with AI⟧</h3>
-      <p>⟦Welche KI wofür erlaubt ist, steht im Standard. KI ist aus, bis ihr sie einschaltet. Cloud-KI nur nach Freigabe je Ablauf, Namen und Kontaktdaten werden vorher ersetzt.¦Which AI is allowed for what is part of the standard. AI stays off until you turn it on. Cloud AI only once approved per workflow, with names and contact details replaced first.⟧</p>
-      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Startpaket „KI sicher nutzen“¦“Use AI safely” starter pack⟧</span></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Wiederkehrende Vorlagen, fest definiert¦Recurring templates, defined once⟧</h3>
+      <h4>⟦Wiederkehrende Vorlagen, fest definiert¦Recurring templates, defined once⟧</h4>
       <p>⟦Angebote, Protokolle, Übergaben, Dateinamen: einmal festgelegt, mit Feldern zum Ausfüllen. Gleiche Eingaben ergeben immer dasselbe Ergebnis.¦Quotes, minutes, handovers, file names: defined once, with fields to fill in. The same input always gives the same result.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Vorlagen und Abläufe ohne Programmieren¦No-code templates and workflows⟧</span></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Mehr Zeit für die eigentliche Arbeit¦More time for the actual work⟧</h3>
+      <h4>⟦Mehr Zeit für die eigentliche Arbeit¦More time for the actual work⟧</h4>
       <p>⟦„Was möchtest du tun?“ eintippen, Rosetta findet den Ablauf, öffnet das richtige Tool und füllt vor, was schon bekannt ist. Kein Suchen, kein Nachfragen.¦Type “What do you want to do?”, and Rosetta finds the workflow, opens the right tool and pre-fills what is already known. No searching, no asking around.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Wegweiser auf der Startseite¦Guide on the start page⟧</span></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/><circle cx="8" cy="7" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="10" cy="17" r="1.5" fill="currentColor"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Jede Abteilung gestaltet selbst¦Every department designs its own⟧</h3>
+      <h4>⟦Jede Abteilung gestaltet selbst¦Every department designs its own⟧</h4>
       <p>⟦Eine Person je Bereich legt den Standard fest und teilt ihn über den Ordner, den ihr schon nutzt. Ohne IT-Projekt und ohne Abstimmungsrunde mit anderen Abteilungen.¦One person per department sets the standard and shares it through the folder you already use. No IT project and no alignment meetings with other departments.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Team-Standard über OneDrive, SharePoint, Google Drive, signiert¦Team standard via OneDrive, SharePoint, Google Drive, signed⟧</span></article>
+  </div>
+  <h3 class="pil rv"><b>02</b>⟦Nachweis nebenbei¦Proof as a by-product⟧<small>⟦Wer was freigegeben hat, entsteht beim Arbeiten. Niemand führt dafür eine Liste.¦Who approved what is recorded while working. Nobody keeps a list.⟧</small></h3>
+  <div class="bgrid">
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6l1 3h4v15H4V6h4z"/><path d="M8 12h8M8 16h5"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Nachweisbar für Datenschutz und Revision¦Auditable for privacy and compliance⟧</h3>
-      <p>⟦Wer hat wann was freigegeben: verkettet und manipulationssicher, Export als PDF und CSV, Aufbewahrung einstellbar.¦Who approved what and when: chained and tamper-evident, export as PDF and CSV, configurable retention.⟧</p>
+      <h4>⟦Nachweisbar für Datenschutz und Revision¦Auditable for privacy and compliance⟧</h4>
+      <p>⟦Wer hat wann was freigegeben: verkettet, je Person signiert und nachvollziehbar. Nachträgliche Änderungen fallen auf. Export als PDF und CSV, Aufbewahrung einstellbar.¦Who approved what, at which time: chained, signed per person, traceable. Later changes stand out. Export as PDF or CSV, configurable retention.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Freigabe-Protokoll mit Beschreibung für Datenschutzbeauftragte¦Approval log with a description for data protection officers⟧</span></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Überblick für die Leitung¦Overview for management⟧</h3>
+      <h4>⟦Überblick für die Leitung¦Overview for management⟧</h4>
       <p>⟦Kennzahlen zur Einhaltung der Standards auf einen Blick. Bewusst ohne Zahlen je Person.¦Key figures on how standards are followed, at a glance. Deliberately without per-person numbers.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Übersicht für die Leitung¦Management overview⟧</span></article>
+  </div>
+  <h3 class="pil rv"><b>03</b>⟦KI nach euren Regeln¦AI by your rules⟧<small>⟦KI ist aus, bis ihr sie einschaltet. Was sie darf, steht im Standard, freigegeben wird von Menschen.¦AI stays off until you switch it on. What it may do is part of the standard; people approve.⟧</small></h3>
+  <div class="bgrid">
+    <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
+      <h4>⟦Klare Regeln für die Arbeit mit KI¦Clear rules for working with AI⟧</h4>
+      <p>⟦Welche KI wofür erlaubt ist, steht im Standard. KI ist aus, bis ihr sie einschaltet. Cloud-KI nur nach Freigabe je Ablauf, Namen und Kontaktdaten werden vorher ersetzt.¦Which AI is allowed for what is part of the standard. AI stays off until you turn it on. Cloud AI only once approved per workflow, with names and contact details replaced first.⟧</p>
+      <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦Startpaket „KI sicher nutzen“¦“Use AI safely” starter pack⟧</span></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦KI entwirft, der Mensch gibt frei¦AI drafts, people approve⟧</h3>
+      <h4>⟦KI entwirft, der Mensch gibt frei¦AI drafts, people approve⟧</h4>
       <p>⟦Über den eingebauten MCP-Server legt eine KI wie Claude Abläufe, Regeln und Vorlagen als Entwurf an. Freigeben und Ausführen macht immer ein Mensch.¦Through the built-in MCP server, an AI such as Claude creates workflows, rules and templates as drafts. Approving and running is always done by a person.⟧</p>
       <span class="how"><b>⟦In Rosetta:¦In Rosetta:⟧</b> ⟦KI-Chat und MCP für Claude Desktop¦AI chat and MCP for Claude Desktop⟧</span></article>
+  </div>
+  <h3 class="pil rv">⟦Im Betrieb¦In operation⟧<small>⟦Was eure IT wissen will.¦What your IT wants to know.⟧</small></h3>
+  <div class="bgrid">
     <article class="ben cut wipc rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></div><span class="st wip cut">⟦In Arbeit¦In progress⟧</span>
-      <h3>⟦Installation ohne Warnmeldung¦Install without warnings⟧</h3>
+      <h4>⟦Installation ohne Warnmeldung¦Install without warnings⟧</h4>
       <p>⟦Signierte Installer für Windows und Mac, damit das System beim ersten Öffnen nicht mehr nachfragt.¦Signed installers for Windows and Mac, so your system no longer asks on first launch.⟧</p></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Updates mit einem Klick¦One-click updates⟧</h3>
+      <h4>⟦Updates mit einem Klick¦One-click updates⟧</h4>
       <p>⟦Rosetta meldet neue Versionen und aktualisiert sich nach eurer Zustimmung. Ohne Zustimmung fragt es nichts im Netz ab.¦Rosetta announces new versions and updates itself once you agree. Without your consent it checks nothing online.⟧</p></article>
     <article class="ben cut rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13"/><path d="M8 21h8M12 17v4"/></svg></div><span class="st ok cut">⟦Verfügbar¦Available⟧</span>
-      <h3>⟦Eigene App für Windows, Mac und Linux¦Native app for Windows, Mac and Linux⟧</h3>
+      <h4>⟦Eigene App für Windows, Mac und Linux¦Native app for Windows, Mac and Linux⟧</h4>
       <p>⟦Tabs, Anhänge und KI in allen drei Apps. Die Windows-App ist auf echten Büro-Rechnern mit Windows 10 geprüft.¦Tabs, attachments and AI in all three apps. The Windows app has been checked on real office PCs running Windows 10.⟧</p></article>
   </div>
 </div></section>
@@ -867,7 +1028,26 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
   </div>
 </div></section>
 
-<section class="band-s" id="open-source"><div class="wrap">
+<section class="band-s" id="grenzen"><div class="wrap">
+  <span class="sh">⟦Ehrlich gesagt¦Plainly put⟧</span>
+  <h2>⟦Was Rosetta nicht ist.¦What Rosetta is not.⟧</h2>
+  <p class="sub">⟦Wer vorsichtig entscheidet, soll die Grenzen vor dem Download kennen, nicht danach.¦If you decide carefully, you should know the limits before you download, not after.⟧</p>
+  <div class="lgrid">
+    <article class="lim rv"><h3>⟦Kein Ersatz für eure Verantwortung¦No substitute for your responsibility⟧</h3><p>⟦Rosetta hilft, Regeln umzusetzen und zu belegen. Ob euer Unternehmen die DSGVO, den EU AI Act oder eine Norm erfüllt, entscheidet und verantwortet ihr weiter selbst. Die Compliance-Pakete sind Hilfen zur Umsetzung, keine Rechtsberatung.¦Rosetta helps you put rules into practice, with a record of it. Whether your company meets the GDPR, the EU AI Act or a standard remains your decision, your responsibility. The compliance packs support implementation; they are not legal advice.⟧</p></article>
+    <article class="lim rv"><h3>⟦Führt und belegt, sperrt aber nichts¦Guides, keeps a record, blocks nothing⟧</h3><p>⟦Regeln greifen in Rosetta. Wer ein Angebot direkt aus dem Mailprogramm schickt, wird nicht aufgehalten. Das Protokoll zeigt, was über Rosetta lief, und nur das.¦Rules apply inside Rosetta. Someone who sends a quote straight from their mail program is not stopped. The log shows what went through Rosetta, nothing else.⟧</p></article>
+    <article class="lim rv"><h3>⟦Nachvollziehbar, nicht fälschungssicher¦Traceable, not forgery-proof⟧</h3><p>⟦Das Freigabe-Protokoll ist verkettet und je Person signiert, nachträgliche Änderungen fallen auf. Es belegt, wer was bestätigt hat, nicht, ob die Angabe stimmt. Der persönliche Schlüssel liegt noch als Datei auf dem Rechner, der Umzug in den Schlüsselbund des Systems ist in Arbeit.¦The approval log is chained, signed per person; later changes stand out. It shows who confirmed what, not whether the statement is true. The personal key still sits in a file on the computer; moving it into the system keychain is in progress.⟧</p></article>
+    <article class="lim rv"><h3>⟦Kein Automatisierungswerkzeug¦Not an automation tool⟧</h3><p>⟦Rosetta verbindet keine Systeme und verschiebt keine Daten zwischen ihnen. Es führt Menschen durch ihre Aufgaben. Bestehende Tools und Automatisierungen bleiben, wie sie sind.¦Rosetta connects no systems, moves no data between them. It guides people through their tasks. Existing tools, existing automations stay as they are.⟧</p></article>
+    <article class="lim rv"><h3>⟦Eine Vorabversion¦A pre-release⟧</h3><p>⟦Die Installer sind noch nicht signiert. Firmenkonto und zentrale Verteilung sind neu und mit echten Firmen-Mandanten noch nicht erprobt. Rosetta ist noch nicht in vielen Unternehmen im Alltag. Darum <a href="#pilot">suchen wir Pilot-Teams</a>.¦The installers are not signed yet. Company-account sign-in plus central rollout are new, not yet proven with real company tenants. Rosetta is not yet in daily use at many companies. That is why <a href="#pilot">we are looking for pilot teams</a>.⟧</p></article>
+    <article class="lim rv"><h3>⟦Ihr bleibt unabhängig von uns¦You stay independent of us⟧</h3><p>⟦Hinter Rosetta steht AI-Gambit, kein Konzern. Darum ist der Quellcode offen (Apache 2.0), und eure Daten sind lesbare Dateien auf eurem Rechner. Beides bleibt euch, auch ohne uns.¦Rosetta is made by AI-Gambit, not a corporation. That is why the source code is open (Apache 2.0), with your data kept as readable files on your computer. Both stay yours, even without us.⟧</p></article>
+  </div>
+  <p class="docs rv"><b>⟦Zum Nachprüfen:¦Check for yourself:⟧</b>
+    <a href="/*@@BASE@@*/dokumente//*@@DSBPDF@@*/">⟦Info für Datenschutzbeauftragte (PDF, 2 Seiten)¦Information for data protection officers (PDF, 2 pages)⟧</a>
+    <a href="/*@@GITHUB@@*/blob/main/docs/DATENSCHUTZ-UND-SICHERHEIT.md" rel="noopener">⟦Datenschutz und Sicherheit im Detail¦Privacy and security in detail⟧</a>
+    <a href="/*@@RELEASES@@*/" rel="noopener">⟦Prüfsummen der Downloads¦Download checksums⟧</a>
+    <a href="/*@@GITHUB@@*/blob/main/SECURITY.md" rel="noopener">⟦Schwachstelle melden¦Report a vulnerability⟧</a></p>
+</div></section>
+
+<section class="band-s" id="open-source" style="padding-top:0"><div class="wrap">
   <div class="oss cut rv">
     <div>
       <span class="sh">Open Source</span>
@@ -901,16 +1081,17 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
     </ul></div>
     <div class="col now rv"><h3><span class="dot">●</span>⟦Jetzt¦Now⟧</h3><ul>
       <li><b>⟦Signierte Installer¦Signed installers⟧</b><span>⟦keine Warnmeldung mehr bei der Installation¦no more warnings when installing⟧</span></li>
-      <li><b>⟦Pilot mit ersten Teams¦Pilot with first teams⟧</b><span>⟦Rückmeldungen aus dem echten Arbeitsalltag¦feedback from real everyday work⟧</span></li>
+      <li><b>⟦Schlüssel sicher im System verwahrt¦Keys kept safe by the system⟧</b><span>⟦im Schlüsselbund von Mac, Windows und Linux¦in the keychain of Mac, Windows and Linux⟧</span></li>
+      <li><b>⟦Pilot mit ersten Teams¦Pilot with first teams⟧</b><span>⟦Rückmeldungen aus dem echten Arbeitsalltag. <a href="#pilot">Mitmachen</a>¦feedback from real everyday work. <a href="#pilot">Join in</a>⟧</span></li>
     </ul></div>
     <div class="col next rv"><h3><span class="dot">→</span>⟦Als Nächstes¦Next⟧</h3><ul>
-      <li><b>⟦Schlüssel sicher im System verwahrt¦Keys kept safe by the system⟧</b><span>⟦im Schlüsselbund von Mac, Windows und Linux¦in the keychain of Mac, Windows and Linux⟧</span></li>
+      <li><b>⟦Erinnerung zur Pflege¦Maintenance reminders⟧</b><span>⟦Regeln bleiben aktuell, Rosetta meldet veraltete Stände¦rules stay current, Rosetta flags outdated versions⟧</span></li>
+      <li><b>⟦Teams und Rollen¦Teams and roles⟧</b><span>⟦mehrere Teams je Person, Rechte je Team, Einladungen¦several teams per person, rights per team, invitations⟧</span></li>
       <li><b>⟦Mehr Startpakete¦More starter packs⟧</b><span>⟦je Abteilung und Branche¦per department and industry⟧</span></li>
     </ul></div>
     <div class="col later rv"><h3><span class="dot">…</span>⟦Später¦Later⟧</h3><ul>
       <li><b>⟦Optionale Team-Cloud¦Optional team cloud⟧</b><span>⟦mit Hosting in der EU, der lokale Weg bleibt¦hosted in the EU, the local way stays⟧</span></li>
       <li><b>⟦Paket-Bibliothek¦Package library⟧</b><span>⟦fertige Standards von Partnern¦ready-made standards from partners⟧</span></li>
-      <li><b>⟦Erinnerung zur Pflege¦Maintenance reminders⟧</b><span>⟦wenn eine Regel lange nicht geprüft wurde¦when a rule has not been reviewed for a while⟧</span></li>
     </ul></div>
   </div>
   <p class="road-note">⟦Wünsche und Ideen? <a href="/*@@GITHUB@@*/issues">Schreibt uns auf GitHub</a>.¦Wishes and ideas? <a href="/*@@GITHUB@@*/issues">Tell us on GitHub</a>.⟧</p>
@@ -935,6 +1116,25 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
   </div>
 </div></section>
 
+<section class="band-s" id="pilot" style="padding-top:0"><div class="wrap">
+  <div class="pilot cut rv">
+    <div>
+      <span class="sh">Pilot</span>
+      <h2>⟦Rosetta im eigenen Unternehmen testen.¦Try Rosetta in your own company.⟧</h2>
+      <p>⟦Wir suchen erste Pilot-Teams. Gemeinsam richten wir drei bis fünf eurer Abläufe ein, ihr arbeitet einige Wochen damit und sagt uns ehrlich, was fehlt.¦We are looking for first pilot teams. Together we set up three to five of your workflows, you work with them for a few weeks, then tell us honestly what is missing.⟧</p>
+      <ol>
+        <li>⟦<b>Kurzes Gespräch.</b> Welche Aufgaben kosten euch heute die meisten Nachfragen?¦<b>A short call.</b> Which tasks cause the most questions today?⟧</li>
+        <li>⟦<b>Gemeinsam einrichten.</b> Drei bis fünf Abläufe mit euren Regeln und Vorlagen.¦<b>Set up together.</b> Three to five workflows with your rules, your templates.⟧</li>
+        <li>⟦<b>Im Alltag nutzen.</b> Eure Daten bleiben dabei auf euren Rechnern, wir sehen nichts davon.¦<b>Use it day to day.</b> Your data stays on your computers; we never see any of it.⟧</li>
+      </ol>
+    </div>
+    <div class="box">
+      <a class="btn-dl cut" href="/*@@PILOTMAIL@@*/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg><span>⟦Pilot anfragen¦Ask for a pilot⟧<small>⟦per E-Mail, Antwort persönlich¦by e-mail, answered in person⟧</small></span></a>
+      <small>⟦Ansprechperson: /*@@KONTAKTNAME@@*/, AI-Gambit¦Contact: /*@@KONTAKTNAME@@*/, AI-Gambit⟧<br><a href="/*@@PILOTMAIL@@*/">/*@@KONTAKT@@*/</a></small>
+    </div>
+  </div>
+</div></section>
+
 <section class="band-s cta" id="download" style="padding-top:0"><div class="wrap">
   <span class="cta-halo"><img class="cta-logo" src="/*@@BASE@@*/bilder/rosetta-logo.png" alt="⟦Rosetta-Logo¦Rosetta logo⟧" width="96" height="96"></span>
   <h2 style="margin:0 auto 10px">⟦Bereit? Probier es aus.¦Ready? Give it a try.⟧</h2>
@@ -942,6 +1142,7 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
   <div class="dl" data-dl>
     <div class="btns">
       <a class="btn-dl cut" href="/*@@RELEASES@@*/" data-main><svg aria-hidden="true"><use href="#dl"/></svg><span><span data-label>⟦Rosetta herunterladen¦Download Rosetta⟧</span><small data-meta>⟦Kostenlos, ohne Konto¦Free, no account⟧</small></span></a>
+      <a class="btn-sec cut" href="#pilot">⟦Im Unternehmen testen¦Try it in your company⟧</a>
     </div>
     <span class="other" data-other style="color:var(--soft)"></span>
     <span class="allfiles"><a href="/*@@RELEASES@@*/">⟦Alle Dateien, Release-Notizen und Prüfsummen auf GitHub¦All files, release notes and checksums on GitHub⟧</a></span>
@@ -1121,6 +1322,92 @@ header nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--gold)}
       nums.querySelectorAll("[data-count]").forEach(function(b){var to=+b.dataset.count,t0=performance.now();
         (function step(t){var k=Math.min(1,(t-t0)/1200);b.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step);})(t0);});
     },{threshold:.4});nio.observe(nums);
+  }
+
+  // second live demo: the quote test run from the app (rule stop, four-eyes check, proof)
+  var tabs=document.querySelector("[data-demotabs]");
+  if(tabs){
+    var tabBtns=tabs.querySelectorAll("[data-tab]"),tabPanes=document.querySelectorAll("[data-tabp]");
+    var pickTab=function(k,focus){
+      tabBtns.forEach(function(b){var on=b.dataset.tab===k;b.setAttribute("aria-selected",on?"true":"false");b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
+      tabPanes.forEach(function(p){p.hidden=p.dataset.tabp!==k;});
+    };
+    tabBtns.forEach(function(b,i){
+      b.addEventListener("click",function(){pickTab(b.dataset.tab);});
+      b.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();pickTab(tabBtns[(i+(e.key==="ArrowRight"?1:tabBtns.length-1))%tabBtns.length].dataset.tab,true);}});
+    });
+    pickTab("q");
+  }
+  var demo2=document.querySelector("[data-demo2]");
+  if(demo2){
+    var Q=function(s){return demo2.querySelector(s);},QA=function(s){return demo2.querySelectorAll(s);};
+    var EN=document.documentElement.lang==="en",p2=function(n){return(n<10?"0":"")+n;},n2=new Date();
+    var fmtD=function(d){return EN?d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()):p2(d.getDate())+"."+p2(d.getMonth()+1)+"."+d.getFullYear();};
+    var isDate=function(v){return /^\d{1,2}\.\d{1,2}\.\d{2,4}$|^\d{4}-\d{2}-\d{2}$/.test(v.trim());};
+    var qK=Q('[data-f="kunde"]'),qB=Q('[data-f="betrag"]'),qR=Q('[data-f="rabatt"]'),qD=Q('[data-f="bis"]');
+    var until=new Date(n2.getTime()+30*864e5);
+    var stop=Q("[data-stop]"),stopH=Q("[data-stop-h]"),stopT=Q("[data-stop-t]"),fix=Q("[data-fix]"),fixKind="";
+    var fb2=function(sel,msg,warn){var e=Q(sel);if(!e)return;e.textContent=msg;e.classList.toggle("warn",!!warn);};
+    var side=function(n){QA(".demo-side li").forEach(function(li){var k=+li.dataset.s;li.classList.toggle("act",k===n);li.classList.toggle("ok",k<n);});};
+    var pane=function(n,s){QA("[data-p]").forEach(function(p){p.classList.toggle("on",+p.dataset.p===n);});side(s);
+      var first=Q('[data-p="'+n+'"] input:not([disabled]), [data-p="'+n+'"] button');if(first&&n>0)first.focus({preventScroll:true});};
+    var fname=function(){return n2.getFullYear()+"-"+p2(n2.getMonth()+1)+"-"+p2(n2.getDate())+"_⟦Angebot¦Quote⟧_"+qK.value.trim();};
+    var shake=function(f){f.classList.remove("bad");void f.offsetWidth;f.classList.add("bad");f.focus();};
+    var hideStop=function(){stop.classList.remove("show","ok");fixKind="";};
+    var showStop=function(kind,rule,label){
+      fixKind=kind;stop.classList.remove("ok");stop.classList.add("show");
+      stopH.textContent="⚑ ⟦Rosetta hat angehalten, weil eine Regel verletzt ist. So geht das Angebot nicht raus.¦Rosetta has stopped because a rule is broken. The quote cannot go out like this.⟧";
+      stopT.textContent="⟦Regel im Standard „Angebote“: ¦Rule in the “Quotes” standard: ⟧"+rule;
+      fix.textContent=label;fix.hidden=false;side(2);fb2("[data-fb1]","");
+    };
+    var reset=function(){qK.value="⟦Muster GmbH¦Sample Ltd⟧";qB.value="6000";qR.value="15";qD.value=fmtD(until);[qK,qB,qR,qD].forEach(function(f){f.classList.remove("bad");});hideStop();fb2("[data-fb1]","");fb2("[data-fb3]","");};
+    [qK,qB,qR,qD].forEach(function(f){f.addEventListener("input",function(){f.classList.remove("bad");if(stop.classList.contains("show")&&!stop.classList.contains("ok")){hideStop();side(1);}});});
+    fix.addEventListener("click",function(){
+      if(fixKind==="rabatt")qR.value="10";else if(fixKind==="bis")qD.value=fmtD(until);
+      stop.classList.add("ok");fix.hidden=true;fixKind="";
+      stopH.textContent="✓ ⟦Regel eingehalten.¦Rule met.⟧";stopT.textContent="⟦Jetzt geht es weiter: noch einmal auf „Los geht's“.¦Now it can go on: click “Let's go” once more.⟧";
+      Q("[data-check]").focus({preventScroll:true});
+    });
+    Q("[data-check]").addEventListener("click",function(){
+      if(!qK.value.trim()){shake(qK);fb2("[data-fb1]","⟦Pflichtfeld: Bitte einen Kunden eintragen.¦Required: please enter a client.⟧",true);return;}
+      var b=parseFloat(qB.value),r=parseFloat(qR.value);
+      if(!(b>0)){shake(qB);fb2("[data-fb1]","⟦Pflichtfeld: Bitte einen Betrag eintragen.¦Required: please enter an amount.⟧",true);return;}
+      if(!(r>=0)){shake(qR);fb2("[data-fb1]","⟦Pflichtfeld: Bitte den Rabatt eintragen, auch wenn er 0 ist.¦Required: please enter the discount, even if it is 0.⟧",true);return;}
+      if(r>10){shake(qR);showStop("rabatt","⟦Rabatte über 10 % nur nach Rücksprache mit der Leitung.¦Discounts over 10% only after consulting management.⟧","⟦Rabatt auf 10 % setzen¦Set the discount to 10%⟧");return;}
+      if(!isDate(qD.value)){shake(qD);showStop("bis","⟦Jedes Angebot hat ein Gültigkeitsdatum.¦Every quote has a validity date.⟧","⟦Datum eintragen¦Enter a date⟧");return;}
+      hideStop();fb2("[data-fb1]","");Q("[data-name]").textContent=fname();pane(2,3);
+    });
+    QA("[data-go]").forEach(function(b){b.addEventListener("click",function(){var n=+b.dataset.go;pane(n,n===3?4:n);});});
+    var four=Q("[data-c]"),fin2=Q("[data-finish]");
+    four.addEventListener("change",function(){four.parentNode.classList.toggle("done",four.checked);fin2.setAttribute("aria-disabled",four.checked?"false":"true");fb2("[data-fb3]",four.checked?"⟦Alles bestätigt. Jetzt abschließen.¦All confirmed. Finish now.⟧":"");});
+    var sha2=function(t){
+      if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return [].map.call(new Uint8Array(b),function(x){return(x<16?"0":"")+x.toString(16);}).join("");});
+      var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return Promise.resolve(h.toString(16)+"0000000000000000");
+    };
+    var past2=new Date(n2.getTime()-3*864e5),hq="";
+    Q("[data-t0]").textContent=p2(past2.getDate())+"."+p2(past2.getMonth()+1)+". 10:40";
+    sha2("⟦freigegeben¦approved⟧|quote|"+past2.toISOString().slice(0,10)).then(function(h){hq=h;Q("[data-h0]").textContent=h.slice(0,12)+"…";});
+    fin2.addEventListener("click",function(){
+      if(!four.checked){fb2("[data-fb3]","⟦Die Pflicht-Regel lässt sich nicht überspringen: Erst prüft eine zweite Person.¦The mandatory rule cannot be skipped: a second person checks first.⟧",true);
+        var ul=four.closest(".checks");if(ul.animate&&!reduce)ul.animate([{transform:"translateX(0)"},{transform:"translateX(-5px)"},{transform:"translateX(5px)"},{transform:"translateX(0)"}],{duration:300});return;}
+      pane(4,5);QA(".demo-side li").forEach(function(li){li.classList.remove("act");li.classList.add("ok");});
+      var st=Q("[data-stamp]");st.classList.remove("show");void st.offsetWidth;setTimeout(function(){st.classList.add("show");},60);
+      var d=new Date(),text="⟦Lauf „Angebot erstellen und versenden“: 3 von 3 Schritten erledigt, 3 Regeln bestätigt, davon 2 von Rosetta geprüft.¦Run “Create and send a quote”: 3 of 3 steps done, 3 rules confirmed, 2 of them checked by Rosetta.⟧";
+      sha2(hq+"|"+text+"|"+d.toISOString()).then(function(h){
+        var row=document.createElement("div");row.className="new";
+        var t=document.createElement("span");t.textContent="⟦heute ¦today ⟧"+p2(d.getHours())+":"+p2(d.getMinutes());
+        var x=document.createElement("span");x.textContent=text+" ";var l=document.createElement("span");l.className="link";l.textContent="↳ ⟦verkettet mit ¦chained to ⟧"+hq.slice(0,8);x.appendChild(l);
+        var c=document.createElement("code");c.textContent=h.slice(0,12)+"…";
+        row.appendChild(t);row.appendChild(x);row.appendChild(c);Q("[data-log]").appendChild(row);hq=h;
+      });
+    });
+    Q("[data-again]").addEventListener("click",function(){four.checked=false;four.parentNode.classList.remove("done");fin2.setAttribute("aria-disabled","true");reset();pane(1,1);});
+    var q2=Q("[data-q]"),hit2=Q("[data-hit]"),task2="⟦Angebot schreiben¦Write a quote⟧",started2=false;
+    var start2=function(){if(started2)return;started2=true;
+      if(reduce){q2.textContent=task2;hit2.classList.add("show");return;}
+      var i=0,iv=setInterval(function(){q2.textContent=task2.slice(0,++i);if(i>=task2.length){clearInterval(iv);setTimeout(function(){hit2.classList.add("show");},250);}},85);};
+    reset();pane(0,0);
+    if("IntersectionObserver" in window){var dio2=new IntersectionObserver(function(es){if(es[0].isIntersecting){start2();dio2.disconnect();}},{threshold:.35});dio2.observe(demo2);}else start2();
   }
 
   // live demo: the sample workflow "Datei nach Standard ablegen", step by step

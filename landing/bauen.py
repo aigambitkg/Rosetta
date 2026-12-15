@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import sys
+import urllib.parse
 import urllib.request
 
 REPO = os.path.dirname(os.path.abspath(os.path.dirname(os.path.abspath(__file__))))
@@ -22,7 +23,7 @@ RELEASES = GITHUB + "/releases/latest"
 ORG_URL = "https://ai-gambit.com"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from inhalt import FAQ, LLMS, VIDEO  # noqa: E402
+from inhalt import DSBPDF, FAQ, KONTAKT, LLMS, VIDEO  # noqa: E402
 
 META = {
     "de": {"TITLE": "Rosetta | Open-Source-Arbeitsplatz mit eingebautem Standard", "LOCALE": "de_DE",
@@ -45,7 +46,7 @@ FEATURES = {
            "Deutsch und Englisch"],
     "en": ["Guided no-code workflows", "Mandatory rules per tool", "Templates with fields",
            "Team standard via shared folder, digitally signed", "“Your first week” path for new employees",
-           "Tamper-evident approval log with PDF and CSV export", "Management overview",
+           "Traceable, signed approval log with PDF and CSV export", "Management overview",
            "Compliance packs for GDPR and the EU AI Act with coverage view and AI register",
            "One-click updates after consent", "Optional confirmation via company account (SSO)",
            "Optional AI: local or Claude after approval, with pseudonymisation", "MCP server for AI assistants",
@@ -238,6 +239,10 @@ def main():
     for name in VIDEO["datei"].values():
         for ext in (".mp4", ".jpg"):
             copies.append((f"landing/video/{name}{ext}", f"video/{name}{ext}"))
+    # Info für Datenschutzbeauftragte (PDF, Deutsch und Englisch), selbst gehostet (Quelle: landing/dokumente/)
+    os.makedirs(os.path.join(OUT, "dokumente"))
+    for name in DSBPDF.values():
+        copies.append((f"landing/dokumente/{name}", f"dokumente/{name}"))
     for src, dst in copies:
         shutil.copy2(os.path.join(REPO, src), os.path.join(OUT, dst))
     site = (os.environ.get("ROSETTA_SITE") or (os.environ.get("URL", "") if os.environ.get("NETLIFY") else "")).rstrip("/")
@@ -252,7 +257,7 @@ def main():
                     print("noch nicht im Release:", v)
                     urls[k] = ""
     common = {"SCHRIFT": fonts, "VERSION": ver, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"],
-              "GITHUB": GITHUB, "RELEASES": RELEASES}
+              "GITHUB": GITHUB, "RELEASES": RELEASES, "KONTAKT": KONTAKT["mail"], "KONTAKTNAME": KONTAKT["name"]}
     langs = {
         "de": {"BASE": "", "OTHER": "en/", "OTHERCODE": "en", "OTHERNAME": "EN",
                "IMPRESSUM": os.environ.get("ROSETTA_IMPRESSUM", "#impressum"),
@@ -270,6 +275,9 @@ def main():
             return u if (not u or remote) else vals["BASE"] + u
         extra = {**meta, "SELFURL": self_url, "WINURL": local(urls["WIN"]), "MACURL": local(urls["MAC"]),
                  "LINUXURL": local(urls["LINUX"]), "FAQ": faq_html(code), "LANG": code,
+                 "DSBPDF": DSBPDF[code],
+                 "PILOTMAIL": "mailto:" + KONTAKT["mail"] + "?subject="
+                              + urllib.parse.quote(KONTAKT["betreff"][0 if code == "de" else 1]),
                  "KAPITEL": kapitel_html(code), "VIDEOTEXT": videotext_html(code), "VIDEODATEI": VIDEO["datei"][code],
                  "VIDEODAUER": mmss(VIDEO["dauer"][code]), "VIDEOMB": video_mb(code),
                  "JSONLD": json_ld(code, site, ver, [urls["WIN"], urls["MAC"], urls["LINUX"]] if remote else []),
