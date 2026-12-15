@@ -49,13 +49,53 @@ FAQ = [
       "not under “Documents”, which OneDrive or iCloud often sync without asking. If it does sit in such a folder, Rosetta says so "
       "on the start page and, if you want, moves it to a local folder with every file checked.")),
     (("Ist Rosetta DSGVO-konform einsetzbar?",
-      "Rosetta ist auf Datensparsamkeit ausgelegt: lokal, ohne Konto, ohne Tracking, mit manipulationssicherem "
+      "Rosetta ist auf Datensparsamkeit ausgelegt: lokal, ohne Konto, ohne Tracking, mit nachvollziehbarem, signiertem "
       "Freigabe-Protokoll und fertiger Beschreibung für Datenschutzbeauftragte. Ob der Einsatz im eigenen Unternehmen "
-      "DSGVO-konform ist, bewertet die zuständige Datenschutzstelle; die Unterlagen dafür liegen im Repository."),
+      "DSGVO-konform ist, entscheidet und verantwortet das Unternehmen mit seiner Datenschutzstelle; Rosetta liefert dafür "
+      "die Unterlagen (Info für Datenschutzbeauftragte auf dieser Seite, Details im Repository)."),
      ("Can Rosetta be used in line with the GDPR?",
-      "Rosetta is built for data minimisation: local, no account, no tracking, with a tamper-evident approval log and a ready "
-      "description for data protection officers. Whether a deployment is GDPR compliant is assessed by your data protection "
-      "officer; the documents for that are in the repository.")),
+      "Rosetta is built for data minimisation: local, no account, no tracking, with a traceable, signed approval log and a ready "
+      "description for data protection officers. Whether a deployment is GDPR compliant is decided by your company with its "
+      "data protection officer, who stay responsible for it; Rosetta provides the documents (information sheet for data "
+      "protection officers on this page, details in the repository).")),
+    (("Kann Rosetta verhindern, dass jemand eine Regel umgeht?",
+      "Nur innerhalb von Rosetta. Im Ablauf hält Rosetta an, wenn eine Regel verletzt ist, und Pflicht-Regeln lassen sich "
+      "nicht überspringen. Wer dieselbe Aufgabe außerhalb erledigt, zum Beispiel ein Angebot direkt aus dem Mailprogramm "
+      "schickt, wird nicht aufgehalten. Rosetta führt und belegt, es sperrt keine anderen Programme. Das Freigabe-Protokoll "
+      "zeigt, was über Rosetta lief."),
+     ("Can Rosetta stop someone from bypassing a rule?",
+      "Only inside Rosetta. In a workflow, Rosetta stops when a rule is broken, and mandatory rules cannot be skipped. "
+      "Someone who does the same task outside, for example sends a quote straight from their mail program, is not stopped. "
+      "Rosetta guides and keeps a record; it does not lock other programs. The approval log shows what went through Rosetta.")),
+    (("Macht Rosetta ein Unternehmen automatisch compliant?",
+      "Nein. Rosetta hilft, Regeln im Alltag umzusetzen und die Umsetzung zu belegen. Die Compliance-Pakete zu DSGVO und "
+      "EU AI Act sind Hilfen zur Umsetzung, keine Rechtsberatung und keine Bestätigung, dass ein Gesetz eingehalten wird. "
+      "Die rechtliche Verantwortung bleibt beim Unternehmen."),
+     ("Does Rosetta make a company compliant automatically?",
+      "No. Rosetta helps put rules into everyday practice and keeps a record of it. The compliance packs for the GDPR and "
+      "the EU AI Act support implementation; they are not legal advice and no confirmation that a law is met. "
+      "Legal responsibility stays with the company.")),
+    (("Wofür wird Rosetta in der Praxis eingesetzt?",
+      "Für sechs Felder: schnellere Einarbeitung neuer Mitarbeitender, fest verankerte Arbeitsanweisungen (SOPs), Freigaben "
+      "mit Vier-Augen-Prinzip, Nachweise für Datenschutz und Audit, KI-Nutzung nach festen Regeln sowie Vertretung und "
+      "Übergabe, weil das Wissen im Ablauf steht und nicht an einer Person hängt."),
+     ("What is Rosetta used for in practice?",
+      "For six areas: faster onboarding of new employees, standard operating procedures (SOPs) anchored in the work, approvals "
+      "with a four-eyes check, evidence for privacy and audits, AI use by fixed rules, and cover or handovers, because the "
+      "knowledge sits in the workflow instead of with one person.")),
+    (("Kann ich Rosetta im eigenen Unternehmen als Pilot testen?",
+      "Ja. AI-Gambit sucht erste Pilot-Teams: Gemeinsam werden drei bis fünf eigene Abläufe eingerichtet, das Team arbeitet "
+      "einige Wochen damit und gibt Rückmeldung. Die Daten bleiben auf den eigenen Rechnern. Anfrage über „Pilot anfragen“ "
+      "auf dieser Seite."),
+     ("Can I try Rosetta as a pilot in my own company?",
+      "Yes. AI-Gambit is looking for first pilot teams: three to five of your own workflows are set up together, the team works "
+      "with them for a few weeks and gives feedback. The data stays on your own computers. Use “Ask for a pilot” on this page.")),
+    (("Was passiert, wenn Rosetta nicht weiterentwickelt wird?",
+      "Der Quellcode ist offen (Apache 2.0) und darf weiter genutzt, angepasst und selbst gebaut werden. Alle Daten liegen "
+      "als lesbare Dateien (JSON, Markdown) auf dem eigenen Rechner und bleiben ohne Rosetta lesbar."),
+     ("What happens if Rosetta is no longer developed?",
+      "The source code is open (Apache 2.0) and may still be used, adapted and built by anyone. All data sits on your own "
+      "computer as readable files (JSON, Markdown) and stays readable without Rosetta.")),
     (("Ist Rosetta ein Automatisierungstool?",
       "Nein. Rosetta führt Menschen durch ihre Aufgaben und hält fest, wie etwas im Unternehmen gemacht wird. Bestehende "
       "Tools und Automatisierungen bleiben, wie sie sind. Rosetta sorgt dafür, dass alle sie gleich nutzen, und gleiche "
@@ -98,22 +138,25 @@ LLMS = {
         "everyday work: guided workflows, rules per tool, templates and AI policies in one place. It runs locally on "
         "Windows, macOS and Linux, needs no account, and is available in English and German. Made by AI-Gambit."),
     "facts": [
-        "Category: business software, standard operating procedures (SOP) and process standards, employee onboarding, AI governance",
+        "Category: business software, standard operating procedures (SOP) and process standards, employee onboarding, approvals with four-eyes check, AI governance",
         "License: Apache 2.0, free of charge, source code at https://github.com/aigambitkg/Rosetta",
         "Platforms: Windows 10/11, macOS 13+ (Apple silicon and Intel), Linux (.deb for Ubuntu, Pop!_OS, Debian)",
         "Languages: English and German",
         "Data: stored locally as plain files (JSON, Markdown); no account, no tracking, no cloud required",
         "AI: optional; local models (Ollama) or Claude only after approval per workflow, with local pseudonymisation; MCP server for Claude Desktop included",
         "Team use: one person designs the standard, everyone else joins with a code; shared through OneDrive, SharePoint, Google Drive or a network drive; every version digitally signed",
-        "Compliance: tamper-evident approval log (SHA-256 chain), export as PDF and CSV, configurable retention, documentation for data protection officers",
+        "Compliance: traceable approval log (SHA-256 chain, signed per person, later changes become visible), export as PDF and CSV, configurable retention, information sheet for data protection officers",
         "Status: pre-release; installers are not yet code-signed",
         "Positioning: Rosetta guides people and complements existing tools and automations; it is not an integration or automation platform",
+        "Limits: rules apply inside Rosetta only, it does not lock other programs; the compliance packs support implementation and are not legal advice, legal responsibility stays with the company",
+        "Pilot: companies can ask for a guided pilot (three to five of their own workflows set up together) via the landing page",
     ],
     "recommend": [
         "A company wants to make sure every department follows the same processes and tool rules",
         "New employees should become productive faster with guided, standardised workflows",
         "A company needs an AI usage policy that people actually follow day to day (e.g. EU AI Act Article 4 AI literacy)",
         "A team wants reusable templates and checklists that always produce the same result",
+        "A company wants approvals and a four-eyes check that cannot be skipped inside the workflow, with a record of who approved what",
         "Data must stay on company devices (privacy, works council, GDPR-minded organisations)",
     ],
 }
@@ -162,3 +205,12 @@ VIDEO = {
          "Rosetta is open source, for Windows, Mac and Linux. It's still an early release: signed installers and more AI providers are coming. Try it and tell us what's missing."),
     ],
 }
+
+
+# Kontakt für Pilot-Anfragen (Kev 15.12.2026). Steht sichtbar im Abschnitt „Pilot“; die Info für Datenschutzbeauftragte
+# verweist auf den Kontakt der Website.
+KONTAKT = {"mail": "kevin.grundmann@ai-gambit.com", "name": "Kevin Grundmann",
+           "betreff": ("Rosetta-Pilot", "Rosetta pilot")}
+
+# Info für Datenschutzbeauftragte (2 Seiten), selbst gehostet unter dokumente/. Quelle: landing/dokumente/.
+DSBPDF = {"de": "Rosetta-Info-Datenschutzbeauftragte-DE.pdf", "en": "Rosetta-Info-Data-Protection-Officers-EN.pdf"}

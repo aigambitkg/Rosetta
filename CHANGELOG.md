@@ -8,6 +8,39 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Landingpage geschärft nach externer Analyse (15.12.2026, Risiko klein)
+- **Wortlaut:** Das Freigabe-Protokoll heißt auf der Landingpage jetzt wie im README „nachvollziehbar“ statt
+  „manipulationssicher“ (EN „traceable“ statt „tamper-evident“), mit dem Zusatz „nachträgliche Änderungen fallen auf“.
+- **Neue Live-Demo „Angebot über 6.000 €“** als erste Demo: derselbe Lauf wie der Probelauf in der App. Rosetta hält bei
+  15 % Rabatt an, bietet die Ein-Klick-Korrektur, verlangt die Vier-Augen-Prüfung und zeigt den Nachweis. Die Demo
+  „Datei nach Standard ablegen“ bleibt als zweiter Reiter.
+- **Neuer Abschnitt „Einsatzfelder“:** Einarbeitung, fest verankerte Arbeitsanweisungen (SOPs), Freigaben mit
+  Vier-Augen-Prinzip, Nachweis für Datenschutz und Audit, KI nach euren Regeln, Vertretung und Übergabe.
+- **Nutzen in drei Säulen** geordnet (Gleiche Abläufe für alle, Nachweis nebenbei, KI nach euren Regeln), dazu „Im
+  Betrieb“. Keine Kachel ist neu, keine entfällt.
+- **Neuer Abschnitt „Was Rosetta nicht ist“:** rechtliche Verantwortung bleibt beim Unternehmen; Regeln greifen nur in
+  Rosetta, andere Programme werden nicht gesperrt; Protokoll nachvollziehbar, nicht fälschungssicher; kein
+  Automatisierungswerkzeug; Vorabversion; Unabhängigkeit durch offenen Quellcode und lesbare Dateien. Dieselben Grenzen
+  stehen jetzt im README.
+- **Pilot-Einstieg:** Abschnitt „Rosetta im eigenen Unternehmen testen“ mit E-Mail-Knopf und Ansprechperson, verlinkt
+  aus Kopf, Demo, Roadmap und Abschluss.
+- **Unterlagen sichtbar:** Die Info für Datenschutzbeauftragte (PDF, DE und EN) liegt jetzt unter `landing/dokumente/`
+  und ist auf der Seite verlinkt, zusammen mit Sicherheitsdokument, Prüfsummen und der neuen `SECURITY.md`
+  (Meldeweg für Schwachstellen).
+- **Roadmap** in der Reihenfolge vom 07.12.2026 wie im README: Schlüsselbund unter „Jetzt“, Erinnerung zur Pflege und
+  Teams und Rollen unter „Als Nächstes“.
+- Unterzeile im Kopf beginnt mit „Damit jeder im Team weiß, wie die Arbeit bei euch richtig gemacht wird.“ Fünf neue
+  Fragen in der FAQ (auch in den strukturierten Daten und `llms.txt`).
+- Im Browser geprüft, Deutsch und Englisch, breit und schmal: 20 Punkte je Sprache, unter anderem Regel-Stopp,
+  Pflicht-Regel nicht überspringbar, Nachweis verkettet, alte Demo unverändert, PDF abrufbar, keine Konsolenfehler.
+- Info für Datenschutzbeauftragte geprüft: Die Grenze „Regeln greifen nur in Rosetta“ fehlt dort noch; Ergänzung
+  folgt mit der nächsten Fassung. Keine Änderung an der App.
+
+*EN: Landing page sharpened after an external review: "traceable" instead of "tamper-evident"; new first live demo
+"Quote over €6,000" (rule stop, four-eyes check, proof); new sections "Where it helps" and "What Rosetta is not";
+benefits grouped into three pillars; pilot entry with contact; data protection information sheet, checksums and new
+SECURITY.md linked; roadmap order as in the README. No change to the app.*
+
 ### README auf den aktuellen Stand (07.12.2026, Risiko klein)
 - Freigabe-Protokoll heißt jetzt „nachvollziehbar“ statt „manipulationssicher“ (EN „traceable“ statt „tamper-evident“),
   wie auf der Landingpage.
