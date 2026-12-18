@@ -8,6 +8,26 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Textfelder wachsen mit dem Inhalt (19.12.2026, Risiko klein)
+- **Mehrzeilige Textfelder passen ihre Höhe an den Text an** (Kevs Wunsch nach dem Test vom 18.12.2026): Ein Feld
+  startet klein wie bisher. Sobald man hineinklickt oder schreibt, wird es so hoch wie sein Inhalt, sodass der ganze
+  Text auf einen Blick lesbar ist. Gilt für alle mehrzeiligen Felder der Oberfläche, zum Beispiel „Punkte zum Abhaken“
+  und „Text“ im Ablauf-Editor, Vorlagentext, Notizen, Standards und die Eingabe im Assistenten, auf Mac, Windows und
+  Linux gleich (eine gemeinsame Web-Oberfläche, kein Host geändert).
+- **Höchstgrenze:** 60 % der Fensterhöhe, darüber rollt der Text im Feld (Eingabe im Assistenten: 35 %). Die Seite
+  springt beim Schreiben nicht. Wer ein Feld selbst am Griff größer oder kleiner zieht, behält seine Höhe. Ein
+  geleertes Feld geht auf die Starthöhe zurück.
+- Technik: neuer Teil `web/quellen/textfeld.js` (ein Zuhörer für alle Textfelder, auch später erzeugte); keine
+  Änderung an Daten, Dateiformaten oder Datenflüssen, die Info für Datenschutzbeauftragte bleibt gültig.
+- Geprüft: neue Prüfungen `tests/textfeld.test.js` (Deutsch und Englisch, kurzer und sehr langer Text, Rollposition,
+  selbst gezogene Höhe, weitere Felder); alle 95 Browser-Prüfungen grün.
+- PACE: P = mit dem nächsten Release; A = `textfeld.js` aus `build.py` nehmen, Felder verhalten sich wie zuvor;
+  C = Vorversion; E = nicht nötig (keine Daten betroffen).
+
+*EN: Multi-line text fields now grow with their content: they start small and, once you click into them or type,
+become as tall as the text (up to 60 % of the window height, then they scroll). Applies to all multi-line fields on
+all platforms; a manually resized field keeps its height. No change to data or data flows.*
+
 ### Wortlaut-Lücken geschlossen: Info für Datenschutzbeauftragte und Pilot-Text (18.12.2026, Risiko klein)
 - **Info für Datenschutzbeauftragte, Fassung 4 (PDF, DE und EN):** Abschnitt 8 „Bekannte Grenzen“ nennt jetzt als
   ersten Punkt „Regeln greifen nur in Rosetta“: Wer eine Aufgabe außerhalb erledigt, wird nicht aufgehalten; Rosetta
