@@ -8,6 +8,41 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### KI- und Tool-Inventar mit Landkarte (18.12.2026, Risiko mittel)
+- **Steckbrief je Tool:** Im Tool-Fenster gibt es den aufklappbaren Abschnitt „Steckbrief für das Inventar“: Art (Tool,
+  KI-System, Tool mit KI-Funktion), Anbieter und Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung,
+  KI-Risikoklasse, Status und nächste Prüfung. Alles freiwillig. Der Steckbrief ist ein Zusatz in der Tool-Datei
+  (`steckbrief`), kein neues Dateiformat; ältere Versionen lesen die Datei weiter.
+- **Neuer Bereich „Inventar“** (unter „Mehr“, außerdem erreichbar aus Standards, Abdeckung und KI-Register) mit
+  **Landkarte** wie ein Organigramm: oben das Team, darunter die Bereiche, darunter die Tools, an jedem Tool seine
+  KI-Funktion. Vier Ansichten: Nutzung, Regeln, Risiko, Lücken. Kachelgröße zeigt die Nutzung, der Rand den
+  Schutzbedarf. Dazu eine Liste und der Export als Tabelle (CSV), z. B. als Tool-Liste für ISO 27001 (5.9) oder als
+  Übersicht der Verträge zur Auftragsverarbeitung.
+- **Zuordnung direkt in der Landkarte:** Klick auf den Namen ganz oben ändert ihn (Vorgabe „Mein Arbeitsplatz“ oder der
+  Team-Name). An jedem Tool steht „Bereich zuordnen“ mit Auswahl der vorhandenen Bereiche und Feld für einen neuen;
+  Bereiche lassen sich umbenennen. Ohne Zuordnung erklärt ein Hinweis den ersten Schritt.
+- **Lücken**, die Rosetta zeigt: hoher Schutzbedarf ohne Regel, personenbezogene Daten ohne Vertrag zur
+  Auftragsverarbeitung, KI ohne Risikoklasse, keine verantwortliche Person, nächste Prüfung überfällig.
+- **Zahlen lokal und ohne Tracking:** Regeln und Pflicht-Regeln je Tool, Abläufe je Tool, Läufe der letzten 90 Tage aus
+  dem Freigabe-Protokoll. **Team-Zahlen** gibt es nur zusammengefasst und erst, wenn mindestens 5 Personen beitragen;
+  Zahlen je Person gibt es nicht.
+- **KI-Register liest die Steckbriefe:** Tools der Art „KI-System“ oder „Tool mit KI-Funktion“ stehen im KI-Register.
+  Ältere Einträge aus dem Ablauf „KI-System ins KI-Register aufnehmen“ bleiben lesbar und lassen sich mit einem Klick
+  in einen Steckbrief übernehmen; die Notiz bleibt erhalten.
+- **KI nur als Vorschlag:** Das MCP-Werkzeug `tool_vorschlagen` kann einen Steckbrief mitgeben, `tools_auflisten`
+  nennt ihn. Eingestuft und übernommen wird von Menschen.
+- **Schalter** unter Speichern und Einstellungen > „Inventar und Landkarte“: aus = Bereich verschwindet, das
+  KI-Register zeigt wieder nur die Notizen, Steckbriefe bleiben gespeichert.
+- Änderungen am Steckbrief stehen im Freigabe-Protokoll (`steckbrief-geaendert`, `register-uebernommen`), ohne Freitext.
+- **Nicht enthalten:** Team-Rollen und Arbeitsbereiche, lebende Regeln (Regel-Monitor), KI-Register als PDF,
+  Vorbefüllung des Verzeichnisses von Verarbeitungstätigkeiten.
+- Tests: 10 neue Browser-Prüfungen (`tests/inventar.test.js`), 3 neue MCP-Prüfungen.
+- *EN: AI and tool inventory with a map. Each tool gets an optional profile (type, provider, storage location, areas,
+  types of data, protection need, data processing agreement, AI risk class, status, next review). New “Inventory” area
+  with an org-chart style map (usage, rules, risk, gaps), a list and CSV export. The AI register now reads the
+  profiles; older register notes stay readable and can be taken over with one click. Counts are local; team numbers
+  only as a sum and only from 5 contributing people. Can be switched off in the settings.*
+
 ### Wortlaut-Lücken geschlossen: Info für Datenschutzbeauftragte und Pilot-Text (18.12.2026, Risiko klein)
 - **Info für Datenschutzbeauftragte, Fassung 4 (PDF, DE und EN):** Abschnitt 8 „Bekannte Grenzen“ nennt jetzt als
   ersten Punkt „Regeln greifen nur in Rosetta“: Wer eine Aufgabe außerhalb erledigt, wird nicht aufgehalten; Rosetta
