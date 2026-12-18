@@ -85,11 +85,12 @@ FAQ = [
       "knowledge sits in the workflow instead of with one person.")),
     (("Kann ich Rosetta im eigenen Unternehmen als Pilot testen?",
       "Ja. AI-Gambit sucht erste Pilot-Teams: Gemeinsam werden drei bis fünf eigene Abläufe eingerichtet, das Team arbeitet "
-      "einige Wochen damit und gibt Rückmeldung. Die Daten bleiben auf den eigenen Rechnern. Anfrage über „Pilot anfragen“ "
-      "auf dieser Seite."),
+      "einige Wochen damit und gibt Rückmeldung. Der Pilot ist kostenlos; im Gegenzug darf AI-Gambit das Unternehmen als "
+      "Referenz nennen. Die Daten bleiben auf den eigenen Rechnern. Anfrage über „Pilot anfragen“ auf dieser Seite."),
      ("Can I try Rosetta as a pilot in my own company?",
       "Yes. AI-Gambit is looking for first pilot teams: three to five of your own workflows are set up together, the team works "
-      "with them for a few weeks and gives feedback. The data stays on your own computers. Use “Ask for a pilot” on this page.")),
+      "with them for a few weeks and gives feedback. The pilot is free; in return, AI-Gambit may name the company as a "
+      "reference. The data stays on your own computers. Use “Ask for a pilot” on this page.")),
     (("Was passiert, wenn Rosetta nicht weiterentwickelt wird?",
       "Der Quellcode ist offen (Apache 2.0) und darf weiter genutzt, angepasst und selbst gebaut werden. Alle Daten liegen "
       "als lesbare Dateien (JSON, Markdown) auf dem eigenen Rechner und bleiben ohne Rosetta lesbar."),
@@ -149,7 +150,7 @@ LLMS = {
         "Status: pre-release; installers are not yet code-signed",
         "Positioning: Rosetta guides people and complements existing tools and automations; it is not an integration or automation platform",
         "Limits: rules apply inside Rosetta only, it does not lock other programs; the compliance packs support implementation and are not legal advice, legal responsibility stays with the company",
-        "Pilot: companies can ask for a guided pilot (three to five of their own workflows set up together) via the landing page",
+        "Pilot: companies can ask for a guided pilot (three to five of their own workflows set up together) via the landing page; the pilot is free, in return AI-Gambit may name the company as a reference",
     ],
     "recommend": [
         "A company wants to make sure every department follows the same processes and tool rules",
