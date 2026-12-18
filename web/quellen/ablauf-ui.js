@@ -105,11 +105,54 @@ function actionRuleBlock(a){
 }
 /* the rule a message refers to: the person's own words, shown as written (not translated) */
 const ruleRefHtml=text=>` <small class="rule-src">Regel: <span data-no-i18n>${esc(text)}</span></small>`;
+/* ---------- Lebende Regeln im Lauf ----------
+   Rot: Ist das Frische-Siegel des Team-Standards abgelaufen und hängen an diesem Ablauf Pflicht-Regeln aus dem Team,
+   startet er erst nach einem Notfall-Weiter mit Grund. Der Grund ist eine feste Auswahl (kein freier Text), damit auch
+   hier keine Inhalte ins Freigabe-Protokoll gelangen. */
+const EMERGENCY_REASONS=[["frist",["Eine Frist läuft, die Arbeit kann nicht warten","A deadline is running, the work cannot wait"]],["kunde",["Eine Kundin oder ein Kunde wartet","A customer is waiting"]],["leitung",["Die Leitung hat zugestimmt","Management has agreed"]],["ordner",["Der geteilte Ordner ist gestört und gemeldet","The shared folder is disrupted and reported"]]];
+function runSealBlock(){
+  if(!run||run.dry||run.probe||run.emergency||typeof teamFresh!=="function"||!LIVE_SWITCH.sperre)return null;
+  const fr=teamFresh();if(fr.state!=="gelb")return null;
+  return flowRules(state,run.flow,true).some(r=>r.team)?fr:null;
+}
+function sealStopHtml(){
+  const fr=run&&run.sealStop;if(!fr)return "";
+  return `<div class="seal-stop" role="alert"><b data-no-i18n>${esc(L("Halt: Dein Team-Standard ist nicht mehr als aktuell bestätigt","Stop: your team standard is no longer confirmed as current"))}</b>
+    <span data-no-i18n>${esc(L(`Für diesen Ablauf gelten Pflicht-Regeln aus dem Team. Deine Kopie wurde seit ${fr.days} Tagen nicht bestätigt, die Regeln könnten überholt sein. Prüfe zuerst, ob der geteilte Ordner synchronisiert.`,`Mandatory team rules apply to this workflow. Your copy has not been confirmed for ${fr.days} days, so the rules may be outdated. First check whether the shared folder is syncing.`))}</span>
+    <label class="f" data-no-i18n>${esc(L("Notfall-Weiter: Warum muss es jetzt sein?","Emergency continue: why does it have to be now?"))}<select class="field" id="sealWhy"><option value="">${esc(L("Bitte wählen","Please choose"))}</option>${EMERGENCY_REASONS.map(([k,t])=>`<option value="${k}">${esc(t[isEn()?1:0])}</option>`).join("")}</select></label>
+    <button class="btn" type="button" id="sealGo">${esc(L("Notfall-Weiter: trotzdem starten","Emergency continue: start anyway"))}</button>
+    <small data-no-i18n>${esc(L("Das Notfall-Weiter steht mit dem gewählten Grund in deinem Freigabe-Protokoll.","The emergency continue is noted with the chosen reason in your approval log."))}</small></div>`;
+}
+function sealGo(){
+  const k=$("#sealWhy")&&$("#sealWhy").value,r=EMERGENCY_REASONS.find(x=>x[0]===k);if(!r){toast(L("Bitte einen Grund wählen.","Please choose a reason."));return;}
+  const fr=run.sealStop;run.emergency=k;run.sealStop=null;
+  audit("notfall-weiter",run.flow.title,L(`Team-Standard seit ${fr.days} Tagen nicht bestätigt (Version ${teamCache?teamCache.version:"?"}). Grund: ${r[1][0]}.`,`Team standard not confirmed for ${fr.days} days (version ${teamCache?teamCache.version:"?"}). Reason: ${r[1][1]}.`),{ablauf:run.flow.id,grund:k,tage:fr.days,teamversion:teamCache?teamCache.version:0});
+  startRun();
+}
+/* which state of the rules a run stands on: the stamp of all mandatory rules plus the version of every standard involved */
+const runRuleStampNow=()=>ruleStamp(runRuleItems().map(it=>({text:it.text,check:it.check||null})));
+function runRuleVersions(){const seen=new Set(),out=[];if(!run||run.probe)return out;flowRules(state,run.flow,true).forEach(r=>{if(!r.ver||seen.has(r.sid))return;seen.add(r.sid);out.push(r.sid+"@"+r.ver);});return out.slice(0,20);}
+/* a mandatory rule changed while the run was open (new team version, edited standard): the rules are asked again,
+   all of them, in one fresh step before the run can finish */
+function runRulesMoved(){
+  if(!run||run.phase!=="run"||run.dry||run.probe)return false;
+  const now=runRuleStampNow();if(now===run.ruleStamp)return false;
+  run.ruleStamp=now;run.rulesMoved=(run.rulesMoved||0)+1;
+  const items=runRuleItems();
+  run.actions=run.actions.filter((a,i)=>!((a.id==="pflicht-regeln"||a.id==="pflicht-regeln-neu")&&!run.done.has(i)));
+  if(items.length){run.actions.push({i:run.actions.length,id:"pflicht-regeln-neu",kind:"pruefen",title:L("Geänderte Pflicht-Regeln bestätigen","Confirm changed mandatory rules"),auto:false,items,added:true});delete run.checks[run.actions.length-1];}
+  run.actions.forEach((a,k)=>{a.i=k;});
+  if(run.cur>=run.actions.length)run.cur=run.actions.length-1;
+  toast(L("Eine Pflicht-Regel hat sich geändert. Bitte bestätige die Regeln neu.","A mandatory rule has changed. Please confirm the rules again."));
+  if($("#runDlg").open)renderRun();
+  return true;
+}
 function startRun(){
   run.issues=run.dry?[]:flowValueIssues(state,run.flow,run.vals);
   if(!run.issues.length&&!run.dry)run.issues=runRuleIssues();   /* dry run: fields may stay empty */
   if(run.issues.length){renderRun();const k=run.issues[0].key,el=$("#runBody").querySelector(`[data-rv="${CSS.escape(k)}"]`);if(el)el.focus();return;}
-  run.now=new Date();run.actions=runResolve();run.phase="run";run.cur=0;advance();
+  run.sealStop=runSealBlock();if(run.sealStop){renderRun();const el=$("#sealWhy");if(el)el.focus();return;}
+  run.now=new Date();run.actions=runResolve();run.ruleStamp=runRuleStampNow();run.phase="run";run.cur=0;advance();
 }
 /* automatic steps run on their own; the flow stops at the next step that needs a click or a tick */
 function advance(){
@@ -129,9 +172,9 @@ function advance(){
 function runAuditEntry(){
   const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
   run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
-  const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems());
-  return {art:"lauf",objekt:run.flow.title,text:L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`)+refsAuditText(refs),
-    daten:Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},refs.length?{verweise:refs.map(refLabel)}:{})};
+  const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems()),vers=runRuleVersions(),tv=!run.probe&&typeof team==="function"&&team().role==="nutzen"&&teamCache?teamCache.version:0;
+  return {art:"lauf",objekt:run.flow.title,text:L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}${tv?`, Team-Standard Version ${tv}`:""}${run.emergency?", Notfall-Weiter":""}${run.rulesMoved?", Regeln während des Laufs geändert und neu bestätigt":""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}${tv?`, team standard version ${tv}`:""}${run.emergency?", emergency continue":""}${run.rulesMoved?", rules changed during the run and confirmed again":""}.`)+refsAuditText(refs),
+    daten:Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},vers.length?{fassungen:vers}:{},tv?{teamversion:tv}:{},run.emergency?{notfall:run.emergency}:{},run.rulesMoved?{regeln_neu_bestaetigt:true}:{},refs.length?{verweise:refs.map(refLabel)}:{})};
 }
 function finishRun(){
   run.phase="done";
@@ -193,7 +236,7 @@ function renderRun(){
   $("#runSub").textContent=run.phase==="form"?`${run.fields.length} Feld${run.fields.length===1?"":"er"} · ${f.steps.length} Schritte`:run.phase==="done"?"Fertig":run.dry?"Nichts wird ausgeführt":`Schritt ${Math.min(run.cur+1,run.actions.length)} von ${run.actions.length}`;
   if(run.phase==="form"){
     const bad=new Map(run.issues.map(x=>[x.key,x.text])),badRule=new Map(run.issues.filter(x=>x.rule).map(x=>[x.key,x.rule]));
-    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+probeNoteHtml()+
+    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+probeNoteHtml()+sealStopHtml()+
       `<div class="ph-grid run-form">${run.fields.map(x=>{let h=fieldHtml(x,run.vals[x.key]||"","field","data-rv");
         const tag=(x.required?" *":"")+(x.pattern&&FIELD_PATTERNS[x.pattern]?` <small>${esc(FIELD_PATTERNS[x.pattern].label)}</small>`:"")+(x.hint?` <small>${esc(x.hint)}</small>`:"");
         h=h.replace(`>${esc(x.name)}<`,`>${esc(x.name)}${tag}<`);
@@ -224,6 +267,7 @@ function renderRun(){
   const cur=body.querySelector(".rs.cur");if(cur)cur.scrollIntoView({block:"nearest"});
 }
 async function doAction(){
+  if(runRulesMoved())return;
   const a=run.actions[run.cur];if(!a)return;
   {const b=actionRuleBlock(a);if(b){toast(b.why);return;}}
   if(run.probe&&a.kind!=="pruefen"){   /* a probe never copies, opens, saves or sends anything */
@@ -295,6 +339,7 @@ function proofNote(){
 $("#runDlg").addEventListener("click",async e=>{
   const t=e.target;
   if(t.id==="runGo"){startRun();return;}
+  if(t.id==="sealGo"){sealGo();return;}
   if(t.id==="runFill"){formFill();return;}
   if(t.id==="runNext"){doAction();return;}
   if(t.id==="runSkip"){run.skipped.add(run.cur);run.log.push(`Übersprungen: ${run.actions[run.cur].title}`);run.cur++;advance();return;}
@@ -514,6 +559,7 @@ function runHeadless(f,vals,from,orderId){
   const acts=issues.length?[]:resolveFlow(state,f,vmap,new Date()),files=[];
   /* mandatory rules assigned to this flow: without a person only rules Rosetta can check itself may apply */
   const hrules=RULE_SWITCH&&!issues.length?flowRules(state,f,false):[];let hauto=0;
+  if(typeof teamFresh==="function"&&LIVE_SWITCH.sperre&&hrules.some(r=>r.team)&&teamFresh().state==="gelb")issues.push(L("Der Team-Standard ist nicht mehr als aktuell bestätigt. Abläufe mit Pflicht-Regeln aus dem Team brauchen dann eine Person.","The team standard is no longer confirmed as current. Workflows with mandatory team rules then need a person."));
   hrules.forEach(r=>{const ev=ruleEval(r.check,{fields:flowFields(state,f),vals:vmap,actions:acts});
     if(ev.state==="ok")hauto++;else issues.push(ev.state==="fail"?ev.why:`Diese Pflicht-Regel braucht eine Person: ${r.text}`);});
   if(issues.length){logRun(Object.assign(base,{result:"fehler",errors:issues}));commit();toast(`„${f.title}“ lief nicht: ${issues[0]}`);return false;}
