@@ -209,7 +209,7 @@ Fehler und Ideen gern als [Issue](../../issues). Bitte keine echten Kunden- oder
 Jede Änderung folgt dem [Entwicklungsprozess](docs/ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan); die Vorlage für Pull Requests fragt ihn ab.
 Was sich geändert hat, steht im [Changelog](CHANGELOG.md).
 Sicherheitslücken bitte nicht als öffentliches Issue melden, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
-Rosetta im eigenen Unternehmen als Pilot testen: Anfrage über [rosetta.ing](https://rosetta.ing/#pilot).
+Rosetta im eigenen Unternehmen als Pilot testen (kostenlos, im Gegenzug Nennung als Referenz): Anfrage über [rosetta.ing](https://rosetta.ing/#pilot).
 
 ## Lizenz
 
@@ -253,7 +253,7 @@ Rosetta runs locally on Windows, macOS and Linux, and your data stays on your co
   EU AI Act or a standard stays its own decision and responsibility. Rules apply inside Rosetta: someone who does a task
   outside it (for example sends a quote straight from their mail program) is not stopped. Rosetta guides and records; it
   does not lock other programs. The log shows who confirmed what, not whether the statement is true.
-  Security issues: see [SECURITY.md](SECURITY.md). Pilots: [rosetta.ing/en](https://rosetta.ing/en/#pilot).
+  Security issues: see [SECURITY.md](SECURITY.md). Pilots (free, in return for being named as a reference): [rosetta.ing/en](https://rosetta.ing/en/#pilot).
 - **Bilingual:** English and German, including the menus, dialogs and messages of the app windows.
 - **AI optional:** local via Ollama, or Claude only after approval per workflow with pseudonymization, plus an MCP server
   (`mcp/rosetta_mcp.py`) so an AI can draft workflows that a human approves.
