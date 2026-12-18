@@ -161,9 +161,9 @@ function normalize(s){
   if(!["csv","json","xml"].includes(prefs.tableFormat))prefs.tableFormat="csv";
   const me=Array.isArray(prefs.me)?prefs.me.filter(x=>x&&String(x.key||"").trim()).map(x=>({key:String(x.key).trim(),value:String(x.value||"")})):clone(d.prefs.me);
   if(prefs.myName){const f=me.find(x=>normKey(x.key)==="meinname");if(f){if(!f.value)f.value=String(prefs.myName);}else me.unshift({key:"Mein Name",value:String(prefs.myName)});}
-  delete prefs.myName; prefs.me=me; prefs.inTabs=prefs.inTabs!==false; prefs.kiTasks=prefs.kiTasks===true; prefs.kiNotes=prefs.kiNotes===true; prefs.ai=normAi(prefs.ai);
+  delete prefs.myName; prefs.me=me; prefs.inTabs=prefs.inTabs!==false; prefs.inventory=prefs.inventory!==false; prefs.kiTasks=prefs.kiTasks===true; prefs.kiNotes=prefs.kiNotes===true; prefs.ai=normAi(prefs.ai);
   const out={v:3,updatedAt:Number(s.updatedAt)||0,prefs,stats:{bank:Number(s.stats&&s.stats.bank)||0},tasks:normTasks(s.tasks),notes:normNotes(s.notes),absences:normAbsences(s.absences)};
-  out.tools=Array.isArray(s.tools)?s.tools.filter(t=>t&&t.id&&t.name).map(t=>({id:String(t.id),name:String(t.name),color:safeColor(t.color),web:t.web||"",app:t.app||"",note:t.note||"",pages:normPages(t.pages),purpose:String(t.purpose||"").trim(),owner:String(t.owner||"").trim(),keywords:normKeywords(t.keywords),rules:normRules(t.rules)})):d.tools.map(t=>Object.assign({},t,{pages:normPages(t.pages),purpose:"",owner:"",keywords:[],rules:[]}));
+  out.tools=Array.isArray(s.tools)?s.tools.filter(t=>t&&t.id&&t.name).map(t=>({id:String(t.id),name:String(t.name),color:safeColor(t.color),web:t.web||"",app:t.app||"",note:t.note||"",pages:normPages(t.pages),purpose:String(t.purpose||"").trim(),owner:String(t.owner||"").trim(),keywords:normKeywords(t.keywords),rules:normRules(t.rules),profile:normProfile(t.profile)})):d.tools.map(t=>Object.assign({},t,{pages:normPages(t.pages),purpose:"",owner:"",keywords:[],rules:[],profile:normProfile(null)}));
   if(Array.isArray(s.quick)) out.quick=s.quick.filter(q=>q&&q.url&&q.label).map(q=>({id:String(q.id||uid()),label:String(q.label),url:String(q.url),toolId:q.toolId||""}));
   else{out.quick=[];(s.tools||[]).forEach(t=>(t.links||[]).forEach(l=>{if(l&&l.url)out.quick.push({id:uid(),label:l.label||l.url,url:l.url,toolId:t.id});}));if(!out.quick.length)out.quick=d.quick;}
   out.templates=Array.isArray(s.templates)?s.templates.filter(p=>p&&p.title).map(normTpl):defaultTemplates().map(normTpl);
@@ -416,7 +416,7 @@ function stateToFiles(st){
   /* what the AI (MCP server) may read and propose beyond tools, flows and templates; the server only reads this file */
   add("einstellungen/ki-zugriff.json",JSON.stringify({aufgaben:!!st.prefs.kiTasks,protokolle:!!st.prefs.kiNotes,hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Zugriff festgelegt. Anhänge liest die KI nur, wenn sie einzeln freigegeben sind."},null,2)+"\n");
   add("einstellungen/ki-modelle.json",aiToJson(st.prefs.ai));
-  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,aufgabenfeld:st.prefs.tasksOpen===false?"zu":undefined,firmenkonto:typeof ssoToJson==="function"?ssoToJson(normSso(st.prefs.sso)):undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
+  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,inventar:st.prefs.inventory===false?"aus":undefined,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,aufgabenfeld:st.prefs.tasksOpen===false?"zu":undefined,firmenkonto:typeof ssoToJson==="function"?ssoToJson(normSso(st.prefs.sso)):undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
   add("einstellungen/prompt-raster.json",JSON.stringify(raster,null,2)+"\n");
   add("einstellungen/meine-angaben.json",JSON.stringify(st.prefs.me,null,2)+"\n");
   add("einstellungen/nutzung.json",JSON.stringify(use,null,2)+"\n");
@@ -441,12 +441,12 @@ function filesToState(files){
   const st=defaults();
   const cfg=json("einstellungen/cockpit.json");
   st.prefs.seeds=cfg&&Array.isArray(cfg.eingespielt)?cfg.eingespielt.map(String):[];
-  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;if(cfg.aufgabenfeld==='zu')st.prefs.tasksOpen=false;if(cfg.firmenkonto&&typeof normSso==="function"){const so=normSso(cfg.firmenkonto);if(so)st.prefs.sso=so;}}
+  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(cfg.inventar==="aus")st.prefs.inventory=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;if(cfg.aufgabenfeld==='zu')st.prefs.tasksOpen=false;if(cfg.firmenkonto&&typeof normSso==="function"){const so=normSso(cfg.firmenkonto);if(so)st.prefs.sso=so;}}
   const me=json("einstellungen/meine-angaben.json");if(Array.isArray(me))st.prefs.me=me;
   const raster=json("einstellungen/prompt-raster.json")||{},use=json("einstellungen/nutzung.json")||{};
   const tools=[];
   inDir("tools",".json").forEach(f=>{try{const t=JSON.parse(f.content);if(!t||!t.name)throw 0;tools.push(t);}catch(e){warns.push(f.path);keep.push(f.path);}});
-  st.tools=tools.sort((a,b)=>(a.reihenfolge??999)-(b.reihenfolge??999)).map(t=>({id:String(t.id||normKey(t.name)),name:String(t.name),color:t.farbe||t.color||"#888888",web:t.adresse||t.web||"",app:t.app||"",note:t.notiz||t.note||"",pages:normPages((t.unterseiten||t.pages||[]).map(pg=>({id:pg.id,name:pg.name,url:pg.adresse||pg.url}))),purpose:String(t.zweck||t.purpose||""),owner:String(t.zustaendig||t.owner||""),keywords:normKeywords(t.stichworte||t.keywords),rules:normRules(t.regeln||t.rules)}));
+  st.tools=tools.sort((a,b)=>(a.reihenfolge??999)-(b.reihenfolge??999)).map(t=>({id:String(t.id||normKey(t.name)),name:String(t.name),color:t.farbe||t.color||"#888888",web:t.adresse||t.web||"",app:t.app||"",note:t.notiz||t.note||"",pages:normPages((t.unterseiten||t.pages||[]).map(pg=>({id:pg.id,name:pg.name,url:pg.adresse||pg.url}))),purpose:String(t.zweck||t.purpose||""),owner:String(t.zustaendig||t.owner||""),keywords:normKeywords(t.stichworte||t.keywords),rules:normRules(t.regeln||t.rules),profile:normProfile(t.steckbrief||t.profile)}));
   const quick=[];
   inDir("schnellzugriffe",".json").forEach(f=>{try{const q=JSON.parse(f.content);const url=q&&(q.adresse||q.url),label=q&&(q.beschriftung||q.label);if(!url||!label)throw 0;quick.push({id:String(q.id||uid()),label:String(label),url:String(url),toolId:String(q.tool_id||q.toolId||""),o:q.reihenfolge??999});if(!q.id)dirty=true;}catch(e){warns.push(f.path);keep.push(f.path);}});
   st.quick=quick.sort((a,b)=>a.o-b.o).map(({o,...q})=>q);
@@ -3214,6 +3214,7 @@ function applyTheme(){
   document.querySelectorAll("[data-theme-set]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeSet===t)));
   const lg=window.RosettaI18n?RosettaI18n.lang:"de";document.querySelectorAll("[data-lang-set]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.langSet===lg)));
   document.querySelectorAll("[data-tabs-set]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.tabsSet==="in")===(state.prefs.inTabs!==false))));
+  document.querySelectorAll("[data-inv-set]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.invSet==="an")===inventoryOn(state))));
   renderAi();
   if($("#kiTasks")){$("#kiTasks").checked=!!state.prefs.kiTasks;$("#kiNotes").checked=!!state.prefs.kiNotes;}
   {const h=$("#tabHint");if(h)h.textContent=APP_TABS?"In Rosetta: Jede Seite öffnet als Tab im Rosetta-Fenster. Anmeldungen bleiben gespeichert. Mail- und App-Links öffnen weiter im System.":APP?"Diese Rosetta-Version öffnet Seiten im Browser. Tabs im Fenster gibt es ab der neuen App (Linux, Mac).":"Im Browser: Rosetta nutzt je Tool einen festen Browser-Tab, statt ständig neue zu öffnen.";}
@@ -3400,11 +3401,11 @@ function renderArea(){
   document.querySelectorAll("[data-area]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.area===area)));
   const pr=area==="prompt",plan=area==="todo"||area==="notes";
   $("#tplOverview").hidden=area!=="tpl";$("#promptArea").hidden=!pr;$("#boardSort").hidden=!pr;
-  $("#stdArea").hidden=area!=="std";$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
+  if(area==="inv"&&!inventoryOn(state))area="std";$("#stdArea").hidden=area!=="std";$("#invArea").hidden=area!=="inv";if($("#invMenu"))$("#invMenu").hidden=!inventoryOn(state);$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
   $("#work").classList.toggle("wide",pr||area==="notes");
-  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard"}[area];
+  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard",inv:"Tool hinzufügen"}[area];
   $("#newTplBtn").hidden=area==="flow"||area==="todo";
-  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …"}[area];
+  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …",inv:"Inventar durchsuchen …"}[area];
   $("#tplSearch").setAttribute("aria-label",area==="flow"?"Abläufe und Tools finden":"Suchen");
   if(window.RosettaFx)RosettaFx.tabLine();
 }
@@ -3446,7 +3447,7 @@ function movePrompt(id,target){
   const other=promptsOf().find(x=>x.cell===target);
   if(other)other.cell=p.cell;p.cell=target;commit();
 }
-function render(){applyTheme();renderSummary();renderAwayChip();renderMyTasks();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderToolCard();renderQuick();renderSync();}
+function render(){applyTheme();renderSummary();renderAwayChip();renderMyTasks();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderInventory();renderToolCard();renderQuick();renderSync();}
 
 /* ---------- Toast & confirm ---------- */
 let toastT;
@@ -4056,7 +4057,9 @@ $("#oSave").addEventListener("click",()=>{
   {const bad=readRuleRows("#oRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
   const data=Object.assign({name,color:safeColor(toolColor),web:safeUrl($("#oWeb").value),app:safeUrl($("#oApp").value),note:$("#oNote").value.trim(),pages},readToolStd());
   {const was=editingTool?toolById(editingTool):null,a=ruleStamp(was?was.rules||[]:[]),b=ruleStamp(data.rules);
-    if(a!==b)audit("regeln-geaendert",name,rulesAuditText(data.rules),{tool:editingTool||"",regelstand:b,vorher:a});}
+    if(a!==b)audit("regeln-geaendert",name,rulesAuditText(data.rules),{tool:editingTool||"",regelstand:b,vorher:a});
+    const pa=profileStamp(was?was.profile:null),pb=profileStamp(data.profile);
+    if(pa!==pb){data.profile.at=iso(new Date());audit("steckbrief-geaendert",name,profileAuditText(data.profile),{tool:editingTool||"",steckbrief:profileToJson(data.profile)||{}});}else if(was&&was.profile)data.profile.at=was.profile.at;}
   let t;
   if(editingTool){t=toolById(editingTool);Object.assign(t,data);state.tools.splice(state.tools.indexOf(t),1);}
   else{const base=normKey(name)||"tool";let id=base,k=2;while(toolById(id))id=base+"-"+k++;t=Object.assign({id},data);}
@@ -4157,6 +4160,7 @@ $("#aiKeySave").addEventListener("click",()=>{const k=$("#aiKey").value.trim();i
 $("#aiKeyDrop").addEventListener("click",()=>{audit("einstellung",L("KI-Modelle","AI models"),L("Anthropic-Schlüssel entfernt.","Anthropic key removed."));appPost({type:"secretSet",provider:"anthropic",key:""});});
 $("#kiTasks").addEventListener("change",e=>{state.prefs.kiTasks=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Aufgaben lesen und vorschlagen":"Aufgaben sind für die KI wieder gesperrt");});
 $("#kiNotes").addEventListener("change",e=>{state.prefs.kiNotes=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Notizen lesen und Entwürfe vorschlagen":"Notizen sind für die KI wieder gesperrt");});
+$("#invSeg")&&$("#invSeg").addEventListener("click",e=>{const b=e.target.closest("[data-inv-set]");if(!b)return;const on=b.dataset.invSet==="an";if(on===inventoryOn(state))return;state.prefs.inventory=on;audit("einstellung",L("Inventar und Landkarte","Inventory and map"),on?L("Eingeschaltet.","Switched on."):L("Ausgeschaltet. Steckbriefe bleiben gespeichert.","Switched off. Profiles stay saved."),{inventar:on});commit();});
 $("#tabSeg").addEventListener("click",e=>{const b=e.target.closest("[data-tabs-set]");if(!b)return;state.prefs.inTabs=b.dataset.tabsSet==="in";commit();});
 $("#themeSeg").addEventListener("click",e=>{const b=e.target.closest("[data-theme-set]");if(!b)return;state.prefs.theme=b.dataset.themeSet;commit();});
 $("#langSeg")&&$("#langSeg").addEventListener("click",e=>{const b=e.target.closest("[data-lang-set]");if(!b||!window.RosettaI18n)return;state.prefs.lang=b.dataset.langSet;commit();RosettaI18n.set(b.dataset.langSet);});
@@ -4557,7 +4561,7 @@ document.addEventListener("click",e=>{
   if(el.classList.contains("empty")&&el.dataset.cell!==undefined){openTplDlg(null,{kind:"prompt",cell:Number(el.dataset.cell)});return;}
   if(el.dataset.kind!==undefined){kindFilter=el.dataset.kind;renderTemplates();return;}
 });
-$("#newTplBtn").addEventListener("click",()=>{if(area==="flow"){openFlowDlg(null);return;}if(area==="std"){openStdDlg(null);return;}if(area==="todo"){$("#todoInput").focus();return;}if(area==="notes"){openNoteDlg(null);return;}openTplDlg(null,area==="prompt"?{kind:"prompt"}:null);});
+$("#newTplBtn").addEventListener("click",()=>{if(area==="flow"){openFlowDlg(null);return;}if(area==="std"){openStdDlg(null);return;}if(area==="inv"){openToolDlg(null);return;}if(area==="todo"){$("#todoInput").focus();return;}if(area==="notes"){openNoteDlg(null);return;}openTplDlg(null,area==="prompt"?{kind:"prompt"}:null);});
 /* grid: double click fills, drag and drop moves (swaps with an occupied cell), Alt + arrow keys move the selected tile */
 $("#board").addEventListener("dblclick",e=>{const t=e.target.closest("[data-prompt]");if(t)openUseDlg(t.dataset.prompt);});
 $("#board").addEventListener("dragstart",e=>{const t=e.target.closest("[data-prompt]");if(!t)return;dragPrompt=t.dataset.prompt;t.classList.add("dragging");try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragPrompt);}catch(x){}});

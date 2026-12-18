@@ -66,6 +66,8 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 | Daten | Personenbezug | Ort (lokale Varianten) |
 |---|---|---|
 | Tools, Schnellzugriffe, Vorlagen, Prompts, Ausgabeformate | in der Regel keiner | `daten/…` als .json/.md |
+| Tool-Steckbriefe für das Inventar (Anbieter, Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung, KI-Risikoklasse, Status, nächste Prüfung; noch nicht veröffentlicht) | gering (die verantwortliche Person oder Stelle je Tool) | `daten/tools/<id>.json`, Feld `steckbrief`; im Team über den Team-Standard |
+| Nutzungszahlen im Inventar (Läufe je Tool, 90 Tage) | keiner in der Anzeige: wird bei jedem Öffnen aus dem Freigabe-Protokoll gezählt und nicht gespeichert; im Team nur als Summe und erst ab 5 beitragenden Personen, nie je Person | keine eigene Datei |
 | Tabellen je Vorlage | **häufig** (z. B. Namen, Termine, Inhalte von 1:1-Gesprächen) | `daten/tabellen/` |
 | Meine Angaben (eigener Name, Telefon, E-Mail) | ja, eigene Daten | `daten/einstellungen/meine-angaben.json` |
 | Nutzungszeitpunkte von Vorlagen | gering | `daten/einstellungen/nutzung.json` |

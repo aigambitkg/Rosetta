@@ -53,6 +53,8 @@ const AUDIT_ART={
   "standard-geaendert":["Standard geändert","Standard changed"],
   "standard-geloescht":["Standard gelöscht","Standard deleted"],
   "regeln-geaendert":["Tool-Regeln geändert","Tool rules changed"],
+  "steckbrief-geaendert":["Tool-Steckbrief geändert","Tool profile changed"],
+  "register-uebernommen":["KI-Register-Eintrag in Steckbrief übernommen","AI register entry taken over into a profile"],
   "update":["Rosetta aktualisiert","Rosetta updated"]
 };
 const L=(de,en)=>isEn()?en:de;

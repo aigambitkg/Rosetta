@@ -469,10 +469,10 @@ function ruleRowsWire(sel,addBtn){
   $(sel).addEventListener("change",e=>{if(e.target.matches("[data-rc]")){const row=e.target.closest(".rule-row"),old=row.querySelector("[data-rcf]");row.querySelector("[data-rcp]").innerHTML=ruleCheckParams(e.target.value,{field:old?old.value:""});const f=row.querySelector("[data-rcp] input");if(f)f.focus();}});
 }
 const RULE_INCOMPLETE="Bitte die Prüfung vervollständigen oder auf „Nein, eine Person hakt ab“ stellen.";
-function fillToolStd(t){$("#oPurpose").value=t?t.purpose||"":"";$("#oOwner").value=t?t.owner||"":"";$("#oKeywords").value=t?(t.keywords||[]).join(", "):"";$("#oRules").innerHTML=(t?t.rules||[]:[]).map(ruleRow).join("");}
+function fillToolStd(t){$("#oPurpose").value=t?t.purpose||"":"";$("#oOwner").value=t?t.owner||"":"";$("#oKeywords").value=t?(t.keywords||[]).join(", "):"";$("#oRules").innerHTML=(t?t.rules||[]:[]).map(ruleRow).join("");fillToolProfile(t?t.profile:null);}
 function readToolStd(){
   const r=readRuleRows("#oRules");
-  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(r.rules)};
+  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(r.rules),profile:readToolProfile()};
 }
 /* what changed in a list of rules, for the approval log (no rule text beyond the count: texts stay in the standard) */
 function rulesAuditText(rules){const must=rules.filter(r=>r.required).length,auto=rules.filter(r=>r.check).length;
@@ -670,7 +670,7 @@ function taskFlowChip(t){const f=t.flowId&&flowById(t.flowId);return f&&!t.done?
 /* ===== Proposals of the AI (vorschlaege/): shown on top of "Abläufe", accepted or discarded by a person ===== */
 function proposalTitle(o){const d=o.data||{};return str(d.titel||d.name||d.text||"Ohne Titel").replace(/\s+/g," ").slice(0,120);}
 function proposalPreview(o){const d=o.data||{};
-  if(o.kind==="tool")return [d.adresse,d.zweck,(Array.isArray(d.regeln)?d.regeln.length:0)?`${d.regeln.length} Regel${d.regeln.length===1?"":"n"}`:""].filter(Boolean).join(" · ");
+  if(o.kind==="tool")return [d.adresse,d.zweck,(Array.isArray(d.regeln)?d.regeln.length:0)?`${d.regeln.length} Regel${d.regeln.length===1?"":"n"}`:"",profileEmpty(normProfile(d.steckbrief))?"":"mit Steckbrief"].filter(Boolean).join(" · ");
   if(o.kind==="standard"){const r=Array.isArray(d.regeln)?d.regeln:[];return [STD_KINDS[str(d.art)]||"",d.wann,r.length?`${r.length} Regel${r.length===1?"":"n"}`:""].filter(Boolean).join(" · ");}
   if(o.kind==="aufgabe"){const f=d.ablauf_id&&flowById(str(d.ablauf_id));return [d.woche?`Woche ${str(d.woche).replace("-W"," KW ")}`:"diese Woche",f?`zum Ablauf ${f.title}`:""].filter(Boolean).join(" · ");}
   return str(d.text).replace(/\s+/g," ").slice(0,160);}
@@ -692,7 +692,7 @@ function acceptProposal(id){
   if(o.kind==="tool"){
     const name=str(d.name).trim().slice(0,80)||"Neues Tool";let tid=normKey(name)||uid(),n=2;while(state.tools.some(t=>t.id===tid))tid=normKey(name)+"-"+(n++);
     const web=safeUrl(str(d.adresse))&&/^https?:/i.test(str(d.adresse))?str(d.adresse):"";
-    state.tools.push({id:tid,name,color:PALETTE[state.tools.length%PALETTE.length],web,app:"",note:str(d.notiz).slice(0,500),pages:[],purpose:str(d.zweck).trim().slice(0,300),owner:str(d.zustaendig).trim().slice(0,120),keywords:normKeywords(d.stichworte||[]),rules:normRules(d.regeln)});
+    state.tools.push({id:tid,name,color:PALETTE[state.tools.length%PALETTE.length],web,app:"",note:str(d.notiz).slice(0,500),pages:[],purpose:str(d.zweck).trim().slice(0,300),owner:str(d.zustaendig).trim().slice(0,120),keywords:normKeywords(d.stichworte||[]),rules:normRules(d.regeln),profile:Object.assign(normProfile(d.steckbrief),{at:iso(new Date())})});
     commit();toast("Tool übernommen. Prüfe Adresse und Regeln.");openToolDlg(tid);return;}
   if(o.kind==="aufgabe"){
     const t=normTasks([{id:uid(),text:str(d.text).slice(0,500),week:isWeekKey(str(d.woche))?str(d.woche):weekKey(new Date()),flowId:flowRef(d.ablauf_id)}])[0];

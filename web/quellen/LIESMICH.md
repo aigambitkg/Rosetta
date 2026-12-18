@@ -8,6 +8,7 @@
 - `app.js`: Logik (inklusive Vorlagen-Kern und QR-Bibliothek)
 - `ablauf-kern.js`: Abläufe, Feldregeln, deterministischer Auflöser, Wegweiser (eingesetzt an `/*@@ABLAUF_KERN@@*/`)
 - `ablauf-ui.js`: Ablauf-Tab, Start-Dialog, Editor, Tool-Standards (eingesetzt an `/*@@ABLAUF_UI@@*/`)
+- `standards.js`, `inventar.js`: Standards mit Abdeckung und KI-Register; Inventar mit Steckbrief und Landkarte (eingesetzt an `/*@@STANDARDS@@*/`)
 - `ablauf.css`: Gestaltung der Ablauf-Teile
 - `csp.txt`: Sicherheitsregel, die jeden Netzwerkzugriff verbietet (nur für die lokale Variante)
 

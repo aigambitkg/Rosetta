@@ -71,5 +71,16 @@ with tempfile.TemporaryDirectory() as root:
     check(m.value_issues(None, fk, {m.norm_key("Pflicht"): "Nein, alles kann gelöscht werden"}) == [], "Auswahlwert mit Komma wird angenommen")
     check(len(m.value_issues(None, fk, {m.norm_key("Pflicht"): "Nein"})) == 1, "Teil eines Auswahlwerts wird abgelehnt")
 
+    # Inventar: tools_auflisten nennt den Steckbrief, tool_vorschlagen nimmt einen Steckbrief mit, unbekannte Werte fallen weg
+    write(root, "tools", "notion.json", {"id": "notion", "name": "Notion", "steckbrief": {"art": "kifunktion", "ki_funktion": "Notion AI", "speicherort": "USA", "datenarten": ["intern", "geheim"], "status": "erfunden"}})
+    srv = m.Server(root)
+    tools = json.loads(srv.call("tools_auflisten", {}).split("\n", 1)[1])
+    nt = [t for t in tools if t["id"] == "notion"][0]
+    check(nt.get("steckbrief") == {"art": "kifunktion", "ki_funktion": "Notion AI", "speicherort": "USA", "datenarten": ["intern"]}, "tools_auflisten nennt den Steckbrief ohne unbekannte Werte")
+    check("steckbrief" not in [t for t in tools if t["id"] == "crm"][0], "Tool ohne Steckbrief bleibt, wie es war")
+    srv.call("tool_vorschlagen", {"name": "Perplexity", "steckbrief": {"art": "ki", "anbieter": "Perplexity AI", "speicherort": "USA", "ki_risikoklasse": "keine", "stand": "2026-01-01"}})
+    prop = [json.load(open(os.path.join(root, "vorschlaege", n), encoding="utf-8")) for n in os.listdir(os.path.join(root, "vorschlaege"))]
+    check(len(prop) == 1 and prop[0]["daten"].get("steckbrief") == {"art": "ki", "anbieter": "Perplexity AI", "speicherort": "USA"}, "tool_vorschlagen legt den Steckbrief nur als Vorschlag ab")
+
 print(("\nMCP-Probelauf: alle Prüfungen bestanden." if not fails else f"\nMCP-Probelauf: {len(fails)} Prüfung(en) fehlgeschlagen."))
 sys.exit(1 if fails else 0)

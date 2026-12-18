@@ -443,3 +443,40 @@ dialog.docked.under{display:none!important}
 .reg-table tr.reg-att td:first-child{box-shadow:inset 4px 0 0 var(--brand)}
 .reg-table tr.reg-att .reg-risk{font-weight:700}
 .reg-table tr.reg-gone td{color:var(--muted)}
+/* Inventar und Landkarte: Organigramm aus Team, Bereichen und Tools; kantig, Größe = Nutzung, Rand = Schutzbedarf */
+.inv-head{align-items:center}
+.inv-seg button{padding:4px 12px;font-size:.85rem;border:0;border-radius:var(--r)}
+.inv-seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel);box-shadow:none}
+.inv-modes{margin:0 0 12px}
+.inv-map{--p-normal:var(--brand);--p-hoch:var(--gold);--p-sehrhoch:var(--alert);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:16px 10px 14px}
+.inv-root{width:max-content;max-width:100%;margin:0 auto;padding:9px 18px;background:var(--ink);color:var(--panel);text-align:center;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.inv-root b{display:block;font-family:var(--font-display);font-size:1rem}
+.inv-root small{opacity:.8;font-size:.78rem}
+.inv-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));row-gap:18px;margin-top:14px;position:relative}
+.inv-branches::before{content:"";position:absolute;left:50%;top:-14px;height:14px;border-left:2px solid var(--line-strong)}
+.inv-branch{position:relative;border-top:2px solid var(--line-strong);padding:12px 6px 0;min-width:0}
+.inv-branch::before{content:"";position:absolute;left:50%;top:0;height:12px;border-left:2px solid var(--line-strong)}
+.inv-branch h3{margin:0 0 8px;padding:6px 10px;border:1px solid var(--line-strong);background:var(--bg);font-family:var(--font-display);font-size:.9rem;text-align:center}
+.inv-branch h3 small{color:var(--muted);font-weight:400}
+.inv-tiles{display:grid;gap:8px;padding-left:10px;border-left:2px solid var(--line)}
+.inv-tile{display:grid;gap:3px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line-strong);border-left:5px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;cursor:pointer;position:relative;min-height:54px}
+.inv-tile:hover,.inv-tile:focus-visible{background:var(--brand-soft)}
+.inv-tile b{font-family:var(--font-display);font-size:.95rem;overflow-wrap:anywhere}
+.inv-tile.s1{min-height:66px}.inv-tile.s2{min-height:84px}.inv-tile.s3{min-height:104px}
+.inv-tile.s2 b{font-size:1.02rem}.inv-tile.s3 b{font-size:1.1rem}
+.inv-tile.p-normal{border-left-color:var(--p-normal)}.inv-tile.p-hoch{border-left-color:var(--p-hoch)}.inv-tile.p-sehrhoch{border-left-color:var(--p-sehrhoch)}.inv-tile.p-offen{border-left-style:dashed}
+.inv-tile.warn{border-color:var(--alert);box-shadow:inset 0 0 0 1px var(--alert)}
+.inv-tile.dim{opacity:.55}
+.inv-val{font-size:.82rem;color:var(--muted)}
+.inv-ai{justify-self:start;font-size:.75rem;font-weight:700;padding:1px 6px;border:1px solid var(--ink);border-radius:var(--r-sm)}
+.inv-gaps{display:grid;gap:2px}.inv-gaps i{font-style:normal;font-size:.8rem;color:var(--alert);font-weight:650}
+.inv-marks{display:flex;gap:8px;font-size:.75rem;color:var(--muted);align-self:end}.inv-marks i{font-style:normal}.inv-marks .m-gap{color:var(--alert);font-weight:700}
+.inv-legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0 0;font-size:.78rem;color:var(--muted)}
+.inv-legend .lg{display:inline-block;width:5px;height:12px;margin-right:5px;vertical-align:-2px;background:var(--line-strong)}
+.inv-legend .lg.p-normal{background:var(--brand)}.inv-legend .lg.p-hoch{background:var(--gold)}.inv-legend .lg.p-sehrhoch{background:var(--alert)}.inv-legend .lg.p-offen{background:none;border-left:2px dashed var(--line-strong);width:3px}
+.inv-gaplist{margin:0;padding-left:16px}.inv-table td{min-width:90px}
+details.inv-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 12px}
+.inv-box-body{display:grid;gap:12px;margin-top:10px;min-width:0}.inv-box-body .field{min-width:0;width:100%;box-sizing:border-box}
+.inv-box>summary{cursor:pointer;font-weight:800}.inv-box .cnt{color:var(--muted);font-weight:400;font-size:.85rem}
+.inv-checks{display:flex;gap:4px 14px;flex-wrap:wrap;font-weight:400}
+.cov-inv{margin:0 0 10px}

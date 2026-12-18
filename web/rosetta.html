@@ -1136,6 +1136,43 @@ dialog.docked.under{display:none!important}
 .reg-table tr.reg-att td:first-child{box-shadow:inset 4px 0 0 var(--brand)}
 .reg-table tr.reg-att .reg-risk{font-weight:700}
 .reg-table tr.reg-gone td{color:var(--muted)}
+/* Inventar und Landkarte: Organigramm aus Team, Bereichen und Tools; kantig, Größe = Nutzung, Rand = Schutzbedarf */
+.inv-head{align-items:center}
+.inv-seg button{padding:4px 12px;font-size:.85rem;border:0;border-radius:var(--r)}
+.inv-seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel);box-shadow:none}
+.inv-modes{margin:0 0 12px}
+.inv-map{--p-normal:var(--brand);--p-hoch:var(--gold);--p-sehrhoch:var(--alert);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:16px 10px 14px}
+.inv-root{width:max-content;max-width:100%;margin:0 auto;padding:9px 18px;background:var(--ink);color:var(--panel);text-align:center;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.inv-root b{display:block;font-family:var(--font-display);font-size:1rem}
+.inv-root small{opacity:.8;font-size:.78rem}
+.inv-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));row-gap:18px;margin-top:14px;position:relative}
+.inv-branches::before{content:"";position:absolute;left:50%;top:-14px;height:14px;border-left:2px solid var(--line-strong)}
+.inv-branch{position:relative;border-top:2px solid var(--line-strong);padding:12px 6px 0;min-width:0}
+.inv-branch::before{content:"";position:absolute;left:50%;top:0;height:12px;border-left:2px solid var(--line-strong)}
+.inv-branch h3{margin:0 0 8px;padding:6px 10px;border:1px solid var(--line-strong);background:var(--bg);font-family:var(--font-display);font-size:.9rem;text-align:center}
+.inv-branch h3 small{color:var(--muted);font-weight:400}
+.inv-tiles{display:grid;gap:8px;padding-left:10px;border-left:2px solid var(--line)}
+.inv-tile{display:grid;gap:3px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line-strong);border-left:5px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;cursor:pointer;position:relative;min-height:54px}
+.inv-tile:hover,.inv-tile:focus-visible{background:var(--brand-soft)}
+.inv-tile b{font-family:var(--font-display);font-size:.95rem;overflow-wrap:anywhere}
+.inv-tile.s1{min-height:66px}.inv-tile.s2{min-height:84px}.inv-tile.s3{min-height:104px}
+.inv-tile.s2 b{font-size:1.02rem}.inv-tile.s3 b{font-size:1.1rem}
+.inv-tile.p-normal{border-left-color:var(--p-normal)}.inv-tile.p-hoch{border-left-color:var(--p-hoch)}.inv-tile.p-sehrhoch{border-left-color:var(--p-sehrhoch)}.inv-tile.p-offen{border-left-style:dashed}
+.inv-tile.warn{border-color:var(--alert);box-shadow:inset 0 0 0 1px var(--alert)}
+.inv-tile.dim{opacity:.55}
+.inv-val{font-size:.82rem;color:var(--muted)}
+.inv-ai{justify-self:start;font-size:.75rem;font-weight:700;padding:1px 6px;border:1px solid var(--ink);border-radius:var(--r-sm)}
+.inv-gaps{display:grid;gap:2px}.inv-gaps i{font-style:normal;font-size:.8rem;color:var(--alert);font-weight:650}
+.inv-marks{display:flex;gap:8px;font-size:.75rem;color:var(--muted);align-self:end}.inv-marks i{font-style:normal}.inv-marks .m-gap{color:var(--alert);font-weight:700}
+.inv-legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0 0;font-size:.78rem;color:var(--muted)}
+.inv-legend .lg{display:inline-block;width:5px;height:12px;margin-right:5px;vertical-align:-2px;background:var(--line-strong)}
+.inv-legend .lg.p-normal{background:var(--brand)}.inv-legend .lg.p-hoch{background:var(--gold)}.inv-legend .lg.p-sehrhoch{background:var(--alert)}.inv-legend .lg.p-offen{background:none;border-left:2px dashed var(--line-strong);width:3px}
+.inv-gaplist{margin:0;padding-left:16px}.inv-table td{min-width:90px}
+details.inv-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 12px}
+.inv-box-body{display:grid;gap:12px;margin-top:10px;min-width:0}.inv-box-body .field{min-width:0;width:100%;box-sizing:border-box}
+.inv-box>summary{cursor:pointer;font-weight:800}.inv-box .cnt{color:var(--muted);font-weight:400;font-size:.85rem}
+.inv-checks{display:flex;gap:4px 14px;flex-wrap:wrap;font-weight:400}
+.cov-inv{margin:0 0 10px}
 /* ===== Start, Mehr-Menü, Onboarding (start.js) ===== */
 #startArea{padding:4px 0 8px}
 .start-hero{padding:18px 0 10px}
@@ -1295,6 +1332,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
               <button type="button" role="menuitem" data-area="todo">Aufgaben</button>
               <button type="button" role="menuitem" data-area="prompt">Prompts</button>
               <button type="button" role="menuitem" data-area="notes">Notizen</button>
+              <button type="button" role="menuitem" data-area="inv" id="invMenu">Inventar</button>
             </span></span>
         </div>
         <div class="tpl-tools">
@@ -1344,6 +1382,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
         </details>
       </div>
       <div id="stdArea" hidden></div>
+      <div id="invArea" hidden></div>
       <div id="notesArea" hidden>
         <div class="notes-grid">
           <section class="notes-col" aria-labelledby="absHead">
@@ -1585,6 +1624,31 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
           <div><button class="btn small" type="button" id="oRuleAdd">Regel hinzufügen</button></div>
         </div>
       </fieldset>
+      <details class="std-box inv-box" id="oProfBox">
+        <summary>Steckbrief für das Inventar <span class="cnt" id="oProfCnt"></span></summary>
+        <div class="inv-box-body">
+        <p class="hint" style="margin:0">Alles freiwillig. Aus den Steckbriefen entstehen Inventar, Landkarte und KI-Register. Ihr stuft selbst ein, Rosetta sammelt und zeigt nur.</p>
+        <div class="row2">
+          <label class="f">Art<select class="field" id="oKind"></select></label>
+          <label class="f" id="oAiNameF">Name der KI-Funktion <small>z. B. Notion AI</small><input class="field" id="oAiName"></label>
+        </div>
+        <div class="row2">
+          <label class="f">Anbieter<input class="field" id="oProvider" placeholder="z. B. HubSpot"></label>
+          <label class="f">Speicherort <small>Land oder Region</small><input class="field" id="oLocation" placeholder="z. B. EU (Frankfurt)"></label>
+        </div>
+        <label class="f">Genutzt in Bereichen <small>Mit Komma getrennt. Danach ordnet die Landkarte.</small><input class="field" id="oAreas" placeholder="z. B. Vertrieb, Marketing"></label>
+        <div class="f" style="display:grid;gap:5px"><span>Datenarten <small>Was liegt in diesem Tool?</small></span><div class="inv-checks" id="oData"></div></div>
+        <div class="row2">
+          <label class="f">Schutzbedarf<select class="field" id="oProtection"></select></label>
+          <label class="f">Auftragsverarbeitung<select class="field" id="oDpa"></select></label>
+        </div>
+        <div class="row2">
+          <label class="f">Status<select class="field" id="oStatus"></select></label>
+          <label class="f">Nächste Prüfung<input class="field" id="oReview" type="date"></label>
+        </div>
+        <label class="f" id="oAiRiskF">KI-Risikoklasse <small>Für das KI-Register. Bei Zweifel „Unklar“ wählen und eine Fachperson fragen.</small><select class="field" id="oAiRisk"></select></label>
+        </div>
+      </details>
       <div class="att-box" id="oAtt"></div>
       <div class="f" style="display:grid;gap:6px">
         <span>Unterseiten <small>Direkte Seiten im Tool, z. B. Kontakte oder Deals. Vorlagen können darauf verweisen.</small></span>
@@ -1892,6 +1956,10 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
       <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Tools und Websites öffnen
         <div class="seg" id="tabSeg"><button type="button" data-tabs-set="in">In Rosetta</button><button type="button" data-tabs-set="out">Im Browser</button></div>
         <span class="hint" style="margin:0;font-weight:400" id="tabHint"></span>
+      </div>
+      <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Inventar und Landkarte
+        <div class="seg" id="invSeg"><button type="button" data-inv-set="an">An</button><button type="button" data-inv-set="aus">Aus</button></div>
+        <span class="hint" style="margin:0;font-weight:400">Aus: Der Bereich „Inventar“ verschwindet, das KI-Register zeigt wieder nur die Notizen. Steckbriefe bleiben gespeichert.</span>
       </div>
       <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Darstellung
         <div class="seg" id="themeSeg"><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Hell</button><button type="button" data-theme-set="dark">Dunkel</button></div>
@@ -4139,7 +4207,33 @@ window.ROSETTA_EN={
 "„{}“: Die KI darf den Inhalt lesen": "“{}”: the AI may read the content",
 "„{}“: bitte einen der Werte {} wählen.": "“{}”: please choose one of the values {}.",
 "→ KW {}": "→ week {}",
-"✦ Chat": "✦ Chat"
+"✦ Chat": "✦ Chat",
+"Inventar": "Inventory",
+"Steckbrief für das Inventar": "Profile for the inventory",
+"Alles freiwillig. Aus den Steckbriefen entstehen Inventar, Landkarte und KI-Register. Ihr stuft selbst ein, Rosetta sammelt und zeigt nur.": "All optional. The profiles feed the inventory, the map and the AI register. You classify yourselves, Rosetta only collects and shows.",
+"Name der KI-Funktion": "Name of the AI feature",
+"z. B. Notion AI": "e.g. Notion AI",
+"Anbieter": "Provider",
+"z. B. HubSpot": "e.g. HubSpot",
+"Speicherort": "Storage location",
+"Land oder Region": "Country or region",
+"z. B. EU (Frankfurt)": "e.g. EU (Frankfurt)",
+"Genutzt in Bereichen": "Used in areas",
+"Mit Komma getrennt. Danach ordnet die Landkarte.": "Separated by commas. The map is arranged by these.",
+"z. B. Vertrieb, Marketing": "e.g. Sales, Marketing",
+"Datenarten": "Types of data",
+"Was liegt in diesem Tool?": "What is kept in this tool?",
+"Schutzbedarf": "Protection need",
+"Auftragsverarbeitung": "Data processing agreement",
+"Status": "Status",
+"Nächste Prüfung": "Next review",
+"KI-Risikoklasse": "AI risk class",
+"Für das KI-Register. Bei Zweifel „Unklar“ wählen und eine Fachperson fragen.": "For the AI register. If in doubt, choose “Unclear” and ask an expert.",
+"Inventar und Landkarte": "Inventory and map",
+"An": "On",
+"Aus: Der Bereich „Inventar“ verschwindet, das KI-Register zeigt wieder nur die Notizen. Steckbriefe bleiben gespeichert.": "Off: the “Inventory” area disappears and the AI register shows only the notes again. Profiles stay saved.",
+"Inventar durchsuchen …": "Search the inventory …",
+"mit Steckbrief": "with a profile"
 };
 window.ROSETTA_PACKS_EN={
 "text": {
@@ -5439,9 +5533,9 @@ function normalize(s){
   if(!["csv","json","xml"].includes(prefs.tableFormat))prefs.tableFormat="csv";
   const me=Array.isArray(prefs.me)?prefs.me.filter(x=>x&&String(x.key||"").trim()).map(x=>({key:String(x.key).trim(),value:String(x.value||"")})):clone(d.prefs.me);
   if(prefs.myName){const f=me.find(x=>normKey(x.key)==="meinname");if(f){if(!f.value)f.value=String(prefs.myName);}else me.unshift({key:"Mein Name",value:String(prefs.myName)});}
-  delete prefs.myName; prefs.me=me; prefs.inTabs=prefs.inTabs!==false; prefs.kiTasks=prefs.kiTasks===true; prefs.kiNotes=prefs.kiNotes===true; prefs.ai=normAi(prefs.ai);
+  delete prefs.myName; prefs.me=me; prefs.inTabs=prefs.inTabs!==false; prefs.inventory=prefs.inventory!==false; prefs.kiTasks=prefs.kiTasks===true; prefs.kiNotes=prefs.kiNotes===true; prefs.ai=normAi(prefs.ai);
   const out={v:3,updatedAt:Number(s.updatedAt)||0,prefs,stats:{bank:Number(s.stats&&s.stats.bank)||0},tasks:normTasks(s.tasks),notes:normNotes(s.notes),absences:normAbsences(s.absences)};
-  out.tools=Array.isArray(s.tools)?s.tools.filter(t=>t&&t.id&&t.name).map(t=>({id:String(t.id),name:String(t.name),color:safeColor(t.color),web:t.web||"",app:t.app||"",note:t.note||"",pages:normPages(t.pages),purpose:String(t.purpose||"").trim(),owner:String(t.owner||"").trim(),keywords:normKeywords(t.keywords),rules:normRules(t.rules)})):d.tools.map(t=>Object.assign({},t,{pages:normPages(t.pages),purpose:"",owner:"",keywords:[],rules:[]}));
+  out.tools=Array.isArray(s.tools)?s.tools.filter(t=>t&&t.id&&t.name).map(t=>({id:String(t.id),name:String(t.name),color:safeColor(t.color),web:t.web||"",app:t.app||"",note:t.note||"",pages:normPages(t.pages),purpose:String(t.purpose||"").trim(),owner:String(t.owner||"").trim(),keywords:normKeywords(t.keywords),rules:normRules(t.rules),profile:normProfile(t.profile)})):d.tools.map(t=>Object.assign({},t,{pages:normPages(t.pages),purpose:"",owner:"",keywords:[],rules:[],profile:normProfile(null)}));
   if(Array.isArray(s.quick)) out.quick=s.quick.filter(q=>q&&q.url&&q.label).map(q=>({id:String(q.id||uid()),label:String(q.label),url:String(q.url),toolId:q.toolId||""}));
   else{out.quick=[];(s.tools||[]).forEach(t=>(t.links||[]).forEach(l=>{if(l&&l.url)out.quick.push({id:uid(),label:l.label||l.url,url:l.url,toolId:t.id});}));if(!out.quick.length)out.quick=d.quick;}
   out.templates=Array.isArray(s.templates)?s.templates.filter(p=>p&&p.title).map(normTpl):defaultTemplates().map(normTpl);
@@ -5694,7 +5788,7 @@ function stateToFiles(st){
   /* what the AI (MCP server) may read and propose beyond tools, flows and templates; the server only reads this file */
   add("einstellungen/ki-zugriff.json",JSON.stringify({aufgaben:!!st.prefs.kiTasks,protokolle:!!st.prefs.kiNotes,hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Zugriff festgelegt. Anhänge liest die KI nur, wenn sie einzeln freigegeben sind."},null,2)+"\n");
   add("einstellungen/ki-modelle.json",aiToJson(st.prefs.ai));
-  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,aufgabenfeld:st.prefs.tasksOpen===false?"zu":undefined,firmenkonto:typeof ssoToJson==="function"?ssoToJson(normSso(st.prefs.sso)):undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
+  add("einstellungen/cockpit.json",JSON.stringify({sprache:st.prefs.lang||"de",darstellung:st.prefs.theme,tools_in_rosetta:st.prefs.inTabs!==false,inventar:st.prefs.inventory===false?"aus":undefined,tabellenformat:fmt,datenordner_abgleich_bestaetigt:st.prefs.syncOk||undefined,archiv_aufbewahrung_tage:st.prefs.archiveDays||0,freigaben_aufbewahrung_jahre:st.prefs.auditYears||6,freigaben_stand:auditMarkJson(),team_freigaben_sammeln:st.prefs.teamCollect===true||undefined,aufgabenfeld:st.prefs.tasksOpen===false?"zu":undefined,firmenkonto:typeof ssoToJson==="function"?ssoToJson(normSso(st.prefs.sso)):undefined,eingespielt:st.prefs.seeds||[],ausgabeformate:st.formats},null,2)+"\n");
   add("einstellungen/prompt-raster.json",JSON.stringify(raster,null,2)+"\n");
   add("einstellungen/meine-angaben.json",JSON.stringify(st.prefs.me,null,2)+"\n");
   add("einstellungen/nutzung.json",JSON.stringify(use,null,2)+"\n");
@@ -5719,12 +5813,12 @@ function filesToState(files){
   const st=defaults();
   const cfg=json("einstellungen/cockpit.json");
   st.prefs.seeds=cfg&&Array.isArray(cfg.eingespielt)?cfg.eingespielt.map(String):[];
-  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;if(cfg.aufgabenfeld==='zu')st.prefs.tasksOpen=false;if(cfg.firmenkonto&&typeof normSso==="function"){const so=normSso(cfg.firmenkonto);if(so)st.prefs.sso=so;}}
+  if(cfg){if(cfg.sprache==="en"||cfg.sprache==="de")st.prefs.lang=cfg.sprache;if(cfg.darstellung)st.prefs.theme=cfg.darstellung;if(cfg.tools_in_rosetta===false)st.prefs.inTabs=false;if(cfg.inventar==="aus")st.prefs.inventory=false;if(["csv","json","xml"].includes(cfg.tabellenformat))st.prefs.tableFormat=cfg.tabellenformat;if(typeof cfg.datenordner_abgleich_bestaetigt==="string")st.prefs.syncOk=cfg.datenordner_abgleich_bestaetigt.slice(0,40);if([0,30,90,365].includes(Number(cfg.archiv_aufbewahrung_tage)))st.prefs.archiveDays=Number(cfg.archiv_aufbewahrung_tage);if(Array.isArray(cfg.ausgabeformate))st.formats=cfg.ausgabeformate;if([1,3,6,10].includes(Number(cfg.freigaben_aufbewahrung_jahre)))st.prefs.auditYears=Number(cfg.freigaben_aufbewahrung_jahre);if(cfg.team_freigaben_sammeln===true)st.prefs.teamCollect=true;if(cfg.aufgabenfeld==='zu')st.prefs.tasksOpen=false;if(cfg.firmenkonto&&typeof normSso==="function"){const so=normSso(cfg.firmenkonto);if(so)st.prefs.sso=so;}}
   const me=json("einstellungen/meine-angaben.json");if(Array.isArray(me))st.prefs.me=me;
   const raster=json("einstellungen/prompt-raster.json")||{},use=json("einstellungen/nutzung.json")||{};
   const tools=[];
   inDir("tools",".json").forEach(f=>{try{const t=JSON.parse(f.content);if(!t||!t.name)throw 0;tools.push(t);}catch(e){warns.push(f.path);keep.push(f.path);}});
-  st.tools=tools.sort((a,b)=>(a.reihenfolge??999)-(b.reihenfolge??999)).map(t=>({id:String(t.id||normKey(t.name)),name:String(t.name),color:t.farbe||t.color||"#888888",web:t.adresse||t.web||"",app:t.app||"",note:t.notiz||t.note||"",pages:normPages((t.unterseiten||t.pages||[]).map(pg=>({id:pg.id,name:pg.name,url:pg.adresse||pg.url}))),purpose:String(t.zweck||t.purpose||""),owner:String(t.zustaendig||t.owner||""),keywords:normKeywords(t.stichworte||t.keywords),rules:normRules(t.regeln||t.rules)}));
+  st.tools=tools.sort((a,b)=>(a.reihenfolge??999)-(b.reihenfolge??999)).map(t=>({id:String(t.id||normKey(t.name)),name:String(t.name),color:t.farbe||t.color||"#888888",web:t.adresse||t.web||"",app:t.app||"",note:t.notiz||t.note||"",pages:normPages((t.unterseiten||t.pages||[]).map(pg=>({id:pg.id,name:pg.name,url:pg.adresse||pg.url}))),purpose:String(t.zweck||t.purpose||""),owner:String(t.zustaendig||t.owner||""),keywords:normKeywords(t.stichworte||t.keywords),rules:normRules(t.regeln||t.rules),profile:normProfile(t.steckbrief||t.profile)}));
   const quick=[];
   inDir("schnellzugriffe",".json").forEach(f=>{try{const q=JSON.parse(f.content);const url=q&&(q.adresse||q.url),label=q&&(q.beschriftung||q.label);if(!url||!label)throw 0;quick.push({id:String(q.id||uid()),label:String(label),url:String(url),toolId:String(q.tool_id||q.toolId||""),o:q.reihenfolge??999});if(!q.id)dirty=true;}catch(e){warns.push(f.path);keep.push(f.path);}});
   st.quick=quick.sort((a,b)=>a.o-b.o).map(({o,...q})=>q);
@@ -6016,7 +6110,7 @@ function flowToJson(f){
 const orderToJson=o=>JSON.stringify(Object.assign({id:o.id,ablauf_id:o.flowId,werte:o.vals,erstellt:o.created,von:o.from,hinweis:o.note},o.auto?{modus:"ohne_klick"}:{}),null,2)+"\n";
 function toolExtraToJson(t){
   const o={};if(t.purpose)o.zweck=t.purpose;if(t.owner)o.zustaendig=t.owner;if((t.keywords||[]).length)o.stichworte=t.keywords;
-  if((t.rules||[]).length)o.regeln=t.rules.map(r=>Object.assign({id:r.id,text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}));return o;
+  if((t.rules||[]).length)o.regeln=t.rules.map(r=>Object.assign({id:r.id,text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}));{const sb=profileToJson(t.profile);if(sb)o.steckbrief=sb;}return o;
 }
 
 /* ---- which fields a flow asks for: once at the start, declared ones first ---- */
@@ -6454,6 +6548,121 @@ function pseudoVarOn(st,key,name){const a=st.prefs.ai||{};return Array.isArray(a
 function pseudoFor(st,vals,fields){const a=st.prefs.ai||{};
   const fl=(fields||[]).filter(f=>vals&&str(vals[f.key]).trim()&&pseudoVarOn(st,f.key,f.name||f.label)).map(f=>({label:f.name||f.label||f.key,value:str(vals[f.key])}));
   return makePseudo({terms:pseudoTerms(st),cats:pseudoCats(a),fields:fl,sensitive:a.sensitive||[]});}
+
+/* ===== Inventar: Steckbrief je Tool, Lücken, Nutzung, KI-Register aus den Steckbriefen =====
+   The profile ("steckbrief") is an optional part of the tool file; older versions ignore it. Rosetta collects and shows,
+   people classify. Nothing is counted per person, and team numbers only appear when at least INV_MIN_PEOPLE contribute. */
+const INV_MIN_PEOPLE=5,INV_DAYS=90;
+const PROFILE_OPTS={
+  kind:{tool:["Tool","Tool"],ki:["KI-System","AI system"],kifunktion:["Tool mit KI-Funktion","Tool with an AI feature"]},
+  data:{personenbezogen:["Personenbezogene Daten","Personal data"],besondere:["Besondere Kategorien (z. B. Gesundheit)","Special categories (e.g. health)"],geheimnis:["Geschäftsgeheimnisse","Trade secrets"],intern:["Interne Daten","Internal data"],oeffentlich:["Öffentliche Daten","Public data"]},
+  protection:{normal:["Normal","Normal"],hoch:["Hoch","High"],sehrhoch:["Sehr hoch","Very high"]},
+  dpa:{liegtvor:["Vertrag liegt vor","Agreement in place"],fehlt:["Vertrag fehlt","Agreement missing"],nichtnoetig:["Nicht nötig","Not needed"]},
+  aiRisk:{minimal:["Minimales Risiko","Minimal risk"],transparenz:["Transparenzpflicht","Transparency duty"],hoch:["Hochrisiko","High-risk"],unklar:["Unklar: Fachperson fragen","Unclear: ask an expert"]},
+  status:{pruefung:["In Prüfung","Under review"],zugelassen:["Zugelassen","Approved"],eingeschraenkt:["Eingeschränkt","Restricted"],nichterlaubt:["Nicht erlaubt","Not allowed"]}
+};
+const profLabel=(field,key)=>{const o=PROFILE_OPTS[field]&&PROFILE_OPTS[field][key];return o?o[isEn()?1:0]:"";};
+const isoDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(str(v))?str(v):"";
+function normProfile(p){
+  p=p&&typeof p==="object"?p:{};const pick=(field,v)=>PROFILE_OPTS[field][str(v)]?str(v):"";
+  const list=v=>normKeywords(Array.isArray(v)?v:str(v).split(/[,;]/)).map(x=>x.slice(0,60)).slice(0,12);
+  const kind=pick("kind",p.kind||p.art);
+  return {kind:kind==="tool"?"":kind,aiName:str(p.aiName||p.ki_funktion).trim().slice(0,80),provider:str(p.provider||p.anbieter).trim().slice(0,120),location:str(p.location||p.speicherort).trim().slice(0,120),
+    areas:list(p.areas||p.bereiche),data:Object.keys(PROFILE_OPTS.data).filter(k=>(Array.isArray(p.data)?p.data:Array.isArray(p.datenarten)?p.datenarten:[]).map(str).includes(k)),
+    protection:pick("protection",p.protection||p.schutzbedarf),dpa:pick("dpa",p.dpa||p.auftragsverarbeitung),aiRisk:pick("aiRisk",p.aiRisk||p.ki_risikoklasse),status:pick("status",p.status),
+    review:isoDay(p.review||p.naechste_pruefung),at:isoDay(p.at||p.stand)};
+}
+const profileEmpty=p=>!p||!(p.kind||p.aiName||p.provider||p.location||p.areas.length||p.data.length||p.protection||p.dpa||p.aiRisk||p.status||p.review);
+const profileIsAi=p=>!!p&&(p.kind==="ki"||p.kind==="kifunktion");
+function profileToJson(p){
+  if(profileEmpty(p))return null;const o={art:p.kind||"tool"};
+  if(p.aiName)o.ki_funktion=p.aiName;if(p.provider)o.anbieter=p.provider;if(p.location)o.speicherort=p.location;if(p.areas.length)o.bereiche=p.areas;if(p.data.length)o.datenarten=p.data;
+  if(p.protection)o.schutzbedarf=p.protection;if(p.dpa)o.auftragsverarbeitung=p.dpa;if(p.aiRisk)o.ki_risikoklasse=p.aiRisk;if(p.status)o.status=p.status;if(p.review)o.naechste_pruefung=p.review;if(p.at)o.stand=p.at;
+  return o;
+}
+/* what a profile says, as one comparable line (changes go to the approval log without free text) */
+const profileStamp=p=>profileEmpty(p)?"":JSON.stringify(Object.assign({},profileToJson(p),{stand:undefined}));
+function toolRuleCount(st,t){
+  const own=t.rules||[],std=(st.standards||[]).filter(s=>s.toolId===t.id).flatMap(s=>s.rules||[]);
+  return {rules:own.length+std.length,must:own.concat(std).filter(r=>r.required).length};
+}
+const INV_GAPS={
+  regel:["Hoher Schutzbedarf, aber keine Regel","High protection need but no rule"],
+  avv:["Personenbezogene Daten ohne Vertrag zur Auftragsverarbeitung","Personal data without a data processing agreement"],
+  register:["KI ohne Risikoklasse im KI-Register","AI without a risk class in the AI register"],
+  verantwortlich:["Keine verantwortliche Person","No responsible person"],
+  pruefung:["Nächste Prüfung ist überfällig","Next review is overdue"]
+};
+function toolGaps(st,t,today){
+  const p=t.profile||normProfile(null),g=[];
+  if((p.protection==="hoch"||p.protection==="sehrhoch")&&!toolRuleCount(st,t).rules)g.push("regel");
+  if((p.data.includes("personenbezogen")||p.data.includes("besondere"))&&p.dpa!=="liegtvor"&&p.dpa!=="nichtnoetig")g.push("avv");
+  if(profileIsAi(p)&&!p.aiRisk)g.push("register");
+  if(!str(t.owner).trim())g.push("verantwortlich");
+  if(p.review&&p.review<(today||new Date().toISOString().slice(0,10)))g.push("pruefung");
+  return g;
+}
+/* runs per tool from lines of the approval log (kind "lauf"): a run counts for every tool its workflow uses */
+function toolUsage(st,entries,days,now){
+  const from=(now||Date.now())-(days||INV_DAYS)*864e5,byFlow=new Map(),use=new Map();
+  (st.flows||[]).forEach(f=>byFlow.set(f.id,flowTools(st,f)));
+  (entries||[]).forEach(e=>{if(!e||(e.art!=="lauf"&&e.art!=="lauf-ohne-klick")||!e.daten||new Date(e.zeit).getTime()<from)return;
+    (byFlow.get(str(e.daten.ablauf))||[]).forEach(id=>use.set(id,(use.get(id)||0)+1));});
+  return use;
+}
+/* team numbers: only summed up, and only when enough people contribute (no performance monitoring) */
+function teamUsageSource(chains,own){
+  const people=(chains||[]).filter(c=>c&&Array.isArray(c.entries)&&c.entries.length).length;
+  if(people>=INV_MIN_PEOPLE)return {team:true,people,entries:chains.flatMap(c=>c.entries)};
+  return {team:false,people,entries:own||[]};
+}
+const NO_AREA="";
+function inventory(st,entries,now){
+  const use=toolUsage(st,entries,INV_DAYS,now),today=new Date(now||Date.now()).toISOString().slice(0,10);
+  const rows=(st.tools||[]).map(t=>{const p=t.profile||normProfile(null),rc=toolRuleCount(st,t);
+    return {tool:t,p,rules:rc.rules,must:rc.must,flows:(st.flows||[]).filter(f=>flowTools(st,f).includes(t.id)).length,usage:use.get(t.id)||0,gaps:toolGaps(st,t,today),ai:profileIsAi(p),filled:!profileEmpty(p)};});
+  const names=[];rows.forEach(r=>r.p.areas.forEach(a=>{if(!names.some(x=>normKey(x)===normKey(a)))names.push(a);}));names.sort((a,b)=>a.localeCompare(b));
+  const areas=names.map(a=>({name:a,rows:rows.filter(r=>r.p.areas.some(x=>normKey(x)===normKey(a)))}));
+  const rest=rows.filter(r=>!r.p.areas.length);if(rest.length)areas.push({name:NO_AREA,rows:rest});
+  return {rows,areas,maxUsage:Math.max(0,...rows.map(r=>r.usage)),ai:rows.filter(r=>r.ai).length,gaps:rows.reduce((a,r)=>a+r.gaps.length,0),withGaps:rows.filter(r=>r.gaps.length).length,filled:rows.filter(r=>r.filled).length};
+}
+/* ---- KI-Register: profiles of kind "KI" first; notes of the old workflow stay readable until they are taken over ---- */
+const aiRegisterNotes=aiRegister;
+const regRiskKey=v=>{v=normKey(v);return /^hoch|^high/.test(v)?"hoch":/^unklar|^unclear/.test(v)?"unklar":/^transparen/.test(v)?"transparenz":/^minimal/.test(v)?"minimal":"";};
+const inventoryOn=st=>!(st&&st.prefs&&st.prefs.inventory===false);
+function aiRegisterAll(st){
+  const notes=aiRegisterNotes(st).map(r=>Object.assign({},r,{src:"notiz",riskKey:regRiskKey(r.risk),gone:/^(nicht mehr|no longer)/i.test(str(r.status))}));
+  if(!inventoryOn(st))return notes;
+  const rows=(st.tools||[]).filter(t=>profileIsAi(t.profile)).map(t=>{const p=t.profile,name=p.kind==="kifunktion"&&p.aiName?`${p.aiName} (${t.name})`:t.name;
+    return {id:"tool:"+t.id,toolId:t.id,src:"steckbrief",name,provider:p.provider,purpose:str(t.purpose),users:p.areas.join("; "),area:"",data:p.data.map(k=>profLabel("data",k)).join("; "),
+      risk:profLabel("aiRisk",p.aiRisk),riskKey:p.aiRisk,prohibited:"",status:profLabel("status",p.status),gone:p.status==="nichterlaubt",owner:str(t.owner),date:p.at};});
+  const have=new Set();(st.tools||[]).filter(t=>profileIsAi(t.profile)).forEach(t=>{have.add(normKey(t.name));if(t.profile.aiName)have.add(normKey(t.profile.aiName));});
+  return rows.concat(notes.filter(n=>!have.has(normKey(n.name)))).sort((a,b)=>a.name.localeCompare(b.name));
+}
+const regAttention=r=>!r.gone&&(r.riskKey==="hoch"||r.riskKey==="unklar");
+/* one note of the old register becomes (part of) a tool profile; the note itself stays where it is */
+function registerAdopt(st,row,today){
+  const key=normKey(row.name);let t=(st.tools||[]).find(x=>normKey(x.name)===key),made=false;
+  if(!t){let id=key||"ki",k=2;while(st.tools.some(x=>x.id===id))id=(key||"ki")+"-"+k++;
+    t={id,name:str(row.name).slice(0,80),color:"#888888",web:"",app:"",note:"",pages:[],purpose:"",owner:"",keywords:[],rules:[],profile:normProfile(null)};st.tools.push(t);made=true;}
+  const p=normProfile(t.profile),d=normKey(row.data),s=normKey(row.status);
+  if(!profileIsAi(p))p.kind=made?"ki":"kifunktion";
+  if(!p.provider)p.provider=str(row.provider).slice(0,120);
+  if(!p.areas.length&&str(row.users).trim())p.areas=normProfile({areas:row.users}).areas;
+  if(!p.data.length){const m=/personen|personal/.test(d)?"personenbezogen":/vertraulich|confidential/.test(d)?"geheimnis":/intern/.test(d)?"intern":/ffentlich|public/.test(d)?"oeffentlich":"";if(m)p.data=[m];}
+  if(!p.aiRisk)p.aiRisk=regRiskKey(row.risk);
+  if(!p.status)p.status=/^nichtmehr|^nolonger/.test(s)?"nichterlaubt":/^geplant|^planned/.test(s)?"pruefung":/^innutzung|^inuse/.test(s)?"zugelassen":"";
+  p.at=today||new Date().toISOString().slice(0,10);t.profile=p;
+  if(!t.purpose)t.purpose=str(row.purpose).slice(0,300);if(!t.owner)t.owner=str(row.owner).slice(0,120);
+  return {tool:t,made};
+}
+function inventoryCsv(inv){
+  const q=v=>{v=str(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;},D=v=>isEn()?v:isoToDe(v);
+  const head=[["Tool","Tool"],["Art","Type"],["KI-Funktion","AI feature"],["Wofür","Purpose"],["Anbieter","Provider"],["Speicherort","Storage location"],["Verantwortlich","Responsible"],["Bereiche","Areas"],["Datenarten","Types of data"],["Schutzbedarf","Protection need"],
+    ["Auftragsverarbeitung","Data processing agreement"],["KI-Risikoklasse","AI risk class"],["Status","Status"],["Nächste Prüfung","Next review"],["Regeln","Rules"],["Pflicht-Regeln","Mandatory rules"],["Abläufe","Workflows"],["Lücken","Gaps"],["Stand","As of"]].map(h=>h[isEn()?1:0]);
+  return "\ufeff"+[head.join(";")].concat(inv.rows.map(r=>[r.tool.name,profLabel("kind",r.p.kind||"tool"),r.p.aiName,r.tool.purpose,r.p.provider,r.p.location,r.tool.owner,r.p.areas.join(", "),r.p.data.map(k=>profLabel("data",k)).join(", "),
+    profLabel("protection",r.p.protection),profLabel("dpa",r.p.dpa),profLabel("aiRisk",r.p.aiRisk),profLabel("status",r.p.status),D(r.p.review),r.rules,r.must,r.flows,r.gaps.map(g=>INV_GAPS[g][isEn()?1:0]).join(", "),D(r.p.at)].map(q).join(";"))).join("\r\n")+"\r\n";
+}
 
 /* ===== Startpakete und Tool-Katalog für das Onboarding =====
    Alles hier sind Daten: Abläufe, Standards und Tools, die Rosetta beim ersten Start anbietet.
@@ -9512,6 +9721,7 @@ function applyTheme(){
   document.querySelectorAll("[data-theme-set]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeSet===t)));
   const lg=window.RosettaI18n?RosettaI18n.lang:"de";document.querySelectorAll("[data-lang-set]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.langSet===lg)));
   document.querySelectorAll("[data-tabs-set]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.tabsSet==="in")===(state.prefs.inTabs!==false))));
+  document.querySelectorAll("[data-inv-set]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.invSet==="an")===inventoryOn(state))));
   renderAi();
   if($("#kiTasks")){$("#kiTasks").checked=!!state.prefs.kiTasks;$("#kiNotes").checked=!!state.prefs.kiNotes;}
   {const h=$("#tabHint");if(h)h.textContent=APP_TABS?"In Rosetta: Jede Seite öffnet als Tab im Rosetta-Fenster. Anmeldungen bleiben gespeichert. Mail- und App-Links öffnen weiter im System.":APP?"Diese Rosetta-Version öffnet Seiten im Browser. Tabs im Fenster gibt es ab der neuen App (Linux, Mac).":"Im Browser: Rosetta nutzt je Tool einen festen Browser-Tab, statt ständig neue zu öffnen.";}
@@ -9698,11 +9908,11 @@ function renderArea(){
   document.querySelectorAll("[data-area]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.area===area)));
   const pr=area==="prompt",plan=area==="todo"||area==="notes";
   $("#tplOverview").hidden=area!=="tpl";$("#promptArea").hidden=!pr;$("#boardSort").hidden=!pr;
-  $("#stdArea").hidden=area!=="std";$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
+  if(area==="inv"&&!inventoryOn(state))area="std";$("#stdArea").hidden=area!=="std";$("#invArea").hidden=area!=="inv";if($("#invMenu"))$("#invMenu").hidden=!inventoryOn(state);$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
   $("#work").classList.toggle("wide",pr||area==="notes");
-  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard"}[area];
+  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard",inv:"Tool hinzufügen"}[area];
   $("#newTplBtn").hidden=area==="flow"||area==="todo";
-  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …"}[area];
+  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …",inv:"Inventar durchsuchen …"}[area];
   $("#tplSearch").setAttribute("aria-label",area==="flow"?"Abläufe und Tools finden":"Suchen");
   if(window.RosettaFx)RosettaFx.tabLine();
 }
@@ -9744,7 +9954,7 @@ function movePrompt(id,target){
   const other=promptsOf().find(x=>x.cell===target);
   if(other)other.cell=p.cell;p.cell=target;commit();
 }
-function render(){applyTheme();renderSummary();renderAwayChip();renderMyTasks();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderToolCard();renderQuick();renderSync();}
+function render(){applyTheme();renderSummary();renderAwayChip();renderMyTasks();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderInventory();renderToolCard();renderQuick();renderSync();}
 
 /* ---------- Toast & confirm ---------- */
 let toastT;
@@ -10354,7 +10564,9 @@ $("#oSave").addEventListener("click",()=>{
   {const bad=readRuleRows("#oRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
   const data=Object.assign({name,color:safeColor(toolColor),web:safeUrl($("#oWeb").value),app:safeUrl($("#oApp").value),note:$("#oNote").value.trim(),pages},readToolStd());
   {const was=editingTool?toolById(editingTool):null,a=ruleStamp(was?was.rules||[]:[]),b=ruleStamp(data.rules);
-    if(a!==b)audit("regeln-geaendert",name,rulesAuditText(data.rules),{tool:editingTool||"",regelstand:b,vorher:a});}
+    if(a!==b)audit("regeln-geaendert",name,rulesAuditText(data.rules),{tool:editingTool||"",regelstand:b,vorher:a});
+    const pa=profileStamp(was?was.profile:null),pb=profileStamp(data.profile);
+    if(pa!==pb){data.profile.at=iso(new Date());audit("steckbrief-geaendert",name,profileAuditText(data.profile),{tool:editingTool||"",steckbrief:profileToJson(data.profile)||{}});}else if(was&&was.profile)data.profile.at=was.profile.at;}
   let t;
   if(editingTool){t=toolById(editingTool);Object.assign(t,data);state.tools.splice(state.tools.indexOf(t),1);}
   else{const base=normKey(name)||"tool";let id=base,k=2;while(toolById(id))id=base+"-"+k++;t=Object.assign({id},data);}
@@ -10455,6 +10667,7 @@ $("#aiKeySave").addEventListener("click",()=>{const k=$("#aiKey").value.trim();i
 $("#aiKeyDrop").addEventListener("click",()=>{audit("einstellung",L("KI-Modelle","AI models"),L("Anthropic-Schlüssel entfernt.","Anthropic key removed."));appPost({type:"secretSet",provider:"anthropic",key:""});});
 $("#kiTasks").addEventListener("change",e=>{state.prefs.kiTasks=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Aufgaben lesen und vorschlagen":"Aufgaben sind für die KI wieder gesperrt");});
 $("#kiNotes").addEventListener("change",e=>{state.prefs.kiNotes=e.target.checked;commit();toast(e.target.checked?"Die KI darf jetzt Notizen lesen und Entwürfe vorschlagen":"Notizen sind für die KI wieder gesperrt");});
+$("#invSeg")&&$("#invSeg").addEventListener("click",e=>{const b=e.target.closest("[data-inv-set]");if(!b)return;const on=b.dataset.invSet==="an";if(on===inventoryOn(state))return;state.prefs.inventory=on;audit("einstellung",L("Inventar und Landkarte","Inventory and map"),on?L("Eingeschaltet.","Switched on."):L("Ausgeschaltet. Steckbriefe bleiben gespeichert.","Switched off. Profiles stay saved."),{inventar:on});commit();});
 $("#tabSeg").addEventListener("click",e=>{const b=e.target.closest("[data-tabs-set]");if(!b)return;state.prefs.inTabs=b.dataset.tabsSet==="in";commit();});
 $("#themeSeg").addEventListener("click",e=>{const b=e.target.closest("[data-theme-set]");if(!b)return;state.prefs.theme=b.dataset.themeSet;commit();});
 $("#langSeg")&&$("#langSeg").addEventListener("click",e=>{const b=e.target.closest("[data-lang-set]");if(!b||!window.RosettaI18n)return;state.prefs.lang=b.dataset.langSet;commit();RosettaI18n.set(b.dataset.langSet);});
@@ -10855,7 +11068,7 @@ document.addEventListener("click",e=>{
   if(el.classList.contains("empty")&&el.dataset.cell!==undefined){openTplDlg(null,{kind:"prompt",cell:Number(el.dataset.cell)});return;}
   if(el.dataset.kind!==undefined){kindFilter=el.dataset.kind;renderTemplates();return;}
 });
-$("#newTplBtn").addEventListener("click",()=>{if(area==="flow"){openFlowDlg(null);return;}if(area==="std"){openStdDlg(null);return;}if(area==="todo"){$("#todoInput").focus();return;}if(area==="notes"){openNoteDlg(null);return;}openTplDlg(null,area==="prompt"?{kind:"prompt"}:null);});
+$("#newTplBtn").addEventListener("click",()=>{if(area==="flow"){openFlowDlg(null);return;}if(area==="std"){openStdDlg(null);return;}if(area==="inv"){openToolDlg(null);return;}if(area==="todo"){$("#todoInput").focus();return;}if(area==="notes"){openNoteDlg(null);return;}openTplDlg(null,area==="prompt"?{kind:"prompt"}:null);});
 /* grid: double click fills, drag and drop moves (swaps with an occupied cell), Alt + arrow keys move the selected tile */
 $("#board").addEventListener("dblclick",e=>{const t=e.target.closest("[data-prompt]");if(t)openUseDlg(t.dataset.prompt);});
 $("#board").addEventListener("dragstart",e=>{const t=e.target.closest("[data-prompt]");if(!t)return;dragPrompt=t.dataset.prompt;t.classList.add("dragging");try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragPrompt);}catch(x){}});
@@ -11399,10 +11612,10 @@ function ruleRowsWire(sel,addBtn){
   $(sel).addEventListener("change",e=>{if(e.target.matches("[data-rc]")){const row=e.target.closest(".rule-row"),old=row.querySelector("[data-rcf]");row.querySelector("[data-rcp]").innerHTML=ruleCheckParams(e.target.value,{field:old?old.value:""});const f=row.querySelector("[data-rcp] input");if(f)f.focus();}});
 }
 const RULE_INCOMPLETE="Bitte die Prüfung vervollständigen oder auf „Nein, eine Person hakt ab“ stellen.";
-function fillToolStd(t){$("#oPurpose").value=t?t.purpose||"":"";$("#oOwner").value=t?t.owner||"":"";$("#oKeywords").value=t?(t.keywords||[]).join(", "):"";$("#oRules").innerHTML=(t?t.rules||[]:[]).map(ruleRow).join("");}
+function fillToolStd(t){$("#oPurpose").value=t?t.purpose||"":"";$("#oOwner").value=t?t.owner||"":"";$("#oKeywords").value=t?(t.keywords||[]).join(", "):"";$("#oRules").innerHTML=(t?t.rules||[]:[]).map(ruleRow).join("");fillToolProfile(t?t.profile:null);}
 function readToolStd(){
   const r=readRuleRows("#oRules");
-  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(r.rules)};
+  return {purpose:$("#oPurpose").value.trim(),owner:$("#oOwner").value.trim(),keywords:normKeywords($("#oKeywords").value),rules:normRules(r.rules),profile:readToolProfile()};
 }
 /* what changed in a list of rules, for the approval log (no rule text beyond the count: texts stay in the standard) */
 function rulesAuditText(rules){const must=rules.filter(r=>r.required).length,auto=rules.filter(r=>r.check).length;
@@ -11600,7 +11813,7 @@ function taskFlowChip(t){const f=t.flowId&&flowById(t.flowId);return f&&!t.done?
 /* ===== Proposals of the AI (vorschlaege/): shown on top of "Abläufe", accepted or discarded by a person ===== */
 function proposalTitle(o){const d=o.data||{};return str(d.titel||d.name||d.text||"Ohne Titel").replace(/\s+/g," ").slice(0,120);}
 function proposalPreview(o){const d=o.data||{};
-  if(o.kind==="tool")return [d.adresse,d.zweck,(Array.isArray(d.regeln)?d.regeln.length:0)?`${d.regeln.length} Regel${d.regeln.length===1?"":"n"}`:""].filter(Boolean).join(" · ");
+  if(o.kind==="tool")return [d.adresse,d.zweck,(Array.isArray(d.regeln)?d.regeln.length:0)?`${d.regeln.length} Regel${d.regeln.length===1?"":"n"}`:"",profileEmpty(normProfile(d.steckbrief))?"":"mit Steckbrief"].filter(Boolean).join(" · ");
   if(o.kind==="standard"){const r=Array.isArray(d.regeln)?d.regeln:[];return [STD_KINDS[str(d.art)]||"",d.wann,r.length?`${r.length} Regel${r.length===1?"":"n"}`:""].filter(Boolean).join(" · ");}
   if(o.kind==="aufgabe"){const f=d.ablauf_id&&flowById(str(d.ablauf_id));return [d.woche?`Woche ${str(d.woche).replace("-W"," KW ")}`:"diese Woche",f?`zum Ablauf ${f.title}`:""].filter(Boolean).join(" · ");}
   return str(d.text).replace(/\s+/g," ").slice(0,160);}
@@ -11622,7 +11835,7 @@ function acceptProposal(id){
   if(o.kind==="tool"){
     const name=str(d.name).trim().slice(0,80)||"Neues Tool";let tid=normKey(name)||uid(),n=2;while(state.tools.some(t=>t.id===tid))tid=normKey(name)+"-"+(n++);
     const web=safeUrl(str(d.adresse))&&/^https?:/i.test(str(d.adresse))?str(d.adresse):"";
-    state.tools.push({id:tid,name,color:PALETTE[state.tools.length%PALETTE.length],web,app:"",note:str(d.notiz).slice(0,500),pages:[],purpose:str(d.zweck).trim().slice(0,300),owner:str(d.zustaendig).trim().slice(0,120),keywords:normKeywords(d.stichworte||[]),rules:normRules(d.regeln)});
+    state.tools.push({id:tid,name,color:PALETTE[state.tools.length%PALETTE.length],web,app:"",note:str(d.notiz).slice(0,500),pages:[],purpose:str(d.zweck).trim().slice(0,300),owner:str(d.zustaendig).trim().slice(0,120),keywords:normKeywords(d.stichworte||[]),rules:normRules(d.regeln),profile:Object.assign(normProfile(d.steckbrief),{at:iso(new Date())})});
     commit();toast("Tool übernommen. Prüfe Adresse und Regeln.");openToolDlg(tid);return;}
   if(o.kind==="aufgabe"){
     const t=normTasks([{id:uid(),text:str(d.text).slice(0,500),week:isWeekKey(str(d.woche))?str(d.woche):weekKey(new Date()),flowId:flowRef(d.ablauf_id)}])[0];
@@ -11777,7 +11990,7 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
 });
 
 /* ---------- "Mehr": Vorlagen, Prompts, Protokolle sind da, aber nicht im Weg ---------- */
-const MORE_AREAS={todo:"Aufgaben",prompt:"Prompts",notes:"Notizen"};
+const MORE_AREAS={todo:"Aufgaben",prompt:"Prompts",notes:"Notizen",inv:"Inventar"};
 function renderMore(){
   const b=$("#moreBtn");if(!b)return;const inMore=!!MORE_AREAS[area];
   b.setAttribute("aria-selected",String(inMore));b.firstChild.textContent=inMore?MORE_AREAS[area]+" ":"Mehr ";
@@ -12191,6 +12404,8 @@ const AUDIT_ART={
   "standard-geaendert":["Standard geändert","Standard changed"],
   "standard-geloescht":["Standard gelöscht","Standard deleted"],
   "regeln-geaendert":["Tool-Regeln geändert","Tool rules changed"],
+  "steckbrief-geaendert":["Tool-Steckbrief geändert","Tool profile changed"],
+  "register-uebernommen":["KI-Register-Eintrag in Steckbrief übernommen","AI register entry taken over into a profile"],
   "update":["Rosetta aktualisiert","Rosetta updated"]
 };
 const L=(de,en)=>isEn()?en:de;
@@ -13166,7 +13381,7 @@ function renderStandards(){
   const list=all.filter(s=>(!stdKind||s.kind===stdKind)&&(!stdLaw||(s.refs||[]).some(r=>r.law===stdLaw))&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")+" "+refsText(s.refs||[])).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
-    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${flowById(AI_REGISTER_FLOW)||aiRegister(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}</div>`+
+    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${flowById(AI_REGISTER_FLOW)||aiRegisterAll(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}${inventoryOn(state)?`<button type="button" class="reg-open" data-area="inv">Inventar</button>`:""}</div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
       ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${refTagsHtml(s.refs)}
@@ -13178,7 +13393,10 @@ $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
   const k=e.target.closest("[data-std-kind]");if(k){stdKind=k.dataset.stdKind;renderStandards();return;}
   const v=e.target.closest("[data-std-view]");if(v){stdView=["cover","register"].includes(v.dataset.stdView)?v.dataset.stdView:"list";renderStandards();return;}
   const rn=e.target.closest("[data-reg-note]");if(rn){openNoteDlg(rn.dataset.regNote);return;}
-  if(e.target.closest("[data-reg-csv]")){downloadFile(L("KI-Register_","AI-register_")+iso(new Date())+".csv",registerCsv(aiRegister(state)),"text/csv");return;}
+  if(e.target.closest("[data-reg-csv]")){downloadFile(L("KI-Register_","AI-register_")+iso(new Date())+".csv",registerCsv(aiRegisterAll(state)),"text/csv");return;}
+  const ad=e.target.closest("[data-reg-adopt]");if(ad){const row=aiRegisterAll(state).find(r=>r.src==="notiz"&&r.id===ad.dataset.regAdopt);if(!row)return;const r=registerAdopt(state,row,iso(new Date()));
+    audit("register-uebernommen",r.tool.name,(r.made?L("Neues Tool angelegt. ","New tool created. "):L("In vorhandenes Tool übernommen. ","Taken over into an existing tool. "))+profileAuditText(r.tool.profile),{tool:r.tool.id,notiz:row.id,steckbrief:profileToJson(r.tool.profile)||{}});
+    commit();toast(L("In den Steckbrief übernommen. Prüfe ihn kurz.","Taken over into the profile. Give it a quick check."));openToolDlg(r.tool.id);return;}
   const cn=e.target.closest("[data-cov-new]");if(cn){const c=coverNow(),d=c&&c.rows.find(r=>r.id===cn.dataset.covNew);
     if(d)openStdDlg(null,{kind:"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:d.refs.map(x=>({law:isEn()?c.en:c.law,ref:x}))});return;}
   const cr=e.target.closest("[data-cov-run]");if(cr){openRun(cr.dataset.covRun);return;}
@@ -13205,23 +13423,32 @@ function coverHtml(){
       <div class="cov-meter" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></div>
       <p class="hint">${esc(c.catalog?L(`Die Liste nennt die Pflichten aus ${lawName}, die in kleinen und mittleren Unternehmen am häufigsten gelten. Sie ist nicht vollständig.`,`The list names the duties from ${lawName} that most often apply in small and medium-sized companies. It is not complete.`)
         :L(`Für ${lawName} gibt es noch kein fertiges Paket. Die Liste zeigt häufig genutzte Stellen, nicht alle Pflichten.`,`There is no ready-made pack for ${lawName} yet. The list shows frequently used places, not all duties.`))} ${esc(L("Die Abdeckung zeigt, wofür ihr in Rosetta Regeln, Abläufe und Nachweise habt. Sie ist keine Rechtsberatung und keine Bestätigung, dass ihr das Regelwerk einhaltet.","Coverage shows what you have rules, workflows and records for in Rosetta. It is not legal advice and does not confirm that you comply with the regulation."))}</p></section>`+
-    (c.pack==="aiact"&&(flowById(AI_REGISTER_FLOW)||aiRegister(state).length)?`<div class="std-chips"><button type="button" class="reg-open" data-std-view="register">${esc(L(`KI-Register öffnen (${aiRegister(state).length})`,`Open AI register (${aiRegister(state).length})`))}</button></div>`:"")+
+    (c.pack==="aiact"&&(flowById(AI_REGISTER_FLOW)||aiRegisterAll(state).length)?`<div class="std-chips"><button type="button" class="reg-open" data-std-view="register">${esc(L(`KI-Register öffnen (${aiRegisterAll(state).length})`,`Open AI register (${aiRegisterAll(state).length})`))}</button></div>`:"")+coverInvHtml(c)+
     (pk&&!pkIn?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L(`${pk.standards.length} Standards und ${pk.flows.length} Abläufe decken jede Zeile dieser Liste ab. Nichts wird überschrieben, du kannst danach alles anpassen.`,`${pk.standards.length} standards and ${pk.flows.length} workflows cover every line of this list. Nothing is overwritten, and you can adjust everything afterwards.`))}</p></div>
       <div class="team-acts"><button class="btn primary" type="button" data-cov-pack="${esc(pk.id)}">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"")+
     `<div class="cov-list">${c.rows.map(row).join("")}</div>`;
 }
 /* ---------- KI-Register: jüngster Eintrag je KI-System aus dem Ablauf „KI-System ins KI-Register aufnehmen“ (Logik: aiRegister() im Kern) ---------- */
 function registerHtml(){
-  const rows=aiRegister(state),has=!!flowById(AI_REGISTER_FLOW),pk=PACKS.find(p=>p.id==="aiact"),gone=r=>/^(nicht mehr|no longer)/i.test(str(r.status));
-  const att=rows.filter(aiRegisterAttention).length,active=rows.filter(r=>!gone(r)).length,day=v=>isEn()?v:isoToDe(v);
-  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button>${has?`<button type="button" class="reg-open" data-cov-run="${AI_REGISTER_FLOW}">${esc(L("KI-System erfassen","Record an AI system"))}</button>`:""}${rows.length?`<button type="button" data-reg-csv>${esc(L("Als Tabelle (CSV) speichern","Save as table (CSV)"))}</button>`:""}</div>`;
+  const rows=aiRegisterAll(state),has=!!flowById(AI_REGISTER_FLOW),pk=PACKS.find(p=>p.id==="aiact"),on=inventoryOn(state),old=rows.filter(r=>r.src==="notiz").length;
+  const att=rows.filter(regAttention).length,active=rows.filter(r=>!r.gone).length,day=v=>isEn()?v:isoToDe(v);
+  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button>${on?`<button type="button" class="reg-open" data-act="add-tool">${esc(L("KI-System als Tool erfassen","Record an AI system as a tool"))}</button><button type="button" data-area="inv">${esc(L("Inventar und Landkarte","Inventory and map"))}</button>`:""}${has?`<button type="button" class="${on?"":"reg-open"}" data-cov-run="${AI_REGISTER_FLOW}">${esc(on?L("Mit dem Ablauf erfassen","Record with the workflow"):L("KI-System erfassen","Record an AI system"))}</button>`:""}${rows.length?`<button type="button" data-reg-csv>${esc(L("Als Tabelle (CSV) speichern","Save as table (CSV)"))}</button>`:""}</div>`;
   const sum=`<section class="cov-sum"><div class="cov-sum-top"><b>${esc(L(`${rows.length} KI-System${rows.length===1?"":"e"} im KI-Register`,`${rows.length} AI system${rows.length===1?"":"s"} in the AI register`))}</b><span>${esc(L(`${active} in Nutzung oder geplant · ${att} mit Hochrisiko oder unklar`,`${active} in use or planned · ${att} high-risk or unclear`))}</span></div>
-    <p class="hint">${esc(L("Jeder Lauf von „KI-System ins KI-Register aufnehmen“ legt einen Eintrag unter Notizen ab; hier steht der jüngste je KI-System. Ändert sich etwas, erfasst das System einfach neu. Das Register liegt nur bei euch. Die Risikoklasse trägt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","Every run of “Add an AI system to the AI register” leaves an entry under Notes; this list shows the latest one per AI system. If something changes, simply record the system again. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice."))}</p></section>`;
-  const offer=!has&&pk?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L("Das Paket bringt den Ablauf für das KI-Register mit, dazu Schulung, Kennzeichnung, Vorfälle und den Hochrisiko-Check.","The pack brings the workflow for the AI register, plus training, labelling, incidents and the high-risk check."))}</p></div><div class="team-acts"><button class="btn primary" type="button" data-cov-pack="aiact">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"";
-  if(!rows.length)return head+sum+offer+`<div class="empty-big"><strong>${esc(L("Noch kein KI-System erfasst","No AI system recorded yet"))}</strong>${esc(L("Erfasse jedes KI-Tool, das ihr nutzt oder plant, auch kostenlose Tools und KI-Funktionen in vorhandener Software.","Record every AI tool you use or plan to use, including free tools and AI features in existing software."))}</div>`;
-  const th=[L("KI-System","AI system"),L("Wofür","Purpose"),L("Risikoklasse","Risk class"),L("Verantwortlich","Responsible"),L("Status","Status"),L("Stand","As of")];
-  return head+sum+offer+`<div class="reg-wrap"><table class="reg-table"><thead><tr>${th.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${aiRegisterAttention(r)?"reg-att":""}${gone(r)?" reg-gone":""}" data-reg-row="${esc(r.name)}">
-    <td><button class="link-btn" type="button" data-reg-note="${esc(r.id)}" data-no-i18n>${esc(r.name)}</button>${r.provider?`<small data-no-i18n>${esc(r.provider)}</small>`:""}</td><td data-no-i18n>${esc(r.purpose||"")}</td><td data-no-i18n><span class="reg-risk">${esc(r.risk||"")}</span></td><td data-no-i18n>${esc(r.owner||"")}</td><td data-no-i18n>${esc(r.status||"")}</td><td data-no-i18n>${esc(day(r.date))}</td></tr>`).join("")}</tbody></table></div>`;
+    <p class="hint">${esc(on?L("Das Register liest die Steckbriefe aller Tools mit der Art „KI-System“ oder „Tool mit KI-Funktion“. Ältere Einträge aus dem Ablauf „KI-System ins KI-Register aufnehmen“ bleiben lesbar und lassen sich mit einem Klick in einen Steckbrief übernehmen; die Notiz bleibt erhalten. Das Register liegt nur bei euch. Die Risikoklasse tragt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","The register reads the profiles of all tools of the type “AI system” or “Tool with an AI feature”. Older entries from the workflow “Add an AI system to the AI register” stay readable and can be taken over into a profile with one click; the note is kept. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice.")
+      :L("Jeder Lauf von „KI-System ins KI-Register aufnehmen“ legt einen Eintrag unter Notizen ab; hier steht der jüngste je KI-System. Ändert sich etwas, erfasst das System einfach neu. Das Register liegt nur bei euch. Die Risikoklasse trägt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","Every run of “Add an AI system to the AI register” leaves an entry under Notes; this list shows the latest one per AI system. If something changes, simply record the system again. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice."))}</p></section>`;
+  const offer=!has&&pk&&!on?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L("Das Paket bringt den Ablauf für das KI-Register mit, dazu Schulung, Kennzeichnung, Vorfälle und den Hochrisiko-Check.","The pack brings the workflow for the AI register, plus training, labelling, incidents and the high-risk check."))}</p></div><div class="team-acts"><button class="btn primary" type="button" data-cov-pack="aiact">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"";
+  if(!rows.length)return head+sum+offer+`<div class="empty-big"><strong>${esc(L("Noch kein KI-System erfasst","No AI system recorded yet"))}</strong>${esc(L("Erfasse jedes KI-Tool, das ihr nutzt oder plant, auch kostenlose Tools und KI-Funktionen in vorhandener Software.","Record every AI tool you use or plan to use, including free tools and AI features in existing software."))}${on?" "+esc(L("Wähle dazu im Steckbrief eines Tools die Art „KI-System“ oder „Tool mit KI-Funktion“.","To do so, choose the type “AI system” or “Tool with an AI feature” in a tool's profile.")):""}</div>`;
+  const th=[L("KI-System","AI system"),L("Wofür","Purpose"),L("Risikoklasse","Risk class"),L("Verantwortlich","Responsible"),L("Status","Status"),L("Stand","As of")].concat(on&&old?[L("Quelle","Source")]:[]);
+  return head+sum+offer+`<div class="reg-wrap"><table class="reg-table"><thead><tr>${th.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${regAttention(r)?"reg-att":""}${r.gone?" reg-gone":""}" data-reg-row="${esc(r.name)}" data-reg-src="${r.src}">
+    <td><button class="link-btn" type="button" ${r.src==="steckbrief"?`data-edit-tool="${esc(r.toolId)}"`:`data-reg-note="${esc(r.id)}"`} data-no-i18n>${esc(r.name)}</button>${r.provider?`<small data-no-i18n>${esc(r.provider)}</small>`:""}</td><td data-no-i18n>${esc(r.purpose||"")}</td><td data-no-i18n><span class="reg-risk">${esc(r.risk||(r.src==="steckbrief"?L("Noch nicht eingestuft","Not classified yet"):""))}</span></td><td data-no-i18n>${esc(r.owner||"")}</td><td data-no-i18n>${esc(r.status||"")}</td><td data-no-i18n>${esc(day(r.date))}</td>${on&&old?`<td>${r.src==="notiz"?`<button class="btn small" type="button" data-reg-adopt="${esc(r.id)}">${esc(L("In Steckbrief übernehmen","Take over into profile"))}</button>`:esc(L("Steckbrief","Profile"))}</td>`:""}</tr>`).join("")}</tbody></table></div>`;
+}
+/* the coverage view points to the inventory entries that belong to a regulation */
+function coverInvHtml(c){
+  if(!inventoryOn(state)||!["DSGVO","EU AI Act"].includes(c.law))return "";const inv=inventory(state,[]);let text="";
+  if(c.law==="DSGVO"){const pd=inv.rows.filter(r=>r.p.data.includes("personenbezogen")||r.p.data.includes("besondere")),no=pd.filter(r=>r.gaps.includes("avv")).length;
+    text=L(`Inventar: ${pd.length} ${pd.length===1?"Tool":"Tools"} mit personenbezogenen Daten, davon ${no} ohne Vertrag zur Auftragsverarbeitung (Art. 28, 30).`,`Inventory: ${pd.length} ${pd.length===1?"tool":"tools"} with personal data, ${no} of them without a data processing agreement (Art. 28, 30).`);}
+  else{const no=inv.rows.filter(r=>r.gaps.includes("register")).length;text=L(`Inventar: ${inv.ai} ${inv.ai===1?"Tool":"Tools"} mit KI, davon ${no} ohne Risikoklasse (Art. 6, 50).`,`Inventory: ${inv.ai} ${inv.ai===1?"tool":"tools"} with AI, ${no} of them without a risk class (Art. 6, 50).`);}
+  return `<div class="cov-line cov-inv"><span class="hint">${esc(text)}</span><button class="btn small" type="button" data-area="inv">${esc(L("Inventar öffnen","Open inventory"))}</button></div>`;
 }
 function registerCsv(rows){
   const q=v=>{v=str(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;};
@@ -13292,6 +13519,106 @@ if($("#stdDlg")){
   $("#sRefSuggest").addEventListener("click",e=>{const b=e.target.closest("[data-ref-pick]");if(b)addStdRef(refLawNow(),b.dataset.refPick);});
   $("#sRefs").addEventListener("click",e=>{const b=e.target.closest("[data-ref-del]");if(b){stdRefs.splice(Number(b.dataset.refDel),1);renderStdRefs();}});
 }
+
+/* ===== Inventar und Landkarte: Ansicht (Daten und Regeln stehen in ablauf-kern.js) =====
+   Landkarte wie ein Organigramm: oben das Team, darunter die Bereiche, darunter die Tools, an jedem Tool seine KI-Funktion.
+   Kachelgröße = Nutzung, Rand = Schutzbedarf, kleine Zeichen = Regeln und Lücken. Höchstens drei Ebenen. */
+let invView="map",invMode="nutzung",invArea="";
+const INV_MODES={nutzung:["Nutzung","Usage"],regeln:["Regeln","Rules"],risiko:["Risiko","Risk"],luecken:["Lücken","Gaps"]};
+const gapText=g=>INV_GAPS[g][isEn()?1:0];
+/* own log, or the collected logs of the team when the designing person sees at least INV_MIN_PEOPLE of them */
+function invSource(){
+  const own=(typeof auditCheck!=="undefined"&&auditCheck&&auditCheck.entries)||[];
+  const t=typeof team==="function"?team():{},collected=t.role==="gestalten"&&typeof teamLive!=="undefined"&&teamLive&&(teamLive.protokolle||[]).length;
+  if(!collected)return {team:false,people:0,asked:false,entries:own};
+  let chains=[];try{chains=auditTeamChains();}catch(e){}
+  return Object.assign(teamUsageSource(chains,own),{asked:true});
+}
+function invNow(){const src=invSource();return Object.assign(inventory(state,src.entries),{src});}
+function profileAuditText(p){
+  const parts=[profLabel("kind",p.kind||"tool"),p.protection?L("Schutzbedarf ","protection need ")+profLabel("protection",p.protection):"",p.dpa?L("Auftragsverarbeitung: ","data processing: ")+profLabel("dpa",p.dpa):"",
+    p.aiRisk?L("KI-Risikoklasse ","AI risk class ")+profLabel("aiRisk",p.aiRisk):"",p.status?L("Status ","status ")+profLabel("status",p.status):"",p.review?L("nächste Prüfung ","next review ")+(isEn()?p.review:isoToDe(p.review)):""].filter(Boolean);
+  return profileEmpty(p)?L("Steckbrief geleert.","Profile cleared."):L("Steckbrief: ","Profile: ")+parts.join(", ")+".";
+}
+/* ---------- Steckbrief im Tool-Fenster ---------- */
+function fillToolProfile(p){
+  if(!$("#oProfBox"))return;p=normProfile(p);
+  const opts=(field,first)=>`<option value="">${esc(first)}</option>`+Object.keys(PROFILE_OPTS[field]).map(k=>`<option value="${k}" data-no-i18n>${esc(profLabel(field,k))}</option>`).join("");
+  $("#oKind").innerHTML=Object.keys(PROFILE_OPTS.kind).map(k=>`<option value="${k}" data-no-i18n>${esc(profLabel("kind",k))}</option>`).join("");$("#oKind").value=p.kind||"tool";
+  $("#oProtection").innerHTML=opts("protection",L("Noch nicht eingestuft","Not classified yet"));$("#oProtection").value=p.protection;
+  $("#oDpa").innerHTML=opts("dpa",L("Noch nicht geklärt","Not clarified yet"));$("#oDpa").value=p.dpa;
+  $("#oStatus").innerHTML=opts("status",L("Noch nicht festgelegt","Not decided yet"));$("#oStatus").value=p.status;
+  $("#oAiRisk").innerHTML=opts("aiRisk",L("Noch nicht eingestuft","Not classified yet"));$("#oAiRisk").value=p.aiRisk;
+  $("#oData").innerHTML=Object.keys(PROFILE_OPTS.data).map(k=>`<label><input type="checkbox" data-pdata="${k}"${p.data.includes(k)?" checked":""}> <span data-no-i18n>${esc(profLabel("data",k))}</span></label>`).join("");
+  $("#oAiName").value=p.aiName;$("#oProvider").value=p.provider;$("#oLocation").value=p.location;$("#oAreas").value=p.areas.join(", ");$("#oReview").value=p.review;
+  $("#oProfBox").hidden=!inventoryOn(state);$("#oProfBox").open=!profileEmpty(p)||area==="inv";$("#oProfCnt").textContent=profileEmpty(p)?L("noch leer","still empty"):"";profileKindShow();
+}
+function profileKindShow(){const k=$("#oKind").value;$("#oAiNameF").hidden=k!=="kifunktion";$("#oAiRiskF").hidden=k==="tool";}
+function readToolProfile(){
+  if(!$("#oProfBox"))return normProfile(null);const k=$("#oKind").value;
+  return normProfile({kind:k,aiName:k==="kifunktion"?$("#oAiName").value:"",provider:$("#oProvider").value,location:$("#oLocation").value,areas:$("#oAreas").value,
+    data:[...document.querySelectorAll("#oData [data-pdata]")].filter(c=>c.checked).map(c=>c.dataset.pdata),protection:$("#oProtection").value,dpa:$("#oDpa").value,aiRisk:k==="tool"?"":$("#oAiRisk").value,status:$("#oStatus").value,review:$("#oReview").value});
+}
+$("#oKind")&&$("#oKind").addEventListener("change",profileKindShow);
+/* ---------- Ansicht ---------- */
+function renderInventory(){
+  const el=$("#invArea");if(!el)return;if(area!=="inv"){el.hidden=true;return;}el.hidden=false;
+  const inv=invNow(),q=normKey(query||""),en=isEn();
+  const areaKey=a=>a.name===NO_AREA?"__ohne":a.name;if(invArea&&!inv.areas.some(a=>areaKey(a)===invArea))invArea="";
+  const match=r=>!q||normKey([r.tool.name,r.tool.purpose,r.tool.owner,r.p.provider,r.p.location,r.p.aiName,r.p.areas.join(" ")].join(" ")).includes(q);
+  const areas=inv.areas.filter(a=>!invArea||areaKey(a)===invArea).map(a=>({name:a.name,rows:a.rows.filter(match)})).filter(a=>a.rows.length);
+  const areaName=n=>n===NO_AREA?L("Ohne Bereich","No area"):n;
+  const seg=(attr,cur,items)=>`<div class="seg inv-seg" role="group">${items.map(([k,l])=>`<button type="button" ${attr}="${k}" aria-pressed="${cur===k}">${esc(l)}</button>`).join("")}</div>`;
+  const reg=aiRegisterAll(state);
+  const head=`<div class="std-chips inv-head">${seg("data-inv-view",invView,[["map",L("Landkarte","Map")],["list",L("Liste","List")]])}
+    ${inv.areas.length>1?`<select class="field std-law" id="invAreaSel" aria-label="${esc(L("Nach Bereich filtern","Filter by area"))}"><option value="">${esc(L("Alle Bereiche","All areas"))}</option>${inv.areas.map(a=>`<option value="${esc(areaKey(a))}"${areaKey(a)===invArea?" selected":""} data-no-i18n>${esc(areaName(a.name))}</option>`).join("")}</select>`:""}
+    <button type="button" class="reg-open" data-inv-register>${esc(L(`KI-Register (${reg.length})`,`AI register (${reg.length})`))}</button>${inv.rows.length?`<button type="button" data-inv-csv>${esc(L("Als Tabelle (CSV) speichern","Save as table (CSV)"))}</button>`:""}</div>`;
+  const src=inv.src,useNote=src.team?L(`Nutzung: Läufe der letzten ${INV_DAYS} Tage, zusammengefasst aus den Freigabe-Protokollen von ${src.people} Personen. Zahlen je Person gibt es nicht.`,`Usage: runs of the last ${INV_DAYS} days, summed up from the approval logs of ${src.people} people. There are no numbers per person.`)
+    :src.asked?L(`Nutzung: nur deine eigenen Läufe der letzten ${INV_DAYS} Tage. Team-Zahlen zeigt Rosetta erst, wenn mindestens ${INV_MIN_PEOPLE} Personen beitragen (derzeit ${src.people}), damit keine Leistungskontrolle entsteht.`,`Usage: only your own runs of the last ${INV_DAYS} days. Rosetta shows team numbers only once at least ${INV_MIN_PEOPLE} people contribute (currently ${src.people}), so that nobody's performance is monitored.`)
+    :L(`Nutzung: deine eigenen Läufe der letzten ${INV_DAYS} Tage aus dem Freigabe-Protokoll. Rosetta zählt lokal und ohne Tracking.`,`Usage: your own runs of the last ${INV_DAYS} days from the approval log. Rosetta counts locally and without tracking.`);
+  const sum=`<section class="cov-sum"><div class="cov-sum-top"><b>${esc(L(`${inv.rows.length} Tool${inv.rows.length===1?"":"s"} im Inventar`,`${inv.rows.length} tool${inv.rows.length===1?"":"s"} in the inventory`))}</b><span>${esc(L(`${inv.ai} mit KI · ${inv.gaps} ${inv.gaps===1?"Lücke":"Lücken"} bei ${inv.withGaps} ${inv.withGaps===1?"Tool":"Tools"} · ${inv.filled} mit Steckbrief`,`${inv.ai} with AI · ${inv.gaps} ${inv.gaps===1?"gap":"gaps"} in ${inv.withGaps} ${inv.withGaps===1?"tool":"tools"} · ${inv.filled} with a profile`))}</span></div>
+    <p class="hint">${esc(L("Jedes Tool hat einen Steckbrief: Klick auf ein Tool öffnet ihn. Das Inventar liegt nur bei euch und ersetzt keine Fachprüfung. Rosetta sammelt und zeigt, eingestuft wird von Menschen.","Every tool has a profile: click a tool to open it. The inventory stays with you and does not replace an expert review. Rosetta collects and shows, people classify."))} ${esc(useNote)}</p></section>`;
+  if(!inv.rows.length){el.innerHTML=head+sum+`<div class="empty-big"><strong>${esc(L("Noch kein Tool hinterlegt","No tool on file yet"))}</strong>${esc(L("Lege mit „Tool hinzufügen“ das erste an.","Add the first one with “Add tool”."))}</div>`;return;}
+  const none=`<div class="empty-big"><strong>${esc(L("Nichts gefunden","Nothing found"))}</strong>${esc(L("Ändere die Suche oder den Bereich.","Change the search or the area."))}</div>`;
+  el.innerHTML=head+sum+(areas.length?(invView==="list"?invListHtml(areas,areaName):invMapHtml(inv,areas,areaName,seg)):none);
+}
+function invMapHtml(inv,areas,areaName,seg){
+  const en=isEn(),t=typeof team==="function"?team():{},root=str(t.name).trim()||L("Mein Arbeitsplatz","My workplace"),shown=new Set(areas.flatMap(a=>a.rows.map(r=>r.tool.id)));
+  const size=r=>!inv.maxUsage||!r.usage?0:r.usage>=inv.maxUsage*.66?3:r.usage>=inv.maxUsage*.33?2:1;
+  const val=r=>invMode==="nutzung"?L(`${r.usage} ${r.usage===1?"Lauf":"Läufe"}`,`${r.usage} ${r.usage===1?"run":"runs"}`)
+    :invMode==="regeln"?(r.rules?L(`${r.rules} ${r.rules===1?"Regel":"Regeln"}, ${r.must} Pflicht`,`${r.rules} ${r.rules===1?"rule":"rules"}, ${r.must} mandatory`):L("Keine Regel","No rule"))
+    :invMode==="risiko"?(r.p.protection?L("Schutzbedarf: ","Protection: ")+profLabel("protection",r.p.protection):L("Schutzbedarf offen","Protection not set"))
+    :(r.gaps.length?"":L("Keine Lücke","No gap"));
+  const tile=r=>{const warn=invMode==="regeln"?!r.rules:invMode==="luecken"?r.gaps.length>0:invMode==="risiko"?(r.p.protection==="sehrhoch"||r.p.aiRisk==="hoch"||r.p.aiRisk==="unklar"):false,dim=invMode==="luecken"&&!r.gaps.length;
+    return `<button type="button" class="inv-tile s${size(r)} p-${r.p.protection||"offen"}${warn?" warn":""}${dim?" dim":""}" data-edit-tool="${esc(r.tool.id)}" data-inv-tile="${esc(r.tool.id)}" aria-label="${esc(L(`${r.tool.name}: Steckbrief öffnen`,`${r.tool.name}: open profile`))}">
+      <b data-no-i18n>${esc(r.tool.name)}</b>${val(r)?`<span class="inv-val">${esc(val(r))}</span>`:""}
+      ${invMode==="luecken"&&r.gaps.length?`<span class="inv-gaps">${r.gaps.map(g=>`<i>${esc(gapText(g))}</i>`).join("")}</span>`:""}
+      ${invMode==="risiko"&&r.p.data.length?`<span class="inv-val" data-no-i18n>${esc(r.p.data.map(k=>profLabel("data",k)).join(", "))}</span>`:""}
+      ${r.ai?`<span class="inv-ai" data-no-i18n>${esc(L("KI","AI")+(r.p.aiName?": "+r.p.aiName:"")+(invMode==="risiko"||invMode==="luecken"?" · "+(profLabel("aiRisk",r.p.aiRisk)||L("ohne Risikoklasse","no risk class")):""))}</span>`:""}
+      <span class="inv-marks"><i title="${esc(L("Regeln","Rules"))}">§ ${r.rules}</i>${r.gaps.length?`<i class="m-gap" title="${esc(L("Lücken","Gaps"))}">! ${r.gaps.length}</i>`:""}</span></button>`;};
+  const legend=`<p class="inv-legend"><span>${esc(L("Kachelgröße: Nutzung","Tile size: usage"))}</span><span><i class="lg p-normal"></i>${esc(L("Schutzbedarf normal","Protection normal"))}</span><span><i class="lg p-hoch"></i>${esc(L("hoch","high"))}</span><span><i class="lg p-sehrhoch"></i>${esc(L("sehr hoch","very high"))}</span><span><i class="lg p-offen"></i>${esc(L("noch nicht eingestuft","not classified yet"))}</span><span>§ ${esc(L("Regeln","rules"))}</span><span>! ${esc(L("Lücken","gaps"))}</span></p>`;
+  return `<div class="inv-modes">${seg("data-inv-mode",invMode,Object.keys(INV_MODES).map(k=>[k,INV_MODES[k][en?1:0]]))}</div>
+    <div class="inv-map" data-mode="${invMode}"><div class="inv-root"><b data-no-i18n>${esc(root)}</b><small>${esc(L(`${shown.size} ${shown.size===1?"Tool":"Tools"} in ${areas.length} ${areas.length===1?"Bereich":"Bereichen"}`,`${shown.size} ${shown.size===1?"tool":"tools"} in ${areas.length} ${areas.length===1?"area":"areas"}`))}</small></div>
+    <div class="inv-branches">${areas.map(a=>`<section class="inv-branch" data-inv-area="${esc(a.name)}"><h3><span data-no-i18n>${esc(areaName(a.name))}</span> <small>${a.rows.length}</small></h3><div class="inv-tiles">${a.rows.slice().sort((x,y)=>y.usage-x.usage||x.tool.name.localeCompare(y.tool.name)).map(tile).join("")}</div></section>`).join("")}</div></div>${legend}`;
+}
+function invListHtml(areas,areaName){
+  const seen=new Set(),rows=areas.flatMap(a=>a.rows).filter(r=>!seen.has(r.tool.id)&&seen.add(r.tool.id)),D=v=>isEn()?v:isoToDe(v);
+  const th=[L("Tool","Tool"),L("Anbieter und Speicherort","Provider and location"),L("Verantwortlich","Responsible"),L("Bereiche","Areas"),L("Daten und Schutzbedarf","Data and protection"),L("Auftragsverarbeitung","Data processing"),L("Status","Status"),L("Nächste Prüfung","Next review"),L("Lücken","Gaps")];
+  return `<div class="reg-wrap"><table class="reg-table inv-table"><thead><tr>${th.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.gaps.length?"reg-att":""}" data-inv-row="${esc(r.tool.id)}">
+    <td><button class="link-btn" type="button" data-edit-tool="${esc(r.tool.id)}" data-no-i18n>${esc(r.tool.name)}</button><small data-no-i18n>${esc(profLabel("kind",r.p.kind||"tool")+(r.p.aiName?": "+r.p.aiName:"")+(r.ai&&r.p.aiRisk?" · "+profLabel("aiRisk",r.p.aiRisk):""))}</small></td>
+    <td data-no-i18n>${esc(r.p.provider)}${r.p.location?`<small>${esc(r.p.location)}</small>`:""}</td><td data-no-i18n>${esc(r.tool.owner)}</td><td data-no-i18n>${esc(r.p.areas.join(", "))}</td>
+    <td data-no-i18n>${esc(r.p.data.map(k=>profLabel("data",k)).join(", "))}${r.p.protection?`<small>${esc(L("Schutzbedarf: ","Protection: ")+profLabel("protection",r.p.protection))}</small>`:""}</td>
+    <td data-no-i18n>${esc(profLabel("dpa",r.p.dpa))}</td><td data-no-i18n>${esc(profLabel("status",r.p.status))}</td><td data-no-i18n>${esc(D(r.p.review))}</td>
+    <td data-no-i18n>${r.gaps.length?`<ul class="inv-gaplist">${r.gaps.map(g=>`<li>${esc(gapText(g))}</li>`).join("")}</ul>`:esc(L("Keine","None"))}</td></tr>`).join("")}</tbody></table></div>`;
+}
+$("#invArea")&&$("#invArea").addEventListener("change",e=>{if(e.target.id==="invAreaSel"){invArea=e.target.value;renderInventory();}});
+$("#invArea")&&$("#invArea").addEventListener("click",e=>{
+  const v=e.target.closest("[data-inv-view]");if(v){invView=v.dataset.invView==="list"?"list":"map";renderInventory();return;}
+  const m=e.target.closest("[data-inv-mode]");if(m){invMode=INV_MODES[m.dataset.invMode]?m.dataset.invMode:"nutzung";renderInventory();return;}
+  if(e.target.closest("[data-inv-register]")){area="std";stdView="register";render();return;}
+  if(e.target.closest("[data-inv-csv]")){downloadFile(L("Inventar_","Inventory_")+iso(new Date())+".csv",inventoryCsv(invNow()),"text/csv");return;}
+});
+$("#tplSearch")&&$("#tplSearch").addEventListener("input",()=>{if(area==="inv")renderInventory();});
 
 /* ===== Rosetta-Chat: die KI versteht eine Aufgabe, nutzt Abläufe, Vorlagen, Aufgaben, Notizen und bedient Tabs.
    Regeln (Kevs Entscheidungen 2026-12-01):

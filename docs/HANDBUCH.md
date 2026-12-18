@@ -44,6 +44,15 @@ selbst melden und per Klick installieren, wenn du das unter Einstellungen > Upda
 
 Wichtig im Überblick:
 
+- **Noch nicht veröffentlicht: Inventar und Landkarte.** Jedes Tool bekommt im Tool-Fenster einen freiwilligen
+  **Steckbrief** (Art, Anbieter, Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung, KI-Risikoklasse,
+  Status, nächste Prüfung). Unter Mehr > **Inventar** zeigt die **Landkarte** das Team, seine Bereiche und Tools in vier
+  Ansichten (Nutzung, Regeln, Risiko, Lücken); dazu gibt es eine Liste und den Export als Tabelle. Das **KI-Register**
+  liest die Steckbriefe der Art „KI-System“ und „Tool mit KI-Funktion“; ältere Register-Notizen übernimmst du mit einem
+  Klick. Rosetta zählt lokal und ohne Tracking; Team-Zahlen erscheinen nur zusammengefasst und erst ab 5 Personen.
+  Das Inventar ersetzt keine Fachprüfung: Rosetta sammelt und zeigt, eingestuft wird von Menschen. Abschaltbar unter
+  Speichern und Einstellungen > „Inventar und Landkarte“.
+
 - **Erster Start:** zuerst eine Vertrauensseite mit drei Zusagen (Daten bleiben auf diesem Rechner, Rosetta sendet
   nichts ohne dein OK, jede Freigabe wird festgehalten) und dem Pfad des Datenordners.
 - **Probelauf (ca. 1 Minute):** auf der Vertrauensseite, als Kachel auf der Startseite und über die Suche
