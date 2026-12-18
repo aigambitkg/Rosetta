@@ -56,6 +56,8 @@ const AUDIT_ART={
   "regel-geprueft":["Regeln durchgesehen","Rules reviewed"],
   "kenntnisnahme":["Gelesen und verstanden","Read and understood"],
   "notfall-weiter":["Notfall-Weiter trotz abgelaufenem Team-Standard","Emergency continue despite expired team standard"],
+  "steckbrief-geaendert":["Tool-Steckbrief geändert","Tool profile changed"],
+  "register-uebernommen":["KI-Register-Eintrag in Steckbrief übernommen","AI register entry taken over into a profile"],
   "update":["Rosetta aktualisiert","Rosetta updated"]
 };
 const L=(de,en)=>isEn()?en:de;

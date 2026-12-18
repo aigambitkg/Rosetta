@@ -699,7 +699,7 @@ class Store:
             out.append({"id": s_(t.get("id") or norm_key(t["name"])), "name": s_(t["name"]), "web": s_(t.get("adresse")),
                         "pages": pages, "purpose": s_(t.get("zweck")), "owner": s_(t.get("zustaendig")),
                         "keywords": [s_(x) for x in kw] if isinstance(kw, list) else [x.strip() for x in s_(kw).split(",") if x.strip()],
-                        "rules": norm_rules(t.get("regeln")), "o": t.get("reihenfolge", 999)})
+                        "rules": norm_rules(t.get("regeln")), "profile": norm_profile(t.get("steckbrief")), "o": t.get("reihenfolge", 999)})
         return sorted(out, key=lambda t: (t["o"] if isinstance(t["o"], (int, float)) else 999))
 
     def formats(self):
@@ -1208,10 +1208,16 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"titel": {"type": "string"}, "text": {"type": "string"}, "betreff": {"type": "string"},
                                                        "art": {"type": "string", "enum": ["text", "prompt", "dateiname", "protokoll"]}, "tool": {"type": "string", "description": "Tool-ID oder Name"},
                                                        "hinweis": {"type": "string"}}, "required": ["titel", "text"]}, "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
-    {"name": "tool_vorschlagen", "description": "Schlägt ein neues Tool mit Zweck, Zuständigkeit, Stichworten und Regeln vor. Bestehende Tools werden nie geändert.",
+    {"name": "tool_vorschlagen", "description": "Schlägt ein neues Tool mit Zweck, Zuständigkeit, Stichworten und Regeln vor, auf Wunsch mit Steckbrief für das Inventar (Art, Anbieter, Speicherort, Datenarten). Bestehende Tools werden nie geändert; einstufen und übernehmen macht die Person.",
      "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "adresse": {"type": "string"}, "zweck": {"type": "string"}, "zustaendig": {"type": "string"},
                                                        "stichworte": {"type": "array", "items": {"type": "string"}},
                                                        "regeln": {"type": "array", "items": {"type": "object", "properties": {"text": {"type": "string"}, "pflicht": {"type": "boolean"}}}},
+                                                       "steckbrief": {"type": "object", "description": "Optional, Vorschlag für das Inventar", "properties": {
+                                                           "art": {"type": "string", "enum": ["tool", "ki", "kifunktion"]}, "ki_funktion": {"type": "string"}, "anbieter": {"type": "string"}, "speicherort": {"type": "string"},
+                                                           "bereiche": {"type": "array", "items": {"type": "string"}}, "datenarten": {"type": "array", "items": {"type": "string", "enum": ["personenbezogen", "besondere", "geheimnis", "intern", "oeffentlich"]}},
+                                                           "schutzbedarf": {"type": "string", "enum": ["normal", "hoch", "sehrhoch"]}, "auftragsverarbeitung": {"type": "string", "enum": ["liegtvor", "fehlt", "nichtnoetig"]},
+                                                           "ki_risikoklasse": {"type": "string", "enum": ["minimal", "transparenz", "hoch", "unklar"]}, "status": {"type": "string", "enum": ["pruefung", "zugelassen", "eingeschraenkt", "nichterlaubt"]},
+                                                           "naechste_pruefung": {"type": "string", "description": "JJJJ-MM-TT"}}},
                                                        "hinweis": {"type": "string"}}, "required": ["name"]}, "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
     {"name": "aufgabe_vorschlagen", "description": "Schlägt eine Aufgabe vor (nur wenn Aufgaben erlaubt sind). woche z. B. '2026-W49', sonst diese Woche; optional ablauf_id.",
      "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}, "woche": {"type": "string"}, "ablauf_id": {"type": "string"}, "hinweis": {"type": "string"}}, "required": ["text"]},
@@ -1409,7 +1415,7 @@ class Server:
             att = self.store.attachments()
             return as_data([{"id": t["id"], "name": t["name"], "adresse": t["web"], "zweck": t["purpose"], "zustaendig": t["owner"],
                              "stichworte": t["keywords"], "regeln": [{"text": r["text"], "pflicht": r["pflicht"]} for r in t["rules"]],
-                             "unterseiten": [p["name"] for p in t["pages"]], "anhaenge": att.get("tool:" + t["id"], [])} for t in c.tools])
+                             "unterseiten": [p["name"] for p in t["pages"]], "anhaenge": att.get("tool:" + t["id"], []), **({"steckbrief": t["profile"]} if t.get("profile") else {})} for t in c.tools])
         if name == "vorlagen_auflisten":
             kinds = {"": "Text", "prompt": "Prompt", "filename": "Dateiname", "protokoll": "Protokoll"}
             return as_data([{"id": p["id"], "titel": p["title"], "tool": (c.tool(p["toolId"]) or {}).get("name") or p["tool"] or "Allgemein",
@@ -1704,6 +1710,34 @@ def h_prop_tpl(srv, c, a):
                        {"titel": titel, "text": text, "betreff": s_(a.get("betreff"))[:300], "art": art, "tool_id": t["id"] if t else ""}, a)
 
 
+# Steckbrief (Inventar): same keys and values as in the tool file; unknown values are dropped. The AI only proposes.
+PROFILE_OPTS = {"art": ("tool", "ki", "kifunktion"), "schutzbedarf": ("normal", "hoch", "sehrhoch"), "auftragsverarbeitung": ("liegtvor", "fehlt", "nichtnoetig"),
+                "ki_risikoklasse": ("minimal", "transparenz", "hoch", "unklar"), "status": ("pruefung", "zugelassen", "eingeschraenkt", "nichterlaubt")}
+PROFILE_DATA = ("personenbezogen", "besondere", "geheimnis", "intern", "oeffentlich")
+
+
+def norm_profile(p):
+    if not isinstance(p, dict):
+        return {}
+    out = {}
+    for k, allowed in PROFILE_OPTS.items():
+        if s_(p.get(k)) in allowed:
+            out[k] = s_(p.get(k))
+    for k, n in (("ki_funktion", 80), ("anbieter", 120), ("speicherort", 120)):
+        if s_(p.get(k)).strip():
+            out[k] = s_(p.get(k)).strip()[:n]
+    areas = [s_(x).strip()[:60] for x in p.get("bereiche") or [] if s_(x).strip()][:12] if isinstance(p.get("bereiche"), list) else []
+    if areas:
+        out["bereiche"] = areas
+    data = [k for k in PROFILE_DATA if isinstance(p.get("datenarten"), list) and k in [s_(x) for x in p["datenarten"]]]
+    if data:
+        out["datenarten"] = data
+    for k in ("naechste_pruefung", "stand"):
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s_(p.get(k))):
+            out[k] = s_(p.get(k))
+    return out
+
+
 def h_prop_tool(srv, c, a):
     name = s_(a.get("name")).strip()[:80]
     if not name:
@@ -1715,8 +1749,9 @@ def h_prop_tool(srv, c, a):
         raise ValueError("adresse muss mit http:// oder https:// beginnen.")
     rules = [{"text": s_(r.get("text")).strip()[:300], "pflicht": r.get("pflicht") is True} for r in (a.get("regeln") or []) if isinstance(r, dict) and s_(r.get("text")).strip()][:20]
     kw = [s_(k).strip()[:40] for k in (a.get("stichworte") or []) if s_(k).strip()][:20] if isinstance(a.get("stichworte"), list) else []
+    sb = {k: v for k, v in norm_profile(a.get("steckbrief")).items() if k != "stand"}
     return srv.propose("tool", {"name": name, "adresse": web, "zweck": s_(a.get("zweck")).strip()[:300], "zustaendig": s_(a.get("zustaendig")).strip()[:120],
-                                "stichworte": kw, "regeln": rules}, a)
+                                "stichworte": kw, "regeln": rules, **({"steckbrief": sb} if sb else {})}, a)
 
 
 def h_prop_task(srv, c, a):

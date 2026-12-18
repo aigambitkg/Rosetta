@@ -51,6 +51,7 @@
               <button type="button" role="menuitem" data-area="todo">Aufgaben</button>
               <button type="button" role="menuitem" data-area="prompt">Prompts</button>
               <button type="button" role="menuitem" data-area="notes">Notizen</button>
+              <button type="button" role="menuitem" data-area="inv" id="invMenu">Inventar</button>
             </span></span>
         </div>
         <div class="tpl-tools">
@@ -100,6 +101,7 @@
         </details>
       </div>
       <div id="stdArea" hidden></div>
+      <div id="invArea" hidden></div>
       <div id="notesArea" hidden>
         <div class="notes-grid">
           <section class="notes-col" aria-labelledby="absHead">
@@ -341,6 +343,31 @@
           <div><button class="btn small" type="button" id="oRuleAdd">Regel hinzufügen</button></div>
         </div>
       </fieldset>
+      <details class="std-box inv-box" id="oProfBox">
+        <summary>Steckbrief für das Inventar <span class="cnt" id="oProfCnt"></span></summary>
+        <div class="inv-box-body">
+        <p class="hint" style="margin:0">Alles freiwillig. Aus den Steckbriefen entstehen Inventar, Landkarte und KI-Register. Ihr stuft selbst ein, Rosetta sammelt und zeigt nur.</p>
+        <div class="row2">
+          <label class="f">Art<select class="field" id="oKind"></select></label>
+          <label class="f" id="oAiNameF">Name der KI-Funktion <small>z. B. Notion AI</small><input class="field" id="oAiName"></label>
+        </div>
+        <div class="row2">
+          <label class="f">Anbieter<input class="field" id="oProvider" placeholder="z. B. HubSpot"></label>
+          <label class="f">Speicherort <small>Land oder Region</small><input class="field" id="oLocation" placeholder="z. B. EU (Frankfurt)"></label>
+        </div>
+        <label class="f">Genutzt in Bereichen <small>Mit Komma getrennt. Danach ordnet die Landkarte.</small><input class="field" id="oAreas" placeholder="z. B. Vertrieb, Marketing"></label>
+        <div class="f" style="display:grid;gap:5px"><span>Datenarten <small>Was liegt in diesem Tool?</small></span><div class="inv-checks" id="oData"></div></div>
+        <div class="row2">
+          <label class="f">Schutzbedarf<select class="field" id="oProtection"></select></label>
+          <label class="f">Auftragsverarbeitung<select class="field" id="oDpa"></select></label>
+        </div>
+        <div class="row2">
+          <label class="f">Status<select class="field" id="oStatus"></select></label>
+          <label class="f">Nächste Prüfung<input class="field" id="oReview" type="date"></label>
+        </div>
+        <label class="f" id="oAiRiskF">KI-Risikoklasse <small>Für das KI-Register. Bei Zweifel „Unklar“ wählen und eine Fachperson fragen.</small><select class="field" id="oAiRisk"></select></label>
+        </div>
+      </details>
       <div class="att-box" id="oAtt"></div>
       <div class="f" style="display:grid;gap:6px">
         <span>Unterseiten <small>Direkte Seiten im Tool, z. B. Kontakte oder Deals. Vorlagen können darauf verweisen.</small></span>
@@ -650,6 +677,10 @@
         <div class="seg" id="tabSeg"><button type="button" data-tabs-set="in">In Rosetta</button><button type="button" data-tabs-set="out">Im Browser</button></div>
         <span class="hint" style="margin:0;font-weight:400" id="tabHint"></span>
       </div>
+      <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Inventar und Landkarte
+        <div class="seg" id="invSeg"><button type="button" data-inv-set="an">An</button><button type="button" data-inv-set="aus">Aus</button></div>
+        <span class="hint" style="margin:0;font-weight:400">Aus: Der Bereich „Inventar“ verschwindet, das KI-Register zeigt wieder nur die Notizen. Steckbriefe bleiben gespeichert.</span>
+      </div>
       <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Darstellung
         <div class="seg" id="themeSeg"><button type="button" data-theme-set="system">System</button><button type="button" data-theme-set="light">Hell</button><button type="button" data-theme-set="dark">Dunkel</button></div>
       </div>
@@ -802,6 +833,14 @@
 </dialog>
 
 <!-- Confirm -->
+<dialog id="invDlg" aria-labelledby="invDlgH" style="width:min(480px,calc(100vw - 24px))">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="invDlgH"></h2></div>
+    <div class="dlg-body" id="invDlgBody"></div>
+    <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" data-close>Abbrechen</button><button class="btn primary" type="button" id="invDlgSave" data-primary>Speichern</button></div>
+  </div>
+</dialog>
+
 <dialog id="confirmDlg" aria-labelledby="confirmMsg" style="width:min(440px,calc(100vw - 24px))">
   <div class="dlg">
     <div class="dlg-body" style="padding-top:18px"><p id="confirmMsg" style="margin:0;font-weight:700"></p><p id="confirmSub" class="hint" style="margin:0"></p></div>

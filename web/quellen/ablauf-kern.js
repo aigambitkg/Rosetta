@@ -172,7 +172,7 @@ function flowToJson(f){
 const orderToJson=o=>JSON.stringify(Object.assign({id:o.id,ablauf_id:o.flowId,werte:o.vals,erstellt:o.created,von:o.from,hinweis:o.note},o.auto?{modus:"ohne_klick"}:{}),null,2)+"\n";
 function toolExtraToJson(t){
   const o={};if(t.purpose)o.zweck=t.purpose;if(t.owner)o.zustaendig=t.owner;if((t.keywords||[]).length)o.stichworte=t.keywords;
-  if((t.rules||[]).length)o.regeln=t.rules.map(r=>Object.assign({id:r.id,text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}));return o;
+  if((t.rules||[]).length)o.regeln=t.rules.map(r=>Object.assign({id:r.id,text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}));{const sb=profileToJson(t.profile);if(sb)o.steckbrief=sb;}return o;
 }
 
 /* ---- which fields a flow asks for: once at the start, declared ones first ---- */
@@ -620,3 +620,118 @@ function pseudoVarOn(st,key,name){const a=st.prefs.ai||{};return Array.isArray(a
 function pseudoFor(st,vals,fields){const a=st.prefs.ai||{};
   const fl=(fields||[]).filter(f=>vals&&str(vals[f.key]).trim()&&pseudoVarOn(st,f.key,f.name||f.label)).map(f=>({label:f.name||f.label||f.key,value:str(vals[f.key])}));
   return makePseudo({terms:pseudoTerms(st),cats:pseudoCats(a),fields:fl,sensitive:a.sensitive||[]});}
+
+/* ===== Inventar: Steckbrief je Tool, Lücken, Nutzung, KI-Register aus den Steckbriefen =====
+   The profile ("steckbrief") is an optional part of the tool file; older versions ignore it. Rosetta collects and shows,
+   people classify. Nothing is counted per person, and team numbers only appear when at least INV_MIN_PEOPLE contribute. */
+const INV_MIN_PEOPLE=5,INV_DAYS=90;
+const PROFILE_OPTS={
+  kind:{tool:["Tool","Tool"],ki:["KI-System","AI system"],kifunktion:["Tool mit KI-Funktion","Tool with an AI feature"]},
+  data:{personenbezogen:["Personenbezogene Daten","Personal data"],besondere:["Besondere Kategorien (z. B. Gesundheit)","Special categories (e.g. health)"],geheimnis:["Geschäftsgeheimnisse","Trade secrets"],intern:["Interne Daten","Internal data"],oeffentlich:["Öffentliche Daten","Public data"]},
+  protection:{normal:["Normal","Normal"],hoch:["Hoch","High"],sehrhoch:["Sehr hoch","Very high"]},
+  dpa:{liegtvor:["Vertrag liegt vor","Agreement in place"],fehlt:["Vertrag fehlt","Agreement missing"],nichtnoetig:["Nicht nötig","Not needed"]},
+  aiRisk:{minimal:["Minimales Risiko","Minimal risk"],transparenz:["Transparenzpflicht","Transparency duty"],hoch:["Hochrisiko","High-risk"],unklar:["Unklar: Fachperson fragen","Unclear: ask an expert"]},
+  status:{pruefung:["In Prüfung","Under review"],zugelassen:["Zugelassen","Approved"],eingeschraenkt:["Eingeschränkt","Restricted"],nichterlaubt:["Nicht erlaubt","Not allowed"]}
+};
+const profLabel=(field,key)=>{const o=PROFILE_OPTS[field]&&PROFILE_OPTS[field][key];return o?o[isEn()?1:0]:"";};
+const isoDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(str(v))?str(v):"";
+function normProfile(p){
+  p=p&&typeof p==="object"?p:{};const pick=(field,v)=>PROFILE_OPTS[field][str(v)]?str(v):"";
+  const list=v=>normKeywords(Array.isArray(v)?v:str(v).split(/[,;]/)).map(x=>x.slice(0,60)).slice(0,12);
+  const kind=pick("kind",p.kind||p.art);
+  return {kind:kind==="tool"?"":kind,aiName:str(p.aiName||p.ki_funktion).trim().slice(0,80),provider:str(p.provider||p.anbieter).trim().slice(0,120),location:str(p.location||p.speicherort).trim().slice(0,120),
+    areas:list(p.areas||p.bereiche),data:Object.keys(PROFILE_OPTS.data).filter(k=>(Array.isArray(p.data)?p.data:Array.isArray(p.datenarten)?p.datenarten:[]).map(str).includes(k)),
+    protection:pick("protection",p.protection||p.schutzbedarf),dpa:pick("dpa",p.dpa||p.auftragsverarbeitung),aiRisk:pick("aiRisk",p.aiRisk||p.ki_risikoklasse),status:pick("status",p.status),
+    review:isoDay(p.review||p.naechste_pruefung),at:isoDay(p.at||p.stand)};
+}
+const profileEmpty=p=>!p||!(p.kind||p.aiName||p.provider||p.location||p.areas.length||p.data.length||p.protection||p.dpa||p.aiRisk||p.status||p.review);
+const profileIsAi=p=>!!p&&(p.kind==="ki"||p.kind==="kifunktion");
+function profileToJson(p){
+  if(profileEmpty(p))return null;const o={art:p.kind||"tool"};
+  if(p.aiName)o.ki_funktion=p.aiName;if(p.provider)o.anbieter=p.provider;if(p.location)o.speicherort=p.location;if(p.areas.length)o.bereiche=p.areas;if(p.data.length)o.datenarten=p.data;
+  if(p.protection)o.schutzbedarf=p.protection;if(p.dpa)o.auftragsverarbeitung=p.dpa;if(p.aiRisk)o.ki_risikoklasse=p.aiRisk;if(p.status)o.status=p.status;if(p.review)o.naechste_pruefung=p.review;if(p.at)o.stand=p.at;
+  return o;
+}
+/* what a profile says, as one comparable line (changes go to the approval log without free text) */
+const profileStamp=p=>profileEmpty(p)?"":JSON.stringify(Object.assign({},profileToJson(p),{stand:undefined}));
+function toolRuleCount(st,t){
+  const own=t.rules||[],std=(st.standards||[]).filter(s=>s.toolId===t.id).flatMap(s=>s.rules||[]);
+  return {rules:own.length+std.length,must:own.concat(std).filter(r=>r.required).length};
+}
+const INV_GAPS={
+  regel:["Hoher Schutzbedarf, aber keine Regel","High protection need but no rule"],
+  avv:["Personenbezogene Daten ohne Vertrag zur Auftragsverarbeitung","Personal data without a data processing agreement"],
+  register:["KI ohne Risikoklasse im KI-Register","AI without a risk class in the AI register"],
+  verantwortlich:["Keine verantwortliche Person","No responsible person"],
+  pruefung:["Nächste Prüfung ist überfällig","Next review is overdue"]
+};
+function toolGaps(st,t,today){
+  const p=t.profile||normProfile(null),g=[];
+  if((p.protection==="hoch"||p.protection==="sehrhoch")&&!toolRuleCount(st,t).rules)g.push("regel");
+  if((p.data.includes("personenbezogen")||p.data.includes("besondere"))&&p.dpa!=="liegtvor"&&p.dpa!=="nichtnoetig")g.push("avv");
+  if(profileIsAi(p)&&!p.aiRisk)g.push("register");
+  if(!str(t.owner).trim())g.push("verantwortlich");
+  if(p.review&&p.review<(today||new Date().toISOString().slice(0,10)))g.push("pruefung");
+  return g;
+}
+/* runs per tool from lines of the approval log (kind "lauf"): a run counts for every tool its workflow uses */
+function toolUsage(st,entries,days,now){
+  const from=(now||Date.now())-(days||INV_DAYS)*864e5,byFlow=new Map(),use=new Map();
+  (st.flows||[]).forEach(f=>byFlow.set(f.id,flowTools(st,f)));
+  (entries||[]).forEach(e=>{if(!e||(e.art!=="lauf"&&e.art!=="lauf-ohne-klick")||!e.daten||new Date(e.zeit).getTime()<from)return;
+    (byFlow.get(str(e.daten.ablauf))||[]).forEach(id=>use.set(id,(use.get(id)||0)+1));});
+  return use;
+}
+/* team numbers: only summed up, and only when enough people contribute (no performance monitoring) */
+function teamUsageSource(chains,own){
+  const people=(chains||[]).filter(c=>c&&Array.isArray(c.entries)&&c.entries.length).length;
+  if(people>=INV_MIN_PEOPLE)return {team:true,people,entries:chains.flatMap(c=>c.entries)};
+  return {team:false,people,entries:own||[]};
+}
+const NO_AREA="";
+function inventory(st,entries,now){
+  const use=toolUsage(st,entries,INV_DAYS,now),today=new Date(now||Date.now()).toISOString().slice(0,10);
+  const rows=(st.tools||[]).map(t=>{const p=t.profile||normProfile(null),rc=toolRuleCount(st,t);
+    return {tool:t,p,rules:rc.rules,must:rc.must,flows:(st.flows||[]).filter(f=>flowTools(st,f).includes(t.id)).length,usage:use.get(t.id)||0,gaps:toolGaps(st,t,today),ai:profileIsAi(p),filled:!profileEmpty(p)};});
+  const names=[];rows.forEach(r=>r.p.areas.forEach(a=>{if(!names.some(x=>normKey(x)===normKey(a)))names.push(a);}));names.sort((a,b)=>a.localeCompare(b));
+  const areas=names.map(a=>({name:a,rows:rows.filter(r=>r.p.areas.some(x=>normKey(x)===normKey(a)))}));
+  const rest=rows.filter(r=>!r.p.areas.length);if(rest.length)areas.push({name:NO_AREA,rows:rest});
+  return {rows,areas,maxUsage:Math.max(0,...rows.map(r=>r.usage)),ai:rows.filter(r=>r.ai).length,gaps:rows.reduce((a,r)=>a+r.gaps.length,0),withGaps:rows.filter(r=>r.gaps.length).length,filled:rows.filter(r=>r.filled).length};
+}
+/* ---- KI-Register: profiles of kind "KI" first; notes of the old workflow stay readable until they are taken over ---- */
+const aiRegisterNotes=aiRegister;
+const regRiskKey=v=>{v=normKey(v);return /^hoch|^high/.test(v)?"hoch":/^unklar|^unclear/.test(v)?"unklar":/^transparen/.test(v)?"transparenz":/^minimal/.test(v)?"minimal":"";};
+const inventoryOn=st=>!(st&&st.prefs&&st.prefs.inventory===false);
+function aiRegisterAll(st){
+  const notes=aiRegisterNotes(st).map(r=>Object.assign({},r,{src:"notiz",riskKey:regRiskKey(r.risk),gone:/^(nicht mehr|no longer)/i.test(str(r.status))}));
+  if(!inventoryOn(st))return notes;
+  const rows=(st.tools||[]).filter(t=>profileIsAi(t.profile)).map(t=>{const p=t.profile,name=p.kind==="kifunktion"&&p.aiName?`${p.aiName} (${t.name})`:t.name;
+    return {id:"tool:"+t.id,toolId:t.id,src:"steckbrief",name,provider:p.provider,purpose:str(t.purpose),users:p.areas.join("; "),area:"",data:p.data.map(k=>profLabel("data",k)).join("; "),
+      risk:profLabel("aiRisk",p.aiRisk),riskKey:p.aiRisk,prohibited:"",status:profLabel("status",p.status),gone:p.status==="nichterlaubt",owner:str(t.owner),date:p.at};});
+  const have=new Set();(st.tools||[]).filter(t=>profileIsAi(t.profile)).forEach(t=>{have.add(normKey(t.name));if(t.profile.aiName)have.add(normKey(t.profile.aiName));});
+  return rows.concat(notes.filter(n=>!have.has(normKey(n.name)))).sort((a,b)=>a.name.localeCompare(b.name));
+}
+const regAttention=r=>!r.gone&&(r.riskKey==="hoch"||r.riskKey==="unklar");
+/* one note of the old register becomes (part of) a tool profile; the note itself stays where it is */
+function registerAdopt(st,row,today){
+  const key=normKey(row.name);let t=(st.tools||[]).find(x=>normKey(x.name)===key),made=false;
+  if(!t){let id=key||"ki",k=2;while(st.tools.some(x=>x.id===id))id=(key||"ki")+"-"+k++;
+    t={id,name:str(row.name).slice(0,80),color:"#888888",web:"",app:"",note:"",pages:[],purpose:"",owner:"",keywords:[],rules:[],profile:normProfile(null)};st.tools.push(t);made=true;}
+  const p=normProfile(t.profile),d=normKey(row.data),s=normKey(row.status);
+  if(!profileIsAi(p))p.kind=made?"ki":"kifunktion";
+  if(!p.provider)p.provider=str(row.provider).slice(0,120);
+  if(!p.areas.length&&str(row.users).trim())p.areas=normProfile({areas:row.users}).areas;
+  if(!p.data.length){const m=/personen|personal/.test(d)?"personenbezogen":/vertraulich|confidential/.test(d)?"geheimnis":/intern/.test(d)?"intern":/ffentlich|public/.test(d)?"oeffentlich":"";if(m)p.data=[m];}
+  if(!p.aiRisk)p.aiRisk=regRiskKey(row.risk);
+  if(!p.status)p.status=/^nichtmehr|^nolonger/.test(s)?"nichterlaubt":/^geplant|^planned/.test(s)?"pruefung":/^innutzung|^inuse/.test(s)?"zugelassen":"";
+  p.at=today||new Date().toISOString().slice(0,10);t.profile=p;
+  if(!t.purpose)t.purpose=str(row.purpose).slice(0,300);if(!t.owner)t.owner=str(row.owner).slice(0,120);
+  return {tool:t,made};
+}
+function inventoryCsv(inv){
+  const q=v=>{v=str(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;},D=v=>isEn()?v:isoToDe(v);
+  const head=[["Tool","Tool"],["Art","Type"],["KI-Funktion","AI feature"],["Wofür","Purpose"],["Anbieter","Provider"],["Speicherort","Storage location"],["Verantwortlich","Responsible"],["Bereiche","Areas"],["Datenarten","Types of data"],["Schutzbedarf","Protection need"],
+    ["Auftragsverarbeitung","Data processing agreement"],["KI-Risikoklasse","AI risk class"],["Status","Status"],["Nächste Prüfung","Next review"],["Regeln","Rules"],["Pflicht-Regeln","Mandatory rules"],["Abläufe","Workflows"],["Lücken","Gaps"],["Stand","As of"]].map(h=>h[isEn()?1:0]);
+  return "\ufeff"+[head.join(";")].concat(inv.rows.map(r=>[r.tool.name,profLabel("kind",r.p.kind||"tool"),r.p.aiName,r.tool.purpose,r.p.provider,r.p.location,r.tool.owner,r.p.areas.join(", "),r.p.data.map(k=>profLabel("data",k)).join(", "),
+    profLabel("protection",r.p.protection),profLabel("dpa",r.p.dpa),profLabel("aiRisk",r.p.aiRisk),profLabel("status",r.p.status),D(r.p.review),r.rules,r.must,r.flows,r.gaps.map(g=>INV_GAPS[g][isEn()?1:0]).join(", "),D(r.p.at)].map(q).join(";"))).join("\r\n")+"\r\n";
+}
