@@ -44,6 +44,20 @@ selbst melden und per Klick installieren, wenn du das unter Einstellungen > Upda
 
 Wichtig im Überblick:
 
+- **Lebende Regeln (nach 2026.12.06.1, noch nicht veröffentlicht):** Jeder Standard hat einen Steckbrief
+  (verantwortliche Person, Version, gültig ab, nächste Prüfung, Status). Unter Standards > „Regel-Monitor“ steht, was
+  fällig ist. Im Team trägt der Standard ein Frische-Siegel: Bleibt eure Kopie stehen, zeigt Rosetta Gelb, und Abläufe
+  mit Pflicht-Regeln aus dem Team starten nur per Notfall-Weiter mit Grund. Wesentliche Änderungen bestätigt jede
+  Person einmal mit „Gelesen und verstanden“. Mehr im Abschnitt „Lebende Regeln“.
+- **Noch nicht veröffentlicht: Inventar und Landkarte.** Jedes Tool bekommt im Tool-Fenster einen freiwilligen
+  **Steckbrief** (Art, Anbieter, Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung, KI-Risikoklasse,
+  Status, nächste Prüfung). Unter Mehr > **Inventar** zeigt die **Landkarte** das Team, seine Bereiche und Tools in vier
+  Ansichten (Nutzung, Regeln, Risiko, Lücken); dazu gibt es eine Liste und den Export als Tabelle. Das **KI-Register**
+  liest die Steckbriefe der Art „KI-System“ und „Tool mit KI-Funktion“; ältere Register-Notizen übernimmst du mit einem
+  Klick. Rosetta zählt lokal und ohne Tracking; Team-Zahlen erscheinen nur zusammengefasst und erst ab 5 Personen.
+  Das Inventar ersetzt keine Fachprüfung: Rosetta sammelt und zeigt, eingestuft wird von Menschen. Abschaltbar unter
+  Speichern und Einstellungen > „Inventar und Landkarte“.
+
 - **Erster Start:** zuerst eine Vertrauensseite mit drei Zusagen (Daten bleiben auf diesem Rechner, Rosetta sendet
   nichts ohne dein OK, jede Freigabe wird festgehalten) und dem Pfad des Datenordners.
 - **Probelauf (ca. 1 Minute):** auf der Vertrauensseite, als Kachel auf der Startseite und über die Suche
@@ -221,6 +235,48 @@ Ausführlich mit Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis
 
 
 - Die App sendet nichts von selbst: kein Tracking, keine Online-Schriften, keine Nachlade-Bibliotheken. Ausnahmen, die du selbst einschaltest: ein Schritt „KI fragen“, den du abschickst (lokales Modell oder, nur mit Freigabe je Ablauf, Anthropic; aus ab Werk), „Neue Versionen anzeigen“ (siehe unten; aus ab Werk) und „Über Firmenkonto bestätigen“ (nur wenn deine Firma es eingerichtet hat und du klickst).
+
+## Lebende Regeln
+
+Regeln veralten. Rosetta sorgt dafür, dass das auffällt, ohne dass jemand daran denken muss.
+
+**Steckbrief je Standard.** Im Standard trägst du ein, wer die Regeln pflegt und wann sie das nächste Mal
+durchgesehen werden (Vorschlag: in 12 Monaten). Die Version zählt Rosetta selbst hoch, sobald sich die Regeln ändern.
+Status: *Entwurf* gilt noch nicht, *Gültig* gilt, *Ausgelaufen* gilt nicht mehr. Nur gültige Standards greifen in
+Abläufen und gehen an eine KI.
+
+**Regel-Monitor.** Unter Standards > „Regel-Monitor“ steht, was fällig ist: Prüfdatum erreicht (ein Klick „Geprüft,
+passt weiter“ bestätigt für weitere 12 Monate und steht im Freigabe-Protokoll), Regeln ohne verantwortliche Person
+oder Prüfdatum (ein Name für alle auf einmal), und Standards aus einem Paket, die von der aktuellen Paket-Fassung
+abweichen. Rosetta ändert deine Regeln nie von selbst: Du übernimmst die Paket-Fassung oder behältst deine.
+
+**Frische-Siegel im Team.** Wer den Team-Standard gestaltet, veröffentlicht ihn mit einem „gültig bis“ (Standard 14
+Tage, im Team-Kasten wählbar). Die Rosetta-App dieser Person erneuert das Siegel still bei jedem Start. Alle anderen
+sehen eine Ampel:
+
+- **Grün:** Die Kopie ist bestätigt aktuell.
+- **Gelb:** Das Siegel ist abgelaufen, zum Beispiel weil OneDrive nicht synchronisiert oder die gestaltende Person
+  länger nicht da war. Es gilt weiter die letzte geprüfte Version.
+- **Rot, nur bei Pflicht-Regeln aus dem Team:** Der Ablauf startet erst nach „Notfall-Weiter“ mit einem Grund aus
+  einer kurzen Auswahl. Das steht im Freigabe-Protokoll. Abläufe „ohne Klick“ mit solchen Regeln warten.
+
+Ist die gestaltende Person länger abwesend, wählt sie vorher eine längere Frist (30 oder 60 Tage). Eine Vertretung,
+die ebenfalls erneuern darf, kommt mit den Rollen im Team.
+
+**Kenntnisnahme.** Beim Veröffentlichen kann die gestaltende Person „Wesentliche Änderung“ ankreuzen und in einem Satz
+sagen, was sich geändert hat. Jede Person bestätigt dann einmal „Gelesen und verstanden“. Die Übersicht für die
+Leitung zeigt nur den Anteil („12 von 14“). Wer noch offen ist, sieht allein die gestaltende Person, und nur zum
+Nachfassen. Gibt es einen Betriebsrat, stimmt das vorher mit ihm ab (§ 87 Abs. 1 Nr. 6 BetrVG).
+
+**Im Freigabe-Protokoll** steht bei jedem Lauf, nach welcher Fassung der Regeln geprüft wurde: Regelstand, Version je
+Standard, Version des Team-Standards. Ändert sich eine Pflicht-Regel, während ein Ablauf offen ist, fragt Rosetta die
+Pflicht-Regeln beim nächsten Schritt neu ab.
+
+*EN: Living rules. Each standard has a profile (responsible person, version, next review, status). The rule monitor
+under Standards lists what is due. In a team, the standard carries a freshness seal that the designing person's app
+renews on every start. If your copy goes stale you see yellow, and workflows with mandatory team rules need an
+emergency continue with a reason. Essential changes are confirmed once as "read and understood"; management sees the
+share only.*
 
 ## Updates
 

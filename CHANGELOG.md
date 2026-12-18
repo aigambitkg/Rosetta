@@ -28,6 +28,84 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 become as tall as the text (up to 60 % of the window height, then they scroll). Applies to all multi-line fields on
 all platforms; a manually resized field keeps its height. No change to data or data flows.*
 
+### Lebende Regeln: Frische-Siegel, Ampel, Kenntnisnahme, Regel-Monitor (18.12.2026, Risiko mittel)
+Ziel: Niemand arbeitet unbemerkt nach einer überholten Regel, und jede Freigabe hält fest, nach welcher Fassung geprüft
+wurde. Teil 1 des Konzepts „Lebende Regeln, Teams und Rollen, Inventar, EU-Cloud“; Kevs Entscheidungen vom 18.12.2026
+(Pflicht-Regeln mit Notfall-Weiter statt harter Sperre, Namen der Offenen nur zum Nachfassen). Keine Teams und Rollen,
+kein Inventar, keine Cloud. Die Programme für Mac, Windows und Linux sind unverändert, nichts Neues wird gesendet.
+- **Steckbrief je Standard:** verantwortliche Person, Version (zählt bei jeder Änderung der Regeln hoch), gültig ab,
+  nächste Prüfung (Vorschlag: in 12 Monaten), Status Entwurf, Gültig oder Ausgelaufen. Nur gültige Standards greifen in
+  Abläufen, zählen in der Abdeckung und gehen an eine KI.
+- **Regel-Monitor** (Standards > „Regel-Monitor“): Liste „fällig“ mit erreichtem Prüfdatum, Regeln ohne verantwortliche
+  Person oder Prüfdatum (mit Sammel-Eintrag) und Paket-Standards, die von der aktuellen Paket-Fassung abweichen
+  („Paket-Fassung übernehmen“ oder „Meine Fassung behalten“). Rosetta ändert Regeln nie von selbst.
+- **Frische-Siegel des Team-Standards:** Beim Veröffentlichen steht ein signiertes „gültig bis“ in `rosetta-team.json`
+  (Standard 14 Tage, wählbar 7, 14, 30, 60). Die App der gestaltenden Person erneuert es still beim Start, höchstens
+  einmal am Tag, und veröffentlicht dabei nur, was schon veröffentlicht war. Ältere Rosetta-Versionen lesen den
+  Team-Standard unverändert. Eine Team-Datei per Mail trägt kein Siegel.
+- **Ampel für alle im Team:** Grün als kleine Zeile auf dem Start. Gelb mit Klartext, wenn das Siegel abgelaufen ist
+  („seit 17 Tagen nicht aktualisiert, prüfe die Synchronisierung“). Rot nur bei Abläufen mit Pflicht-Regeln aus dem
+  Team: Start erst nach **Notfall-Weiter** mit einem Grund aus einer festen Auswahl; Eintrag „Notfall-Weiter“ im
+  Freigabe-Protokoll. Abläufe „ohne Klick“ mit Team-Pflicht-Regeln laufen dann nicht. Ein älterer Stand im Ordner als
+  der zuletzt geprüfte wird nicht mehr übernommen.
+- **Kenntnisnahme:** Die gestaltende Person markiert eine Veröffentlichung als „wesentliche Änderung“ mit einem Satz.
+  Jede Person bestätigt einmal „Gelesen und verstanden“; der Eintrag steht signiert in ihrem eigenen Protokoll. Die
+  Übersicht für die Leitung zeigt den Anteil („12 von 14“), das PDF ebenso. Wer noch offen ist, sieht nur die
+  gestaltende Person auf Klick, zum Nachfassen. Voraussetzung für den Anteil: Protokolle werden im Team gesammelt.
+- **Regel-Version im Freigabe-Protokoll:** Jeder Lauf notiert zusätzlich die Version jedes beteiligten Standards
+  (`fassungen`), die Version des Team-Standards und ein Notfall-Weiter. Ändert sich eine Pflicht-Regel während eines
+  offenen Laufs, fragt Rosetta beim nächsten Schritt alle Pflicht-Regeln neu ab.
+- **KI über MCP:** `standards_lesen` liefert nur gültige Standards, je mit Version. Ist die Kopie des Team-Standards
+  abgelaufen, steht ein klarer Hinweis dabei.
+- Nebenbei behoben: Die Ankreuzfelder im Team-Kasten („Deine erste Woche“, „Einfache Ansicht“) waren verrutscht.
+- PACE: Alternative = Schalter `LIVE_SWITCH` (Siegel, Sperre, Kenntnisnahme einzeln aus); Datenformat nur erweitert.
+- Geprüft: 12 neue Prüfungen in `tests/lebende-regeln.test.js`, 7 in `tests/lebende_regeln_test.py`; alle bisherigen
+  bleiben grün. Info für Datenschutzbeauftragte geprüft, siehe Hinweis im Abschnitt „Offen“ der Änderung.
+- Bewusst nicht gebaut: eigene Kopien von Team-Abläufen mit geänderter Vorlage (Rosetta merkt sich heute nicht, woher
+  eine Kopie stammt); Vertretung beim Erneuern des Siegels (kommt mit Teams und Rollen).
+
+*EN: Living rules. Every standard gets a profile (responsible person, version, valid from, next review, status); only
+valid standards apply. New rule monitor lists what is due. The team standard carries a signed freshness seal ("valid
+until", 14 days by default) that the designing person's app renews silently; everyone else sees green or yellow, and
+workflows with mandatory team rules only start through an emergency continue with a fixed reason once the seal has
+expired. Essential changes are confirmed once as "read and understood"; management sees the share only. Every run logs
+the versions of the standards involved. The MCP server serves valid standards only. No change to the desktop apps.*
+
+### KI- und Tool-Inventar mit Landkarte (18.12.2026, Risiko mittel)
+- **Steckbrief je Tool:** Im Tool-Fenster gibt es den aufklappbaren Abschnitt „Steckbrief für das Inventar“: Art (Tool,
+  KI-System, Tool mit KI-Funktion), Anbieter und Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung,
+  KI-Risikoklasse, Status und nächste Prüfung. Alles freiwillig. Der Steckbrief ist ein Zusatz in der Tool-Datei
+  (`steckbrief`), kein neues Dateiformat; ältere Versionen lesen die Datei weiter.
+- **Neuer Bereich „Inventar“** (unter „Mehr“, außerdem erreichbar aus Standards, Abdeckung und KI-Register) mit
+  **Landkarte** wie ein Organigramm: oben das Team, darunter die Bereiche, darunter die Tools, an jedem Tool seine
+  KI-Funktion. Vier Ansichten: Nutzung, Regeln, Risiko, Lücken. Kachelgröße zeigt die Nutzung, der Rand den
+  Schutzbedarf. Dazu eine Liste und der Export als Tabelle (CSV), z. B. als Tool-Liste für ISO 27001 (5.9) oder als
+  Übersicht der Verträge zur Auftragsverarbeitung.
+- **Zuordnung direkt in der Landkarte:** Klick auf den Namen ganz oben ändert ihn (Vorgabe „Mein Arbeitsplatz“ oder der
+  Team-Name). An jedem Tool steht „Bereich zuordnen“ mit Auswahl der vorhandenen Bereiche und Feld für einen neuen;
+  Bereiche lassen sich umbenennen. Ohne Zuordnung erklärt ein Hinweis den ersten Schritt.
+- **Lücken**, die Rosetta zeigt: hoher Schutzbedarf ohne Regel, personenbezogene Daten ohne Vertrag zur
+  Auftragsverarbeitung, KI ohne Risikoklasse, keine verantwortliche Person, nächste Prüfung überfällig.
+- **Zahlen lokal und ohne Tracking:** Regeln und Pflicht-Regeln je Tool, Abläufe je Tool, Läufe der letzten 90 Tage aus
+  dem Freigabe-Protokoll. **Team-Zahlen** gibt es nur zusammengefasst und erst, wenn mindestens 5 Personen beitragen;
+  Zahlen je Person gibt es nicht.
+- **KI-Register liest die Steckbriefe:** Tools der Art „KI-System“ oder „Tool mit KI-Funktion“ stehen im KI-Register.
+  Ältere Einträge aus dem Ablauf „KI-System ins KI-Register aufnehmen“ bleiben lesbar und lassen sich mit einem Klick
+  in einen Steckbrief übernehmen; die Notiz bleibt erhalten.
+- **KI nur als Vorschlag:** Das MCP-Werkzeug `tool_vorschlagen` kann einen Steckbrief mitgeben, `tools_auflisten`
+  nennt ihn. Eingestuft und übernommen wird von Menschen.
+- **Schalter** unter Speichern und Einstellungen > „Inventar und Landkarte“: aus = Bereich verschwindet, das
+  KI-Register zeigt wieder nur die Notizen, Steckbriefe bleiben gespeichert.
+- Änderungen am Steckbrief stehen im Freigabe-Protokoll (`steckbrief-geaendert`, `register-uebernommen`), ohne Freitext.
+- **Nicht enthalten:** Team-Rollen und Arbeitsbereiche, lebende Regeln (Regel-Monitor), KI-Register als PDF,
+  Vorbefüllung des Verzeichnisses von Verarbeitungstätigkeiten.
+- Tests: 10 neue Browser-Prüfungen (`tests/inventar.test.js`), 3 neue MCP-Prüfungen.
+- *EN: AI and tool inventory with a map. Each tool gets an optional profile (type, provider, storage location, areas,
+  types of data, protection need, data processing agreement, AI risk class, status, next review). New “Inventory” area
+  with an org-chart style map (usage, rules, risk, gaps), a list and CSV export. The AI register now reads the
+  profiles; older register notes stay readable and can be taken over with one click. Counts are local; team numbers
+  only as a sum and only from 5 contributing people. Can be switched off in the settings.*
+
 ### Wortlaut-Lücken geschlossen: Info für Datenschutzbeauftragte und Pilot-Text (18.12.2026, Risiko klein)
 - **Info für Datenschutzbeauftragte, Fassung 4 (PDF, DE und EN):** Abschnitt 8 „Bekannte Grenzen“ nennt jetzt als
   ersten Punkt „Regeln greifen nur in Rosetta“: Wer eine Aufgabe außerhalb erledigt, wird nicht aufgehalten; Rosetta

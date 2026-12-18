@@ -4,26 +4,30 @@ let stdKind="",stdLaw="",stdView="list",covLaw="DSGVO";
 function renderStandards(){
   const el=$("#stdArea");if(!el)return;
   if(area!=="std"){el.hidden=true;return;}
-  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}if(stdView==="register"){el.innerHTML=registerHtml();return;}
+  el.hidden=false;if(stdView==="monitor"){el.innerHTML=monitorHtml();return;}if(stdView==="cover"){el.innerHTML=coverHtml();return;}if(stdView==="register"){el.innerHTML=registerHtml();return;}
   const q=normKey(query||"");
   const all=allStandards(state),laws=[...new Set(all.flatMap(s=>(s.refs||[]).map(r=>r.law)))].sort((a,b)=>a.localeCompare(b));
   if(stdLaw&&!laws.includes(stdLaw))stdLaw="";
   const list=all.filter(s=>(!stdKind||s.kind===stdKind)&&(!stdLaw||(s.refs||[]).some(r=>r.law===stdLaw))&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")+" "+refsText(s.refs||[])).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
-    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${flowById(AI_REGISTER_FLOW)||aiRegister(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}</div>`+
+    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${(n=>`<button type="button" class="mon-open${n?" due":""}" data-std-view="monitor">${esc(L("Regel-Monitor","Rule monitor"))}${n?` <span class="cnt">${n}</span>`:""}</button>`)(ruleMonitor(state).count)}${flowById(AI_REGISTER_FLOW)||aiRegisterAll(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}${inventoryOn(state)?`<button type="button" class="reg-open" data-area="inv">Inventar</button>`:""}</div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
-      ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${refTagsHtml(s.refs)}
+      ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${stdProfileHtml(s)}${refTagsHtml(s.refs)}
       <ul class="std-rules">${s.rules.map(r=>`<li class="${r.required?"must":""}">${r.required?"<b>Pflicht:</b> ":""}${esc(r.text)}${r.check?` <small class="rule-ok">Rosetta prüft: <span>${esc(checkText(r.check))}</span></small>`:""}</li>`).join("")}</ul></article>`).join("")+`</div>`
     :`<div class="empty-big"><strong>Noch keine Standards${stdKind?" dieser Art":""}</strong>Lege mit „Neuer Standard“ den ersten an, oder bitte den Chat: „Erstelle einen Prozess-Standard für Angebote“.</div>`);
 }
 $("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}if(e.target.id==="covLaw"){covLaw=e.target.value;renderStandards();}});
 $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
   const k=e.target.closest("[data-std-kind]");if(k){stdKind=k.dataset.stdKind;renderStandards();return;}
-  const v=e.target.closest("[data-std-view]");if(v){stdView=["cover","register"].includes(v.dataset.stdView)?v.dataset.stdView:"list";renderStandards();return;}
+  const v=e.target.closest("[data-std-view]");if(v){stdView=["cover","register","monitor"].includes(v.dataset.stdView)?v.dataset.stdView:"list";renderStandards();return;}
+  if(monitorClick(e))return;
   const rn=e.target.closest("[data-reg-note]");if(rn){openNoteDlg(rn.dataset.regNote);return;}
-  if(e.target.closest("[data-reg-csv]")){downloadFile(L("KI-Register_","AI-register_")+iso(new Date())+".csv",registerCsv(aiRegister(state)),"text/csv");return;}
+  if(e.target.closest("[data-reg-csv]")){downloadFile(L("KI-Register_","AI-register_")+iso(new Date())+".csv",registerCsv(aiRegisterAll(state)),"text/csv");return;}
+  const ad=e.target.closest("[data-reg-adopt]");if(ad){const row=aiRegisterAll(state).find(r=>r.src==="notiz"&&r.id===ad.dataset.regAdopt);if(!row)return;const r=registerAdopt(state,row,iso(new Date()));
+    audit("register-uebernommen",r.tool.name,(r.made?L("Neues Tool angelegt. ","New tool created. "):L("In vorhandenes Tool übernommen. ","Taken over into an existing tool. "))+profileAuditText(r.tool.profile),{tool:r.tool.id,notiz:row.id,steckbrief:profileToJson(r.tool.profile)||{}});
+    commit();toast(L("In den Steckbrief übernommen. Prüfe ihn kurz.","Taken over into the profile. Give it a quick check."));openToolDlg(r.tool.id);return;}
   const cn=e.target.closest("[data-cov-new]");if(cn){const c=coverNow(),d=c&&c.rows.find(r=>r.id===cn.dataset.covNew);
     if(d)openStdDlg(null,{kind:"prozess",title:"",when:"",toolId:"",flowId:"",keywords:[],rules:[],refs:d.refs.map(x=>({law:isEn()?c.en:c.law,ref:x}))});return;}
   const cr=e.target.closest("[data-cov-run]");if(cr){openRun(cr.dataset.covRun);return;}
@@ -50,23 +54,32 @@ function coverHtml(){
       <div class="cov-meter" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></div>
       <p class="hint">${esc(c.catalog?L(`Die Liste nennt die Pflichten aus ${lawName}, die in kleinen und mittleren Unternehmen am häufigsten gelten. Sie ist nicht vollständig.`,`The list names the duties from ${lawName} that most often apply in small and medium-sized companies. It is not complete.`)
         :L(`Für ${lawName} gibt es noch kein fertiges Paket. Die Liste zeigt häufig genutzte Stellen, nicht alle Pflichten.`,`There is no ready-made pack for ${lawName} yet. The list shows frequently used places, not all duties.`))} ${esc(L("Die Abdeckung zeigt, wofür ihr in Rosetta Regeln, Abläufe und Nachweise habt. Sie ist keine Rechtsberatung und keine Bestätigung, dass ihr das Regelwerk einhaltet.","Coverage shows what you have rules, workflows and records for in Rosetta. It is not legal advice and does not confirm that you comply with the regulation."))}</p></section>`+
-    (c.pack==="aiact"&&(flowById(AI_REGISTER_FLOW)||aiRegister(state).length)?`<div class="std-chips"><button type="button" class="reg-open" data-std-view="register">${esc(L(`KI-Register öffnen (${aiRegister(state).length})`,`Open AI register (${aiRegister(state).length})`))}</button></div>`:"")+
+    (c.pack==="aiact"&&(flowById(AI_REGISTER_FLOW)||aiRegisterAll(state).length)?`<div class="std-chips"><button type="button" class="reg-open" data-std-view="register">${esc(L(`KI-Register öffnen (${aiRegisterAll(state).length})`,`Open AI register (${aiRegisterAll(state).length})`))}</button></div>`:"")+coverInvHtml(c)+
     (pk&&!pkIn?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L(`${pk.standards.length} Standards und ${pk.flows.length} Abläufe decken jede Zeile dieser Liste ab. Nichts wird überschrieben, du kannst danach alles anpassen.`,`${pk.standards.length} standards and ${pk.flows.length} workflows cover every line of this list. Nothing is overwritten, and you can adjust everything afterwards.`))}</p></div>
       <div class="team-acts"><button class="btn primary" type="button" data-cov-pack="${esc(pk.id)}">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"")+
     `<div class="cov-list">${c.rows.map(row).join("")}</div>`;
 }
 /* ---------- KI-Register: jüngster Eintrag je KI-System aus dem Ablauf „KI-System ins KI-Register aufnehmen“ (Logik: aiRegister() im Kern) ---------- */
 function registerHtml(){
-  const rows=aiRegister(state),has=!!flowById(AI_REGISTER_FLOW),pk=PACKS.find(p=>p.id==="aiact"),gone=r=>/^(nicht mehr|no longer)/i.test(str(r.status));
-  const att=rows.filter(aiRegisterAttention).length,active=rows.filter(r=>!gone(r)).length,day=v=>isEn()?v:isoToDe(v);
-  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button>${has?`<button type="button" class="reg-open" data-cov-run="${AI_REGISTER_FLOW}">${esc(L("KI-System erfassen","Record an AI system"))}</button>`:""}${rows.length?`<button type="button" data-reg-csv>${esc(L("Als Tabelle (CSV) speichern","Save as table (CSV)"))}</button>`:""}</div>`;
+  const rows=aiRegisterAll(state),has=!!flowById(AI_REGISTER_FLOW),pk=PACKS.find(p=>p.id==="aiact"),on=inventoryOn(state),old=rows.filter(r=>r.src==="notiz").length;
+  const att=rows.filter(regAttention).length,active=rows.filter(r=>!r.gone).length,day=v=>isEn()?v:isoToDe(v);
+  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button>${on?`<button type="button" class="reg-open" data-act="add-tool">${esc(L("KI-System als Tool erfassen","Record an AI system as a tool"))}</button><button type="button" data-area="inv">${esc(L("Inventar und Landkarte","Inventory and map"))}</button>`:""}${has?`<button type="button" class="${on?"":"reg-open"}" data-cov-run="${AI_REGISTER_FLOW}">${esc(on?L("Mit dem Ablauf erfassen","Record with the workflow"):L("KI-System erfassen","Record an AI system"))}</button>`:""}${rows.length?`<button type="button" data-reg-csv>${esc(L("Als Tabelle (CSV) speichern","Save as table (CSV)"))}</button>`:""}</div>`;
   const sum=`<section class="cov-sum"><div class="cov-sum-top"><b>${esc(L(`${rows.length} KI-System${rows.length===1?"":"e"} im KI-Register`,`${rows.length} AI system${rows.length===1?"":"s"} in the AI register`))}</b><span>${esc(L(`${active} in Nutzung oder geplant · ${att} mit Hochrisiko oder unklar`,`${active} in use or planned · ${att} high-risk or unclear`))}</span></div>
-    <p class="hint">${esc(L("Jeder Lauf von „KI-System ins KI-Register aufnehmen“ legt einen Eintrag unter Notizen ab; hier steht der jüngste je KI-System. Ändert sich etwas, erfasst das System einfach neu. Das Register liegt nur bei euch. Die Risikoklasse trägt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","Every run of “Add an AI system to the AI register” leaves an entry under Notes; this list shows the latest one per AI system. If something changes, simply record the system again. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice."))}</p></section>`;
-  const offer=!has&&pk?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L("Das Paket bringt den Ablauf für das KI-Register mit, dazu Schulung, Kennzeichnung, Vorfälle und den Hochrisiko-Check.","The pack brings the workflow for the AI register, plus training, labelling, incidents and the high-risk check."))}</p></div><div class="team-acts"><button class="btn primary" type="button" data-cov-pack="aiact">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"";
-  if(!rows.length)return head+sum+offer+`<div class="empty-big"><strong>${esc(L("Noch kein KI-System erfasst","No AI system recorded yet"))}</strong>${esc(L("Erfasse jedes KI-Tool, das ihr nutzt oder plant, auch kostenlose Tools und KI-Funktionen in vorhandener Software.","Record every AI tool you use or plan to use, including free tools and AI features in existing software."))}</div>`;
-  const th=[L("KI-System","AI system"),L("Wofür","Purpose"),L("Risikoklasse","Risk class"),L("Verantwortlich","Responsible"),L("Status","Status"),L("Stand","As of")];
-  return head+sum+offer+`<div class="reg-wrap"><table class="reg-table"><thead><tr>${th.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${aiRegisterAttention(r)?"reg-att":""}${gone(r)?" reg-gone":""}" data-reg-row="${esc(r.name)}">
-    <td><button class="link-btn" type="button" data-reg-note="${esc(r.id)}" data-no-i18n>${esc(r.name)}</button>${r.provider?`<small data-no-i18n>${esc(r.provider)}</small>`:""}</td><td data-no-i18n>${esc(r.purpose||"")}</td><td data-no-i18n><span class="reg-risk">${esc(r.risk||"")}</span></td><td data-no-i18n>${esc(r.owner||"")}</td><td data-no-i18n>${esc(r.status||"")}</td><td data-no-i18n>${esc(day(r.date))}</td></tr>`).join("")}</tbody></table></div>`;
+    <p class="hint">${esc(on?L("Das Register liest die Steckbriefe aller Tools mit der Art „KI-System“ oder „Tool mit KI-Funktion“. Ältere Einträge aus dem Ablauf „KI-System ins KI-Register aufnehmen“ bleiben lesbar und lassen sich mit einem Klick in einen Steckbrief übernehmen; die Notiz bleibt erhalten. Das Register liegt nur bei euch. Die Risikoklasse tragt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","The register reads the profiles of all tools of the type “AI system” or “Tool with an AI feature”. Older entries from the workflow “Add an AI system to the AI register” stay readable and can be taken over into a profile with one click; the note is kept. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice.")
+      :L("Jeder Lauf von „KI-System ins KI-Register aufnehmen“ legt einen Eintrag unter Notizen ab; hier steht der jüngste je KI-System. Ändert sich etwas, erfasst das System einfach neu. Das Register liegt nur bei euch. Die Risikoklasse trägt ihr selbst ein: Rosetta stuft nicht ein und ersetzt keine Rechtsberatung.","Every run of “Add an AI system to the AI register” leaves an entry under Notes; this list shows the latest one per AI system. If something changes, simply record the system again. The register stays with you. You enter the risk class yourselves: Rosetta does not classify and is not legal advice."))}</p></section>`;
+  const offer=!has&&pk&&!on?`<section class="team-card news cov-pack"><div><b>${esc(L("Fertiges Paket: ","Ready-made pack: ")+packEn(pk.title,"title"))}</b><p>${esc(L("Das Paket bringt den Ablauf für das KI-Register mit, dazu Schulung, Kennzeichnung, Vorfälle und den Hochrisiko-Check.","The pack brings the workflow for the AI register, plus training, labelling, incidents and the high-risk check."))}</p></div><div class="team-acts"><button class="btn primary" type="button" data-cov-pack="aiact">${esc(L("Paket hinzufügen","Add pack"))}</button></div></section>`:"";
+  if(!rows.length)return head+sum+offer+`<div class="empty-big"><strong>${esc(L("Noch kein KI-System erfasst","No AI system recorded yet"))}</strong>${esc(L("Erfasse jedes KI-Tool, das ihr nutzt oder plant, auch kostenlose Tools und KI-Funktionen in vorhandener Software.","Record every AI tool you use or plan to use, including free tools and AI features in existing software."))}${on?" "+esc(L("Wähle dazu im Steckbrief eines Tools die Art „KI-System“ oder „Tool mit KI-Funktion“.","To do so, choose the type “AI system” or “Tool with an AI feature” in a tool's profile.")):""}</div>`;
+  const th=[L("KI-System","AI system"),L("Wofür","Purpose"),L("Risikoklasse","Risk class"),L("Verantwortlich","Responsible"),L("Status","Status"),L("Stand","As of")].concat(on&&old?[L("Quelle","Source")]:[]);
+  return head+sum+offer+`<div class="reg-wrap"><table class="reg-table"><thead><tr>${th.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${regAttention(r)?"reg-att":""}${r.gone?" reg-gone":""}" data-reg-row="${esc(r.name)}" data-reg-src="${r.src}">
+    <td><button class="link-btn" type="button" ${r.src==="steckbrief"?`data-edit-tool="${esc(r.toolId)}"`:`data-reg-note="${esc(r.id)}"`} data-no-i18n>${esc(r.name)}</button>${r.provider?`<small data-no-i18n>${esc(r.provider)}</small>`:""}</td><td data-no-i18n>${esc(r.purpose||"")}</td><td data-no-i18n><span class="reg-risk">${esc(r.risk||(r.src==="steckbrief"?L("Noch nicht eingestuft","Not classified yet"):""))}</span></td><td data-no-i18n>${esc(r.owner||"")}</td><td data-no-i18n>${esc(r.status||"")}</td><td data-no-i18n>${esc(day(r.date))}</td>${on&&old?`<td>${r.src==="notiz"?`<button class="btn small" type="button" data-reg-adopt="${esc(r.id)}">${esc(L("In Steckbrief übernehmen","Take over into profile"))}</button>`:esc(L("Steckbrief","Profile"))}</td>`:""}</tr>`).join("")}</tbody></table></div>`;
+}
+/* the coverage view points to the inventory entries that belong to a regulation */
+function coverInvHtml(c){
+  if(!inventoryOn(state)||!["DSGVO","EU AI Act"].includes(c.law))return "";const inv=inventory(state,[]);let text="";
+  if(c.law==="DSGVO"){const pd=inv.rows.filter(r=>r.p.data.includes("personenbezogen")||r.p.data.includes("besondere")),no=pd.filter(r=>r.gaps.includes("avv")).length;
+    text=L(`Inventar: ${pd.length} ${pd.length===1?"Tool":"Tools"} mit personenbezogenen Daten, davon ${no} ohne Vertrag zur Auftragsverarbeitung (Art. 28, 30).`,`Inventory: ${pd.length} ${pd.length===1?"tool":"tools"} with personal data, ${no} of them without a data processing agreement (Art. 28, 30).`);}
+  else{const no=inv.rows.filter(r=>r.gaps.includes("register")).length;text=L(`Inventar: ${inv.ai} ${inv.ai===1?"Tool":"Tools"} mit KI, davon ${no} ohne Risikoklasse (Art. 6, 50).`,`Inventory: ${inv.ai} ${inv.ai===1?"tool":"tools"} with AI, ${no} of them without a risk class (Art. 6, 50).`);}
+  return `<div class="cov-line cov-inv"><span class="hint">${esc(text)}</span><button class="btn small" type="button" data-area="inv">${esc(L("Inventar öffnen","Open inventory"))}</button></div>`;
 }
 function registerCsv(rows){
   const q=v=>{v=str(v);return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;};
@@ -80,23 +93,26 @@ function openStdDlg(id,preset){
   $("#sTool").innerHTML=`<option value="">Kein bestimmtes Tool</option>`+state.tools.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");$("#sTool").value=p.toolId||"";
   $("#sFlow").innerHTML=`<option value="">Kein bestimmter Ablauf</option>`+(state.flows||[]).map(f=>`<option value="${esc(f.id)}">${esc(f.title)}</option>`).join("");$("#sFlow").value=p.flowId||"";
   $("#sRules").innerHTML=p.rules.map(ruleRow).join("")||ruleRow({required:true});
+  stdProfileFill(s,p);
   stdRefs=normRefs(p.refs||[]);$("#sRefBox").open=stdRefs.length>0;refLawSelect();renderStdRefs();
   $("#sDelete").hidden=!s;stdHint();$("#stdDlg").showModal();
 }
 function stdHint(){$("#sKindHint").textContent=STD_HINT[$("#sKind").value]||"";}
 function stdFromDlg(){
   return normStandards([{id:editingStd||uid(),kind:$("#sKind").value,title:$("#sTitle").value,when:$("#sWhen").value,toolId:$("#sTool").value,flowId:$("#sFlow").value,
-    keywords:$("#sKeys").value.split(",").map(x=>x.trim()).filter(Boolean),rules:readRuleRows("#sRules").rules,refs:stdRefs,updatedAt:Date.now()}])[0];
+    keywords:$("#sKeys").value.split(",").map(x=>x.trim()).filter(Boolean),rules:readRuleRows("#sRules").rules,refs:stdRefs,updatedAt:Date.now(),
+    owner:$("#sOwner")?$("#sOwner").value:"",status:$("#sStatus")?$("#sStatus").value:"gueltig",review:$("#sReview")?$("#sReview").value:""}])[0];
 }
 if($("#stdDlg")){
   $("#sKind").addEventListener("change",stdHint);
   ruleRowsWire("#sRules","#sRuleAdd");
   $("#sSave").addEventListener("click",()=>{const s=stdFromDlg();if(!s){toast("Bitte einen Titel eingeben");return;}if(!s.rules.length){toast("Bitte mindestens eine Regel eintragen");return;}
     {const bad=readRuleRows("#sRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
-    state.standards=state.standards||[];const i=state.standards.findIndex(x=>x.id===s.id),was=i>=0?state.standards[i]:null;if(i>=0)state.standards[i]=s;else state.standards.push(s);
+    state.standards=state.standards||[];const i=state.standards.findIndex(x=>x.id===s.id),was=i>=0?state.standards[i]:null;
+    stdStampVersion(s,was);if(i>=0)state.standards[i]=s;else state.standards.push(s);
     /* who changed which standard when belongs in the approval log; the rule texts themselves stay in the standard */
-    if(!was||ruleStamp(was.rules)!==ruleStamp(s.rules)||was.title!==s.title||was.flowId!==s.flowId||was.toolId!==s.toolId||refsText(was.refs||[])!==refsText(s.refs))
-      audit("standard-geaendert",s.title,(was?"":L("Neu angelegt. ","Newly created. "))+rulesAuditText(s.rules)+refsAuditText(s.refs),Object.assign({standard:s.id,regelstand:ruleStamp(s.rules),vorher:was?ruleStamp(was.rules):""},s.refs.length?{verweise:s.refs.map(refLabel)}:{}));
+    if(!was||ruleStamp(was.rules)!==ruleStamp(s.rules)||was.title!==s.title||was.flowId!==s.flowId||was.toolId!==s.toolId||refsText(was.refs||[])!==refsText(s.refs)||was.status!==s.status||was.owner!==s.owner||was.review!==s.review)
+      audit("standard-geaendert",s.title,(was?"":L("Neu angelegt. ","Newly created. "))+rulesAuditText(s.rules)+stdProfileAuditText(s)+refsAuditText(s.refs),Object.assign({standard:s.id,regelstand:ruleStamp(s.rules),vorher:was?ruleStamp(was.rules):"",version:s.version,status:s.status},s.refs.length?{verweise:s.refs.map(refLabel)}:{}));
     commit();$("#stdDlg").close();toast("Standard gespeichert");});
   $("#sDelete").addEventListener("click",async()=>{if(!editingStd||!(await askConfirm("Diesen Standard löschen?","","Löschen")))return;const was=state.standards.find(x=>x.id===editingStd);state.standards=state.standards.filter(x=>x.id!==editingStd);
     if(was)audit("standard-geloescht",was.title,rulesAuditText(was.rules),{standard:was.id,regelstand:ruleStamp(was.rules)});commit();$("#stdDlg").close();});
@@ -136,4 +152,91 @@ if($("#stdDlg")){
   $("#sRefArt").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#sRefAdd").click();}});
   $("#sRefSuggest").addEventListener("click",e=>{const b=e.target.closest("[data-ref-pick]");if(b)addStdRef(refLawNow(),b.dataset.refPick);});
   $("#sRefs").addEventListener("click",e=>{const b=e.target.closest("[data-ref-del]");if(b){stdRefs.splice(Number(b.dataset.refDel),1);renderStdRefs();}});
+}
+
+/* ===== Lebende Regeln: Steckbrief je Standard und Regel-Monitor =====
+   Steckbrief: verantwortliche Person, Version (zählt bei jeder Änderung der Regeln hoch), gültig ab, nächste Prüfung, Status.
+   Regel-Monitor: eine Liste "fällig" für die Person, die Regeln pflegt. Alles wird auf diesem Rechner gerechnet. */
+const dayText=v=>isEn()?v:isoToDe(v);
+const stdStatusName=k=>(STD_STATUS[k]||STD_STATUS.gueltig)[isEn()?1:0];
+const stdReviewDue=(s,today)=>!!(s.review&&s.review<=(today||iso(new Date())));
+function stdProfileHtml(s){
+  if(s.fromTool)return "";
+  const bits=[];if(s.owner)bits.push(L("Verantwortlich: ","Responsible: ")+s.owner);
+  bits.push(L("Version ","Version ")+(s.version||1));if(s.validFrom)bits.push(L("gültig ab ","valid from ")+dayText(s.validFrom));if(s.review)bits.push(L("nächste Prüfung ","next review ")+dayText(s.review));
+  const st=s.status&&s.status!=="gueltig"?`<span class="std-state ${esc(s.status)}">${esc(stdStatusName(s.status))}</span>`:stdReviewDue(s)?`<span class="std-state faellig">${esc(L("Prüfung fällig","Review due"))}</span>`:"";
+  return `<p class="std-profile-line" data-no-i18n>${st}${esc(bits.join(" · "))}${s.status==="entwurf"?esc(L(" · gilt noch nicht"," · not in force yet")):s.status==="ausgelaufen"?esc(L(" · gilt nicht mehr"," · no longer in force")):""}</p>`;
+}
+function stdProfileFill(s,p){
+  const el=$("#sProfile");if(!el)return;const today=iso(new Date());
+  el.innerHTML=`<label class="f">${esc(L("Verantwortlich","Responsible"))} <small>${esc(L("wer pflegt die Regeln?","who maintains the rules?"))}</small><input class="field" id="sOwner" maxlength="120" autocomplete="off" data-no-i18n value="${esc(p.owner||"")}"></label>
+    <label class="f">${esc(L("Nächste Prüfung","Next review"))}<input class="field" type="date" id="sReview" value="${esc(p.review||(s?"":dayPlusMonths(today,REVIEW_MONTHS)))}"></label>
+    <label class="f">${esc(L("Status","Status"))}<select class="field" id="sStatus">${Object.keys(STD_STATUS).map(k=>`<option value="${k}"${(p.status||"gueltig")===k?" selected":""}>${esc(stdStatusName(k))}</option>`).join("")}</select></label>
+    <span class="hint" style="margin:0;grid-column:1/-1" data-no-i18n>${esc(s?L(`Version ${s.version||1}${s.validFrom?`, gültig ab ${dayText(s.validFrom)}`:""}. Ändern sich die Regeln, zählt Rosetta die Version beim Speichern hoch.`,`Version ${s.version||1}${s.validFrom?`, valid from ${dayText(s.validFrom)}`:""}. When the rules change, Rosetta raises the version on saving.`):L("Nur gültige Standards greifen in Abläufen. Ein Entwurf gilt noch nicht, ein ausgelaufener nicht mehr.","Only valid standards apply in workflows. A draft is not in force yet, a retired one no longer."))}</span>`;
+}
+/* version and "valid from" follow the rules: a new stamp of the rules is a new version */
+function stdStampVersion(s,was){
+  const today=iso(new Date());
+  if(!was){s.version=1;s.validFrom=today;return;}
+  s.packStamp=was.packStamp||"";
+  const changed=ruleStamp(was.rules)!==ruleStamp(s.rules);
+  s.version=(was.version||1)+(changed?1:0);s.validFrom=changed||!was.validFrom?today:was.validFrom;
+}
+const stdProfileAuditText=s=>" "+L(`Version ${s.version||1}, Status ${stdStatusName(s.status)}${s.owner?", verantwortliche Person hinterlegt":", ohne verantwortliche Person"}${s.review?`, nächste Prüfung ${dayText(s.review)}`:""}.`,`Version ${s.version||1}, status ${stdStatusName(s.status)}${s.owner?", responsible person on file":", no responsible person"}${s.review?`, next review ${dayText(s.review)}`:""}.`);
+/* what is due: review date reached, nobody responsible, pack rules that differ from the pack as shipped now */
+function ruleMonitor(st,today){
+  today=today||iso(new Date());
+  const own=(st.standards||[]).filter(s=>!s.team&&s.status!=="ausgelaufen");
+  const due=own.filter(s=>s.status==="gueltig"&&stdReviewDue(s,today));
+  const open=own.filter(s=>s.status==="gueltig"&&(!s.owner||!s.review)&&!due.includes(s)).map(s=>({id:s.id,title:s.title,owner:!s.owner,review:!s.review}))
+    .concat((st.tools||[]).filter(t=>!t.team&&(t.rules||[]).length&&!str(t.owner).trim()).map(t=>({id:"tool:"+t.id,title:t.name,owner:true,review:false,tool:t.id})));
+  const drafts=own.filter(s=>s.status==="entwurf");
+  const pack=[];
+  own.forEach(s=>{const p=typeof packStdNow==="function"?packStdNow(s.id):null;if(!p)return;const cur=ruleStamp(s.rules);
+    if(p.stamps.includes(cur))return;                                   /* same as the pack today */
+    if(s.packStamp&&p.stamps.includes(s.packStamp))return;              /* the pack did not change: the person adjusted the rules on purpose */
+    const fl=s.flowId&&(st.flows||[]).find(f=>f.id===s.flowId);
+    pack.push({id:s.id,title:s.title,pack:p.pack.id,packTitle:p.pack.title,newer:!!s.packStamp,flow:fl?fl.title:""});});
+  return {today,due,open,drafts,pack,count:due.length+open.length+pack.length};
+}
+function monitorHtml(){
+  const m=ruleMonitor(state),t=typeof team==="function"?team():{};
+  const sec=(title,hint,rows)=>rows?`<h3 class="mgmt-h">${esc(title)}</h3><p class="hint" style="margin:0 0 6px">${esc(hint)}</p><div class="cov-list">${rows}</div>`:"";
+  const edit=(id,tool)=>tool?`<button class="btn small" type="button" data-std-tool="${esc(tool)}">${esc(L("Im Tool eintragen","Enter at the tool"))}</button>`:`<button class="btn small" type="button" data-std-edit="${esc(id)}">${esc(L("Bearbeiten","Edit"))}</button>`;
+  const row=(cls,title,text,acts,id)=>`<article class="cov-row ${cls}" data-mon-row="${esc(id)}"><div class="cov-top"><b data-no-i18n>${esc(title)}</b></div><div class="cov-line"><span class="hint" data-no-i18n>${esc(text)}</span>${acts}</div></article>`;
+  const seal=typeof teamFresh==="function"?teamFresh():{state:"ohne"};
+  const sealHtml=t.role==="nutzen"&&seal.state!=="ohne"?`<section class="team-card ${seal.state==="gelb"?"warn fresh-gelb":"fresh-gruen"}" data-fresh="${seal.state}"><div><b>${esc(seal.title)}</b><p data-no-i18n>${esc(seal.text)}</p></div></section>`:"";
+  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button></div>
+    <section class="cov-sum"><div class="cov-sum-top"><b>${esc(m.count?L(`${m.count} ${m.count===1?"Punkt ist":"Punkte sind"} fällig`,`${m.count} ${m.count===1?"item is":"items are"} due`):L("Nichts fällig. Alle Regeln sind gepflegt.","Nothing due. All rules are maintained."))}</b><span>${esc(L(`${m.due.length} Prüfung fällig · ${m.open.length} ohne Verantwortung oder Prüfdatum · ${m.pack.length} mit Abweichung vom Paket`,`${m.due.length} review due · ${m.open.length} without responsible person or review date · ${m.pack.length} differing from the pack`))}</span></div>
+      <p class="hint">${esc(L("Der Regel-Monitor zeigt, welche deiner Regeln Pflege brauchen. Er rechnet nur auf diesem Rechner und sendet nichts. Regeln aus dem Team-Standard pflegt die Person, die ihn gestaltet.","The rule monitor shows which of your rules need care. It calculates on this computer only and sends nothing. Rules from the team standard are maintained by the person who designs it."))}</p></section>`;
+  const due=m.due.map(s=>row("offen",s.title,L(`Nächste Prüfung war am ${dayText(s.review)}${s.owner?`, verantwortlich: ${s.owner}`:""}. Stimmen die Regeln noch?`,`Next review was on ${dayText(s.review)}${s.owner?`, responsible: ${s.owner}`:""}. Are the rules still right?`),
+    `<button class="btn small primary" type="button" data-mon-ok="${esc(s.id)}">${esc(L("Geprüft, passt weiter","Reviewed, still fits"))}</button>${edit(s.id)}`,s.id)).join("");
+  const open=m.open.map(o=>row("regeln",o.title,o.owner&&o.review?L("Ohne verantwortliche Person und ohne Prüfdatum.","No responsible person and no review date."):o.owner?L("Ohne verantwortliche Person.","No responsible person."):L("Ohne Prüfdatum.","No review date."),edit(o.id,o.tool),o.id)).join("");
+  const bulk=m.open.length>1?`<div class="mon-bulk"><input class="field" id="monOwner" maxlength="120" autocomplete="off" placeholder="${esc(L("Name der verantwortlichen Person","Name of the responsible person"))}" aria-label="${esc(L("Name der verantwortlichen Person","Name of the responsible person"))}"><button class="btn small" type="button" data-mon-bulk>${esc(L(`Bei allen ${m.open.length} eintragen, Prüfung in ${REVIEW_MONTHS} Monaten`,`Enter for all ${m.open.length}, review in ${REVIEW_MONTHS} months`))}</button></div>`:"";
+  const pack=m.pack.map(p=>row("regeln",p.title,(p.newer?L(`Das Paket „${packEn(p.packTitle,"title")}“ hat inzwischen eine neuere Fassung dieser Regeln.`,`The pack “${packEn(p.packTitle,"title")}” now has a newer version of these rules.`):L(`Die Regeln weichen vom Paket „${packEn(p.packTitle,"title")}“ ab: selbst angepasst oder aus einer älteren Paket-Version.`,`The rules differ from the pack “${packEn(p.packTitle,"title")}”: adjusted by you or from an older pack version.`))+(p.flow?L(` Betrifft den Ablauf „${p.flow}“.`,` Affects the workflow “${p.flow}”.`):""),
+    `<button class="btn small primary" type="button" data-mon-pack="${esc(p.id)}">${esc(L("Paket-Fassung übernehmen","Take the pack version"))}</button><button class="btn small" type="button" data-mon-keep="${esc(p.id)}">${esc(L("Meine Fassung behalten","Keep my version"))}</button>${edit(p.id)}`,p.id)).join("");
+  const drafts=m.drafts.length?`<p class="hint" data-no-i18n>${esc(L(`${m.drafts.length} ${m.drafts.length===1?"Standard ist":"Standards sind"} noch Entwurf und ${m.drafts.length===1?"gilt":"gelten"} deshalb nicht: ${m.drafts.map(s=>s.title).join(", ")}.`,`${m.drafts.length} ${m.drafts.length===1?"standard is":"standards are"} still a draft and therefore not in force: ${m.drafts.map(s=>s.title).join(", ")}.`))}</p>`:"";
+  return head+sealHtml+sec(L("Prüfung fällig","Review due"),L("Das Prüfdatum ist erreicht. Ein Klick bestätigt die Regeln für weitere 12 Monate und steht im Freigabe-Protokoll.","The review date has been reached. One click confirms the rules for another 12 months and is noted in the approval log."),due)
+    +sec(L("Ohne verantwortliche Person oder Prüfdatum","No responsible person or review date"),L("Jede Regel braucht jemanden, der sie pflegt, und einen Termin für die nächste Durchsicht.","Every rule needs someone who maintains it and a date for the next review."),open?bulk+open:"")
+    +sec(L("Weicht vom Paket ab","Differs from the pack"),L("Compliance-Pakete werden mit Rosetta aktualisiert, zum Beispiel bei neuen Fristen. Deine Regeln ändert Rosetta nie von selbst.","Compliance packs are updated with Rosetta, for example when deadlines change. Rosetta never changes your rules on its own."),pack)+drafts;
+}
+function monitorClick(e){
+  const std=id=>(state.standards||[]).find(x=>x.id===id&&!x.team),today=iso(new Date());
+  const ok=e.target.closest("[data-mon-ok]");
+  if(ok){const s=std(ok.dataset.monOk);if(!s)return true;s.review=dayPlusMonths(today,REVIEW_MONTHS);s.updatedAt=Date.now();
+    audit("regel-geprueft",s.title,L(`Regeln durchgesehen und bestätigt, Version ${s.version||1}, nächste Prüfung ${dayText(s.review)}.`,`Rules reviewed and confirmed, version ${s.version||1}, next review ${dayText(s.review)}.`),{standard:s.id,regelstand:ruleStamp(s.rules),version:s.version||1});
+    commit();toast(L("Prüfung notiert. Nächste Prüfung in 12 Monaten.","Review noted. Next review in 12 months."));renderStandards();return true;}
+  if(e.target.closest("[data-mon-bulk]")){const name=($("#monOwner")&&$("#monOwner").value||"").trim();if(!name){toast(L("Bitte einen Namen eintragen.","Please enter a name."));return true;}
+    let n=0;ruleMonitor(state).open.forEach(o=>{if(o.tool){const t=toolById(o.tool);if(t&&!str(t.owner).trim()){t.owner=name.slice(0,120);n++;}return;}
+      const s=std(o.id);if(!s)return;if(!s.owner)s.owner=name.slice(0,120);if(!s.review)s.review=dayPlusMonths(today,REVIEW_MONTHS);if(!s.validFrom)s.validFrom=today;n++;});
+    if(n)audit("standard-geaendert",L("Regel-Monitor","Rule monitor"),L(`Verantwortliche Person und Prüfdatum bei ${n} Standards eingetragen.`,`Responsible person and review date entered for ${n} standards.`),{anzahl:n});
+    commit();toast(L(`Bei ${n} eingetragen.`,`Entered for ${n}.`));renderStandards();return true;}
+  const pk=e.target.closest("[data-mon-pack]"),kp=e.target.closest("[data-mon-keep]");
+  if(pk||kp){const s=std((pk||kp).dataset.monPack||(pk||kp).dataset.monKeep),p=s&&packStdNow(s.id);if(!p)return true;
+    const now=ruleStamp(p.now.rules);
+    if(kp){s.packStamp=now;commit();toast(L("Deine Fassung bleibt.","Your version stays."));renderStandards();return true;}
+    const before=ruleStamp(s.rules);s.rules=p.now.rules;s.packStamp=now;s.version=(s.version||1)+1;s.validFrom=today;s.updatedAt=Date.now();if(!s.review||s.review<=today)s.review=dayPlusMonths(today,REVIEW_MONTHS);
+    audit("standard-geaendert",s.title,L("Paket-Fassung übernommen. ","Pack version taken. ")+rulesAuditText(s.rules)+stdProfileAuditText(s),{standard:s.id,regelstand:now,vorher:before,version:s.version,paket:p.pack.id});
+    commit();toast(L("Paket-Fassung übernommen.","Pack version taken."));renderStandards();return true;}
+  return false;
 }

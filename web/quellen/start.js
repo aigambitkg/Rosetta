@@ -15,10 +15,10 @@ function toolFromCatalog(c){return {id:c.id,name:c.name,color:c.color,web:c.web|
 /* English starter packs: the German pack data is translated when it is installed (field names stay consistent in {{…}}).
    {{Datum:…}} and {{Mein Name}} are fixed Rosetta fields and keep their names. */
 const PACK_TEXT_KEYS=new Set(["title","hint","desc","when","rules","text","name","options","items","result","subject","to","pattern","label","purpose","group","values","words","fileName"]);
-function packEn(v,key){
-  const L=window.ROSETTA_PACKS_EN;if(!L||!window.RosettaI18n||RosettaI18n.lang!=="en")return v;
-  if(Array.isArray(v)){if(key==="keywords")return [...new Set([...v,...v.map(w=>L.keywords[w]).filter(Boolean)])];return v.map(x=>packEn(x,key));}
-  if(v&&typeof v==="object"){const o={};for(const [k,x] of Object.entries(v))o[k]=packEn(x,k);return o;}
+function packEn(v,key,force){
+  const L=window.ROSETTA_PACKS_EN;if(!L||(!force&&(!window.RosettaI18n||RosettaI18n.lang!=="en")))return v;
+  if(Array.isArray(v)){if(key==="keywords")return [...new Set([...v,...v.map(w=>L.keywords[w]).filter(Boolean)])];return v.map(x=>packEn(x,key,force));}
+  if(v&&typeof v==="object"){const o={};for(const [k,x] of Object.entries(v))o[k]=packEn(x,k,force);return o;}
   /* a rule check names a field of the flow: it must follow the translated field name, or Rosetta could not evaluate it */
   if(typeof v==="string"&&key==="field")return L.fields[v]||v;
   if(typeof v!=="string"||!PACK_TEXT_KEYS.has(key))return v;
@@ -26,6 +26,13 @@ function packEn(v,key){
   return v.replace(/\{\{([^}:=]+)([:=][^}]*)?\}\}/g,(m,n,rest)=>L.fields[n]?"{{"+L.fields[n]+(rest||"")+"}}":m);
 }
 function addTools(ids){let n=0;ids.forEach(id=>{if(toolById(id))return;const c=TOOL_CATALOG.find(x=>x.id===id);if(c){state.tools.push(toolFromCatalog(packEn(c)));n++;}});return n;}
+/* the rules of a pack standard as shipped now, in both languages: tells "the pack has a newer version" from "the language was switched" */
+function packStdNow(id){
+  for(const p of PACKS){const s=p.standards.find(x=>x.id===id);if(!s)continue;
+    const de=normStandards([clone(s)])[0],en=normStandards([packEn(clone(s),undefined,true)])[0];
+    return {pack:p,de,en,stamps:[ruleStamp(de.rules),ruleStamp(en.rules)],now:isEn()?en:de};}
+  return null;
+}
 /* compliance packs (law set) are marked, so nobody takes them for a department pack */
 const packBadge=p=>p.law?`<span class="badge-kind auto">Compliance-Paket</span>`:"";
 function installPack(id){
@@ -38,6 +45,8 @@ function installPack(id){
   p.standards.forEach(s=>{if(haveS.has(s.id))return;const x=normStandards([packEn(clone(s))]);if(x.length){x[0].id=s.id;
       /* references name the regulation the way the person reads it (DSGVO / GDPR); the coverage view knows both */
       if(isEn())x[0].refs.forEach(r=>{const c=REF_LAWS.find(l=>l.law===r.law);if(c)r.law=c.en;});
+      /* Lebende Regeln: the pack version the rules came from, valid from today, first review in a year */
+      x[0].packStamp=ruleStamp(x[0].rules);x[0].validFrom=iso(new Date());x[0].review=dayPlusMonths(x[0].validFrom,REVIEW_MONTHS);
       state.standards.push(x[0]);ns++;}});
   const o=onb();if(!o.packs.includes(id))o.packs.push(id);
   if(nf||ns)audit("ablauf-freigegeben",packEn(clone(p)).title||p.title||id,L(`Startpaket übernommen: ${nf} ${nf===1?"Ablauf":"Abläufe"} und ${ns} ${ns===1?"Standard":"Standards"} als freigegeben angelegt.`,`Starter pack added: ${nf} ${nf===1?"workflow":"workflows"} and ${ns} ${ns===1?"standard":"standards"} created as approved.`),{paket:id});
@@ -133,7 +142,7 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
 });
 
 /* ---------- "Mehr": Vorlagen, Prompts, Protokolle sind da, aber nicht im Weg ---------- */
-const MORE_AREAS={todo:"Aufgaben",prompt:"Prompts",notes:"Notizen"};
+const MORE_AREAS={todo:"Aufgaben",prompt:"Prompts",notes:"Notizen",inv:"Inventar"};
 function renderMore(){
   const b=$("#moreBtn");if(!b)return;const inMore=!!MORE_AREAS[area];
   b.setAttribute("aria-selected",String(inMore));b.firstChild.textContent=inMore?MORE_AREAS[area]+" ":"Mehr ";

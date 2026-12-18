@@ -33,6 +33,8 @@ Werkzeuge: `rosetta_anleitung`, `wegweiser`, `tools_auflisten`, `vorlagen_auflis
 `ablauf_vorbereiten`, `ki_zugriff`, `aufgaben_lesen`, `protokolle_auflisten`, `protokoll_lesen`,
 `anhaenge_auflisten`, `anhang_lesen`, `vorlage_vorschlagen`, `tool_vorschlagen`, `aufgabe_vorschlagen`,
 `protokoll_vorschlagen`, `ablauf_ausfuehren`, `laeufe_lesen`, `standards_lesen`, `standard_vorschlagen` (25 Werkzeuge).
+`tools_auflisten` nennt je Tool den Steckbrief für das Inventar, falls einer hinterlegt ist; `tool_vorschlagen` kann
+einen Steckbrief mitgeben (Art, Anbieter, Speicherort, Datenarten usw.). Einstufen und Übernehmen bleibt beim Menschen.
 
 **KI-Modelle in Abläufen (Stufe D):** Es gibt zwei Wege, ein Modell zu nutzen.
 1. *Über dein Abo (MCP):* Claude Desktop, ChatGPT oder ein anderes MCP-Programm nutzt Rosetta über diesen Server

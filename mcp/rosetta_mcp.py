@@ -26,7 +26,7 @@ import subprocess
 import sys
 import zipfile
 import zlib
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
 VERSION = "2026-12-06.1"
@@ -631,8 +631,34 @@ class Store:
             out.append({"id": s_(x.get("id")), "art": s_(x.get("art")) if s_(x.get("art")) in ("prozess", "tool", "szenario") else "prozess",
                         "titel": s_(x.get("titel")).strip(), "wann": s_(x.get("wann")).strip(), "tool": s_(x.get("tool")), "ablauf": s_(x.get("ablauf")),
                         "stichworte": [s_(k) for k in (x.get("stichworte") or []) if s_(k)], "regeln": norm_rules(x.get("regeln")),
-                        "verweise": norm_refs(x.get("verweise"))})
+                        "verweise": norm_refs(x.get("verweise")),
+                        "status": s_(x.get("status")) if s_(x.get("status")) in ("entwurf", "ausgelaufen") else "gueltig",
+                        "version": max(1, int(x.get("version") or 1)) if isinstance(x.get("version"), (int, float)) else 1,
+                        "verantwortlich": s_(x.get("verantwortlich")).strip()[:120], "naechste_pruefung": s_(x.get("naechste_pruefung"))[:10]})
         return out
+
+    def valid_standards(self):
+        """Lebende Regeln: only standards with status "gueltig" apply and are handed to an AI (as stdActive() in ablauf-kern.js)."""
+        return [x for x in self.standards() if x["status"] == "gueltig"]
+
+    def team_note(self):
+        """A clear note instead of silence when the last verified copy of the team standard is past its freshness seal
+        (einstellungen/team-stand.json > stand.siegel.until). Team rules themselves live only in the app."""
+        raw = self.read_json("einstellungen", "team-stand.json", {}) or {}
+        stand = raw.get("stand") if isinstance(raw, dict) else None
+        seal = stand.get("siegel") if isinstance(stand, dict) else None
+        if not isinstance(seal, dict):
+            return ""
+        try:
+            until = datetime.fromisoformat(s_(seal.get("until")).replace("Z", "+00:00"))
+        except ValueError:
+            return ""
+        if until.tzinfo is None:
+            until = until.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) <= until:
+            return ""
+        return ("Achtung: Die Kopie des Team-Standards auf diesem Rechner ist nicht mehr als aktuell bestätigt (Frische-Siegel abgelaufen am "
+                + until.date().isoformat() + "). Regeln des Teams können überholt sein. Sag das der Person und bitte sie, in Rosetta den geteilten Ordner zu prüfen, bevor du nach Team-Regeln arbeitest.")
 
     def pseudo_config(self):
         """What the person protects (Einstellungen > KI-Modelle): categories, protection list, own details,
@@ -673,7 +699,7 @@ class Store:
             out.append({"id": s_(t.get("id") or norm_key(t["name"])), "name": s_(t["name"]), "web": s_(t.get("adresse")),
                         "pages": pages, "purpose": s_(t.get("zweck")), "owner": s_(t.get("zustaendig")),
                         "keywords": [s_(x) for x in kw] if isinstance(kw, list) else [x.strip() for x in s_(kw).split(",") if x.strip()],
-                        "rules": norm_rules(t.get("regeln")), "o": t.get("reihenfolge", 999)})
+                        "rules": norm_rules(t.get("regeln")), "profile": norm_profile(t.get("steckbrief")), "o": t.get("reihenfolge", 999)})
         return sorted(out, key=lambda t: (t["o"] if isinstance(t["o"], (int, float)) else 999))
 
     def formats(self):
@@ -997,7 +1023,7 @@ def flow_rules(c, store, f):
         t = c.tool(ident) if ident else None
         if t:
             ids.add(t["id"])
-    items = store.standards() + [{"titel": x["name"], "tool": x["id"], "ablauf": "", "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
+    items = store.valid_standards() + [{"titel": x["name"], "tool": x["id"], "ablauf": "", "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
     seen, out = set(), []
     for x in items:
         if not ((x.get("ablauf") and x["ablauf"] == f["id"]) or (x.get("tool") and x["tool"] in ids)):
@@ -1182,10 +1208,16 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"titel": {"type": "string"}, "text": {"type": "string"}, "betreff": {"type": "string"},
                                                        "art": {"type": "string", "enum": ["text", "prompt", "dateiname", "protokoll"]}, "tool": {"type": "string", "description": "Tool-ID oder Name"},
                                                        "hinweis": {"type": "string"}}, "required": ["titel", "text"]}, "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
-    {"name": "tool_vorschlagen", "description": "Schlägt ein neues Tool mit Zweck, Zuständigkeit, Stichworten und Regeln vor. Bestehende Tools werden nie geändert.",
+    {"name": "tool_vorschlagen", "description": "Schlägt ein neues Tool mit Zweck, Zuständigkeit, Stichworten und Regeln vor, auf Wunsch mit Steckbrief für das Inventar (Art, Anbieter, Speicherort, Datenarten). Bestehende Tools werden nie geändert; einstufen und übernehmen macht die Person.",
      "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "adresse": {"type": "string"}, "zweck": {"type": "string"}, "zustaendig": {"type": "string"},
                                                        "stichworte": {"type": "array", "items": {"type": "string"}},
                                                        "regeln": {"type": "array", "items": {"type": "object", "properties": {"text": {"type": "string"}, "pflicht": {"type": "boolean"}}}},
+                                                       "steckbrief": {"type": "object", "description": "Optional, Vorschlag für das Inventar", "properties": {
+                                                           "art": {"type": "string", "enum": ["tool", "ki", "kifunktion"]}, "ki_funktion": {"type": "string"}, "anbieter": {"type": "string"}, "speicherort": {"type": "string"},
+                                                           "bereiche": {"type": "array", "items": {"type": "string"}}, "datenarten": {"type": "array", "items": {"type": "string", "enum": ["personenbezogen", "besondere", "geheimnis", "intern", "oeffentlich"]}},
+                                                           "schutzbedarf": {"type": "string", "enum": ["normal", "hoch", "sehrhoch"]}, "auftragsverarbeitung": {"type": "string", "enum": ["liegtvor", "fehlt", "nichtnoetig"]},
+                                                           "ki_risikoklasse": {"type": "string", "enum": ["minimal", "transparenz", "hoch", "unklar"]}, "status": {"type": "string", "enum": ["pruefung", "zugelassen", "eingeschraenkt", "nichterlaubt"]},
+                                                           "naechste_pruefung": {"type": "string", "description": "JJJJ-MM-TT"}}},
                                                        "hinweis": {"type": "string"}}, "required": ["name"]}, "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
     {"name": "aufgabe_vorschlagen", "description": "Schlägt eine Aufgabe vor (nur wenn Aufgaben erlaubt sind). woche z. B. '2026-W49', sonst diese Woche; optional ablauf_id.",
      "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}, "woche": {"type": "string"}, "ablauf_id": {"type": "string"}, "hinweis": {"type": "string"}}, "required": ["text"]},
@@ -1383,7 +1415,7 @@ class Server:
             att = self.store.attachments()
             return as_data([{"id": t["id"], "name": t["name"], "adresse": t["web"], "zweck": t["purpose"], "zustaendig": t["owner"],
                              "stichworte": t["keywords"], "regeln": [{"text": r["text"], "pflicht": r["pflicht"]} for r in t["rules"]],
-                             "unterseiten": [p["name"] for p in t["pages"]], "anhaenge": att.get("tool:" + t["id"], [])} for t in c.tools])
+                             "unterseiten": [p["name"] for p in t["pages"]], "anhaenge": att.get("tool:" + t["id"], []), **({"steckbrief": t["profile"]} if t.get("profile") else {})} for t in c.tools])
         if name == "vorlagen_auflisten":
             kinds = {"": "Text", "prompt": "Prompt", "filename": "Dateiname", "protokoll": "Protokoll"}
             return as_data([{"id": p["id"], "titel": p["title"], "tool": (c.tool(p["toolId"]) or {}).get("name") or p["tool"] or "Allgemein",
@@ -1678,6 +1710,34 @@ def h_prop_tpl(srv, c, a):
                        {"titel": titel, "text": text, "betreff": s_(a.get("betreff"))[:300], "art": art, "tool_id": t["id"] if t else ""}, a)
 
 
+# Steckbrief (Inventar): same keys and values as in the tool file; unknown values are dropped. The AI only proposes.
+PROFILE_OPTS = {"art": ("tool", "ki", "kifunktion"), "schutzbedarf": ("normal", "hoch", "sehrhoch"), "auftragsverarbeitung": ("liegtvor", "fehlt", "nichtnoetig"),
+                "ki_risikoklasse": ("minimal", "transparenz", "hoch", "unklar"), "status": ("pruefung", "zugelassen", "eingeschraenkt", "nichterlaubt")}
+PROFILE_DATA = ("personenbezogen", "besondere", "geheimnis", "intern", "oeffentlich")
+
+
+def norm_profile(p):
+    if not isinstance(p, dict):
+        return {}
+    out = {}
+    for k, allowed in PROFILE_OPTS.items():
+        if s_(p.get(k)) in allowed:
+            out[k] = s_(p.get(k))
+    for k, n in (("ki_funktion", 80), ("anbieter", 120), ("speicherort", 120)):
+        if s_(p.get(k)).strip():
+            out[k] = s_(p.get(k)).strip()[:n]
+    areas = [s_(x).strip()[:60] for x in p.get("bereiche") or [] if s_(x).strip()][:12] if isinstance(p.get("bereiche"), list) else []
+    if areas:
+        out["bereiche"] = areas
+    data = [k for k in PROFILE_DATA if isinstance(p.get("datenarten"), list) and k in [s_(x) for x in p["datenarten"]]]
+    if data:
+        out["datenarten"] = data
+    for k in ("naechste_pruefung", "stand"):
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s_(p.get(k))):
+            out[k] = s_(p.get(k))
+    return out
+
+
 def h_prop_tool(srv, c, a):
     name = s_(a.get("name")).strip()[:80]
     if not name:
@@ -1689,8 +1749,9 @@ def h_prop_tool(srv, c, a):
         raise ValueError("adresse muss mit http:// oder https:// beginnen.")
     rules = [{"text": s_(r.get("text")).strip()[:300], "pflicht": r.get("pflicht") is True} for r in (a.get("regeln") or []) if isinstance(r, dict) and s_(r.get("text")).strip()][:20]
     kw = [s_(k).strip()[:40] for k in (a.get("stichworte") or []) if s_(k).strip()][:20] if isinstance(a.get("stichworte"), list) else []
+    sb = {k: v for k, v in norm_profile(a.get("steckbrief")).items() if k != "stand"}
     return srv.propose("tool", {"name": name, "adresse": web, "zweck": s_(a.get("zweck")).strip()[:300], "zustaendig": s_(a.get("zustaendig")).strip()[:120],
-                                "stichworte": kw, "regeln": rules}, a)
+                                "stichworte": kw, "regeln": rules, **({"steckbrief": sb} if sb else {})}, a)
 
 
 def h_prop_task(srv, c, a):
@@ -1741,14 +1802,16 @@ def ref_label(r):
 def h_standards(srv, c, a):
     q, tool = norm_key(s_(a.get("thema"))), s_(a.get("tool"))
     t = c.tool(tool) if tool else None
-    items = srv.store.standards() + [{"id": "tool:" + x["id"], "art": "tool", "titel": x["name"], "wann": "Immer bei " + x["name"], "tool": x["id"],
+    items = srv.store.valid_standards() + [{"id": "tool:" + x["id"], "art": "tool", "titel": x["name"], "wann": "Immer bei " + x["name"], "tool": x["id"],
                                       "ablauf": "", "stichworte": [], "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
     if t:
         items = [x for x in items if x["tool"] == t["id"] or x["art"] != "tool"]
     if q:
         items = [x for x in items if q in norm_key(x["titel"] + " " + x["wann"] + " " + " ".join(x["stichworte"]) + " " + " ".join(r["text"] for r in x["regeln"]))] or items
-    return as_data({"regel": "Pflicht-Regeln sind immer einzuhalten. Kannst du eine nicht einhalten, frag die Person, statt weiterzumachen.",
-                    "standards": [{"id": x["id"], "art": x["art"], "titel": x["titel"], "gilt": x["wann"],
+    note = srv.store.team_note()
+    return as_data({"regel": "Pflicht-Regeln sind immer einzuhalten. Kannst du eine nicht einhalten, frag die Person, statt weiterzumachen. Es stehen nur gültige Standards hier, jeweils mit ihrer Version.",
+                    **({"team_standard": note} if note else {}),
+                    "standards": [{"id": x["id"], "art": x["art"], "titel": x["titel"], "gilt": x["wann"], **({"version": x["version"]} if x.get("version") else {}),
                                    "pflicht": [r["text"] for r in x["regeln"] if r["pflicht"]], "empfehlungen": [r["text"] for r in x["regeln"] if not r["pflicht"]],
                                    **({"dient": [ref_label(r) for r in x["verweise"]]} if x["verweise"] else {})} for x in items]})
 
