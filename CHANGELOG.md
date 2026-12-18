@@ -43,6 +43,21 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
   profiles; older register notes stay readable and can be taken over with one click. Counts are local; team numbers
   only as a sum and only from 5 contributing people. Can be switched off in the settings.*
 
+### Wortlaut-Lücken geschlossen: Info für Datenschutzbeauftragte und Pilot-Text (18.12.2026, Risiko klein)
+- **Info für Datenschutzbeauftragte, Fassung 4 (PDF, DE und EN):** Abschnitt 8 „Bekannte Grenzen“ nennt jetzt als
+  ersten Punkt „Regeln greifen nur in Rosetta“: Wer eine Aufgabe außerhalb erledigt, wird nicht aufgehalten; Rosetta
+  sperrt keine anderen Programme, das Protokoll zeigt nur, was über Rosetta lief. Derselbe Wortlaut wie auf der
+  Landingpage und im README. Stand 18.12.2026, weiter für Version 2026.12.06.1; sonst kein Text geändert. Seite 2 ist
+  dafür etwas enger gesetzt, es bleiben zwei Seiten.
+- **Pilot-Text:** Landingpage (Abschnitt „Pilot“, FAQ, `llms.txt`) und README sagen jetzt, dass der Pilot kostenlos
+  ist und AI-Gambit das Unternehmen im Gegenzug als Referenz nennen darf (Kevs Entscheidung vom 18.12.2026).
+- Geprüft: beide PDFs zwei Seiten, Text gegen Fassung 3 verglichen (nur der neue Punkt und das Datum); Landingpage
+  gebaut, Deutsch und Englisch. Keine Änderung an der App.
+
+*EN: Wording gaps closed: the information sheet for data protection officers (version 4, DE and EN) now lists the
+limit "Rules apply only inside Rosetta"; the pilot text on the landing page (section, FAQ, llms.txt) and in the README
+states that the pilot is free and that AI-Gambit may name the company as a reference in return. No change to the app.*
+
 ### Landingpage geschärft nach externer Analyse (15.12.2026, Risiko klein)
 - **Wortlaut:** Das Freigabe-Protokoll heißt auf der Landingpage jetzt wie im README „nachvollziehbar“ statt
   „manipulationssicher“ (EN „traceable“ statt „tamper-evident“), mit dem Zusatz „nachträgliche Änderungen fallen auf“.
