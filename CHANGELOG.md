@@ -18,6 +18,9 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
   KI-Funktion. Vier Ansichten: Nutzung, Regeln, Risiko, Lücken. Kachelgröße zeigt die Nutzung, der Rand den
   Schutzbedarf. Dazu eine Liste und der Export als Tabelle (CSV), z. B. als Tool-Liste für ISO 27001 (5.9) oder als
   Übersicht der Verträge zur Auftragsverarbeitung.
+- **Zuordnung direkt in der Landkarte:** Klick auf den Namen ganz oben ändert ihn (Vorgabe „Mein Arbeitsplatz“ oder der
+  Team-Name). An jedem Tool steht „Bereich zuordnen“ mit Auswahl der vorhandenen Bereiche und Feld für einen neuen;
+  Bereiche lassen sich umbenennen. Ohne Zuordnung erklärt ein Hinweis den ersten Schritt.
 - **Lücken**, die Rosetta zeigt: hoher Schutzbedarf ohne Regel, personenbezogene Daten ohne Vertrag zur
   Auftragsverarbeitung, KI ohne Risikoklasse, keine verantwortliche Person, nächste Prüfung überfällig.
 - **Zahlen lokal und ohne Tracking:** Regeln und Pflicht-Regeln je Tool, Abläufe je Tool, Läufe der letzten 90 Tage aus
@@ -33,7 +36,7 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 - Änderungen am Steckbrief stehen im Freigabe-Protokoll (`steckbrief-geaendert`, `register-uebernommen`), ohne Freitext.
 - **Nicht enthalten:** Team-Rollen und Arbeitsbereiche, lebende Regeln (Regel-Monitor), KI-Register als PDF,
   Vorbefüllung des Verzeichnisses von Verarbeitungstätigkeiten.
-- Tests: 9 neue Browser-Prüfungen (`tests/inventar.test.js`), 3 neue MCP-Prüfungen.
+- Tests: 10 neue Browser-Prüfungen (`tests/inventar.test.js`), 3 neue MCP-Prüfungen.
 - *EN: AI and tool inventory with a map. Each tool gets an optional profile (type, provider, storage location, areas,
   types of data, protection need, data processing agreement, AI risk class, status, next review). New “Inventory” area
   with an org-chart style map (usage, rules, risk, gaps), a list and CSV export. The AI register now reads the

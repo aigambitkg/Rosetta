@@ -109,8 +109,37 @@ module.exports = async function () {
     eq(r, ["personio"]);
     r = await p.run(() => { const s = document.querySelector("#invAreaSel"); s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); document.querySelector('[data-inv-view="list"]').click(); return { rows: [...document.querySelectorAll("[data-inv-row]")].map(t => t.dataset.invRow), att: document.querySelectorAll(".inv-table tr.reg-att").length }; });
     eq([r.rows, r.att], [["hubspot", "notion", "personio", "claude", "miro"], 3]);
-    r = await p.run(() => { document.querySelector('[data-inv-view="map"]').click(); document.querySelector('[data-inv-tile="notion"]').click(); return [document.querySelector("#toolDlg").open, document.querySelector("#oName").value, document.querySelector("#oProfBox").open, document.querySelector("#oAiName").value]; });
+    r = await p.run(() => { document.querySelector('[data-inv-view="map"]').click(); document.querySelector('[data-inv-tile="notion"] .inv-open').click(); return [document.querySelector("#toolDlg").open, document.querySelector("#oName").value, document.querySelector("#oProfBox").open, document.querySelector("#oAiName").value]; });
     eq(r, [true, "Notion", true, "Notion AI"]);
+    eq(p.errors, []);
+  });
+
+  await test("Zuordnung direkt in der Landkarte: Name oben ändern, Tool einem Bereich zuordnen, Bereich umbenennen; alles wird gespeichert und protokolliert", async () => {
+    const p = await open({ files: files().filter(f => !f.path.startsWith("tools/")).concat([{ path: "tools/miro.json", content: JSON.stringify({ id: "miro", name: "Miro" }) }, { path: "tools/slack.json", content: JSON.stringify({ id: "slack", name: "Slack", reihenfolge: 1 }) }]) });
+    await showInv(p);
+    let r = await p.run(() => ({ root: document.querySelector(".inv-root b").textContent, hint: (document.querySelector(".inv-hint") || {}).textContent || "", branches: [...document.querySelectorAll(".inv-branch h3 span")].map(x => x.textContent), assign: [...document.querySelectorAll("[data-inv-assign]")].map(x => x.textContent) }));
+    eq([r.root, r.branches, r.assign], ["Mein Arbeitsplatz", ["Ohne Bereich"], ["Bereich zuordnen", "Bereich zuordnen"]]);
+    ok(/Bereich zuordnen/.test(r.hint) && /Namen oben/.test(r.hint), r.hint);
+    await p.run(() => { document.querySelector("[data-inv-rename-root]").click(); document.querySelector("#invDlgName").value = "Muster GmbH"; document.querySelector("#invDlgSave").click(); });
+    eq(await p.run(() => [document.querySelector(".inv-root b").textContent, document.querySelector("#invDlg").open, JSON.parse(stateToFiles(state).find(x => x.path === "einstellungen/cockpit.json").content).inventar_name]), ["Muster GmbH", false, "Muster GmbH"]);
+    await p.run(() => { document.querySelector('[data-inv-assign="miro"]').click(); document.querySelector("#invDlgNew").value = "Vertrieb, Marketing"; document.querySelector("#invDlgSave").click(); });
+    r = await p.run(() => ({ branches: [...document.querySelectorAll(".inv-branch")].map(b => b.querySelector("h3 span").textContent + ":" + [...b.querySelectorAll(".inv-tile")].map(t => t.dataset.invTile)), hint: !!document.querySelector(".inv-hint"), label: document.querySelector('[data-inv-assign="miro"]').textContent }));
+    eq([r.branches, r.hint, r.label], [["Marketing:miro", "Vertrieb:miro", "Ohne Bereich:slack"], false, "Bereich ändern"]);
+    eq((await toolFile(p, "miro")).steckbrief.bereiche, ["Vertrieb", "Marketing"]);
+    let e = await lastAudit(p, "steckbrief-geaendert");
+    ok(e && e.objekt === "Miro" && /Bereiche: Vertrieb, Marketing/.test(e.text), JSON.stringify(e));
+    /* existing areas are offered as check boxes; unticking removes the tool from the area */
+    await p.run(() => { document.querySelector('[data-inv-assign="slack"]').click(); });
+    eq(await p.run(() => [...document.querySelectorAll("#invDlgBody [data-inv-a]")].map(c => c.dataset.invA + ":" + c.checked)), ["Marketing:false", "Vertrieb:false"]);
+    await p.run(() => { document.querySelector('#invDlgBody [data-inv-a="Vertrieb"]').click(); document.querySelector("#invDlgSave").click(); });
+    await p.run(() => { document.querySelector('[data-inv-assign="miro"]').click(); document.querySelector('#invDlgBody [data-inv-a="Marketing"]').click(); document.querySelector("#invDlgSave").click(); });
+    eq(await p.run(() => [...document.querySelectorAll(".inv-branch")].map(b => b.querySelector("h3 span").textContent + ":" + [...b.querySelectorAll(".inv-tile")].map(t => t.dataset.invTile))), ["Vertrieb:miro,slack"]);
+    await p.run(() => { document.querySelector('[data-inv-rename-area="Vertrieb"]').click(); document.querySelector("#invDlgName").value = "Sales"; document.querySelector("#invDlgSave").click(); });
+    eq(await p.run(() => [[...document.querySelectorAll(".inv-branch h3 span")].map(x => x.textContent), toolById("slack").profile.areas, toolById("miro").profile.areas]), [["Sales"], ["Sales"], ["Sales"]]);
+    const back = await p.run(() => { const st = filesToState(stateToFiles(state)).state; return [st.prefs.invName, st.tools.map(t => t.profile.areas.join())]; });
+    eq(back, ["Muster GmbH", ["Sales", "Sales"]]);
+    await p.run(() => { document.querySelector("[data-inv-rename-root]").click(); document.querySelector("#invDlgName").value = ""; document.querySelector("#invDlgSave").click(); });
+    eq(await p.run(() => document.querySelector(".inv-root b").textContent), "Mein Arbeitsplatz");
     eq(p.errors, []);
   });
 

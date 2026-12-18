@@ -832,6 +832,14 @@
 </dialog>
 
 <!-- Confirm -->
+<dialog id="invDlg" aria-labelledby="invDlgH" style="width:min(480px,calc(100vw - 24px))">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="invDlgH"></h2></div>
+    <div class="dlg-body" id="invDlgBody"></div>
+    <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" data-close>Abbrechen</button><button class="btn primary" type="button" id="invDlgSave" data-primary>Speichern</button></div>
+  </div>
+</dialog>
+
 <dialog id="confirmDlg" aria-labelledby="confirmMsg" style="width:min(440px,calc(100vw - 24px))">
   <div class="dlg">
     <div class="dlg-body" style="padding-top:18px"><p id="confirmMsg" style="margin:0;font-weight:700"></p><p id="confirmSub" class="hint" style="margin:0"></p></div>

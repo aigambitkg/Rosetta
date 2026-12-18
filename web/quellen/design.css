@@ -449,7 +449,7 @@ dialog.docked.under{display:none!important}
 .inv-seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel);box-shadow:none}
 .inv-modes{margin:0 0 12px}
 .inv-map{--p-normal:var(--brand);--p-hoch:var(--gold);--p-sehrhoch:var(--alert);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:16px 10px 14px}
-.inv-root{width:max-content;max-width:100%;margin:0 auto;padding:9px 18px;background:var(--ink);color:var(--panel);text-align:center;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.inv-root{display:block;border:0;font:inherit;cursor:pointer;width:max-content;max-width:100%;margin:0 auto;padding:9px 18px;background:var(--ink);color:var(--panel);text-align:center;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
 .inv-root b{display:block;font-family:var(--font-display);font-size:1rem}
 .inv-root small{opacity:.8;font-size:.78rem}
 .inv-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));row-gap:18px;margin-top:14px;position:relative}
@@ -459,8 +459,14 @@ dialog.docked.under{display:none!important}
 .inv-branch h3{margin:0 0 8px;padding:6px 10px;border:1px solid var(--line-strong);background:var(--bg);font-family:var(--font-display);font-size:.9rem;text-align:center}
 .inv-branch h3 small{color:var(--muted);font-weight:400}
 .inv-tiles{display:grid;gap:8px;padding-left:10px;border-left:2px solid var(--line)}
-.inv-tile{display:grid;gap:3px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line-strong);border-left:5px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;cursor:pointer;position:relative;min-height:54px}
-.inv-tile:hover,.inv-tile:focus-visible{background:var(--brand-soft)}
+.inv-tile{display:grid;grid-template-rows:1fr auto;background:var(--panel);border:1px solid var(--line-strong);border-left:5px solid var(--line-strong);border-radius:var(--r-sm);position:relative;min-height:54px}
+.inv-open{display:grid;gap:3px;align-content:start;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:8px 10px 4px;cursor:pointer;min-width:0}
+.inv-open:hover,.inv-open:focus-visible{background:var(--brand-soft)}
+.inv-assign{justify-self:start;font-size:.78rem;padding:2px 10px 7px}
+.inv-root .inv-edit{display:block;font-size:.72rem;text-decoration:underline;opacity:.85}
+.inv-branch h3 .inv-edit{display:block;font-size:.72rem;font-weight:400;margin:2px auto 0}
+.inv-hint{margin:12px 0 0;text-align:center}
+.inv-areas{display:grid;gap:6px}
 .inv-tile b{font-family:var(--font-display);font-size:.95rem;overflow-wrap:anywhere}
 .inv-tile.s1{min-height:66px}.inv-tile.s2{min-height:84px}.inv-tile.s3{min-height:104px}
 .inv-tile.s2 b{font-size:1.02rem}.inv-tile.s3 b{font-size:1.1rem}
