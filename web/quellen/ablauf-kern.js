@@ -391,13 +391,22 @@ const STD_KINDS={prozess:"Prozess-Standard",tool:"Tool-Standard",szenario:"Szena
 const STD_HINT={prozess:"Wie ein Vorgang immer abläuft, egal mit welchem Tool. Z. B. „Angebote“: Vier-Augen-Prinzip ab 5.000 €.",
   tool:"Wie ein Tool benutzt wird. Z. B. HubSpot: Jeder Kontakt bekommt eine Quelle.",
   szenario:"Was in einer bestimmten Lage gilt. Z. B. „Beschwerde eines Kunden“: innerhalb von 24 h antworten, Teamleitung in Kopie."};
+/* ---- Lebende Regeln: every standard carries a short profile (who is responsible, version, valid from, next review, status).
+   Only standards with status "gueltig" apply in runs and are handed to an AI. A draft is not in force yet, a retired one no longer. ---- */
+const STD_STATUS={entwurf:["Entwurf","Draft"],gueltig:["Gültig","Valid"],ausgelaufen:["Ausgelaufen","Retired"]};
+const REVIEW_MONTHS=12;
+const normDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(str(v))?str(v):"";
+const dayPlusMonths=(day,m)=>{const d=new Date(day+"T12:00:00");d.setMonth(d.getMonth()+m);return iso(d);};
+const stdActive=s=>!!s&&(s.fromTool||!s.status||s.status==="gueltig");
 function normStandards(a){
   return (Array.isArray(a)?a:[]).filter(s=>s&&str(s.title||s.titel).trim()).map(s=>{
     const kind=STD_KINDS[str(s.kind||s.art)]?str(s.kind||s.art):"prozess";
     const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true,check:null}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false)),check:normCheck(r&&(r.check||r.pruefung))}).filter(r=>r.text);
     return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim().slice(0,120),when:str(s.when||s.wann).trim().slice(0,600),
       toolId:str(s.toolId||s.tool),flowId:str(s.flowId||s.ablauf),keywords:(Array.isArray(s.keywords)?s.keywords:Array.isArray(s.stichworte)?s.stichworte:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
-      rules,refs:normRefs(s.refs||s.verweise),updatedAt:Number(s.updatedAt||0)||0};});
+      rules,refs:normRefs(s.refs||s.verweise),updatedAt:Number(s.updatedAt||0)||0,
+      owner:str(s.owner||s.verantwortlich).trim().slice(0,120),version:Math.max(1,Math.floor(Number(s.version)||1)),validFrom:normDay(s.validFrom||s.gueltig_ab),review:normDay(s.review||s.naechste_pruefung),
+      status:STD_STATUS[str(s.status)]?str(s.status):"gueltig",packStamp:str(s.packStamp||s.paket_stand).slice(0,12)};});
 }
 /* ---- Compliance-Verweise: optional, for which regulation and article a standard serves (e.g. DSGVO Art. 30).
    Stored as {regelwerk, stelle}; only a label, nothing is checked against the law text. ---- */
@@ -420,7 +429,8 @@ const refLabel=r=>(r.law+(r.ref?" "+r.ref:"")).trim();
 const refsText=refs=>refs.map(refLabel).join("; ");
 function refsOfRules(items){const out=[];items.forEach(it=>(it.refs||[]).forEach(r=>out.push(r)));return normRefs(out);}
 const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
-  s.keywords.length?{stichworte:s.keywords}:{},(s.refs||[]).length?{verweise:s.refs.map(r=>({regelwerk:r.law,stelle:r.ref}))}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
+  s.keywords.length?{stichworte:s.keywords}:{},(s.refs||[]).length?{verweise:s.refs.map(r=>({regelwerk:r.law,stelle:r.ref}))}:{},
+  s.owner?{verantwortlich:s.owner}:{},(s.version||1)>1?{version:s.version}:{},s.validFrom?{gueltig_ab:s.validFrom}:{},s.review?{naechste_pruefung:s.review}:{},s.status&&s.status!=="gueltig"?{status:s.status}:{},s.packStamp?{paket_stand:s.packStamp}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
   hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
 /* ---- Abdeckung: which duties of a regulation have rules, a workflow and evidence. A duty counts as covered when a standard
    with at least one mandatory rule refers to one of its places. COVERAGE lists the duties in plain words (most common ones for
@@ -481,7 +491,7 @@ function coverage(st,lawName,entries){
   const cat=lawOf(lawName);if(!cat)return null;
   const names=[cat.law,cat.en],keys=names.map(normKey),cov=COVERAGE[cat.law]||null;
   const duties=cov?cov.duties:cat.refs.map(([r,de,en])=>({id:r,refs:[r],de,en}));
-  const stds=(st.standards||[]).filter(s=>(s.refs||[]).some(r=>keys.includes(normKey(r.law))));
+  const stds=(st.standards||[]).filter(stdActive).filter(s=>(s.refs||[]).some(r=>keys.includes(normKey(r.law))));
   const runs=(entries||[]).filter(e=>e&&(e.art==="lauf"||e.art==="lauf-ohne-klick")&&e.daten&&Array.isArray(e.daten.verweise));
   const labelHits=(label,place)=>names.some(n=>{const l=str(label).trim();return l.toLowerCase().startsWith(n.toLowerCase()+" ")&&refHits(l.slice(n.length+1),place);});
   const rows=duties.map(d=>{
@@ -505,8 +515,8 @@ function allStandards(st){
 function flowRules(st,f,tools){
   const ids=new Set();if(tools)f.steps.forEach(s=>{[s.kind==="oeffnen"?s.toolId:"",s.kind==="pruefen"?s.toolRules:""].forEach(id=>{const t=id&&(st.tools||[]).find(x=>x.id===id||normKey(x.name)===normKey(id));if(t)ids.add(t.id);});});
   const seen=new Set(),out=[];
-  allStandards(st).forEach(s=>{if(!((s.flowId&&s.flowId===f.id)||(s.toolId&&ids.has(s.toolId))))return;
-    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null,refs:s.refs||[]});});});
+  allStandards(st).filter(stdActive).forEach(s=>{if(!((s.flowId&&s.flowId===f.id)||(s.toolId&&ids.has(s.toolId))))return;
+    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null,refs:s.refs||[],sid:s.id,ver:s.fromTool?0:s.version||1,team:!!s.team});});});
   return out;
 }
 /* short fingerprint of a set of rules: the approval log notes which state of the rules a run was checked against */
@@ -514,13 +524,13 @@ const ruleStamp=rules=>rules.length?sha256hex(JSON.stringify(rules.map(r=>[r.tex
 /* which standards matter for an action: by tool, by flow, by words of the task */
 function standardsFor(st,ctx){
   ctx=ctx||{};const text=normKey(ctx.text||""),ids=new Set(ctx.ids||[]);
-  return allStandards(st).filter(s=>ids.has(s.id)||(ctx.toolId&&s.toolId===ctx.toolId)||(ctx.flowId&&s.flowId===ctx.flowId)||
+  return allStandards(st).filter(stdActive).filter(s=>ids.has(s.id)||(ctx.toolId&&s.toolId===ctx.toolId)||(ctx.flowId&&s.flowId===ctx.flowId)||
     (text&&(s.keywords.some(k=>text.includes(normKey(k)))||(s.kind!=="tool"&&normKey(s.title).length>3&&text.includes(normKey(s.title))))));
 }
 const toolByHost=(st,u)=>{const h=siteOf(u).replace(/^www\./,"");if(!h)return null;return (st.tools||[]).find(t=>{const th=siteOf(t.web||"").replace(/^www\./,"");return th&&(h===th||h.endsWith("."+th)||th.endsWith("."+h));})||null;};
 function standardsText(st){
-  const l=allStandards(st);if(!l.length)return "(noch keine Standards hinterlegt)";
-  return l.map(s=>`- ${STD_KINDS[s.kind]} „${s.title}“ (id ${s.id})${s.when?" – gilt: "+s.when:""}${s.toolId&&toolById(s.toolId)?" – Tool "+toolById(s.toolId).name:""}${s.flowId&&flowById(s.flowId)?" – Ablauf "+flowById(s.flowId).title:""}`+((s.refs||[]).length?`\n    Dient: ${refsText(s.refs)}`:"")+"\n"+s.rules.map(r=>`    ${r.required?"[PFLICHT]":"[Empfehlung]"} ${r.text}`).join("\n")).join("\n");
+  const l=allStandards(st).filter(stdActive);if(!l.length)return "(noch keine Standards hinterlegt)";
+  return l.map(s=>`- ${STD_KINDS[s.kind]} „${s.title}“ (id ${s.id}${s.fromTool?"":", Version "+(s.version||1)})${s.when?" – gilt: "+s.when:""}${s.toolId&&toolById(s.toolId)?" – Tool "+toolById(s.toolId).name:""}${s.flowId&&flowById(s.flowId)?" – Ablauf "+flowById(s.flowId).title:""}`+((s.refs||[]).length?`\n    Dient: ${refsText(s.refs)}`:"")+"\n"+s.rules.map(r=>`    ${r.required?"[PFLICHT]":"[Empfehlung]"} ${r.text}`).join("\n")).join("\n");
 }
 
 

@@ -26,7 +26,7 @@ import subprocess
 import sys
 import zipfile
 import zlib
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
 VERSION = "2026-12-06.1"
@@ -631,8 +631,34 @@ class Store:
             out.append({"id": s_(x.get("id")), "art": s_(x.get("art")) if s_(x.get("art")) in ("prozess", "tool", "szenario") else "prozess",
                         "titel": s_(x.get("titel")).strip(), "wann": s_(x.get("wann")).strip(), "tool": s_(x.get("tool")), "ablauf": s_(x.get("ablauf")),
                         "stichworte": [s_(k) for k in (x.get("stichworte") or []) if s_(k)], "regeln": norm_rules(x.get("regeln")),
-                        "verweise": norm_refs(x.get("verweise"))})
+                        "verweise": norm_refs(x.get("verweise")),
+                        "status": s_(x.get("status")) if s_(x.get("status")) in ("entwurf", "ausgelaufen") else "gueltig",
+                        "version": max(1, int(x.get("version") or 1)) if isinstance(x.get("version"), (int, float)) else 1,
+                        "verantwortlich": s_(x.get("verantwortlich")).strip()[:120], "naechste_pruefung": s_(x.get("naechste_pruefung"))[:10]})
         return out
+
+    def valid_standards(self):
+        """Lebende Regeln: only standards with status "gueltig" apply and are handed to an AI (as stdActive() in ablauf-kern.js)."""
+        return [x for x in self.standards() if x["status"] == "gueltig"]
+
+    def team_note(self):
+        """A clear note instead of silence when the last verified copy of the team standard is past its freshness seal
+        (einstellungen/team-stand.json > stand.siegel.until). Team rules themselves live only in the app."""
+        raw = self.read_json("einstellungen", "team-stand.json", {}) or {}
+        stand = raw.get("stand") if isinstance(raw, dict) else None
+        seal = stand.get("siegel") if isinstance(stand, dict) else None
+        if not isinstance(seal, dict):
+            return ""
+        try:
+            until = datetime.fromisoformat(s_(seal.get("until")).replace("Z", "+00:00"))
+        except ValueError:
+            return ""
+        if until.tzinfo is None:
+            until = until.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) <= until:
+            return ""
+        return ("Achtung: Die Kopie des Team-Standards auf diesem Rechner ist nicht mehr als aktuell bestätigt (Frische-Siegel abgelaufen am "
+                + until.date().isoformat() + "). Regeln des Teams können überholt sein. Sag das der Person und bitte sie, in Rosetta den geteilten Ordner zu prüfen, bevor du nach Team-Regeln arbeitest.")
 
     def pseudo_config(self):
         """What the person protects (Einstellungen > KI-Modelle): categories, protection list, own details,
@@ -997,7 +1023,7 @@ def flow_rules(c, store, f):
         t = c.tool(ident) if ident else None
         if t:
             ids.add(t["id"])
-    items = store.standards() + [{"titel": x["name"], "tool": x["id"], "ablauf": "", "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
+    items = store.valid_standards() + [{"titel": x["name"], "tool": x["id"], "ablauf": "", "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
     seen, out = set(), []
     for x in items:
         if not ((x.get("ablauf") and x["ablauf"] == f["id"]) or (x.get("tool") and x["tool"] in ids)):
@@ -1776,14 +1802,16 @@ def ref_label(r):
 def h_standards(srv, c, a):
     q, tool = norm_key(s_(a.get("thema"))), s_(a.get("tool"))
     t = c.tool(tool) if tool else None
-    items = srv.store.standards() + [{"id": "tool:" + x["id"], "art": "tool", "titel": x["name"], "wann": "Immer bei " + x["name"], "tool": x["id"],
+    items = srv.store.valid_standards() + [{"id": "tool:" + x["id"], "art": "tool", "titel": x["name"], "wann": "Immer bei " + x["name"], "tool": x["id"],
                                       "ablauf": "", "stichworte": [], "regeln": x["rules"], "verweise": []} for x in c.tools if x["rules"]]
     if t:
         items = [x for x in items if x["tool"] == t["id"] or x["art"] != "tool"]
     if q:
         items = [x for x in items if q in norm_key(x["titel"] + " " + x["wann"] + " " + " ".join(x["stichworte"]) + " " + " ".join(r["text"] for r in x["regeln"]))] or items
-    return as_data({"regel": "Pflicht-Regeln sind immer einzuhalten. Kannst du eine nicht einhalten, frag die Person, statt weiterzumachen.",
-                    "standards": [{"id": x["id"], "art": x["art"], "titel": x["titel"], "gilt": x["wann"],
+    note = srv.store.team_note()
+    return as_data({"regel": "Pflicht-Regeln sind immer einzuhalten. Kannst du eine nicht einhalten, frag die Person, statt weiterzumachen. Es stehen nur gültige Standards hier, jeweils mit ihrer Version.",
+                    **({"team_standard": note} if note else {}),
+                    "standards": [{"id": x["id"], "art": x["art"], "titel": x["titel"], "gilt": x["wann"], **({"version": x["version"]} if x.get("version") else {}),
                                    "pflicht": [r["text"] for r in x["regeln"] if r["pflicht"]], "empfehlungen": [r["text"] for r in x["regeln"] if not r["pflicht"]],
                                    **({"dient": [ref_label(r) for r in x["verweise"]]} if x["verweise"] else {})} for x in items]})
 

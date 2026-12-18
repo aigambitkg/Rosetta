@@ -1283,6 +1283,29 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
 .probe-proof dl div{display:grid;grid-template-columns:90px 1fr;gap:10px}
 .probe-proof dt{color:var(--muted);font-weight:650}
 .probe-proof dd{margin:0}
+
+/* ---------- Lebende Regeln: Frische-Siegel, Ampel, Kenntnisnahme, Regel-Monitor ---------- */
+.fresh-line{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--muted);font-size:.85rem}
+.fresh-dot{width:9px;height:9px;background:var(--ok,#2e8b57);flex:none}
+.team-card.fresh-gelb{border-left-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
+.team-card.fresh-gruen{border-left-color:var(--ok,#2e8b57)}
+.team-card.ack-card{border-left-color:var(--alert,#c0392b)}
+.live-box{display:grid;gap:8px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.live-box .seal-days{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.live-box .seal-days select{width:auto}
+.live-box .hint{margin:0}
+.seal-stop{display:grid;gap:8px;margin:10px 0;padding:12px 14px;border:1px solid var(--alert,#c0392b);border-left-width:4px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--alert,#c0392b) 7%,var(--panel))}
+.seal-stop small{color:var(--muted)}.seal-stop .btn{justify-self:start}
+.std-profile-line{margin:2px 0 6px;color:var(--muted);font-size:.82rem}
+.std-state{display:inline-block;margin-right:8px;padding:1px 6px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--text)}
+.std-state.faellig,.std-state.ausgelaufen{border-color:var(--alert,#c0392b);color:var(--alert,#c0392b)}
+.std-state.entwurf{border-color:var(--gold);color:var(--gold)}
+.std-chips .mon-open.due .cnt{margin-left:4px;padding:0 5px;background:var(--gold);color:#111;font-size:.72rem}
+.mon-bulk{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}.mon-bulk .field{flex:1;min-width:200px}
+.ack-open{margin:8px 0}.ack-open summary{cursor:pointer;color:var(--muted);font-size:.85rem}
+/* a label around a checkbox (team box) is a row of text, not the square of the checkbox itself */
+label.check{appearance:auto;width:auto;height:auto;border:0;background:none;display:flex;align-items:flex-start;gap:8px;place-items:initial;cursor:pointer}
+label.check:hover{border:0}
+label.check input{flex:none;margin-top:3px}
 </style>
 </head>
 <body>
@@ -1691,6 +1714,7 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
         <label class="f" style="grid-column:span 2">Titel<input class="field" id="sTitle" autocomplete="off" placeholder="z. B. Angebote erstellen"></label>
       </div>
       <span class="hint" style="margin:0" id="sKindHint"></span>
+      <div class="note-meta std-profile" id="sProfile"></div>
       <label class="f">Wann gilt er?<textarea class="field" id="sWhen" rows="2" placeholder="z. B. Immer, wenn ein Angebot an einen Kunden geht."></textarea></label>
       <div class="note-meta">
         <label class="f">Tool<select class="field" id="sTool"></select></label>
@@ -6343,13 +6367,22 @@ const STD_KINDS={prozess:"Prozess-Standard",tool:"Tool-Standard",szenario:"Szena
 const STD_HINT={prozess:"Wie ein Vorgang immer abläuft, egal mit welchem Tool. Z. B. „Angebote“: Vier-Augen-Prinzip ab 5.000 €.",
   tool:"Wie ein Tool benutzt wird. Z. B. HubSpot: Jeder Kontakt bekommt eine Quelle.",
   szenario:"Was in einer bestimmten Lage gilt. Z. B. „Beschwerde eines Kunden“: innerhalb von 24 h antworten, Teamleitung in Kopie."};
+/* ---- Lebende Regeln: every standard carries a short profile (who is responsible, version, valid from, next review, status).
+   Only standards with status "gueltig" apply in runs and are handed to an AI. A draft is not in force yet, a retired one no longer. ---- */
+const STD_STATUS={entwurf:["Entwurf","Draft"],gueltig:["Gültig","Valid"],ausgelaufen:["Ausgelaufen","Retired"]};
+const REVIEW_MONTHS=12;
+const normDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(str(v))?str(v):"";
+const dayPlusMonths=(day,m)=>{const d=new Date(day+"T12:00:00");d.setMonth(d.getMonth()+m);return iso(d);};
+const stdActive=s=>!!s&&(s.fromTool||!s.status||s.status==="gueltig");
 function normStandards(a){
   return (Array.isArray(a)?a:[]).filter(s=>s&&str(s.title||s.titel).trim()).map(s=>{
     const kind=STD_KINDS[str(s.kind||s.art)]?str(s.kind||s.art):"prozess";
     const rules=(Array.isArray(s.rules)?s.rules:Array.isArray(s.regeln)?s.regeln:[]).map(r=>typeof r==="string"?{text:r,required:true,check:null}:{text:str(r&&r.text).trim(),required:!(r&&(r.required===false||r.pflicht===false)),check:normCheck(r&&(r.check||r.pruefung))}).filter(r=>r.text);
     return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim().slice(0,120),when:str(s.when||s.wann).trim().slice(0,600),
       toolId:str(s.toolId||s.tool),flowId:str(s.flowId||s.ablauf),keywords:(Array.isArray(s.keywords)?s.keywords:Array.isArray(s.stichworte)?s.stichworte:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
-      rules,refs:normRefs(s.refs||s.verweise),updatedAt:Number(s.updatedAt||0)||0};});
+      rules,refs:normRefs(s.refs||s.verweise),updatedAt:Number(s.updatedAt||0)||0,
+      owner:str(s.owner||s.verantwortlich).trim().slice(0,120),version:Math.max(1,Math.floor(Number(s.version)||1)),validFrom:normDay(s.validFrom||s.gueltig_ab),review:normDay(s.review||s.naechste_pruefung),
+      status:STD_STATUS[str(s.status)]?str(s.status):"gueltig",packStamp:str(s.packStamp||s.paket_stand).slice(0,12)};});
 }
 /* ---- Compliance-Verweise: optional, for which regulation and article a standard serves (e.g. DSGVO Art. 30).
    Stored as {regelwerk, stelle}; only a label, nothing is checked against the law text. ---- */
@@ -6372,7 +6405,8 @@ const refLabel=r=>(r.law+(r.ref?" "+r.ref:"")).trim();
 const refsText=refs=>refs.map(refLabel).join("; ");
 function refsOfRules(items){const out=[];items.forEach(it=>(it.refs||[]).forEach(r=>out.push(r)));return normRefs(out);}
 const standardsToJson=list=>JSON.stringify({standards:list.map(s=>Object.assign({id:s.id,art:s.kind,titel:s.title,wann:s.when},s.toolId?{tool:s.toolId}:{},s.flowId?{ablauf:s.flowId}:{},
-  s.keywords.length?{stichworte:s.keywords}:{},(s.refs||[]).length?{verweise:s.refs.map(r=>({regelwerk:r.law,stelle:r.ref}))}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
+  s.keywords.length?{stichworte:s.keywords}:{},(s.refs||[]).length?{verweise:s.refs.map(r=>({regelwerk:r.law,stelle:r.ref}))}:{},
+  s.owner?{verantwortlich:s.owner}:{},(s.version||1)>1?{version:s.version}:{},s.validFrom?{gueltig_ab:s.validFrom}:{},s.review?{naechste_pruefung:s.review}:{},s.status&&s.status!=="gueltig"?{status:s.status}:{},s.packStamp?{paket_stand:s.packStamp}:{},{regeln:s.rules.map(r=>Object.assign({text:r.text,pflicht:r.required},r.check?{pruefung:checkToJson(r.check)}:{}))})),
   hinweis:"Wird in Rosetta unter Standards gepflegt. Pflicht-Regeln gelten für Menschen und die KI."},null,2)+"\n";
 /* ---- Abdeckung: which duties of a regulation have rules, a workflow and evidence. A duty counts as covered when a standard
    with at least one mandatory rule refers to one of its places. COVERAGE lists the duties in plain words (most common ones for
@@ -6433,7 +6467,7 @@ function coverage(st,lawName,entries){
   const cat=lawOf(lawName);if(!cat)return null;
   const names=[cat.law,cat.en],keys=names.map(normKey),cov=COVERAGE[cat.law]||null;
   const duties=cov?cov.duties:cat.refs.map(([r,de,en])=>({id:r,refs:[r],de,en}));
-  const stds=(st.standards||[]).filter(s=>(s.refs||[]).some(r=>keys.includes(normKey(r.law))));
+  const stds=(st.standards||[]).filter(stdActive).filter(s=>(s.refs||[]).some(r=>keys.includes(normKey(r.law))));
   const runs=(entries||[]).filter(e=>e&&(e.art==="lauf"||e.art==="lauf-ohne-klick")&&e.daten&&Array.isArray(e.daten.verweise));
   const labelHits=(label,place)=>names.some(n=>{const l=str(label).trim();return l.toLowerCase().startsWith(n.toLowerCase()+" ")&&refHits(l.slice(n.length+1),place);});
   const rows=duties.map(d=>{
@@ -6457,8 +6491,8 @@ function allStandards(st){
 function flowRules(st,f,tools){
   const ids=new Set();if(tools)f.steps.forEach(s=>{[s.kind==="oeffnen"?s.toolId:"",s.kind==="pruefen"?s.toolRules:""].forEach(id=>{const t=id&&(st.tools||[]).find(x=>x.id===id||normKey(x.name)===normKey(id));if(t)ids.add(t.id);});});
   const seen=new Set(),out=[];
-  allStandards(st).forEach(s=>{if(!((s.flowId&&s.flowId===f.id)||(s.toolId&&ids.has(s.toolId))))return;
-    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null,refs:s.refs||[]});});});
+  allStandards(st).filter(stdActive).forEach(s=>{if(!((s.flowId&&s.flowId===f.id)||(s.toolId&&ids.has(s.toolId))))return;
+    s.rules.forEach(r=>{if(!r.required)return;const k=normKey(r.text);if(seen.has(k))return;seen.add(k);out.push({text:r.text,source:s.title,check:r.check||null,refs:s.refs||[],sid:s.id,ver:s.fromTool?0:s.version||1,team:!!s.team});});});
   return out;
 }
 /* short fingerprint of a set of rules: the approval log notes which state of the rules a run was checked against */
@@ -6466,13 +6500,13 @@ const ruleStamp=rules=>rules.length?sha256hex(JSON.stringify(rules.map(r=>[r.tex
 /* which standards matter for an action: by tool, by flow, by words of the task */
 function standardsFor(st,ctx){
   ctx=ctx||{};const text=normKey(ctx.text||""),ids=new Set(ctx.ids||[]);
-  return allStandards(st).filter(s=>ids.has(s.id)||(ctx.toolId&&s.toolId===ctx.toolId)||(ctx.flowId&&s.flowId===ctx.flowId)||
+  return allStandards(st).filter(stdActive).filter(s=>ids.has(s.id)||(ctx.toolId&&s.toolId===ctx.toolId)||(ctx.flowId&&s.flowId===ctx.flowId)||
     (text&&(s.keywords.some(k=>text.includes(normKey(k)))||(s.kind!=="tool"&&normKey(s.title).length>3&&text.includes(normKey(s.title))))));
 }
 const toolByHost=(st,u)=>{const h=siteOf(u).replace(/^www\./,"");if(!h)return null;return (st.tools||[]).find(t=>{const th=siteOf(t.web||"").replace(/^www\./,"");return th&&(h===th||h.endsWith("."+th)||th.endsWith("."+h));})||null;};
 function standardsText(st){
-  const l=allStandards(st);if(!l.length)return "(noch keine Standards hinterlegt)";
-  return l.map(s=>`- ${STD_KINDS[s.kind]} „${s.title}“ (id ${s.id})${s.when?" – gilt: "+s.when:""}${s.toolId&&toolById(s.toolId)?" – Tool "+toolById(s.toolId).name:""}${s.flowId&&flowById(s.flowId)?" – Ablauf "+flowById(s.flowId).title:""}`+((s.refs||[]).length?`\n    Dient: ${refsText(s.refs)}`:"")+"\n"+s.rules.map(r=>`    ${r.required?"[PFLICHT]":"[Empfehlung]"} ${r.text}`).join("\n")).join("\n");
+  const l=allStandards(st).filter(stdActive);if(!l.length)return "(noch keine Standards hinterlegt)";
+  return l.map(s=>`- ${STD_KINDS[s.kind]} „${s.title}“ (id ${s.id}${s.fromTool?"":", Version "+(s.version||1)})${s.when?" – gilt: "+s.when:""}${s.toolId&&toolById(s.toolId)?" – Tool "+toolById(s.toolId).name:""}${s.flowId&&flowById(s.flowId)?" – Ablauf "+flowById(s.flowId).title:""}`+((s.refs||[]).length?`\n    Dient: ${refsText(s.refs)}`:"")+"\n"+s.rules.map(r=>`    ${r.required?"[PFLICHT]":"[Empfehlung]"} ${r.text}`).join("\n")).join("\n");
 }
 
 
@@ -11262,11 +11296,54 @@ function actionRuleBlock(a){
 }
 /* the rule a message refers to: the person's own words, shown as written (not translated) */
 const ruleRefHtml=text=>` <small class="rule-src">Regel: <span data-no-i18n>${esc(text)}</span></small>`;
+/* ---------- Lebende Regeln im Lauf ----------
+   Rot: Ist das Frische-Siegel des Team-Standards abgelaufen und hängen an diesem Ablauf Pflicht-Regeln aus dem Team,
+   startet er erst nach einem Notfall-Weiter mit Grund. Der Grund ist eine feste Auswahl (kein freier Text), damit auch
+   hier keine Inhalte ins Freigabe-Protokoll gelangen. */
+const EMERGENCY_REASONS=[["frist",["Eine Frist läuft, die Arbeit kann nicht warten","A deadline is running, the work cannot wait"]],["kunde",["Eine Kundin oder ein Kunde wartet","A customer is waiting"]],["leitung",["Die Leitung hat zugestimmt","Management has agreed"]],["ordner",["Der geteilte Ordner ist gestört und gemeldet","The shared folder is disrupted and reported"]]];
+function runSealBlock(){
+  if(!run||run.dry||run.probe||run.emergency||typeof teamFresh!=="function"||!LIVE_SWITCH.sperre)return null;
+  const fr=teamFresh();if(fr.state!=="gelb")return null;
+  return flowRules(state,run.flow,true).some(r=>r.team)?fr:null;
+}
+function sealStopHtml(){
+  const fr=run&&run.sealStop;if(!fr)return "";
+  return `<div class="seal-stop" role="alert"><b data-no-i18n>${esc(L("Halt: Dein Team-Standard ist nicht mehr als aktuell bestätigt","Stop: your team standard is no longer confirmed as current"))}</b>
+    <span data-no-i18n>${esc(L(`Für diesen Ablauf gelten Pflicht-Regeln aus dem Team. Deine Kopie wurde seit ${fr.days} Tagen nicht bestätigt, die Regeln könnten überholt sein. Prüfe zuerst, ob der geteilte Ordner synchronisiert.`,`Mandatory team rules apply to this workflow. Your copy has not been confirmed for ${fr.days} days, so the rules may be outdated. First check whether the shared folder is syncing.`))}</span>
+    <label class="f" data-no-i18n>${esc(L("Notfall-Weiter: Warum muss es jetzt sein?","Emergency continue: why does it have to be now?"))}<select class="field" id="sealWhy"><option value="">${esc(L("Bitte wählen","Please choose"))}</option>${EMERGENCY_REASONS.map(([k,t])=>`<option value="${k}">${esc(t[isEn()?1:0])}</option>`).join("")}</select></label>
+    <button class="btn" type="button" id="sealGo">${esc(L("Notfall-Weiter: trotzdem starten","Emergency continue: start anyway"))}</button>
+    <small data-no-i18n>${esc(L("Das Notfall-Weiter steht mit dem gewählten Grund in deinem Freigabe-Protokoll.","The emergency continue is noted with the chosen reason in your approval log."))}</small></div>`;
+}
+function sealGo(){
+  const k=$("#sealWhy")&&$("#sealWhy").value,r=EMERGENCY_REASONS.find(x=>x[0]===k);if(!r){toast(L("Bitte einen Grund wählen.","Please choose a reason."));return;}
+  const fr=run.sealStop;run.emergency=k;run.sealStop=null;
+  audit("notfall-weiter",run.flow.title,L(`Team-Standard seit ${fr.days} Tagen nicht bestätigt (Version ${teamCache?teamCache.version:"?"}). Grund: ${r[1][0]}.`,`Team standard not confirmed for ${fr.days} days (version ${teamCache?teamCache.version:"?"}). Reason: ${r[1][1]}.`),{ablauf:run.flow.id,grund:k,tage:fr.days,teamversion:teamCache?teamCache.version:0});
+  startRun();
+}
+/* which state of the rules a run stands on: the stamp of all mandatory rules plus the version of every standard involved */
+const runRuleStampNow=()=>ruleStamp(runRuleItems().map(it=>({text:it.text,check:it.check||null})));
+function runRuleVersions(){const seen=new Set(),out=[];if(!run||run.probe)return out;flowRules(state,run.flow,true).forEach(r=>{if(!r.ver||seen.has(r.sid))return;seen.add(r.sid);out.push(r.sid+"@"+r.ver);});return out.slice(0,20);}
+/* a mandatory rule changed while the run was open (new team version, edited standard): the rules are asked again,
+   all of them, in one fresh step before the run can finish */
+function runRulesMoved(){
+  if(!run||run.phase!=="run"||run.dry||run.probe)return false;
+  const now=runRuleStampNow();if(now===run.ruleStamp)return false;
+  run.ruleStamp=now;run.rulesMoved=(run.rulesMoved||0)+1;
+  const items=runRuleItems();
+  run.actions=run.actions.filter((a,i)=>!((a.id==="pflicht-regeln"||a.id==="pflicht-regeln-neu")&&!run.done.has(i)));
+  if(items.length){run.actions.push({i:run.actions.length,id:"pflicht-regeln-neu",kind:"pruefen",title:L("Geänderte Pflicht-Regeln bestätigen","Confirm changed mandatory rules"),auto:false,items,added:true});delete run.checks[run.actions.length-1];}
+  run.actions.forEach((a,k)=>{a.i=k;});
+  if(run.cur>=run.actions.length)run.cur=run.actions.length-1;
+  toast(L("Eine Pflicht-Regel hat sich geändert. Bitte bestätige die Regeln neu.","A mandatory rule has changed. Please confirm the rules again."));
+  if($("#runDlg").open)renderRun();
+  return true;
+}
 function startRun(){
   run.issues=run.dry?[]:flowValueIssues(state,run.flow,run.vals);
   if(!run.issues.length&&!run.dry)run.issues=runRuleIssues();   /* dry run: fields may stay empty */
   if(run.issues.length){renderRun();const k=run.issues[0].key,el=$("#runBody").querySelector(`[data-rv="${CSS.escape(k)}"]`);if(el)el.focus();return;}
-  run.now=new Date();run.actions=runResolve();run.phase="run";run.cur=0;advance();
+  run.sealStop=runSealBlock();if(run.sealStop){renderRun();const el=$("#sealWhy");if(el)el.focus();return;}
+  run.now=new Date();run.actions=runResolve();run.ruleStamp=runRuleStampNow();run.phase="run";run.cur=0;advance();
 }
 /* automatic steps run on their own; the flow stops at the next step that needs a click or a tick */
 function advance(){
@@ -11286,9 +11363,9 @@ function advance(){
 function runAuditEntry(){
   const n=run.actions.length,sk=run.skipped.size,ticks=Object.values(run.checks).reduce((a,b)=>a+b.size,0);let rules=0,auto=0;const all=[];
   run.actions.forEach((x,i)=>{if(x.kind!=="pruefen")return;x.items.forEach((it,j)=>{if(!it.rule)return;all.push({text:it.text,check:it.check||null});if(itemEval(it).state==="ok")auto++;else if(checksOf(i).has(j))rules++;});});
-  const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems());
-  return {art:"lauf",objekt:run.flow.title,text:L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}.`)+refsAuditText(refs),
-    daten:Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},refs.length?{verweise:refs.map(refLabel)}:{})};
+  const stamp=ruleStamp(all),refs=refsOfRules(runRuleItems()),vers=runRuleVersions(),tv=!run.probe&&typeof team==="function"&&team().role==="nutzen"&&teamCache?teamCache.version:0;
+  return {art:"lauf",objekt:run.flow.title,text:L(`${n-sk} von ${n} Schritten erledigt${sk?`, ${sk} übersprungen`:""}${ticks?`, ${ticks} Punkte abgehakt`:""}${rules?`, davon ${rules} Pflicht-Regeln bestätigt`:""}${auto?`, ${auto} Pflicht-Regeln von Rosetta geprüft`:""}${stamp?`, Regelstand ${stamp}`:""}${tv?`, Team-Standard Version ${tv}`:""}${run.emergency?", Notfall-Weiter":""}${run.rulesMoved?", Regeln während des Laufs geändert und neu bestätigt":""}.`,`${n-sk} of ${n} steps done${sk?`, ${sk} skipped`:""}${ticks?`, ${ticks} items ticked`:""}${rules?`, including ${rules} mandatory rules confirmed`:""}${auto?`, ${auto} mandatory rules checked by Rosetta`:""}${stamp?`, rule state ${stamp}`:""}${tv?`, team standard version ${tv}`:""}${run.emergency?", emergency continue":""}${run.rulesMoved?", rules changed during the run and confirmed again":""}.`)+refsAuditText(refs),
+    daten:Object.assign({ablauf:run.flow.id,schritte:n,erledigt:n-sk,regeln:rules},auto?{geprueft:auto}:{},stamp?{regelstand:stamp}:{},vers.length?{fassungen:vers}:{},tv?{teamversion:tv}:{},run.emergency?{notfall:run.emergency}:{},run.rulesMoved?{regeln_neu_bestaetigt:true}:{},refs.length?{verweise:refs.map(refLabel)}:{})};
 }
 function finishRun(){
   run.phase="done";
@@ -11350,7 +11427,7 @@ function renderRun(){
   $("#runSub").textContent=run.phase==="form"?`${run.fields.length} Feld${run.fields.length===1?"":"er"} · ${f.steps.length} Schritte`:run.phase==="done"?"Fertig":run.dry?"Nichts wird ausgeführt":`Schritt ${Math.min(run.cur+1,run.actions.length)} von ${run.actions.length}`;
   if(run.phase==="form"){
     const bad=new Map(run.issues.map(x=>[x.key,x.text])),badRule=new Map(run.issues.filter(x=>x.rule).map(x=>[x.key,x.rule]));
-    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+probeNoteHtml()+
+    body.innerHTML=(f.desc?`<p class="hint" style="margin:0">${esc(f.desc)}</p>`:"")+runDocsHtml(f)+(run.dry?`<p class="dry-note">Probelauf: Felder dürfen leer bleiben, nichts wird angelegt, kopiert oder geöffnet.</p>`:"")+probeNoteHtml()+sealStopHtml()+
       `<div class="ph-grid run-form">${run.fields.map(x=>{let h=fieldHtml(x,run.vals[x.key]||"","field","data-rv");
         const tag=(x.required?" *":"")+(x.pattern&&FIELD_PATTERNS[x.pattern]?` <small>${esc(FIELD_PATTERNS[x.pattern].label)}</small>`:"")+(x.hint?` <small>${esc(x.hint)}</small>`:"");
         h=h.replace(`>${esc(x.name)}<`,`>${esc(x.name)}${tag}<`);
@@ -11381,6 +11458,7 @@ function renderRun(){
   const cur=body.querySelector(".rs.cur");if(cur)cur.scrollIntoView({block:"nearest"});
 }
 async function doAction(){
+  if(runRulesMoved())return;
   const a=run.actions[run.cur];if(!a)return;
   {const b=actionRuleBlock(a);if(b){toast(b.why);return;}}
   if(run.probe&&a.kind!=="pruefen"){   /* a probe never copies, opens, saves or sends anything */
@@ -11452,6 +11530,7 @@ function proofNote(){
 $("#runDlg").addEventListener("click",async e=>{
   const t=e.target;
   if(t.id==="runGo"){startRun();return;}
+  if(t.id==="sealGo"){sealGo();return;}
   if(t.id==="runFill"){formFill();return;}
   if(t.id==="runNext"){doAction();return;}
   if(t.id==="runSkip"){run.skipped.add(run.cur);run.log.push(`Übersprungen: ${run.actions[run.cur].title}`);run.cur++;advance();return;}
@@ -11671,6 +11750,7 @@ function runHeadless(f,vals,from,orderId){
   const acts=issues.length?[]:resolveFlow(state,f,vmap,new Date()),files=[];
   /* mandatory rules assigned to this flow: without a person only rules Rosetta can check itself may apply */
   const hrules=RULE_SWITCH&&!issues.length?flowRules(state,f,false):[];let hauto=0;
+  if(typeof teamFresh==="function"&&LIVE_SWITCH.sperre&&hrules.some(r=>r.team)&&teamFresh().state==="gelb")issues.push(L("Der Team-Standard ist nicht mehr als aktuell bestätigt. Abläufe mit Pflicht-Regeln aus dem Team brauchen dann eine Person.","The team standard is no longer confirmed as current. Workflows with mandatory team rules then need a person."));
   hrules.forEach(r=>{const ev=ruleEval(r.check,{fields:flowFields(state,f),vals:vmap,actions:acts});
     if(ev.state==="ok")hauto++;else issues.push(ev.state==="fail"?ev.why:`Diese Pflicht-Regel braucht eine Person: ${r.text}`);});
   if(issues.length){logRun(Object.assign(base,{result:"fehler",errors:issues}));commit();toast(`„${f.title}“ lief nicht: ${issues[0]}`);return false;}
@@ -11886,10 +11966,10 @@ function toolFromCatalog(c){return {id:c.id,name:c.name,color:c.color,web:c.web|
 /* English starter packs: the German pack data is translated when it is installed (field names stay consistent in {{…}}).
    {{Datum:…}} and {{Mein Name}} are fixed Rosetta fields and keep their names. */
 const PACK_TEXT_KEYS=new Set(["title","hint","desc","when","rules","text","name","options","items","result","subject","to","pattern","label","purpose","group","values","words","fileName"]);
-function packEn(v,key){
-  const L=window.ROSETTA_PACKS_EN;if(!L||!window.RosettaI18n||RosettaI18n.lang!=="en")return v;
-  if(Array.isArray(v)){if(key==="keywords")return [...new Set([...v,...v.map(w=>L.keywords[w]).filter(Boolean)])];return v.map(x=>packEn(x,key));}
-  if(v&&typeof v==="object"){const o={};for(const [k,x] of Object.entries(v))o[k]=packEn(x,k);return o;}
+function packEn(v,key,force){
+  const L=window.ROSETTA_PACKS_EN;if(!L||(!force&&(!window.RosettaI18n||RosettaI18n.lang!=="en")))return v;
+  if(Array.isArray(v)){if(key==="keywords")return [...new Set([...v,...v.map(w=>L.keywords[w]).filter(Boolean)])];return v.map(x=>packEn(x,key,force));}
+  if(v&&typeof v==="object"){const o={};for(const [k,x] of Object.entries(v))o[k]=packEn(x,k,force);return o;}
   /* a rule check names a field of the flow: it must follow the translated field name, or Rosetta could not evaluate it */
   if(typeof v==="string"&&key==="field")return L.fields[v]||v;
   if(typeof v!=="string"||!PACK_TEXT_KEYS.has(key))return v;
@@ -11897,6 +11977,13 @@ function packEn(v,key){
   return v.replace(/\{\{([^}:=]+)([:=][^}]*)?\}\}/g,(m,n,rest)=>L.fields[n]?"{{"+L.fields[n]+(rest||"")+"}}":m);
 }
 function addTools(ids){let n=0;ids.forEach(id=>{if(toolById(id))return;const c=TOOL_CATALOG.find(x=>x.id===id);if(c){state.tools.push(toolFromCatalog(packEn(c)));n++;}});return n;}
+/* the rules of a pack standard as shipped now, in both languages: tells "the pack has a newer version" from "the language was switched" */
+function packStdNow(id){
+  for(const p of PACKS){const s=p.standards.find(x=>x.id===id);if(!s)continue;
+    const de=normStandards([clone(s)])[0],en=normStandards([packEn(clone(s),undefined,true)])[0];
+    return {pack:p,de,en,stamps:[ruleStamp(de.rules),ruleStamp(en.rules)],now:isEn()?en:de};}
+  return null;
+}
 /* compliance packs (law set) are marked, so nobody takes them for a department pack */
 const packBadge=p=>p.law?`<span class="badge-kind auto">Compliance-Paket</span>`:"";
 function installPack(id){
@@ -11909,6 +11996,8 @@ function installPack(id){
   p.standards.forEach(s=>{if(haveS.has(s.id))return;const x=normStandards([packEn(clone(s))]);if(x.length){x[0].id=s.id;
       /* references name the regulation the way the person reads it (DSGVO / GDPR); the coverage view knows both */
       if(isEn())x[0].refs.forEach(r=>{const c=REF_LAWS.find(l=>l.law===r.law);if(c)r.law=c.en;});
+      /* Lebende Regeln: the pack version the rules came from, valid from today, first review in a year */
+      x[0].packStamp=ruleStamp(x[0].rules);x[0].validFrom=iso(new Date());x[0].review=dayPlusMonths(x[0].validFrom,REVIEW_MONTHS);
       state.standards.push(x[0]);ns++;}});
   const o=onb();if(!o.packs.includes(id))o.packs.push(id);
   if(nf||ns)audit("ablauf-freigegeben",packEn(clone(p)).title||p.title||id,L(`Startpaket übernommen: ${nf} ${nf===1?"Ablauf":"Abläufe"} und ${ns} ${ns===1?"Standard":"Standards"} als freigegeben angelegt.`,`Starter pack added: ${nf} ${nf===1?"workflow":"workflows"} and ${ns} ${ns===1?"standard":"standards"} created as approved.`),{paket:id});
@@ -12128,15 +12217,40 @@ const TEAM_FOLDERS=["tools","schnellzugriffe","ablaeufe","vorlagen","prompts"];
 const TEAM_SETTINGS=["einstellungen/standards.json","einstellungen/erste-woche.json","einstellungen/team-vorgaben.json"];
 const TEAM_FIRST_DAYS=14;
 const APP_TEAM=APP&&APP_FEATURES.includes("team");
+/* ===== Lebende Regeln im Team =====
+   Frische-Siegel: Beim Veröffentlichen schreibt die gestaltende Person ein "gültig bis" in rosetta-team.json (Feld siegel,
+   eigene Signatur über Signatur des Standards + Datum; Muster: Zeitstempel in The Update Framework). Ihre App erneuert
+   es still beim Start. Bleibt eine Kopie stehen (Ordner synchronisiert nicht, alte Kopie untergeschoben), läuft das
+   Siegel ab: Gelb für alle, und Abläufe mit Pflicht-Regeln aus dem Team starten nur per Notfall-Weiter mit Grund.
+   Das Siegel steht außerhalb der bisherigen Signatur: Ältere Rosetta-Versionen lesen den Standard unverändert.
+   PACE "Alternative": jeder Teil lässt sich hier einzeln abschalten. */
+const LIVE_SWITCH={siegel:true,sperre:true,kenntnis:true};
+const SEAL_DAYS=14,SEAL_CHOICES=[7,14,30,60],SEAL_RENEW_MS=864e5;
+/* normTeam and normEssential run while the saved files are read, before the constants below exist: they use none of them */
+function normEssential(e){return e&&Number(e.version)>0?{version:Number(e.version),text:str(e.text||e.hinweis).replace(/\s+/g," ").trim().slice(0,200),am:str(e.am).slice(0,10)}:null;}
+const sealText=(m,s)=>JSON.stringify(["rosetta-siegel",1,m.signatur,s.gueltig_bis,s.erneuert]);
+async function sealSign(m,jwk,days){
+  const now=new Date(),s={gueltig_bis:new Date(now.getTime()+days*864e5).toISOString(),erneuert:now.toISOString(),tage:days};
+  const key=await crypto.subtle.importKey("jwk",jwk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+  s.signatur=b64(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,enc.encode(sealText(m,s))));
+  return s;
+}
+/* the seal of a verified manifest, or null (none, damaged or not signed with the team key) */
+async function sealVerify(m){
+  const s=m&&m.siegel;if(!LIVE_SWITCH.siegel||!s||!s.signatur||isNaN(new Date(s.gueltig_bis))||isNaN(new Date(s.erneuert)))return null;
+  try{const key=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:m.schluessel.x,y:m.schluessel.y,ext:true},{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+    return (await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,unb64(s.signatur),enc.encode(sealText(m,s))))?{until:str(s.gueltig_bis),renewed:str(s.erneuert),days:Number(s.tage)||SEAL_DAYS}:null;}catch(e){return null;}
+}
 function normTeam(t){t=t&&typeof t==="object"?t:{};
   return {role:["gestalten","nutzen"].includes(t.role)?t.role:"",name:str(t.name).slice(0,80),fp:str(t.fp).slice(0,20),joined:str(t.joined).slice(0,10),
-    seen:Number(t.seen)||0,seenFiles:t.seenFiles&&typeof t.seenFiles==="object"?t.seenFiles:{},simple:t.simple===true,news:t.news&&typeof t.news==="object"?t.news:null};}
+    seen:Number(t.seen)||0,seenFiles:t.seenFiles&&typeof t.seenFiles==="object"?t.seenFiles:{},simple:t.simple===true,news:t.news&&typeof t.news==="object"?t.news:null,
+    sealDays:[7,14,30,60].includes(Number(t.sealDays))?Number(t.sealDays):14,ack:Number(t.ack)||0,essential:normEssential(t.essential)};}
 /* people whose key code the designing person compared and confirmed: {person (name of their log file), name, code, am} */
 function normMembers(a){const seen=new Set();return (Array.isArray(a)?a:[]).filter(m=>m&&/^[A-Za-z0-9._@-]{1,80}$/.test(str(m.person))&&/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(str(m.code))&&!seen.has(m.person)&&seen.add(m.person))
   .map(m=>Object.assign({person:str(m.person),name:str(m.name).slice(0,120),code:str(m.code),am:str(m.am).slice(0,10)},m.ueber==="firmenkonto"?{ueber:"firmenkonto",adresse:str(m.adresse).slice(0,200)}:{})).slice(0,500);}
-function teamToJson(t,first,members){return JSON.stringify({rolle:t.role,name:t.name,code:t.fp,beigetreten:t.joined||undefined,gesehene_version:t.seen,gesehene_dateien:t.seenFiles,einfache_ansicht:t.simple||undefined,erste_woche_auswahl:first&&first.length?first:undefined,mitglieder:members&&members.length?members:undefined,
+function teamToJson(t,first,members){return JSON.stringify({rolle:t.role,name:t.name,code:t.fp,beigetreten:t.joined||undefined,gesehene_version:t.seen,gesehene_dateien:t.seenFiles,einfache_ansicht:t.simple||undefined,siegel_tage:t.role==="gestalten"&&t.sealDays!==SEAL_DAYS?t.sealDays:undefined,kenntnis_version:t.ack||undefined,wesentliche_aenderung:t.role==="gestalten"&&t.essential?{version:t.essential.version,hinweis:t.essential.text,am:t.essential.am}:undefined,erste_woche_auswahl:first&&first.length?first:undefined,mitglieder:members&&members.length?members:undefined,
   hinweis:"Nur auf diesem Rechner. Der Ordner des Team-Standards steht in den Einstellungen der App, nicht hier."},null,2)+"\n";}
-function teamFromJson(o){return o?normTeam({role:o.rolle,name:o.name,fp:o.code,joined:o.beigetreten,seen:o.gesehene_version,seenFiles:o.gesehene_dateien,simple:o.einfache_ansicht===true}):null;}
+function teamFromJson(o){return o?normTeam({role:o.rolle,name:o.name,fp:o.code,joined:o.beigetreten,seen:o.gesehene_version,seenFiles:o.gesehene_dateien,simple:o.einfache_ansicht===true,sealDays:o.siegel_tage,ack:o.kenntnis_version,essential:o.wesentliche_aenderung}):null;}
 function team(){if(!state.prefs.team||typeof state.prefs.team!=="object")state.prefs.team=normTeam(null);return state.prefs.team;}
 
 /* ---------- crypto (WebCrypto, nur lokal) ---------- */
@@ -12164,7 +12278,7 @@ async function verifyTeam(files){
   try{const key=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:m.schluessel.x,y:m.schluessel.y,ext:true},{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
     const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,unb64(m.signatur),enc.encode(signedText(m)));
     if(!ok)return {ok:false,why:"Die Signatur passt nicht zum Inhalt.",m,fp};}catch(e){return {ok:false,why:"Die Signatur ließ sich nicht prüfen.",m,fp};}
-  return {ok:true,m,fp,files:body.filter(f=>m.dateien[f.path])};
+  return {ok:true,m,fp,files:body.filter(f=>m.dateien[f.path]),seal:await sealVerify(m)};
 }
 
 /* ---------- overlay: team items join the local state, marked and read-only ---------- */
@@ -12201,17 +12315,53 @@ async function teamReceive(live){
   const r=await verifyTeam(teamLive.files||[]);teamCheck=r;const t=team();
   if(!t.role){render();return;}            // waiting for the person to confirm the code
   if(t.role==="gestalten"&&teamPendingPublish){teamPendingPublish=false;await teamPublish();return;}
+  if(t.role==="gestalten"&&r.ok&&r.fp===t.fp&&await sealRenew(r)){render();return;}
   if(r.ok&&r.fp!==t.fp){teamCheck={ok:false,why:`Der Team-Standard ist jetzt mit einem anderen Code signiert (${r.fp} statt ${t.fp}). Bitte bei der Teamleitung nachfragen.`,m:r.m,fp:r.fp,changedKey:true};render();return;}
+  /* an older stand than the one already verified is never taken over (a frozen or planted old copy) */
+  if(LIVE_SWITCH.siegel&&r.ok&&t.role==="nutzen"&&teamCache&&r.m.version<teamCache.version){
+    teamCheck={ok:false,why:L(`Im Ordner liegt ein älterer Stand (Version ${r.m.version}) als der zuletzt geprüfte (Version ${teamCache.version}). Bitte bei der Person nachfragen, die den Standard gestaltet.`,`The folder holds an older version (${r.m.version}) than the one last verified (${teamCache.version}). Please ask the person who designs the standard.`),m:r.m,fp:r.fp,older:true};render();return;}
   if(r.ok&&t.role==="nutzen"&&(!teamCache||teamCache.version!==r.m.version||teamCache.hash!==r.m.signatur)){
     const prevV=teamCache?teamCache.version:0;
-    teamCache={version:r.m.version,name:r.m.name,date:r.m.veroeffentlicht,hash:r.m.signatur,manifest:r.m.dateien,files:r.files};state.prefs.teamCache=teamCache;
+    teamCache={version:r.m.version,name:r.m.name,date:r.m.veroeffentlicht,hash:r.m.signatur,manifest:r.m.dateien,files:r.files,siegel:r.seal||(teamCache&&teamCache.siegel)||null};state.prefs.teamCache=teamCache;
     if(prevV&&prevV!==r.m.version)audit("team-aktualisiert",r.m.name,L(`Version ${r.m.version} übernommen (vorher ${prevV}), Signatur geprüft.`,`Version ${r.m.version} taken over (before ${prevV}), signature checked.`),{version:r.m.version});
     if(!t.name)t.name=r.m.name;
     teamOverlayFresh();persist();render();
     if(t.seen&&r.m.version>t.seen)toast(`Neu im Team-Standard: Version ${r.m.version}`);
+    runRulesMoved();
     return;
   }
+  /* same version, renewed seal: remember the newest one (a seal never moves back) */
+  if(r.ok&&t.role==="nutzen"&&teamCache&&r.seal){const s=sealNewer(teamCache.siegel,r.seal);if(s!==teamCache.siegel){teamCache.siegel=s;state.prefs.teamCache=teamCache;persist();}}
   render();
+}
+const sealNewer=(a,b)=>!b?a||null:!a||b.until>a.until?b:a;
+/* the designing person's app renews the seal of what is published (never of unpublished changes), at most once a day */
+let sealTried=0;
+async function sealRenew(r){
+  if(!LIVE_SWITCH.siegel||!hasCrypto()||!state.prefs.teamKey||!state.prefs.teamKey.d)return false;
+  if(r.seal&&Date.now()-new Date(r.seal.renewed).getTime()<SEAL_RENEW_MS)return false;
+  if(Date.now()-sealTried<36e5)return false;sealTried=Date.now();
+  try{const m=Object.assign({},r.m);m.siegel=await sealSign(m,state.prefs.teamKey,team().sealDays);
+    appPost({type:"teamPublish",manifest:JSON.stringify(m,null,2)+"\n",files:r.files.map(f=>({path:f.path,content:f.content}))});return true;}catch(e){return false;}
+}
+/* traffic light for everyone who uses the team standard: green = seal valid, yellow = expired, "ohne" = this team has no seal yet */
+function teamFresh(now){
+  const t=team(),s=teamCache&&teamCache.siegel;
+  if(!LIVE_SWITCH.siegel||t.role!=="nutzen"||!s)return {state:"ohne"};
+  now=now||Date.now();const until=new Date(s.until).getTime(),since=Math.max(1,Math.floor((now-new Date(s.renewed).getTime())/864e5));
+  if(now<=until)return {state:"gruen",until:s.until,title:L("Team-Standard ist aktuell","Team standard is up to date"),text:L(`Zuletzt bestätigt am ${fmtShort(s.renewed.slice(0,10))}, Version ${teamCache.version}.`,`Last confirmed on ${fmtShort(s.renewed.slice(0,10))}, version ${teamCache.version}.`)};
+  return {state:"gelb",until:s.until,days:since,title:L(`Dein Team-Standard ist seit ${since} Tagen nicht aktualisiert`,`Your team standard has not been updated for ${since} days`),
+    text:L("Prüfe, ob der geteilte Ordner (zum Beispiel OneDrive) synchronisiert, oder frag die Person, die den Standard gestaltet. Bis dahin gilt die letzte geprüfte Version. Abläufe mit Pflicht-Regeln aus dem Team starten nur mit einem Notfall-Weiter.","Check whether the shared folder (for example OneDrive) is syncing, or ask the person who designs the standard. Until then the last verified version applies. Workflows with mandatory team rules only start with an emergency continue.")};
+}
+/* an essential change the designing person marked: everyone confirms once "read and understood" (an entry in their own signed log) */
+function teamAckOpen(){
+  const t=team();if(!LIVE_SWITCH.kenntnis||t.role!=="nutzen"||!teamCache)return null;
+  const k=normEssential(teamVorgaben().kenntnisnahme);return k&&k.version>t.ack&&k.version<=teamCache.version?k:null;
+}
+function teamAck(){
+  const k=teamAckOpen();if(!k)return;const t=team();t.ack=k.version;t.seen=teamCache.version;t.seenFiles=Object.assign({},teamCache.manifest);
+  audit("kenntnisnahme",t.name,L(`Wesentliche Änderung in Version ${k.version} gelesen und verstanden.`,`Essential change in version ${k.version} read and understood.`),{version:k.version});
+  commit();toast(L("Danke. Deine Bestätigung steht in deinem Freigabe-Protokoll.","Thank you. Your confirmation is in your approval log."));
 }
 function teamOverlayFresh(){["tools","quick","flows","templates","standards"].forEach(k=>{state[k]=(state[k]||[]).filter(i=>!i.team);});teamOverlay(state);}
 window.__appTeam=live=>{teamReceive(live);};
@@ -12243,7 +12393,11 @@ function teamStartHtml(){
   if(t.role==="nutzen"){
     const n=teamNews();
     if(teamCheck&&!teamCheck.ok&&teamLive)h+=`<section class="team-card warn"><div><b>Neuer Stand nicht übernommen</b><p>${esc(teamCheck.why)} Es gilt weiter Version ${teamCache?teamCache.version:"?"}.</p></div></section>`;
-    if(n)h+=`<section class="team-card news"><div><b>Neu im Team-Standard</b><p>Version ${n.version}${n.date?` vom ${esc(fmtShort(n.date.slice(0,10)))}`:""}: ${esc(n.text)}.</p></div><div class="team-acts"><button class="btn small" type="button" data-area="std">Ansehen</button><button class="btn small primary" type="button" data-team="seen">Gelesen</button></div></section>`;
+    {const fr=teamFresh();if(fr.state==="gelb")h+=`<section class="team-card warn fresh-gelb" data-fresh="gelb"><div><b data-no-i18n>${esc(fr.title)}</b><p data-no-i18n>${esc(fr.text)}</p></div></section>`;
+      else if(fr.state==="gruen")h+=`<p class="fresh-line" data-fresh="gruen" data-no-i18n><span class="fresh-dot" aria-hidden="true"></span>${esc(fr.title)} · ${esc(fr.text)}</p>`;}
+    {const k=teamAckOpen();if(k)h+=`<section class="team-card ask ack-card"><div><b data-no-i18n>${esc(L(`Wesentliche Änderung im Team-Standard (Version ${k.version})`,`Essential change in the team standard (version ${k.version})`))}</b><p data-no-i18n>${esc(k.text||L("Bitte sieh dir die geänderten Regeln an.","Please look at the changed rules."))}</p><p data-no-i18n>${esc(L("Bestätige einmal, dass du die Änderung gelesen und verstanden hast. Die Bestätigung steht in deinem Freigabe-Protokoll.","Confirm once that you have read and understood the change. The confirmation is noted in your approval log."))}</p></div>
+      <div class="team-acts"><button class="btn small" type="button" data-area="std">${esc(L("Ansehen","View"))}</button><button class="btn small primary" type="button" data-team="ack">${esc(L("Gelesen und verstanden","Read and understood"))}</button></div></section>`;}
+    if(n&&!teamAckOpen())h+=`<section class="team-card news"><div><b>Neu im Team-Standard</b><p>Version ${n.version}${n.date?` vom ${esc(fmtShort(n.date.slice(0,10)))}`:""}: ${esc(n.text)}.</p></div><div class="team-acts"><button class="btn small" type="button" data-area="std">Ansehen</button><button class="btn small primary" type="button" data-team="seen">Gelesen</button></div></section>`;
     if(auditTeamCollect())h+=`<section class="team-card"><div><b>Freigaben werden im Team gesammelt</b><p>Dein Team hat festgelegt, dass dein Freigabe-Protokoll auch im Team-Ordner liegt: wer wann was freigegeben hat, ohne Inhalte. <button class="link-btn" type="button" data-audit-open>Protokoll ansehen</button></p></div></section>`;
     const first=(state.teamFirst||[]).map(id=>flowById(id)).filter(Boolean);
     const fresh=t.joined&&(Date.now()-new Date(t.joined).getTime())/864e5<=TEAM_FIRST_DAYS;
@@ -12251,7 +12405,7 @@ function teamStartHtml(){
       h+=`<section class="team-card first"><div><b>Deine erste Woche</b><p>${done} von ${first.length} wichtigen Abläufen einmal gemacht. Einmal geführt durchspielen, dann sitzt der Standard.</p>
         <ol class="first-list">${first.map(f=>`<li class="${f.usedAt?"done":""}"><button class="link-btn" type="button" data-flow-run="${esc(f.id)}">${esc(f.title)}</button></li>`).join("")}</ol></div></section>`;}
   }
-  if(t.role==="gestalten")h+=`<section class="team-card own"><div><b>Du gestaltest den Team-Standard „${esc(t.name)}“</b><p>Code für dein Team: <span class="team-code">${esc(t.fp)}</span>${teamCheck&&teamCheck.ok?` · Version ${teamCheck.m.version} vom ${esc(fmtShort(teamCheck.m.veroeffentlicht.slice(0,10)))}`:""}</p></div>
+  if(t.role==="gestalten")h+=`<section class="team-card own"><div><b>Du gestaltest den Team-Standard „${esc(t.name)}“</b><p>Code für dein Team: <span class="team-code">${esc(t.fp)}</span>${teamCheck&&teamCheck.ok?` · Version ${teamCheck.m.version} vom ${esc(fmtShort(teamCheck.m.veroeffentlicht.slice(0,10)))}`:""}${teamCheck&&teamCheck.ok&&teamCheck.seal?`<span data-no-i18n data-seal-until> · ${esc(L("Frische-Siegel gültig bis ","Freshness seal valid until ")+fmtShort(teamCheck.seal.until.slice(0,10)))}</span>`:""}</p></div>
     <div class="team-acts"><button class="btn primary" type="button" data-team="publish">Änderungen veröffentlichen</button><button class="btn small" type="button" data-team="box">Team</button></div></section>`;
   return h;
 }
@@ -12277,6 +12431,11 @@ function teamPublishForm(){
   return `<p>Veröffentlicht werden alle Tools mit Regeln, Schnellzugriffe, freigegebenen Abläufe, Vorlagen, Prompts und Standards. Nie dabei: Aufgaben, Protokolle, Tabellen, Meine Angaben, KI-Einstellungen.</p>
     <p><b>Deine erste Woche</b> für neue Kolleginnen und Kollegen (bis zu 5 Abläufe):</p>
     <div class="first-pick">${flows.map(f=>`<label class="check"><input type="checkbox" data-first="${esc(f.id)}" ${first.has(f.id)?"checked":""}> ${esc(f.title)}</label>`).join("")}</div>
+    <div class="live-box"><b>${esc(L("Lebende Regeln","Living rules"))}</b>
+      <label class="check"><input type="checkbox" id="teamEssential"> ${esc(L("Wesentliche Änderung: Alle bestätigen einmal „gelesen und verstanden“","Essential change: everyone confirms once “read and understood”"))}</label>
+      <input class="field" id="teamEssentialText" maxlength="200" autocomplete="off" hidden placeholder="${esc(L("Was hat sich geändert? In einem Satz.","What has changed? In one sentence."))}" aria-label="${esc(L("Was hat sich geändert?","What has changed?"))}">
+      <label class="f seal-days">${esc(L("Frische-Siegel gültig für","Freshness seal valid for"))}<select class="field" id="teamSealDays">${SEAL_CHOICES.map(d=>`<option value="${d}"${team().sealDays===d?" selected":""}>${esc(L(`${d} Tage`,`${d} days`))}</option>`).join("")}</select></label>
+      <p class="hint" data-no-i18n>${esc(L("Deine Rosetta-App erneuert das Siegel still bei jedem Start. Läuft es ab, sehen alle im Team einen Hinweis, dass ihre Kopie nicht mehr aktuell bestätigt ist.","Your Rosetta app renews the seal silently on every start. If it expires, everyone in the team sees a note that their copy is no longer confirmed as current."))}${team().essential?" "+esc(L(`Letzte wesentliche Änderung: Version ${team().essential.version}.`,`Last essential change: version ${team().essential.version}.`)):""}</p></div>
     <div class="team-acts"><button class="btn primary" type="button" data-team="publish">Jetzt veröffentlichen</button><button class="btn" type="button" data-mgmt-open>Übersicht für die Leitung</button><button class="btn" type="button" data-team="export">Als Team-Datei speichern</button><button class="link-btn" type="button" data-team="leave">Nicht mehr gestalten</button></div>
     <p class="hint">Code für dein Team: <span class="team-code">${esc(team().fp)}</span>. Neue Kolleginnen und Kollegen wählen beim ersten Start „Mein Team nutzt es schon“, dann den geteilten Ordner, und vergleichen diesen Code.</p>`;
 }
@@ -12284,34 +12443,39 @@ function teamPublishFiles(){
   const sub=Object.assign({},state,{flows:(state.flows||[]).filter(f=>f.status!=="entwurf"),orders:[],proposals:[],tasks:[],notes:[],absences:[],attachments:[],runs:[],templates:state.templates.map(p=>Object.assign({},p,{rows:[],usedAt:0}))});
   const all=stateToFiles(sub).filter(f=>TEAM_FOLDERS.includes(f.path.split("/")[0])||f.path==="einstellungen/standards.json");
   all.push({path:"einstellungen/erste-woche.json",content:JSON.stringify({ablaeufe:(state.prefs.teamFirstPick||[]).filter(id=>flowById(id)).slice(0,5),hinweis:"Abläufe, die neue Kolleginnen und Kollegen in der ersten Woche einmal geführt durchspielen."},null,2)+"\n"});
-  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,gestaltung:auditMe(),mitglieder:normMembers(state.prefs.teamMembers),firmenkonto:typeof ssoConfig==="function"?ssoToJson(ssoConfig()):undefined,
-    hinweis:"Vorgaben der gestaltenden Person für alle im Team. freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners. gestaltung: Name des Protokolls der gestaltenden Person. mitglieder: Personen, deren Schlüssel-Code die gestaltende Person verglichen und bestätigt hat (ueber: firmenkonto = über den Anmeldedienst der Firma bestätigt). firmenkonto: Anmeldedienst der Firma für die Bestätigung per Firmenkonto (SSO); verbunden wird nur nach Klick der Person."},null,2)+"\n"});
+  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,kenntnisnahme:team().essential?{version:team().essential.version,hinweis:team().essential.text,am:team().essential.am}:undefined,gestaltung:auditMe(),mitglieder:normMembers(state.prefs.teamMembers),firmenkonto:typeof ssoConfig==="function"?ssoToJson(ssoConfig()):undefined,
+    hinweis:"Vorgaben der gestaltenden Person für alle im Team. kenntnisnahme: letzte wesentliche Änderung; jede Person bestätigt sie einmal als gelesen und verstanden (Eintrag im eigenen Freigabe-Protokoll). freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners. gestaltung: Name des Protokolls der gestaltenden Person. mitglieder: Personen, deren Schlüssel-Code die gestaltende Person verglichen und bestätigt hat (ueber: firmenkonto = über den Anmeldedienst der Firma bestätigt). firmenkonto: Anmeldedienst der Firma für die Bestätigung per Firmenkonto (SSO); verbunden wird nur nach Klick der Person."},null,2)+"\n"});
   return all.map(f=>({path:"standard/"+f.path,content:f.content}));
 }
-async function teamBuild(){
+async function teamBuild(essential){
   if(!hasCrypto()){toast("Signieren geht hier nicht.");return null;}
-  const t=team(),jwk=await teamKeys(),files=teamPublishFiles(),dateien={};
+  const t=team(),jwk=await teamKeys(),prev=teamCheck&&teamCheck.ok?teamCheck.m.version:0;
+  if(essential)t.essential=normEssential({version:prev+1,text:essential.text,am:iso(new Date())});
+  const files=teamPublishFiles(),dateien={};
   for(const f of files)dateien[f.path]=await sha256(f.content);
-  const prev=teamCheck&&teamCheck.ok?teamCheck.m.version:0;
   const meName=(state.prefs.me.find(x=>normKey(x.key)==="meinname")||{}).value||"";
   const m={format:1,name:t.name,version:prev+1,veroeffentlicht:new Date().toISOString(),von:meName,schluessel:{kty:"EC",crv:"P-256",x:jwk.x,y:jwk.y},dateien};
   const key=await crypto.subtle.importKey("jwk",jwk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   m.signatur=b64(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,enc.encode(signedText(m))));
-  m.hinweis="Team-Standard für Rosetta. Nur die Person, die gestaltet, ändert diesen Ordner. Rosetta prüft die Signatur, bevor es etwas übernimmt.";
+  if(LIVE_SWITCH.siegel)m.siegel=await sealSign(m,jwk,t.sealDays);
+  m.hinweis="Team-Standard für Rosetta. Nur die Person, die gestaltet, ändert diesen Ordner. Rosetta prüft die Signatur, bevor es etwas übernimmt. siegel: Frische-Siegel, bis wann dieser Stand als aktuell bestätigt ist; die App der gestaltenden Person erneuert es beim Start.";
   return {manifest:JSON.stringify(m,null,2)+"\n",files,version:m.version};
 }
-async function teamPublish(){
+async function teamPublish(essential){
   const t=team();if(t.role!=="gestalten")return;
   if(!t.fp){const jwk=await teamKeys();t.fp=await fingerprint(jwk);}
   if(teamCheck&&teamCheck.ok&&teamCheck.fp!==t.fp){toast("In diesem Ordner liegt der Standard von jemand anderem. Bitte einen eigenen Ordner wählen.");return;}
-  const b=await teamBuild();if(!b)return;
+  const b=await teamBuild(essential);if(!b)return;sealTried=Date.now();
   appPost({type:"teamPublish",manifest:b.manifest,files:b.files});
+  if(essential)audit("team-veroeffentlicht",t.name,L(`Version ${b.version} als wesentliche Änderung markiert: Alle bestätigen einmal „gelesen und verstanden“.`,`Version ${b.version} marked as an essential change: everyone confirms once “read and understood”.`),{version:b.version,wesentlich:true});
   audit("team-veroeffentlicht",t.name,L(`Version ${b.version} mit ${b.files.length} Dateien, signiert mit Code ${t.fp}${state.prefs.teamCollect?", Freigabe-Protokolle werden im Team-Ordner gesammelt":""}.`,`Version ${b.version} with ${b.files.length} files, signed with code ${t.fp}${state.prefs.teamCollect?", approval logs are collected in the team folder":""}.`),{version:b.version});
   persist();if(window.RosettaFx)RosettaFx.celebrate&&RosettaFx.celebrate();toast(`Version ${b.version} veröffentlicht. Dein Team bekommt sie, sobald der Ordner synchronisiert ist.`);
 }
 async function teamExport(){
   const b=await teamBuild();if(!b)return;
-  const bundle={rosetta_team_datei:1,manifest:JSON.parse(b.manifest),dateien:b.files};
+  /* a team file travels by mail or chat and nobody can renew it: it carries no freshness seal */
+  const mf=JSON.parse(b.manifest);delete mf.siegel;
+  const bundle={rosetta_team_datei:1,manifest:mf,dateien:b.files};
   downloadFile(`Rosetta-Team-${fileSafe(team().name||"Standard")}.json`,JSON.stringify(bundle),"application/json");
 }
 function teamJoin(){if(!APP_TEAM){toast("Den Team-Bereich gibt es in der Rosetta-App.");return;}team().role="";appPost({type:"teamPick"});toast("Wähle den geteilten Ordner, in dem euer Team-Standard liegt.");}
@@ -12340,11 +12504,17 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-team]");if(!b)return;const a=b.dataset.team;
   if(a==="trust")teamTrust();else if(a==="leave")teamLeave();else if(a==="pick"||a==="join")teamJoin();else if(a==="seen")teamSeen();
   else if(a==="box")openTeamBox();else if(a==="close"){const x=$("#teamBox");if(x)x.remove();}
-  else if(a==="publish"){if($("#teamBox"))state.prefs.teamFirstPick=[...document.querySelectorAll("#teamBox [data-first]:checked")].map(x=>x.dataset.first).slice(0,5);teamPublish();}
+  else if(a==="publish"){let ess=null;if($("#teamBox")){state.prefs.teamFirstPick=[...document.querySelectorAll("#teamBox [data-first]:checked")].map(x=>x.dataset.first).slice(0,5);
+      if($("#teamSealDays"))team().sealDays=Number($("#teamSealDays").value)||SEAL_DAYS;
+      if($("#teamEssential")&&$("#teamEssential").checked){ess={text:$("#teamEssentialText").value.trim()};if(!ess.text){toast(L("Bitte in einem Satz sagen, was sich geändert hat.","Please say in one sentence what has changed."));$("#teamEssentialText").focus();return;}}}
+    teamPublish(ess);}
+  else if(a==="ack")teamAck();
   else if(a==="export")teamExport();else if(a==="create")teamCreateForm();else if(a==="create-go")teamCreate();
   else if(a==="import")appPost({type:"teamImport"});
 });
 document.addEventListener("change",e=>{if(e.target.id==="teamSimple"){team().simple=e.target.checked;commit();}
+  if(e.target.id==="teamEssential"){const x=$("#teamEssentialText");x.hidden=!e.target.checked;if(e.target.checked)x.focus();}
+  if(e.target.id==="teamSealDays"){team().sealDays=Number(e.target.value)||SEAL_DAYS;commit();}
   if(e.target.matches("#teamBox [data-first]")&&document.querySelectorAll("#teamBox [data-first]:checked").length>5){e.target.checked=false;toast("Höchstens 5 Abläufe für die erste Woche.");}});
 
 /* ---------- team items stay as they are for Nutzende ---------- */
@@ -12418,6 +12588,9 @@ const AUDIT_ART={
   "standard-geaendert":["Standard geändert","Standard changed"],
   "standard-geloescht":["Standard gelöscht","Standard deleted"],
   "regeln-geaendert":["Tool-Regeln geändert","Tool rules changed"],
+  "regel-geprueft":["Regeln durchgesehen","Rules reviewed"],
+  "kenntnisnahme":["Gelesen und verstanden","Read and understood"],
+  "notfall-weiter":["Notfall-Weiter trotz abgelaufenem Team-Standard","Emergency continue despite expired team standard"],
   "steckbrief-geaendert":["Tool-Steckbrief geändert","Tool profile changed"],
   "register-uebernommen":["KI-Register-Eintrag in Steckbrief übernommen","AI register entry taken over into a profile"],
   "update":["Rosetta aktualisiert","Rosetta updated"]
@@ -12997,6 +13170,11 @@ function mgmtData(days){
   runs.forEach(e=>{const k=D(e).ablauf||e.objekt;const x=byFlow.get(k)||{title:e.objekt,runs:0,complete:0,last:""};x.runs++;if(D(e).schritte!=null&&D(e).erledigt>=D(e).schritte)x.complete++;if(e.zeit>x.last)x.last=e.zeit;x.title=e.objekt;byFlow.set(k,x);});
   (state.flows||[]).filter(f=>f.status!=="entwurf").forEach(f=>{const x=byFlow.get(f.id)||{title:f.title,runs:0,complete:0,last:""};x.cloud=!!f.cloudOk;x.pseudoOff=!!f.cloudOk&&f.pseudo===false;x.known=true;byFlow.set(f.id,x);});
   const flows=[...byFlow.values()].sort((a,b)=>b.runs-a.runs||a.title.localeCompare(b.title));
+  /* Kenntnisnahme: share of people who confirmed the last essential change (all time, not only the period).
+     The designing person wrote the change and counts as informed. */
+  const ess=t.role==="gestalten"&&typeof normEssential==="function"?normEssential(t.essential):null,me=auditMe();
+  const ack=ess&&teamSrc?(()=>{const open=chains.filter(c=>c.person!==me&&!c.entries.some(e=>e.art==="kenntnisnahme"&&Number(D(e).version)>=ess.version)).map(c=>c.person);
+    return {version:ess.version,text:ess.text,total:chains.length,done:chains.length-open.length,open};})():null;
   const cloudGrants=ev.filter(e=>e.art==="cloud-erlaubt"||e.art==="cloud-entzogen"||e.art==="pseudonym-aus");
   const hints=[];
   chains.filter(c=>!c.ok).forEach(c=>hints.push(L(`Protokoll ${teamSrc?"von "+c.person+" ":""}auffällig: ${c.why}`,`Log ${teamSrc?"of "+c.person+" ":""}shows a problem: ${c.why}`)));
@@ -13006,8 +13184,10 @@ function mgmtData(days){
   flows.filter(f=>f.pseudoOff).forEach(f=>hints.push(L(`„${f.title}“ darf an Anthropic senden, ohne zu pseudonymisieren.`,`“${f.title}” may send to Anthropic without pseudonymizing.`)));
   const old=people.filter(p=>current&&p.version&&p.version<current);if(old.length)hints.push(L(`${old.length} ${old.length===1?"Person nutzt":"Personen nutzen"} eine ältere Version des Team-Standards.`,`${old.length} ${old.length===1?"person uses":"people use"} an older version of the team standard.`));
   const unused=flows.filter(f=>f.known&&!f.runs);if(unused.length&&flows.length)hints.push(L(`${unused.length} freigegebene ${unused.length===1?"Ablauf wurde":"Abläufe wurden"} im Zeitraum nicht genutzt.`,`${unused.length} approved ${unused.length===1?"workflow was":"workflows were"} not used in the period.`));
+  if(ack&&ack.open.length)hints.push(L(`Wesentliche Änderung (Version ${ack.version}): ${ack.done} von ${ack.total} haben „gelesen und verstanden“ bestätigt.`,`Essential change (version ${ack.version}): ${ack.done} of ${ack.total} have confirmed “read and understood”.`));
+  if(ess&&!teamSrc)hints.push(L("Wer die wesentliche Änderung bestätigt hat, zeigt die Übersicht erst, wenn die Protokolle des Teams gesammelt werden.","Who confirmed the essential change is only shown once the team logs are collected."));
   if(t.role==="gestalten"&&!state.prefs.teamCollect)hints.push(L("Die Protokolle des Teams werden nicht gesammelt. Diese Übersicht zeigt nur dein eigenes Protokoll. Einschalten im Freigabe-Protokoll.","Team logs are not collected. This overview shows only your own log. Switch it on in the approval log."));
-  return {teamSrc,chains,okChains,runs:runs.length,complete,rules,rulesAuto,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
+  return {ack,teamSrc,chains,okChains,runs:runs.length,complete,rules,rulesAuto,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
 }
 const pct=(a,b)=>b?Math.round(a*100/b)+" %":"–";
 function renderMgmt(){
@@ -13023,7 +13203,9 @@ function renderMgmt(){
       ${tile(`${d.chatOk} / ${d.chatNo}`,L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),"")}
       ${tile(d.changes,L("Abläufe freigegeben oder geändert","Workflows approved or changed"),"")}
       ${tile(`${d.okChains} / ${d.chains.length}`,L("Protokolle unverändert","Logs unchanged"),"",d.okChains<d.chains.length)}
+      ${d.ack?tile(L(`${d.ack.done} von ${d.ack.total}`,`${d.ack.done} of ${d.ack.total}`),L("Kenntnisnahme bestätigt","Acknowledgement confirmed"),L(`wesentliche Änderung, Version ${d.ack.version}`,`essential change, version ${d.ack.version}`),d.ack.done<d.ack.total):""}
     </div>
+    ${d.ack&&d.ack.open.length?`<details class="ack-open"><summary>${esc(L("Wer ist noch offen? Nur zum Nachfassen.","Who is still open? For follow-up only."))}</summary><p class="hint" style="margin:6px 0">${esc(L("Diese Liste sieht nur, wer den Team-Standard gestaltet. Sie steht nicht im PDF für die Leitung. Gibt es einen Betriebsrat, stimmt die Nutzung vorher mit ihm ab.","Only the person who designs the team standard sees this list. It is not part of the PDF for management. If there is a works council, agree on its use beforehand."))}</p><ul class="mgmt-hints" data-no-i18n>${d.ack.open.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></details>`:""}
     <h3 class="mgmt-h">${esc(L("Handlungsbedarf","Action needed"))}</h3>
     ${d.hints.length?`<ul class="mgmt-hints">${d.hints.map(h=>`<li>${esc(h)}</li>`).join("")}</ul>`:`<p class="audit-state ok" style="margin:0">${esc(L("Alles in Ordnung. Nichts zu tun.","All good. Nothing to do."))}</p>`}
     <h3 class="mgmt-h">${esc(L("Abläufe","Workflows"))}</h3>
@@ -13043,6 +13225,7 @@ function mgmtPdf(){
   line(`${L("Zeitraum","Period")}: ${L(`letzte ${mgmtDays} Tage`,`last ${mgmtDays} days`)} · ${L("Stand","As of")} ${fmtDate.format(new Date())} ${fmtTime.format(new Date())} · Rosetta ${COCKPIT_VERSION}`,"F1",9,12);
   line(L("Kennzahlen","Key figures"),"F2",11,2);
   [[L("Abläufe durchgeführt","Workflows run"),d.runs?`${d.runs} (${pct(d.complete,d.runs)} ${L("vollständig","complete")})`:"0"],[L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rulesAuto?`${d.rules} (${L(`dazu ${d.rulesAuto} von Rosetta geprüft`,`plus ${d.rulesAuto} checked by Rosetta`)})`:d.rules],[L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?`${d.cloud} (${pct(d.pseudo,d.cloud)} ${L("pseudonymisiert","pseudonymized")})`:"0"],[L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),`${d.chatOk} / ${d.chatNo}`],[L("Abläufe freigegeben oder geändert","Workflows approved or changed"),d.changes],[L("Protokolle unverändert","Logs unchanged"),`${d.okChains} / ${d.chains.length}`]]
+    .concat(d.ack?[[L("Kenntnisnahme bestätigt","Acknowledgement confirmed"),L(`${d.ack.done} von ${d.ack.total} (wesentliche Änderung, Version ${d.ack.version})`,`${d.ack.done} of ${d.ack.total} (essential change, version ${d.ack.version})`)]]:[])
     .forEach(([k,v])=>line(`${k}: ${v}`,"F1",10));
   y+=8;line(L("Handlungsbedarf","Action needed"),"F2",11,2);
   (d.hints.length?d.hints:[L("Alles in Ordnung.","All good.")]).forEach(h=>line("• "+h,"F1",10));
@@ -13388,24 +13571,25 @@ let stdKind="",stdLaw="",stdView="list",covLaw="DSGVO";
 function renderStandards(){
   const el=$("#stdArea");if(!el)return;
   if(area!=="std"){el.hidden=true;return;}
-  el.hidden=false;if(stdView==="cover"){el.innerHTML=coverHtml();return;}if(stdView==="register"){el.innerHTML=registerHtml();return;}
+  el.hidden=false;if(stdView==="monitor"){el.innerHTML=monitorHtml();return;}if(stdView==="cover"){el.innerHTML=coverHtml();return;}if(stdView==="register"){el.innerHTML=registerHtml();return;}
   const q=normKey(query||"");
   const all=allStandards(state),laws=[...new Set(all.flatMap(s=>(s.refs||[]).map(r=>r.law)))].sort((a,b)=>a.localeCompare(b));
   if(stdLaw&&!laws.includes(stdLaw))stdLaw="";
   const list=all.filter(s=>(!stdKind||s.kind===stdKind)&&(!stdLaw||(s.refs||[]).some(r=>r.law===stdLaw))&&(!q||normKey(s.title+" "+s.when+" "+s.rules.map(r=>r.text).join(" ")+" "+refsText(s.refs||[])).includes(q)));
   const chip=(k,l)=>`<button type="button" data-std-kind="${k}" aria-pressed="${stdKind===k}">${l}</button>`;
   el.innerHTML=`<p class="hint" style="margin:0 0 10px">Standards gelten für dich und dein Team, und für eine KI, falls ihr eine nutzt. <b>Pflicht</b>-Regeln gelten in jedem Ablauf: Was Rosetta selbst prüfen kann, prüft es, den Rest hakst du vor der Freigabe ab.</p>
-    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${flowById(AI_REGISTER_FLOW)||aiRegisterAll(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}${inventoryOn(state)?`<button type="button" class="reg-open" data-area="inv">Inventar</button>`:""}</div>`+
+    <div class="std-chips">${chip("","Alle")}${Object.keys(STD_KINDS).map(k=>chip(k,STD_KINDS[k].replace("-Standard",""))).join("")}${laws.length?`<select class="field std-law" id="stdLaw" aria-label="Nach Regelwerk filtern"><option value="">Alle Regelwerke</option>${laws.map(l=>`<option value="${esc(l)}"${l===stdLaw?" selected":""} data-no-i18n>${esc(l)}</option>`).join("")}</select>`:""}<button type="button" class="cov-open" data-std-view="cover">Abdeckung zeigen</button>${(n=>`<button type="button" class="mon-open${n?" due":""}" data-std-view="monitor">${esc(L("Regel-Monitor","Rule monitor"))}${n?` <span class="cnt">${n}</span>`:""}</button>`)(ruleMonitor(state).count)}${flowById(AI_REGISTER_FLOW)||aiRegisterAll(state).length?`<button type="button" class="reg-open" data-std-view="register">KI-Register</button>`:""}${inventoryOn(state)?`<button type="button" class="reg-open" data-area="inv">Inventar</button>`:""}</div>`+
     (list.length?`<div class="std-list">`+list.map(s=>`<article class="std-card"><div class="std-top"><span class="badge-kind">${esc(STD_KINDS[s.kind])}</span><b>${esc(s.title)}</b>
       ${s.fromTool?`<button class="link-btn" type="button" data-std-tool="${esc(s.toolId)}">Im Tool bearbeiten</button>`:`<button class="link-btn" type="button" data-std-edit="${esc(s.id)}">Bearbeiten</button>`}</div>
-      ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${refTagsHtml(s.refs)}
+      ${s.when?`<p class="hint" style="margin:2px 0 6px">${esc(s.when)}</p>`:""}${stdProfileHtml(s)}${refTagsHtml(s.refs)}
       <ul class="std-rules">${s.rules.map(r=>`<li class="${r.required?"must":""}">${r.required?"<b>Pflicht:</b> ":""}${esc(r.text)}${r.check?` <small class="rule-ok">Rosetta prüft: <span>${esc(checkText(r.check))}</span></small>`:""}</li>`).join("")}</ul></article>`).join("")+`</div>`
     :`<div class="empty-big"><strong>Noch keine Standards${stdKind?" dieser Art":""}</strong>Lege mit „Neuer Standard“ den ersten an, oder bitte den Chat: „Erstelle einen Prozess-Standard für Angebote“.</div>`);
 }
 $("#stdArea")&&$("#stdArea").addEventListener("change",e=>{if(e.target.id==="stdLaw"){stdLaw=e.target.value;renderStandards();}if(e.target.id==="covLaw"){covLaw=e.target.value;renderStandards();}});
 $("#stdArea")&&$("#stdArea").addEventListener("click",e=>{
   const k=e.target.closest("[data-std-kind]");if(k){stdKind=k.dataset.stdKind;renderStandards();return;}
-  const v=e.target.closest("[data-std-view]");if(v){stdView=["cover","register"].includes(v.dataset.stdView)?v.dataset.stdView:"list";renderStandards();return;}
+  const v=e.target.closest("[data-std-view]");if(v){stdView=["cover","register","monitor"].includes(v.dataset.stdView)?v.dataset.stdView:"list";renderStandards();return;}
+  if(monitorClick(e))return;
   const rn=e.target.closest("[data-reg-note]");if(rn){openNoteDlg(rn.dataset.regNote);return;}
   if(e.target.closest("[data-reg-csv]")){downloadFile(L("KI-Register_","AI-register_")+iso(new Date())+".csv",registerCsv(aiRegisterAll(state)),"text/csv");return;}
   const ad=e.target.closest("[data-reg-adopt]");if(ad){const row=aiRegisterAll(state).find(r=>r.src==="notiz"&&r.id===ad.dataset.regAdopt);if(!row)return;const r=registerAdopt(state,row,iso(new Date()));
@@ -13476,23 +13660,26 @@ function openStdDlg(id,preset){
   $("#sTool").innerHTML=`<option value="">Kein bestimmtes Tool</option>`+state.tools.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");$("#sTool").value=p.toolId||"";
   $("#sFlow").innerHTML=`<option value="">Kein bestimmter Ablauf</option>`+(state.flows||[]).map(f=>`<option value="${esc(f.id)}">${esc(f.title)}</option>`).join("");$("#sFlow").value=p.flowId||"";
   $("#sRules").innerHTML=p.rules.map(ruleRow).join("")||ruleRow({required:true});
+  stdProfileFill(s,p);
   stdRefs=normRefs(p.refs||[]);$("#sRefBox").open=stdRefs.length>0;refLawSelect();renderStdRefs();
   $("#sDelete").hidden=!s;stdHint();$("#stdDlg").showModal();
 }
 function stdHint(){$("#sKindHint").textContent=STD_HINT[$("#sKind").value]||"";}
 function stdFromDlg(){
   return normStandards([{id:editingStd||uid(),kind:$("#sKind").value,title:$("#sTitle").value,when:$("#sWhen").value,toolId:$("#sTool").value,flowId:$("#sFlow").value,
-    keywords:$("#sKeys").value.split(",").map(x=>x.trim()).filter(Boolean),rules:readRuleRows("#sRules").rules,refs:stdRefs,updatedAt:Date.now()}])[0];
+    keywords:$("#sKeys").value.split(",").map(x=>x.trim()).filter(Boolean),rules:readRuleRows("#sRules").rules,refs:stdRefs,updatedAt:Date.now(),
+    owner:$("#sOwner")?$("#sOwner").value:"",status:$("#sStatus")?$("#sStatus").value:"gueltig",review:$("#sReview")?$("#sReview").value:""}])[0];
 }
 if($("#stdDlg")){
   $("#sKind").addEventListener("change",stdHint);
   ruleRowsWire("#sRules","#sRuleAdd");
   $("#sSave").addEventListener("click",()=>{const s=stdFromDlg();if(!s){toast("Bitte einen Titel eingeben");return;}if(!s.rules.length){toast("Bitte mindestens eine Regel eintragen");return;}
     {const bad=readRuleRows("#sRules").incomplete;if(bad){toast(RULE_INCOMPLETE);const el=bad.querySelector("[data-rcp] input");if(el)el.focus();return;}}
-    state.standards=state.standards||[];const i=state.standards.findIndex(x=>x.id===s.id),was=i>=0?state.standards[i]:null;if(i>=0)state.standards[i]=s;else state.standards.push(s);
+    state.standards=state.standards||[];const i=state.standards.findIndex(x=>x.id===s.id),was=i>=0?state.standards[i]:null;
+    stdStampVersion(s,was);if(i>=0)state.standards[i]=s;else state.standards.push(s);
     /* who changed which standard when belongs in the approval log; the rule texts themselves stay in the standard */
-    if(!was||ruleStamp(was.rules)!==ruleStamp(s.rules)||was.title!==s.title||was.flowId!==s.flowId||was.toolId!==s.toolId||refsText(was.refs||[])!==refsText(s.refs))
-      audit("standard-geaendert",s.title,(was?"":L("Neu angelegt. ","Newly created. "))+rulesAuditText(s.rules)+refsAuditText(s.refs),Object.assign({standard:s.id,regelstand:ruleStamp(s.rules),vorher:was?ruleStamp(was.rules):""},s.refs.length?{verweise:s.refs.map(refLabel)}:{}));
+    if(!was||ruleStamp(was.rules)!==ruleStamp(s.rules)||was.title!==s.title||was.flowId!==s.flowId||was.toolId!==s.toolId||refsText(was.refs||[])!==refsText(s.refs)||was.status!==s.status||was.owner!==s.owner||was.review!==s.review)
+      audit("standard-geaendert",s.title,(was?"":L("Neu angelegt. ","Newly created. "))+rulesAuditText(s.rules)+stdProfileAuditText(s)+refsAuditText(s.refs),Object.assign({standard:s.id,regelstand:ruleStamp(s.rules),vorher:was?ruleStamp(was.rules):"",version:s.version,status:s.status},s.refs.length?{verweise:s.refs.map(refLabel)}:{}));
     commit();$("#stdDlg").close();toast("Standard gespeichert");});
   $("#sDelete").addEventListener("click",async()=>{if(!editingStd||!(await askConfirm("Diesen Standard löschen?","","Löschen")))return;const was=state.standards.find(x=>x.id===editingStd);state.standards=state.standards.filter(x=>x.id!==editingStd);
     if(was)audit("standard-geloescht",was.title,rulesAuditText(was.rules),{standard:was.id,regelstand:ruleStamp(was.rules)});commit();$("#stdDlg").close();});
@@ -13532,6 +13719,93 @@ if($("#stdDlg")){
   $("#sRefArt").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#sRefAdd").click();}});
   $("#sRefSuggest").addEventListener("click",e=>{const b=e.target.closest("[data-ref-pick]");if(b)addStdRef(refLawNow(),b.dataset.refPick);});
   $("#sRefs").addEventListener("click",e=>{const b=e.target.closest("[data-ref-del]");if(b){stdRefs.splice(Number(b.dataset.refDel),1);renderStdRefs();}});
+}
+
+/* ===== Lebende Regeln: Steckbrief je Standard und Regel-Monitor =====
+   Steckbrief: verantwortliche Person, Version (zählt bei jeder Änderung der Regeln hoch), gültig ab, nächste Prüfung, Status.
+   Regel-Monitor: eine Liste "fällig" für die Person, die Regeln pflegt. Alles wird auf diesem Rechner gerechnet. */
+const dayText=v=>isEn()?v:isoToDe(v);
+const stdStatusName=k=>(STD_STATUS[k]||STD_STATUS.gueltig)[isEn()?1:0];
+const stdReviewDue=(s,today)=>!!(s.review&&s.review<=(today||iso(new Date())));
+function stdProfileHtml(s){
+  if(s.fromTool)return "";
+  const bits=[];if(s.owner)bits.push(L("Verantwortlich: ","Responsible: ")+s.owner);
+  bits.push(L("Version ","Version ")+(s.version||1));if(s.validFrom)bits.push(L("gültig ab ","valid from ")+dayText(s.validFrom));if(s.review)bits.push(L("nächste Prüfung ","next review ")+dayText(s.review));
+  const st=s.status&&s.status!=="gueltig"?`<span class="std-state ${esc(s.status)}">${esc(stdStatusName(s.status))}</span>`:stdReviewDue(s)?`<span class="std-state faellig">${esc(L("Prüfung fällig","Review due"))}</span>`:"";
+  return `<p class="std-profile-line" data-no-i18n>${st}${esc(bits.join(" · "))}${s.status==="entwurf"?esc(L(" · gilt noch nicht"," · not in force yet")):s.status==="ausgelaufen"?esc(L(" · gilt nicht mehr"," · no longer in force")):""}</p>`;
+}
+function stdProfileFill(s,p){
+  const el=$("#sProfile");if(!el)return;const today=iso(new Date());
+  el.innerHTML=`<label class="f">${esc(L("Verantwortlich","Responsible"))} <small>${esc(L("wer pflegt die Regeln?","who maintains the rules?"))}</small><input class="field" id="sOwner" maxlength="120" autocomplete="off" data-no-i18n value="${esc(p.owner||"")}"></label>
+    <label class="f">${esc(L("Nächste Prüfung","Next review"))}<input class="field" type="date" id="sReview" value="${esc(p.review||(s?"":dayPlusMonths(today,REVIEW_MONTHS)))}"></label>
+    <label class="f">${esc(L("Status","Status"))}<select class="field" id="sStatus">${Object.keys(STD_STATUS).map(k=>`<option value="${k}"${(p.status||"gueltig")===k?" selected":""}>${esc(stdStatusName(k))}</option>`).join("")}</select></label>
+    <span class="hint" style="margin:0;grid-column:1/-1" data-no-i18n>${esc(s?L(`Version ${s.version||1}${s.validFrom?`, gültig ab ${dayText(s.validFrom)}`:""}. Ändern sich die Regeln, zählt Rosetta die Version beim Speichern hoch.`,`Version ${s.version||1}${s.validFrom?`, valid from ${dayText(s.validFrom)}`:""}. When the rules change, Rosetta raises the version on saving.`):L("Nur gültige Standards greifen in Abläufen. Ein Entwurf gilt noch nicht, ein ausgelaufener nicht mehr.","Only valid standards apply in workflows. A draft is not in force yet, a retired one no longer."))}</span>`;
+}
+/* version and "valid from" follow the rules: a new stamp of the rules is a new version */
+function stdStampVersion(s,was){
+  const today=iso(new Date());
+  if(!was){s.version=1;s.validFrom=today;return;}
+  s.packStamp=was.packStamp||"";
+  const changed=ruleStamp(was.rules)!==ruleStamp(s.rules);
+  s.version=(was.version||1)+(changed?1:0);s.validFrom=changed||!was.validFrom?today:was.validFrom;
+}
+const stdProfileAuditText=s=>" "+L(`Version ${s.version||1}, Status ${stdStatusName(s.status)}${s.owner?", verantwortliche Person hinterlegt":", ohne verantwortliche Person"}${s.review?`, nächste Prüfung ${dayText(s.review)}`:""}.`,`Version ${s.version||1}, status ${stdStatusName(s.status)}${s.owner?", responsible person on file":", no responsible person"}${s.review?`, next review ${dayText(s.review)}`:""}.`);
+/* what is due: review date reached, nobody responsible, pack rules that differ from the pack as shipped now */
+function ruleMonitor(st,today){
+  today=today||iso(new Date());
+  const own=(st.standards||[]).filter(s=>!s.team&&s.status!=="ausgelaufen");
+  const due=own.filter(s=>s.status==="gueltig"&&stdReviewDue(s,today));
+  const open=own.filter(s=>s.status==="gueltig"&&(!s.owner||!s.review)&&!due.includes(s)).map(s=>({id:s.id,title:s.title,owner:!s.owner,review:!s.review}))
+    .concat((st.tools||[]).filter(t=>!t.team&&(t.rules||[]).length&&!str(t.owner).trim()).map(t=>({id:"tool:"+t.id,title:t.name,owner:true,review:false,tool:t.id})));
+  const drafts=own.filter(s=>s.status==="entwurf");
+  const pack=[];
+  own.forEach(s=>{const p=typeof packStdNow==="function"?packStdNow(s.id):null;if(!p)return;const cur=ruleStamp(s.rules);
+    if(p.stamps.includes(cur))return;                                   /* same as the pack today */
+    if(s.packStamp&&p.stamps.includes(s.packStamp))return;              /* the pack did not change: the person adjusted the rules on purpose */
+    const fl=s.flowId&&(st.flows||[]).find(f=>f.id===s.flowId);
+    pack.push({id:s.id,title:s.title,pack:p.pack.id,packTitle:p.pack.title,newer:!!s.packStamp,flow:fl?fl.title:""});});
+  return {today,due,open,drafts,pack,count:due.length+open.length+pack.length};
+}
+function monitorHtml(){
+  const m=ruleMonitor(state),t=typeof team==="function"?team():{};
+  const sec=(title,hint,rows)=>rows?`<h3 class="mgmt-h">${esc(title)}</h3><p class="hint" style="margin:0 0 6px">${esc(hint)}</p><div class="cov-list">${rows}</div>`:"";
+  const edit=(id,tool)=>tool?`<button class="btn small" type="button" data-std-tool="${esc(tool)}">${esc(L("Im Tool eintragen","Enter at the tool"))}</button>`:`<button class="btn small" type="button" data-std-edit="${esc(id)}">${esc(L("Bearbeiten","Edit"))}</button>`;
+  const row=(cls,title,text,acts,id)=>`<article class="cov-row ${cls}" data-mon-row="${esc(id)}"><div class="cov-top"><b data-no-i18n>${esc(title)}</b></div><div class="cov-line"><span class="hint" data-no-i18n>${esc(text)}</span>${acts}</div></article>`;
+  const seal=typeof teamFresh==="function"?teamFresh():{state:"ohne"};
+  const sealHtml=t.role==="nutzen"&&seal.state!=="ohne"?`<section class="team-card ${seal.state==="gelb"?"warn fresh-gelb":"fresh-gruen"}" data-fresh="${seal.state}"><div><b>${esc(seal.title)}</b><p data-no-i18n>${esc(seal.text)}</p></div></section>`:"";
+  const head=`<div class="std-chips"><button type="button" data-std-view="list">${esc(L("Zurück zu den Standards","Back to the standards"))}</button></div>
+    <section class="cov-sum"><div class="cov-sum-top"><b>${esc(m.count?L(`${m.count} ${m.count===1?"Punkt ist":"Punkte sind"} fällig`,`${m.count} ${m.count===1?"item is":"items are"} due`):L("Nichts fällig. Alle Regeln sind gepflegt.","Nothing due. All rules are maintained."))}</b><span>${esc(L(`${m.due.length} Prüfung fällig · ${m.open.length} ohne Verantwortung oder Prüfdatum · ${m.pack.length} mit Abweichung vom Paket`,`${m.due.length} review due · ${m.open.length} without responsible person or review date · ${m.pack.length} differing from the pack`))}</span></div>
+      <p class="hint">${esc(L("Der Regel-Monitor zeigt, welche deiner Regeln Pflege brauchen. Er rechnet nur auf diesem Rechner und sendet nichts. Regeln aus dem Team-Standard pflegt die Person, die ihn gestaltet.","The rule monitor shows which of your rules need care. It calculates on this computer only and sends nothing. Rules from the team standard are maintained by the person who designs it."))}</p></section>`;
+  const due=m.due.map(s=>row("offen",s.title,L(`Nächste Prüfung war am ${dayText(s.review)}${s.owner?`, verantwortlich: ${s.owner}`:""}. Stimmen die Regeln noch?`,`Next review was on ${dayText(s.review)}${s.owner?`, responsible: ${s.owner}`:""}. Are the rules still right?`),
+    `<button class="btn small primary" type="button" data-mon-ok="${esc(s.id)}">${esc(L("Geprüft, passt weiter","Reviewed, still fits"))}</button>${edit(s.id)}`,s.id)).join("");
+  const open=m.open.map(o=>row("regeln",o.title,o.owner&&o.review?L("Ohne verantwortliche Person und ohne Prüfdatum.","No responsible person and no review date."):o.owner?L("Ohne verantwortliche Person.","No responsible person."):L("Ohne Prüfdatum.","No review date."),edit(o.id,o.tool),o.id)).join("");
+  const bulk=m.open.length>1?`<div class="mon-bulk"><input class="field" id="monOwner" maxlength="120" autocomplete="off" placeholder="${esc(L("Name der verantwortlichen Person","Name of the responsible person"))}" aria-label="${esc(L("Name der verantwortlichen Person","Name of the responsible person"))}"><button class="btn small" type="button" data-mon-bulk>${esc(L(`Bei allen ${m.open.length} eintragen, Prüfung in ${REVIEW_MONTHS} Monaten`,`Enter for all ${m.open.length}, review in ${REVIEW_MONTHS} months`))}</button></div>`:"";
+  const pack=m.pack.map(p=>row("regeln",p.title,(p.newer?L(`Das Paket „${packEn(p.packTitle,"title")}“ hat inzwischen eine neuere Fassung dieser Regeln.`,`The pack “${packEn(p.packTitle,"title")}” now has a newer version of these rules.`):L(`Die Regeln weichen vom Paket „${packEn(p.packTitle,"title")}“ ab: selbst angepasst oder aus einer älteren Paket-Version.`,`The rules differ from the pack “${packEn(p.packTitle,"title")}”: adjusted by you or from an older pack version.`))+(p.flow?L(` Betrifft den Ablauf „${p.flow}“.`,` Affects the workflow “${p.flow}”.`):""),
+    `<button class="btn small primary" type="button" data-mon-pack="${esc(p.id)}">${esc(L("Paket-Fassung übernehmen","Take the pack version"))}</button><button class="btn small" type="button" data-mon-keep="${esc(p.id)}">${esc(L("Meine Fassung behalten","Keep my version"))}</button>${edit(p.id)}`,p.id)).join("");
+  const drafts=m.drafts.length?`<p class="hint" data-no-i18n>${esc(L(`${m.drafts.length} ${m.drafts.length===1?"Standard ist":"Standards sind"} noch Entwurf und ${m.drafts.length===1?"gilt":"gelten"} deshalb nicht: ${m.drafts.map(s=>s.title).join(", ")}.`,`${m.drafts.length} ${m.drafts.length===1?"standard is":"standards are"} still a draft and therefore not in force: ${m.drafts.map(s=>s.title).join(", ")}.`))}</p>`:"";
+  return head+sealHtml+sec(L("Prüfung fällig","Review due"),L("Das Prüfdatum ist erreicht. Ein Klick bestätigt die Regeln für weitere 12 Monate und steht im Freigabe-Protokoll.","The review date has been reached. One click confirms the rules for another 12 months and is noted in the approval log."),due)
+    +sec(L("Ohne verantwortliche Person oder Prüfdatum","No responsible person or review date"),L("Jede Regel braucht jemanden, der sie pflegt, und einen Termin für die nächste Durchsicht.","Every rule needs someone who maintains it and a date for the next review."),open?bulk+open:"")
+    +sec(L("Weicht vom Paket ab","Differs from the pack"),L("Compliance-Pakete werden mit Rosetta aktualisiert, zum Beispiel bei neuen Fristen. Deine Regeln ändert Rosetta nie von selbst.","Compliance packs are updated with Rosetta, for example when deadlines change. Rosetta never changes your rules on its own."),pack)+drafts;
+}
+function monitorClick(e){
+  const std=id=>(state.standards||[]).find(x=>x.id===id&&!x.team),today=iso(new Date());
+  const ok=e.target.closest("[data-mon-ok]");
+  if(ok){const s=std(ok.dataset.monOk);if(!s)return true;s.review=dayPlusMonths(today,REVIEW_MONTHS);s.updatedAt=Date.now();
+    audit("regel-geprueft",s.title,L(`Regeln durchgesehen und bestätigt, Version ${s.version||1}, nächste Prüfung ${dayText(s.review)}.`,`Rules reviewed and confirmed, version ${s.version||1}, next review ${dayText(s.review)}.`),{standard:s.id,regelstand:ruleStamp(s.rules),version:s.version||1});
+    commit();toast(L("Prüfung notiert. Nächste Prüfung in 12 Monaten.","Review noted. Next review in 12 months."));renderStandards();return true;}
+  if(e.target.closest("[data-mon-bulk]")){const name=($("#monOwner")&&$("#monOwner").value||"").trim();if(!name){toast(L("Bitte einen Namen eintragen.","Please enter a name."));return true;}
+    let n=0;ruleMonitor(state).open.forEach(o=>{if(o.tool){const t=toolById(o.tool);if(t&&!str(t.owner).trim()){t.owner=name.slice(0,120);n++;}return;}
+      const s=std(o.id);if(!s)return;if(!s.owner)s.owner=name.slice(0,120);if(!s.review)s.review=dayPlusMonths(today,REVIEW_MONTHS);if(!s.validFrom)s.validFrom=today;n++;});
+    if(n)audit("standard-geaendert",L("Regel-Monitor","Rule monitor"),L(`Verantwortliche Person und Prüfdatum bei ${n} Standards eingetragen.`,`Responsible person and review date entered for ${n} standards.`),{anzahl:n});
+    commit();toast(L(`Bei ${n} eingetragen.`,`Entered for ${n}.`));renderStandards();return true;}
+  const pk=e.target.closest("[data-mon-pack]"),kp=e.target.closest("[data-mon-keep]");
+  if(pk||kp){const s=std((pk||kp).dataset.monPack||(pk||kp).dataset.monKeep),p=s&&packStdNow(s.id);if(!p)return true;
+    const now=ruleStamp(p.now.rules);
+    if(kp){s.packStamp=now;commit();toast(L("Deine Fassung bleibt.","Your version stays."));renderStandards();return true;}
+    const before=ruleStamp(s.rules);s.rules=p.now.rules;s.packStamp=now;s.version=(s.version||1)+1;s.validFrom=today;s.updatedAt=Date.now();if(!s.review||s.review<=today)s.review=dayPlusMonths(today,REVIEW_MONTHS);
+    audit("standard-geaendert",s.title,L("Paket-Fassung übernommen. ","Pack version taken. ")+rulesAuditText(s.rules)+stdProfileAuditText(s),{standard:s.id,regelstand:now,vorher:before,version:s.version,paket:p.pack.id});
+    commit();toast(L("Paket-Fassung übernommen.","Pack version taken."));renderStandards();return true;}
+  return false;
 }
 
 /* ===== Inventar und Landkarte: Ansicht (Daten und Regeln stehen in ablauf-kern.js) =====

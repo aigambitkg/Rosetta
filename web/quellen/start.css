@@ -102,3 +102,26 @@ body.simple #newTplTop,body.simple #newTplBtn,body.simple .fcard-acts .icon-mini
 .probe-proof dl div{display:grid;grid-template-columns:90px 1fr;gap:10px}
 .probe-proof dt{color:var(--muted);font-weight:650}
 .probe-proof dd{margin:0}
+
+/* ---------- Lebende Regeln: Frische-Siegel, Ampel, Kenntnisnahme, Regel-Monitor ---------- */
+.fresh-line{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--muted);font-size:.85rem}
+.fresh-dot{width:9px;height:9px;background:var(--ok,#2e8b57);flex:none}
+.team-card.fresh-gelb{border-left-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
+.team-card.fresh-gruen{border-left-color:var(--ok,#2e8b57)}
+.team-card.ack-card{border-left-color:var(--alert,#c0392b)}
+.live-box{display:grid;gap:8px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.live-box .seal-days{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.live-box .seal-days select{width:auto}
+.live-box .hint{margin:0}
+.seal-stop{display:grid;gap:8px;margin:10px 0;padding:12px 14px;border:1px solid var(--alert,#c0392b);border-left-width:4px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--alert,#c0392b) 7%,var(--panel))}
+.seal-stop small{color:var(--muted)}.seal-stop .btn{justify-self:start}
+.std-profile-line{margin:2px 0 6px;color:var(--muted);font-size:.82rem}
+.std-state{display:inline-block;margin-right:8px;padding:1px 6px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--text)}
+.std-state.faellig,.std-state.ausgelaufen{border-color:var(--alert,#c0392b);color:var(--alert,#c0392b)}
+.std-state.entwurf{border-color:var(--gold);color:var(--gold)}
+.std-chips .mon-open.due .cnt{margin-left:4px;padding:0 5px;background:var(--gold);color:#111;font-size:.72rem}
+.mon-bulk{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}.mon-bulk .field{flex:1;min-width:200px}
+.ack-open{margin:8px 0}.ack-open summary{cursor:pointer;color:var(--muted);font-size:.85rem}
+/* a label around a checkbox (team box) is a row of text, not the square of the checkbox itself */
+label.check{appearance:auto;width:auto;height:auto;border:0;background:none;display:flex;align-items:flex-start;gap:8px;place-items:initial;cursor:pointer}
+label.check:hover{border:0}
+label.check input{flex:none;margin-top:3px}

@@ -53,6 +53,9 @@ const AUDIT_ART={
   "standard-geaendert":["Standard geändert","Standard changed"],
   "standard-geloescht":["Standard gelöscht","Standard deleted"],
   "regeln-geaendert":["Tool-Regeln geändert","Tool rules changed"],
+  "regel-geprueft":["Regeln durchgesehen","Rules reviewed"],
+  "kenntnisnahme":["Gelesen und verstanden","Read and understood"],
+  "notfall-weiter":["Notfall-Weiter trotz abgelaufenem Team-Standard","Emergency continue despite expired team standard"],
   "steckbrief-geaendert":["Tool-Steckbrief geändert","Tool profile changed"],
   "register-uebernommen":["KI-Register-Eintrag in Steckbrief übernommen","AI register entry taken over into a profile"],
   "update":["Rosetta aktualisiert","Rosetta updated"]
@@ -632,6 +635,11 @@ function mgmtData(days){
   runs.forEach(e=>{const k=D(e).ablauf||e.objekt;const x=byFlow.get(k)||{title:e.objekt,runs:0,complete:0,last:""};x.runs++;if(D(e).schritte!=null&&D(e).erledigt>=D(e).schritte)x.complete++;if(e.zeit>x.last)x.last=e.zeit;x.title=e.objekt;byFlow.set(k,x);});
   (state.flows||[]).filter(f=>f.status!=="entwurf").forEach(f=>{const x=byFlow.get(f.id)||{title:f.title,runs:0,complete:0,last:""};x.cloud=!!f.cloudOk;x.pseudoOff=!!f.cloudOk&&f.pseudo===false;x.known=true;byFlow.set(f.id,x);});
   const flows=[...byFlow.values()].sort((a,b)=>b.runs-a.runs||a.title.localeCompare(b.title));
+  /* Kenntnisnahme: share of people who confirmed the last essential change (all time, not only the period).
+     The designing person wrote the change and counts as informed. */
+  const ess=t.role==="gestalten"&&typeof normEssential==="function"?normEssential(t.essential):null,me=auditMe();
+  const ack=ess&&teamSrc?(()=>{const open=chains.filter(c=>c.person!==me&&!c.entries.some(e=>e.art==="kenntnisnahme"&&Number(D(e).version)>=ess.version)).map(c=>c.person);
+    return {version:ess.version,text:ess.text,total:chains.length,done:chains.length-open.length,open};})():null;
   const cloudGrants=ev.filter(e=>e.art==="cloud-erlaubt"||e.art==="cloud-entzogen"||e.art==="pseudonym-aus");
   const hints=[];
   chains.filter(c=>!c.ok).forEach(c=>hints.push(L(`Protokoll ${teamSrc?"von "+c.person+" ":""}auffällig: ${c.why}`,`Log ${teamSrc?"of "+c.person+" ":""}shows a problem: ${c.why}`)));
@@ -641,8 +649,10 @@ function mgmtData(days){
   flows.filter(f=>f.pseudoOff).forEach(f=>hints.push(L(`„${f.title}“ darf an Anthropic senden, ohne zu pseudonymisieren.`,`“${f.title}” may send to Anthropic without pseudonymizing.`)));
   const old=people.filter(p=>current&&p.version&&p.version<current);if(old.length)hints.push(L(`${old.length} ${old.length===1?"Person nutzt":"Personen nutzen"} eine ältere Version des Team-Standards.`,`${old.length} ${old.length===1?"person uses":"people use"} an older version of the team standard.`));
   const unused=flows.filter(f=>f.known&&!f.runs);if(unused.length&&flows.length)hints.push(L(`${unused.length} freigegebene ${unused.length===1?"Ablauf wurde":"Abläufe wurden"} im Zeitraum nicht genutzt.`,`${unused.length} approved ${unused.length===1?"workflow was":"workflows were"} not used in the period.`));
+  if(ack&&ack.open.length)hints.push(L(`Wesentliche Änderung (Version ${ack.version}): ${ack.done} von ${ack.total} haben „gelesen und verstanden“ bestätigt.`,`Essential change (version ${ack.version}): ${ack.done} of ${ack.total} have confirmed “read and understood”.`));
+  if(ess&&!teamSrc)hints.push(L("Wer die wesentliche Änderung bestätigt hat, zeigt die Übersicht erst, wenn die Protokolle des Teams gesammelt werden.","Who confirmed the essential change is only shown once the team logs are collected."));
   if(t.role==="gestalten"&&!state.prefs.teamCollect)hints.push(L("Die Protokolle des Teams werden nicht gesammelt. Diese Übersicht zeigt nur dein eigenes Protokoll. Einschalten im Freigabe-Protokoll.","Team logs are not collected. This overview shows only your own log. Switch it on in the approval log."));
-  return {teamSrc,chains,okChains,runs:runs.length,complete,rules,rulesAuto,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
+  return {ack,teamSrc,chains,okChains,runs:runs.length,complete,rules,rulesAuto,cloud:cloud.length,pseudo,chatOk,chatNo,current,people,flows,cloudGrants,hints,changes:ev.filter(e=>/^ablauf-(freigegeben|geaendert|geloescht)$/.test(e.art)).length};
 }
 const pct=(a,b)=>b?Math.round(a*100/b)+" %":"–";
 function renderMgmt(){
@@ -658,7 +668,9 @@ function renderMgmt(){
       ${tile(`${d.chatOk} / ${d.chatNo}`,L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),"")}
       ${tile(d.changes,L("Abläufe freigegeben oder geändert","Workflows approved or changed"),"")}
       ${tile(`${d.okChains} / ${d.chains.length}`,L("Protokolle unverändert","Logs unchanged"),"",d.okChains<d.chains.length)}
+      ${d.ack?tile(L(`${d.ack.done} von ${d.ack.total}`,`${d.ack.done} of ${d.ack.total}`),L("Kenntnisnahme bestätigt","Acknowledgement confirmed"),L(`wesentliche Änderung, Version ${d.ack.version}`,`essential change, version ${d.ack.version}`),d.ack.done<d.ack.total):""}
     </div>
+    ${d.ack&&d.ack.open.length?`<details class="ack-open"><summary>${esc(L("Wer ist noch offen? Nur zum Nachfassen.","Who is still open? For follow-up only."))}</summary><p class="hint" style="margin:6px 0">${esc(L("Diese Liste sieht nur, wer den Team-Standard gestaltet. Sie steht nicht im PDF für die Leitung. Gibt es einen Betriebsrat, stimmt die Nutzung vorher mit ihm ab.","Only the person who designs the team standard sees this list. It is not part of the PDF for management. If there is a works council, agree on its use beforehand."))}</p><ul class="mgmt-hints" data-no-i18n>${d.ack.open.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></details>`:""}
     <h3 class="mgmt-h">${esc(L("Handlungsbedarf","Action needed"))}</h3>
     ${d.hints.length?`<ul class="mgmt-hints">${d.hints.map(h=>`<li>${esc(h)}</li>`).join("")}</ul>`:`<p class="audit-state ok" style="margin:0">${esc(L("Alles in Ordnung. Nichts zu tun.","All good. Nothing to do."))}</p>`}
     <h3 class="mgmt-h">${esc(L("Abläufe","Workflows"))}</h3>
@@ -678,6 +690,7 @@ function mgmtPdf(){
   line(`${L("Zeitraum","Period")}: ${L(`letzte ${mgmtDays} Tage`,`last ${mgmtDays} days`)} · ${L("Stand","As of")} ${fmtDate.format(new Date())} ${fmtTime.format(new Date())} · Rosetta ${COCKPIT_VERSION}`,"F1",9,12);
   line(L("Kennzahlen","Key figures"),"F2",11,2);
   [[L("Abläufe durchgeführt","Workflows run"),d.runs?`${d.runs} (${pct(d.complete,d.runs)} ${L("vollständig","complete")})`:"0"],[L("Pflicht-Regeln bestätigt","Mandatory rules confirmed"),d.rulesAuto?`${d.rules} (${L(`dazu ${d.rulesAuto} von Rosetta geprüft`,`plus ${d.rulesAuto} checked by Rosetta`)})`:d.rules],[L("Sendungen an Anthropic","Transfers to Anthropic"),d.cloud?`${d.cloud} (${pct(d.pseudo,d.cloud)} ${L("pseudonymisiert","pseudonymized")})`:"0"],[L("Chat-Aktionen erlaubt / abgelehnt","Chat actions allowed / declined"),`${d.chatOk} / ${d.chatNo}`],[L("Abläufe freigegeben oder geändert","Workflows approved or changed"),d.changes],[L("Protokolle unverändert","Logs unchanged"),`${d.okChains} / ${d.chains.length}`]]
+    .concat(d.ack?[[L("Kenntnisnahme bestätigt","Acknowledgement confirmed"),L(`${d.ack.done} von ${d.ack.total} (wesentliche Änderung, Version ${d.ack.version})`,`${d.ack.done} of ${d.ack.total} (essential change, version ${d.ack.version})`)]]:[])
     .forEach(([k,v])=>line(`${k}: ${v}`,"F1",10));
   y+=8;line(L("Handlungsbedarf","Action needed"),"F2",11,2);
   (d.hints.length?d.hints:[L("Alles in Ordnung.","All good.")]).forEach(h=>line("• "+h,"F1",10));
