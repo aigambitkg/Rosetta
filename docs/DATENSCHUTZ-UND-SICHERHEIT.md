@@ -95,6 +95,19 @@ Rosetta-Chat: Mit „Anthropic“ geht der ganze Gesprächsverlauf an Anthropic,
 (Seitentext, Feldinhalte außer Passwörtern). Für Kundendaten das lokale Modell wählen. Die Freigabe „Chat darf an
 Anthropic senden“ steht in `einstellungen/ki-modelle.json` und gilt nur für den Chat. Der Chat selbst wird nicht gespeichert.
 
+Tab-Schutz im Rosetta-Chat (ab der nächsten Version nach 2026.12.06.1): Die KI bedient ein Tool im Tab nur, wenn die
+Person das für dieses Tool eingeschaltet hat (ab Werk aus; persönliche Einstellung in `einstellungen/ki-modelle.json`,
+nicht in der Tool-Datei, daher weder über den Team-Standard noch über KI-Vorschläge setzbar). Adressen, die zu keinem
+Tool gehören, und ein zweites Tool im selben Gespräch brauchen eine Freigabe mit angezeigter Adresse. Das begrenzt den
+Abfluss über Adressen, falls ein Modell einer fremden Anweisung auf einer Website folgt. Frei sind nur Lesen, Scrollen
+und Links im selben Tool; jeder andere Klick und jede Eingabe wartet auf die Freigabe der Person. Je Tab-Aktion steht
+eine Zeile im Freigabe-Protokoll (`tab-aktion`: Tool oder Seite, Art der Aktion, Art des Elements, Modell, freigegeben
+oder nicht), ohne Seitentexte, Beschriftungen, Eingaben oder vollständige Adressen. Der bediente Tab zeigt einen Rahmen
+mit Stopp-Knopf. Restrisiken: Die Prüfung läuft in Rosettas Oberfläche, nicht im Betriebssystem. Eine Website kann
+den Rahmen überdecken oder entfernen; maßgeblich bleiben Freigabe und „Anhalten“ im Chat. Je Tool lässt sich festlegen,
+dass die KI es nur mit dem lokalen Modell bedient; sonst gilt: Was die KI in einem erlaubten Tool liest, geht mit dem
+Gespräch an das gewählte Modell.
+
 Pseudonymisierung (ab 2026-12-01.3, Standard an): Vor jedem Versand an Anthropic (Chat, KI-Schritt, MCP-Server)
 ersetzt Rosetta lokal Begriffe der Schutzliste (`ki-modelle.json`, `schutzliste`), „Meine Angaben“, E-Mail-Adressen,
 IBANs, Telefonnummern und Namen nach einer Anrede durch Platzhalter. Ab 2026-12-01.4 legt die Person je Kategorie

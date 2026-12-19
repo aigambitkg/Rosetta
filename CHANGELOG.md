@@ -8,6 +8,43 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### KI im Tab abgesichert: Schalter je Tool, Freigaben, Protokoll, Rahmen und Stopp (19.12.2026, Risiko mittel)
+- **Anlass:** Der Rosetta-Chat konnte seit 2026-12-01.2 jede https-Adresse ohne Rückfrage öffnen und in jedem offenen
+  Tab handeln; Freigaben hingen an einer Wortliste, einzelne Tab-Aktionen standen nicht im Protokoll.
+- **Schalter je Tool, ab Werk aus:** Im Tool-Fenster gibt es „KI im Tab“ mit „KI darf dieses Tool im Tab bedienen“.
+  Ohne den Schalter öffnet, liest und klickt die KI dort nicht; die Tab-Liste zeigt ihr weder Titel noch Adresse.
+  Der Schalter ist eine persönliche Einstellung (`einstellungen/ki-modelle.json`, Abschnitt `tabs`) und steht nicht
+  in der Tool-Datei: Team-Standard und KI-Vorschläge können ihn nicht setzen. **Nach dem Update ist die Bedienung für
+  alle Tools aus**, bis du sie einschaltest.
+- **Fremde Adressen nur nach Freigabe:** Adressen, die zu keinem Tool gehören, zeigt Rosetta vollständig an, bevor sie
+  geöffnet werden, auch bei Links aus einem Tool heraus. Ein zweites Tool im selben Gespräch braucht einmal die Freigabe.
+  Die Adresse eines Tabs kommt dabei von der App, nicht von der Seite im Tab.
+- **Freigabe für jede Aktion mit Wirkung:** Frei sind nur Lesen, Scrollen und Links im selben Tool. Jeder andere Klick
+  (auch Knöpfe ohne Text) und jede Eingabe oder Auswahl wartet auf *Erlauben*. Je Tool einstellbar: „Eingaben in
+  Felder ohne einzelne Freigabe“ und „Nur mit dem lokalen Modell“. Die KI schreibt weiter nie in Passwortfelder, neu
+  auch nicht in Felder für Einmal-Codes und Kartendaten.
+- **Protokoll je Aktion ohne Inhalte:** neue Einträge `tab-aktion` (Tool oder Seite, Art der Aktion, Art des
+  Elements, Modell, freigegeben oder nicht), `ki-tab-erlaubt`, `ki-tab-entzogen`. Die Einträge zu Freigaben im Tab
+  enthalten keine Beschriftungen und keine eingegebenen Texte mehr.
+- **Rahmen und Stopp im Tab:** Der bediente Tab zeigt einen Rahmen und oben eine Leiste mit *Stopp*. Stopp hält das
+  Gespräch vor der nächsten Aktion an; am Ende des Laufs verschwindet der Rahmen.
+- **Nicht enthalten:** Tab-Schritt in Abläufen (Variante B), Tab-Werkzeuge über MCP und weitere Anbieter (Variante C).
+  Die drei Apps (Mac, Windows, Linux) sind unverändert; der Schutz sitzt in der gemeinsamen Oberfläche.
+- **PACE:** P = PR und nächstes Release. A = Schalter je Tool aus lassen (Standard) bzw. Funktion „chat“ abschalten.
+  C = Vorversion; die neue Angabe `tabs` in `ki-modelle.json` ist ein Zusatz, ältere Versionen ignorieren sie.
+  E = Release zurückziehen, Kev informieren.
+- Tests: 12 neue Browser-Prüfungen (`tests/tabschutz.test.js`, Deutsch und Englisch, mit echten Seiten als Tabs und
+  strenger Content-Security-Policy), neuer Abgleich der drei Apps (`tests/tab_host_test.py`). Das Tab-Skript lief
+  zusätzlich in der echten Linux-Webansicht (WebKitGTK). Auf Mac und Windows noch nicht von Hand geprüft.
+- Unterlagen: `docs/KI-ANBINDUNG.md`, `docs/DATENSCHUTZ-UND-SICHERHEIT.md`, `docs/HANDBUCH.md`. Info für
+  Datenschutzbeauftragte (Fassung 4): geprüft, keine Aussage wird falsch; ein Satz zum Tab-Schutz ist für Fassung 5
+  vorgemerkt.
+- *EN: AI in tabs secured. A switch per tool (“AI may operate this tool in the tab”, off by default, a personal
+  setting that neither a team standard nor an AI suggestion can set). Outside addresses and a second tool in the same
+  conversation need approval with the address shown. Only reading, scrolling and links inside the same tool are free;
+  every other click and every input needs approval. One log line per tab action without content. The operated tab
+  shows a frame with a Stop button. After the update, operation is off for all tools until switched on.*
+
 ### Textfelder wachsen mit dem Inhalt (19.12.2026, Risiko klein)
 - **Mehrzeilige Textfelder passen ihre Höhe an den Text an** (Kevs Wunsch nach dem Test vom 18.12.2026): Ein Feld
   startet klein wie bisher. Sobald man hineinklickt oder schreibt, wird es so hoch wie sein Inhalt, sodass der ganze

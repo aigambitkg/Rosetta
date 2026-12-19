@@ -368,6 +368,14 @@
         <label class="f" id="oAiRiskF">KI-Risikoklasse <small>Für das KI-Register. Bei Zweifel „Unklar“ wählen und eine Fachperson fragen.</small><select class="field" id="oAiRisk"></select></label>
         </div>
       </details>
+      <fieldset class="std-box" id="oAiTabBox" hidden>
+        <legend>KI im Tab</legend>
+        <label class="ai-check"><input type="checkbox" id="oAiTab"> KI darf dieses Tool im Tab bedienen <small>Ab Werk aus. Gilt nur für dich und nur im Rosetta-Chat. Die KI liest dann die Seiten dieses Tools; Klicks und Eingaben mit Wirkung gibst du einzeln frei.</small></label>
+        <div id="oAiTabMore" style="display:grid;gap:8px" hidden>
+          <label class="ai-check"><input type="checkbox" id="oAiTabFree"> Eingaben in Felder ohne einzelne Freigabe <small>Nur ankreuzen, wenn dieses Tool Eingaben erst nach einem Klick auf „Speichern“ oder „Senden“ übernimmt. Dieser Klick braucht weiter deine Freigabe.</small></label>
+          <label class="ai-check"><input type="checkbox" id="oAiTabLocal"> Nur mit dem lokalen Modell <small>Dann liest und bedient die KI dieses Tool nicht, solange der Chat an Anthropic sendet.</small></label>
+        </div>
+      </fieldset>
       <div class="att-box" id="oAtt"></div>
       <div class="f" style="display:grid;gap:6px">
         <span>Unterseiten <small>Direkte Seiten im Tool, z. B. Kontakte oder Deals. Vorlagen können darauf verweisen.</small></span>

@@ -481,7 +481,7 @@ function filesToState(files){
   {const k=json("einstellungen/ki-zugriff.json");if(k){st.prefs.kiTasks=k.aufgaben===true;st.prefs.kiNotes=k.protokolle===true;}else dirty=true;}
   /* Rosetta: einstellungen/anhaenge.json lists which file in anhaenge/ belongs to which tool, flow, template or prompt */
   {const a=json("einstellungen/anhaenge.json");st.attachments=a?normAttachments(a.anhaenge||a):[];}
-  {const k=json("einstellungen/ki-modelle.json");if(k)st.prefs.ai=normAi({on:k.an===true,anthropicModel:(k.anthropic||{}).modell,localUrl:(k.lokal||{}).adresse,localModel:(k.lokal||{}).modell,chatCloud:(k.chat||{}).anthropic===true,protect:k.schutzliste,cats:(k.schutz||{}).kategorien,vars:(k.schutz||{}).variablen,sensitive:(k.schutz||{}).stichworte,mcp:(k.schutz||{}).mcp!==false&&k.mcp_pseudonym!==false});else dirty=true;}
+  {const k=json("einstellungen/ki-modelle.json");if(k)st.prefs.ai=normAi({on:k.an===true,anthropicModel:(k.anthropic||{}).modell,localUrl:(k.lokal||{}).adresse,localModel:(k.lokal||{}).modell,chatCloud:(k.chat||{}).anthropic===true,protect:k.schutzliste,cats:(k.schutz||{}).kategorien,vars:(k.schutz||{}).variablen,sensitive:(k.schutz||{}).stichworte,mcp:(k.schutz||{}).mcp!==false&&k.mcp_pseudonym!==false,tabs:k.tabs});else dirty=true;}
   {const r=json("einstellungen/laeufe.json");st.runs=r?normRuns(r.laeufe||r):[];}
   {const r=json("einstellungen/standards.json");st.standards=r?normStandards(r.standards||r):[];}
   {const r=onbFromJson(json("einstellungen/start.json"));st.prefs.onb=r||normOnb(null);if(!r)dirty=true;}
@@ -4033,7 +4033,7 @@ function openToolDlg(id){
   toolColor=t?t.color:PALETTE[state.tools.length%PALETTE.length];
   $("#toolDlgH").textContent=t?`${t.name} bearbeiten`:"Tool hinzufügen";
   $("#oName").value=t?t.name:"";$("#oWeb").value=t?t.web:"";$("#oApp").value=t?t.app:"";$("#oNote").value=t?t.note:"";
-  $("#oPages").innerHTML=(t?t.pages||[]:[]).map(pageRow).join("");fillToolStd(t);
+  $("#oPages").innerHTML=(t?t.pages||[]:[]).map(pageRow).join("");fillToolStd(t);fillToolAiTab(t);
   const n=state.tools.length+(t?0:1),cur=t?state.tools.indexOf(t):n-1;
   $("#oPos").innerHTML=Array.from({length:n},(_,i)=>`<option value="${i}"${i===cur?" selected":""}>${i+1}</option>`).join("");
   $("#oDelete").hidden=!t;renderSwatches();renderAttBox("#oAtt",t?"tool:"+t.id:"");$("#toolDlg").showModal();(t&&!t.web?$("#oWeb"):$("#oName")).focus();
@@ -4064,6 +4064,7 @@ $("#oSave").addEventListener("click",()=>{
   if(editingTool){t=toolById(editingTool);Object.assign(t,data);state.tools.splice(state.tools.indexOf(t),1);}
   else{const base=normKey(name)||"tool";let id=base,k=2;while(toolById(id))id=base+"-"+k++;t=Object.assign({id},data);}
   state.tools.splice(Math.min(Number($("#oPos").value),state.tools.length),0,t);
+  saveToolAiTab(t);
   /* templates that pointed to a removed sub page open the start page again */
   state.templates.forEach(p=>{if(p.toolId===t.id&&p.pageId&&!t.pages.some(pg=>pg.id===p.pageId))p.pageId="";});
   $("#toolDlg").close();commit();toast(editingTool?"Tool gespeichert":"Tool hinzugefügt");
@@ -4072,7 +4073,7 @@ $("#oDelete").addEventListener("click",async()=>{
   const t=toolById(editingTool);if(!t)return;
   const n=tplsOf(t.id).length;
   if(!(await askConfirm(`${t.name} entfernen?`,n?`${n} Vorlage${n===1?"":"n"} und die Schnellzugriffe bleiben erhalten und stehen danach unter „Allgemein“.`:"","Entfernen")))return;
-  state.tools=state.tools.filter(x=>x.id!==t.id);
+  state.tools=state.tools.filter(x=>x.id!==t.id);dropToolAiTab(t.id,t.name);
   [state.quick,state.templates].forEach(arr=>arr.forEach(x=>{if(x.toolId===t.id){x.toolId="";if("pageId" in x)x.pageId="";}}));
   if(toolFilter===t.id)toolFilter="";$("#toolDlg").close();commit();toast("Tool entfernt");
 });
