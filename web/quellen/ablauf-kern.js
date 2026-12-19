@@ -22,10 +22,13 @@ const localAiUrl=u=>/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?\/?$
 function normAi(a){a=a&&typeof a==="object"?a:{};return {on:a.on===true,anthropicModel:AI_MODELS.includes(str(a.anthropicModel))?str(a.anthropicModel):AI_MODELS[0],
   localUrl:localAiUrl(a.localUrl)?str(a.localUrl).trim().replace(/\/$/,""):AI_LOCAL_URL,localModel:str(a.localModel).trim().slice(0,80),chatCloud:a.chatCloud===true,protect:(Array.isArray(a.protect)?a.protect:[]).map(x=>str(x).trim()).filter(Boolean).slice(0,500),
   cats:Object.fromEntries(Object.entries(a.cats&&typeof a.cats==="object"?a.cats:{}).filter(([k,v])=>PSEUDO_CATS_KEYS.includes(k)&&typeof v==="boolean")),
-  vars:Array.isArray(a.vars)?a.vars.map(x=>normKey(x)).filter(Boolean).slice(0,300):null,sensitive:(Array.isArray(a.sensitive)?a.sensitive:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,200),mcp:a.mcp!==false};}
+  vars:Array.isArray(a.vars)?a.vars.map(x=>normKey(x)).filter(Boolean).slice(0,300):null,sensitive:(Array.isArray(a.sensitive)?a.sensitive:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,200),mcp:a.mcp!==false,tabs:normAiTabs(a.tabs)};}
+/* per tool: may the AI in the chat operate this tool in a tab? Kept with the person's own AI settings (never in the tool file,
+   so neither a team standard nor an AI suggestion can switch it on). Only tools that are switched on are listed. */
+function normAiTabs(t){const o={};if(t&&typeof t==="object"&&!Array.isArray(t))Object.keys(t).slice(0,500).forEach(id=>{const c=t[id];if(c&&typeof c==="object"&&(c.on===true||c.an===true))o[str(id)]={on:true,free:c.free===true||c.eingabe_frei===true,local:c.local===true||c.nur_lokal===true};});return o;}
 const PSEUDO_CATS_KEYS=["meine","namen","anrede","email","tel","iban","adresse","datum","betrag","nummer","sensibel"];
 const aiToJson=a=>JSON.stringify({an:!!a.on,anthropic:{modell:a.anthropicModel},lokal:{adresse:a.localUrl,modell:a.localModel},chat:{anthropic:!!a.chatCloud},schutzliste:a.protect||[],
-  schutz:Object.assign({kategorien:pseudoCats(a)},Array.isArray(a.vars)?{variablen:a.vars}:{},a.sensitive&&a.sensitive.length?{stichworte:a.sensitive}:{},{mcp:a.mcp!==false}),
+  schutz:Object.assign({kategorien:pseudoCats(a)},Array.isArray(a.vars)?{variablen:a.vars}:{},a.sensitive&&a.sensitive.length?{stichworte:a.sensitive}:{},{mcp:a.mcp!==false}),tabs:Object.fromEntries(Object.entries(a.tabs||{}).map(([id,c])=>[id,{an:true,eingabe_frei:!!c.free,nur_lokal:!!c.local}])),
   hinweis:"Wird in Rosetta unter Speichern und Einstellungen > KI-Modelle festgelegt. Schlüssel liegen im Schlüsselbund des Systems, nie hier."},null,2)+"\n";
 /* Stufe C: fill the start form from a photo or PDF. The model only proposes values; the person checks them and starts. */
 function formFillPrompt(fields){
