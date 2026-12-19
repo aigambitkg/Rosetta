@@ -10,6 +10,7 @@
 - `ablauf-ui.js`: Ablauf-Tab, Start-Dialog, Editor, Tool-Standards (eingesetzt an `/*@@ABLAUF_UI@@*/`)
 - `standards.js`, `inventar.js`: Standards mit Abdeckung und KI-Register; Inventar mit Steckbrief und Landkarte (eingesetzt an `/*@@STANDARDS@@*/`)
 - `ablauf.css`: Gestaltung der Ablauf-Teile
+- `textfeld.js`: mehrzeilige Textfelder wachsen beim Schreiben mit dem Inhalt (höchstens 60 % der Fensterhöhe)
 - `csp.txt`: Sicherheitsregel, die jeden Netzwerkzugriff verbietet (nur für die lokale Variante)
 
 Bauen: `python3 build.py` erzeugt `rosetta.html` (Online-Variante) und `rosetta-offline.html`
