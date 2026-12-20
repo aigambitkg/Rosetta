@@ -67,7 +67,7 @@ keine Abnahme durch den Datenschutzbeauftragten oder einen externen Sicherheitst
 | Daten | Personenbezug | Ort (lokale Varianten) |
 |---|---|---|
 | Tools, Schnellzugriffe, Vorlagen, Prompts, Ausgabeformate | in der Regel keiner | `daten/…` als .json/.md |
-| Tool-Steckbriefe für das Inventar (Anbieter, Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung, KI-Risikoklasse, Status, nächste Prüfung; noch nicht veröffentlicht) | gering (die verantwortliche Person oder Stelle je Tool) | `daten/tools/<id>.json`, Feld `steckbrief`; im Team über den Team-Standard |
+| Tool-Steckbriefe für das Inventar (Anbieter, Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung, KI-Risikoklasse, Status, nächste Prüfung; ab Version 2026.12.20.1) | gering (die verantwortliche Person oder Stelle je Tool) | `daten/tools/<id>.json`, Feld `steckbrief`; im Team über den Team-Standard |
 | Nutzungszahlen im Inventar (Läufe je Tool, 90 Tage) | keiner in der Anzeige: wird bei jedem Öffnen aus dem Freigabe-Protokoll gezählt und nicht gespeichert; im Team nur als Summe und erst ab 5 beitragenden Personen, nie je Person | keine eigene Datei |
 | Tabellen je Vorlage | **häufig** (z. B. Namen, Termine, Inhalte von 1:1-Gesprächen) | `daten/tabellen/` |
 | Meine Angaben (eigener Name, Telefon, E-Mail) | ja, eigene Daten | `daten/einstellungen/meine-angaben.json` |
@@ -95,7 +95,7 @@ Rosetta-Chat: Mit „Anthropic“ geht der ganze Gesprächsverlauf an Anthropic,
 (Seitentext, Feldinhalte außer Passwörtern). Für Kundendaten das lokale Modell wählen. Die Freigabe „Chat darf an
 Anthropic senden“ steht in `einstellungen/ki-modelle.json` und gilt nur für den Chat. Der Chat selbst wird nicht gespeichert.
 
-Tab-Schutz im Rosetta-Chat (ab der nächsten Version nach 2026.12.06.1): Die KI bedient ein Tool im Tab nur, wenn die
+Tab-Schutz im Rosetta-Chat (ab Version 2026.12.20.1): Die KI bedient ein Tool im Tab nur, wenn die
 Person das für dieses Tool eingeschaltet hat (ab Werk aus; persönliche Einstellung in `einstellungen/ki-modelle.json`,
 nicht in der Tool-Datei, daher weder über den Team-Standard noch über KI-Vorschläge setzbar). Adressen, die zu keinem
 Tool gehören, und ein zweites Tool im selben Gespräch brauchen eine Freigabe mit angezeigter Adresse. Das begrenzt den

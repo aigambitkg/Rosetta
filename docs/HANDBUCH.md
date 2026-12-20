@@ -39,17 +39,17 @@ python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 ## Was ist neu?
 
 Alle Änderungen je Version stehen im [Changelog](../CHANGELOG.md), die Hinweise zum aktuellen Release in
-[`docs/releases/`](releases/). Aktuell: **2026.12.06.1** (06.12.2026, Vorversion 2026.12.05.1). Ab dieser Version kann Rosetta neue Versionen
+[`docs/releases/`](releases/). Aktuell: **2026.12.20.1** (20.12.2026, Vorversion 2026.12.06.1). Seit 2026.12.06.1 kann Rosetta neue Versionen
 selbst melden und per Klick installieren, wenn du das unter Einstellungen > Updates einschaltest.
 
 Wichtig im Überblick:
 
-- **Lebende Regeln (nach 2026.12.06.1, noch nicht veröffentlicht):** Jeder Standard hat einen Steckbrief
+- **Lebende Regeln (ab 2026.12.20.1):** Jeder Standard hat einen Steckbrief
   (verantwortliche Person, Version, gültig ab, nächste Prüfung, Status). Unter Standards > „Regel-Monitor“ steht, was
   fällig ist. Im Team trägt der Standard ein Frische-Siegel: Bleibt eure Kopie stehen, zeigt Rosetta Gelb, und Abläufe
   mit Pflicht-Regeln aus dem Team starten nur per Notfall-Weiter mit Grund. Wesentliche Änderungen bestätigt jede
   Person einmal mit „Gelesen und verstanden“. Mehr im Abschnitt „Lebende Regeln“.
-- **Noch nicht veröffentlicht: Inventar und Landkarte.** Jedes Tool bekommt im Tool-Fenster einen freiwilligen
+- **Inventar und Landkarte (ab 2026.12.20.1).** Jedes Tool bekommt im Tool-Fenster einen freiwilligen
   **Steckbrief** (Art, Anbieter, Speicherort, Bereiche, Datenarten, Schutzbedarf, Auftragsverarbeitung, KI-Risikoklasse,
   Status, nächste Prüfung). Unter Mehr > **Inventar** zeigt die **Landkarte** das Team, seine Bereiche und Tools in vier
   Ansichten (Nutzung, Regeln, Risiko, Lücken); dazu gibt es eine Liste und den Export als Tabelle. Das **KI-Register**

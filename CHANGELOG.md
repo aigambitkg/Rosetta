@@ -8,6 +8,30 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+Noch nichts. / *Nothing yet.*
+
+## [2026.12.20.1] – 20.12.2026
+
+Enthält die Pull Requests #21 bis #28 (Abschnitte unten): lebende Regeln (Teil 1), KI- und Tool-Inventar mit
+Landkarte, Tab-Schutz für die KI, mitwachsende Textfelder sowie README, Landingpage und Info für
+Datenschutzbeauftragte. Wer 2026.12.06.1 nutzt und Updates eingeschaltet hat, bekommt diese Version per Klick.
+Installer weiter unsigniert (bewusst zurückgestellt).
+
+### Release vorbereitet (20.12.2026, Risiko klein)
+- Version 2026.12.20.1 in App und MCP-Server; Release-Notizen `docs/releases/2026.12.20.1.md` (daraus entstehen auch
+  die Notizen in der signierten `rosetta-update.json`).
+- Landingpage: Roadmap „Schon da“ um lebende Regeln, Inventar und Tab-Schutz ergänzt, „Als Nächstes“ nennt Teil 2 der
+  lebenden Regeln; Feature-Liste (strukturierte Daten) und `llms.txt` ergänzt.
+- README: Version, Funktionen (lebende Regeln, Inventar, KI im Tab), Roadmap. Handbuch, Konzept, KI-Anbindung und
+  Datenschutz-Dokument nennen 2026.12.20.1 statt „nächste Version“ oder „noch nicht veröffentlicht“.
+- Info für Datenschutzbeauftragte Fassung 5 (DE und EN): Version 2026.12.20.1, Steckbriefe für das Inventar,
+  Regel-Version und Kenntnisnahme im Protokoll; weiter zwei Seiten. Der Satz zum Tab-Schutz kommt erst, wenn die Apps
+  Tab-Aktionen selbst prüfen (Kevs Entscheidung vom 20.12.2026).
+
+*EN: Release 2026.12.20.1: version bump in app and MCP server, release notes (also used for the signed update file),
+landing page roadmap, structured data and llms.txt, README, documents name 2026.12.20.1, information sheet for data
+protection officers version 5 (inventory profiles, rule version and acknowledgement in the log).*
+
 ### KI im Tab abgesichert: Schalter je Tool, Freigaben, Protokoll, Rahmen und Stopp (19.12.2026, Risiko mittel)
 - **Anlass:** Der Rosetta-Chat konnte seit 2026-12-01.2 jede https-Adresse ohne Rückfrage öffnen und in jedem offenen
   Tab handeln; Freigaben hingen an einer Wortliste, einzelne Tab-Aktionen standen nicht im Protokoll.

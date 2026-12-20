@@ -56,7 +56,7 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
   Anthropic senden“ an ist (Standard aus). Lokal braucht ein Ollama-Modell mit Werkzeugen, z. B. `qwen3` oder `llama3.1`.
 - *Freigaben:* Aufgaben und Notizen legt die KI erst nach *Erlauben* an.
   Abläufe startet nie die KI: Sie öffnet das Ablauf-Fenster mit vorausgefüllten Feldern, du führst ihn aus.
-- *Tools im Tab bedienen (Tab-Schutz, ab der nächsten Version):*
+- *Tools im Tab bedienen (Tab-Schutz, ab Version 2026.12.20.1):*
   - **Schalter je Tool, ab Werk aus.** Im Tool-Fenster unter „KI im Tab“: „KI darf dieses Tool im Tab bedienen“. Ohne
     den Schalter öffnet, liest und klickt die KI in diesem Tool nicht, und in der Tab-Liste sieht sie weder Titel noch
     Adresse. Der Schalter gilt nur für dich (`einstellungen/ki-modelle.json`, Abschnitt `tabs`), steht nicht in der
