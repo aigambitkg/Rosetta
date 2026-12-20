@@ -1484,7 +1484,7 @@ return out({fehler:""unbekannt""});})";
             var name = TabClean(Json.Str(body, "name"), 80); if (name == "") name = tool;
             object rawHosts; body.TryGetValue("hosts", out rawHosts);
             var hosts = TabStrings(rawHosts).Take(20).Select(h => h.ToLowerInvariant()).Where(h => TabHostRe.IsMatch(h)).Distinct().OrderBy(h => h, StringComparer.Ordinal).ToList();
-            bool frei = Json.True(body, "frei"), lokal = Json.True(body, "lokal");
+            bool frei = false, lokal = Json.True(body, "lokal");
             if (hosts.Count == 0) { TabReply(rid, new Dictionary<string, object> { { "error", "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen." } }); return; }
             var have = Json.Sub(grants, tool);
             object haveHosts = null; if (have != null) have.TryGetValue("hosts", out haveHosts);
@@ -1536,7 +1536,7 @@ return out({fehler:""unbekannt""});})";
                     }
                     chatSites.Add(new KeyValuePair<string, string>(key, name));
                 }
-                return new TabGateResult { Tool = tool, Name = name, Host = site, Frei = Json.True(g, "frei") && Json.True(sw, "eingabe_frei"), Asked = asked };
+                return new TabGateResult { Tool = tool, Name = name, Host = site, Frei = false, Asked = asked };   // every input asks; an old "eingabe_frei" in the settings no longer counts
             }
             var off = TabToolOff(site);
             if (off != "") return new TabGateResult { No = "Für das Tool „" + off + "“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg." };

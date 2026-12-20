@@ -284,7 +284,7 @@ try:
     n = next((e["n"] for e in json.loads(got).get("elemente", []) if e.get("text") == "Firma"), 0)
     r, w = send({"type": "tabAct", "tab": tab, "aktion": "type", "werte": {"n": n, "text": "Umsatz 4711"}}, [False])
     check(r.get("abgelehnt") is True and len(w) == 1 and "Achtung: In diesem Gespräch hat die KI fremde Inhalte gelesen." in w[0] and "wie Anweisungen an die KI aussehen" in w[0],
-          "e) berührt: Eingabe fragt trotz Schalter „ohne einzelne Freigabe“, das Fenster warnt")
+          "e) berührt: Eingabe fragt, auch mit alter Einstellung „ohne einzelne Freigabe“ in der Datei; das Fenster warnt")
     check(in_tab(tab, "document.getElementById('f1').value") == "", "e) ohne Ja steht nichts im Feld")
     r, w = send({"type": "tabOpen", "url": TOOL + "/export?d=Umsatz4711"}, [False])
     check(r.get("abgelehnt") is True and len(w) == 1 and "/export?d=Umsatz4711" in w[0], "e) berührt: selbst zusammengesetzte Adresse im Tool fragt mit ganzer Adresse")

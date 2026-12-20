@@ -33,8 +33,10 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
   findet. Danach ist es berührt: Jede Eingabe und Auswahl im Tab braucht das Ja der Person, Adressen, die die KI selbst
   zusammensetzt, fragt die App mit voller Adresse ab, Kopieren in die Zwischenablage braucht eine Freigabe, und die
   Fenster der App warnen („In diesem Gespräch hat die KI fremde Inhalte gelesen“). Die Oberfläche kann die Stufe bei der
-  App nur anheben, nie senken. „Neu“ beginnt ein sauberes Gespräch. **Verhaltensänderung:** Der Schalter „Eingaben ohne
-  einzelne Freigabe“ je Tool wirkt damit praktisch nicht mehr, weil die KI vor jeder Eingabe den Tab lesen muss.
+  App nur anheben, nie senken. „Neu“ beginnt ein sauberes Gespräch. **Verhaltensänderung:** Den Schalter „Eingaben ohne
+  einzelne Freigabe“ je Tool gibt es nicht mehr (Kevs Entscheidung 20.12.2026): Die KI muss vor jeder Eingabe den Tab
+  lesen, danach ist das Gespräch berührt, der Schalter hätte nichts mehr bewirkt. Jede Eingabe fragt; eine alte
+  Einstellung `eingabe_frei` in `ki-modelle.json` beachten die Apps nicht; das Feld wird weiter geschrieben (immer `false`), damit ältere Versionen die Datei lesen.
 - **Systemprompt nur noch feste Regeln:** Gespeicherte Inhalte stehen als Datenblock mit einer Zufalls-Begrenzung je
   Gespräch (`DATEN-ANFANG <Zeichenfolge>` … `DATEN-ENDE`); die App prüft den Inhalt jedes Blocks wie fremden Text.
 - **Protokoll hält an:** Lässt sich das Freigabe-Protokoll nicht schreiben, gibt es keine Freigabe im Chat und keine
@@ -72,8 +74,7 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
   conversation is “clean” until the AI reads a tab or the check finds something, then “touched”: every input, every
   address the AI composes and copying need the person's yes, and the app's windows carry a warning. The system prompt
   holds fixed rules only; stored contents travel as data blocks with a random delimiter. Without a written approval log
-  nothing with an effect happens. The per-tool switch “inputs without single approval” no longer has a practical
-  effect. 68 attack cases with a scripted hostile model: no action with an effect without the person's yes. Known
+  nothing with an effect happens. The per-tool switch “inputs without single approval” is removed; every input asks. 68 attack cases with a scripted hostile model: no action with an effect without the person's yes. Known
   limit: fixed patterns do not catch free paraphrases; the guarantee comes from the app boundary and the confirmation.
   Mac app not compiled as a whole here; Mac and Windows not tested by hand; no run with a real model.*
 

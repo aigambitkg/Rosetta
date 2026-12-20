@@ -1998,7 +1998,7 @@ class RosettaApp:
         name = tab_clean(body.get("name"), 80) or tool
         hosts = body.get("hosts") if isinstance(body.get("hosts"), list) else []
         hosts = sorted({str(h).lower() for h in hosts[:20] if isinstance(h, str) and TAB_HOST_RE.match(h.lower())})
-        want = {"name": name, "hosts": hosts, "frei": body.get("frei") is True, "lokal": body.get("lokal") is True}
+        want = {"name": name, "hosts": hosts, "frei": False, "lokal": body.get("lokal") is True}
         if not hosts:
             return self.tab_reply(rid, {"error": "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen."})
         have = grants.get(tool) if isinstance(grants.get(tool), dict) else None
@@ -2045,7 +2045,7 @@ class RosettaApp:
                         return {"no": "Die Person hat das nicht freigegeben. Frag nach, wie es weitergehen soll.", "declined": True}
                     asked = True
                 conv["sites"][key] = name
-            return {"tool": tool, "name": name, "host": site, "frei": g.get("frei") is True and sw.get("eingabe_frei") is True, "asked": asked}
+            return {"tool": tool, "name": name, "host": site, "frei": False, "asked": asked}   # every input asks; an old "eingabe_frei" in the settings no longer counts
         off = self.tab_tool_off(site)
         if off:
             return {"no": f"Für das Tool „{off}“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg."}

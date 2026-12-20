@@ -96,7 +96,7 @@ function makeHost(o) {
         }
         conv.sites.set(key, name);
       }
-      return { tool, name, host: s, frei: g.frei === true && c.eingabe_frei === true, asked };
+      return { tool, name, host: s, frei: false, asked };   /* every input asks; an old "eingabe_frei" no longer counts */
     }
     for (const t of await o.tools()) {
       const hosts = [t.adresse].concat((t.unterseiten || []).map(u => u.adresse)).map(site).filter(Boolean);
@@ -120,7 +120,7 @@ function makeHost(o) {
     if (b.an !== true) { delete grants[tool]; return { ok: true }; }
     const name = clean(b.name, 80) || tool;
     const hosts = [...new Set((Array.isArray(b.hosts) ? b.hosts : []).slice(0, 20).filter(h => typeof h === "string" && HOST_RE.test(h.toLowerCase())).map(h => h.toLowerCase()))].sort();
-    const want = { name, hosts, frei: b.frei === true, lokal: b.lokal === true };
+    const want = { name, hosts, frei: false, lokal: b.lokal === true };
     if (!hosts.length) return { error: "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen." };
     const have = grants[tool];
     const covered = !!have && hosts.every(h => have.hosts.includes(h)) && (!want.frei || have.frei) && (want.lokal || !have.lokal);

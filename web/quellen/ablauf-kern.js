@@ -25,7 +25,7 @@ function normAi(a){a=a&&typeof a==="object"?a:{};return {on:a.on===true,anthropi
   vars:Array.isArray(a.vars)?a.vars.map(x=>normKey(x)).filter(Boolean).slice(0,300):null,sensitive:(Array.isArray(a.sensitive)?a.sensitive:[]).map(x=>str(x).trim().toLowerCase()).filter(Boolean).slice(0,200),mcp:a.mcp!==false,tabs:normAiTabs(a.tabs)};}
 /* per tool: may the AI in the chat operate this tool in a tab? Kept with the person's own AI settings (never in the tool file,
    so neither a team standard nor an AI suggestion can switch it on). Only tools that are switched on are listed. */
-function normAiTabs(t){const o={};if(t&&typeof t==="object"&&!Array.isArray(t))Object.keys(t).slice(0,500).forEach(id=>{const c=t[id];if(c&&typeof c==="object"&&(c.on===true||c.an===true))o[str(id)]={on:true,free:c.free===true||c.eingabe_frei===true,local:c.local===true||c.nur_lokal===true};});return o;}
+function normAiTabs(t){const o={};if(t&&typeof t==="object"&&!Array.isArray(t))Object.keys(t).slice(0,500).forEach(id=>{const c=t[id];if(c&&typeof c==="object"&&(c.on===true||c.an===true))o[str(id)]={on:true,free:false,local:c.local===true||c.nur_lokal===true};});return o;}
 const PSEUDO_CATS_KEYS=["meine","namen","anrede","email","tel","iban","adresse","datum","betrag","nummer","sensibel"];
 const aiToJson=a=>JSON.stringify({an:!!a.on,anthropic:{modell:a.anthropicModel},lokal:{adresse:a.localUrl,modell:a.localModel},chat:{anthropic:!!a.chatCloud},schutzliste:a.protect||[],
   schutz:Object.assign({kategorien:pseudoCats(a)},Array.isArray(a.vars)?{variablen:a.vars}:{},a.sensitive&&a.sensitive.length?{stichworte:a.sensitive}:{},{mcp:a.mcp!==false}),tabs:Object.fromEntries(Object.entries(a.tabs||{}).map(([id,c])=>[id,{an:true,eingabe_frei:!!c.free,nur_lokal:!!c.local}])),

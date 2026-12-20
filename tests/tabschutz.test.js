@@ -114,12 +114,12 @@ module.exports = async function () {
     const p = await app("de");
     await p.run(() => { openToolDlg("hubspot"); });
     eq(await p.evaluate(() => [document.getElementById("oAiTabBox").hidden, document.getElementById("oAiTab").checked, document.getElementById("oAiTabMore").hidden]), [false, false, true]);
-    await p.evaluate(() => { document.getElementById("oAiTab").click(); document.getElementById("oAiTabFree").click(); document.getElementById("oSave").click(); });
+    await p.evaluate(() => { document.getElementById("oAiTab").click(); document.getElementById("oSave").click(); });
     const saved = await p.run(() => { const f = stateToFiles(state); return { ki: JSON.parse(f.find(x => x.path === "einstellungen/ki-modelle.json").content).tabs, tool: f.find(x => x.path === "tools/hubspot.json").content }; });
-    eq(saved.ki, { hubspot: { an: true, eingabe_frei: true, nur_lokal: false } }); ok(!/tabs|eingabe_frei|ki_tab/.test(saved.tool), "Tool-Datei bleibt frei davon");
-    let a = (await p.log("ki-tab-erlaubt")).pop(); eq([a.objekt, a.daten.tool, a.daten.eingabe_frei], ["HubSpot", "hubspot", true]);
+    eq(saved.ki, { hubspot: { an: true, eingabe_frei: false, nur_lokal: false } }); eq(await p.evaluate(() => !!document.getElementById("oAiTabFree")), false, "den Schalter „ohne einzelne Freigabe“ gibt es nicht mehr"); ok(!/tabs|eingabe_frei|ki_tab/.test(saved.tool), "Tool-Datei bleibt frei davon");
+    let a = (await p.log("ki-tab-erlaubt")).pop(); eq([a.objekt, a.daten.tool, "eingabe_frei" in a.daten], ["HubSpot", "hubspot", false]);
     await p.run(() => { openToolDlg("hubspot"); });
-    eq(await p.evaluate(() => [document.getElementById("oAiTab").checked, document.getElementById("oAiTabFree").checked, document.getElementById("oAiTabMore").hidden]), [true, true, false]);
+    eq(await p.evaluate(() => [document.getElementById("oAiTab").checked, document.getElementById("oAiTabMore").hidden]), [true, false]);
     await p.evaluate(() => { document.getElementById("oAiTab").click(); document.getElementById("oSave").click(); });
     eq(await p.run(() => state.prefs.ai.tabs), {}); eq((await p.log("ki-tab-entzogen")).length, 1);
     /* a stale or foreign entry never switches a tool on: unknown ids are dropped, a tool made by the AI starts off */
@@ -177,7 +177,7 @@ module.exports = async function () {
     eq(p.errors, []);
   });
 
-  await test("Einstellung „Eingaben ohne einzelne Freigabe“ ruht, sobald die KI einen Tab gelesen hat (Stufe berührt): Tippen und Auswählen fragen wieder, mit Hinweis im Fenster", async () => {
+  await test("Jede Eingabe fragt: Eine alte Einstellung „Eingaben ohne einzelne Freigabe“ in der Datei zählt nicht mehr; nach dem Lesen nennt das Fenster die Stufe", async () => {
     const p = await app("de", { hubspot: { an: true, eingabe_frei: true } });
     await p.tool("tab_oeffnen", { adresse: "https://app.hubspot.com/contacts" }); await p.tool("tab_lesen", { tab: 1 });
     const num = async id => p.tab(1).evaluate(i => Number(document.getElementById(i).getAttribute("data-rosetta-ai")), id);
@@ -350,14 +350,14 @@ module.exports = async function () {
     const p = await app("de", { personio: { an: true, eingabe_frei: true } }, { unbestaetigt: true });
     await p.openTab("https://firma.personio.de/start");
     const no = await p.tool("tab_lesen", { tab: 1 }, [false]);
-    eq(no.asked.length, 1); ok(/Darf die KI „Personio“ im Tab bedienen\?/.test(no.asked[0]) && /Adressen: firma\.personio\.de, login\.personio\.de/.test(no.asked[0]) && /ohne einzelne Bestätigung/.test(no.asked[0]), no.asked[0]);
+    eq(no.asked.length, 1); ok(/Darf die KI „Personio“ im Tab bedienen\?/.test(no.asked[0]) && /Adressen: firma\.personio\.de, login\.personio\.de/.test(no.asked[0]) && /jede mit Bestätigung/.test(no.asked[0]), no.asked[0]);
     ok(/nicht bestätigt/.test(no.res) && !/Müller/.test(no.res), no.res); eq(await p.frame(1), null);
     const yes = await p.tool("tab_lesen", { tab: 1 }, [true]); eq(yes.asked.length, 1); ok(/Kunde Müller/.test(yes.res));
     eq((await p.tool("tab_lesen", { tab: 1 })).asked, [], "einmal bestätigt, bleibt bestätigt");
-    /* a new address for the tool is a new question; taking a looser setting is one, a stricter one is not */
+    /* a new address for the tool is a new question; fewer addresses are not */
     eq((await p.raw({ type: "tabGrant", tool: "personio", an: true, name: "Personio", hosts: ["firma.personio.de", "boese.example"], frei: true })).asked.length, 1);
     eq((await p.raw({ type: "tabGrant", tool: "personio", an: true, name: "Personio", hosts: ["firma.personio.de"], frei: false }, [true])).asked, []);
-    eq((await p.raw({ type: "tabGrant", tool: "personio", an: true, name: "Personio", hosts: ["firma.personio.de"], frei: true })).asked.length, 1, "lockerer als bestätigt");
+    eq((await p.raw({ type: "tabGrant", tool: "personio", an: true, name: "Personio", hosts: ["firma.personio.de"], frei: true }, [true])).asked, [], "„ohne einzelne Freigabe“ kennt die App nicht mehr: nichts zu bestätigen, nichts wird lockerer");
     for (const hosts of [[], ["nicht gut/"], "firma.personio.de", [{}]]) ok(/keine Web-Adresse/.test((await p.raw({ type: "tabGrant", tool: "x", an: true, hosts }, [true])).res.error));
     /* the switch in the tool window: a no in the app's window switches it off again, and the log says so */
     p.auto = false;

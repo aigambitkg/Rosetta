@@ -843,8 +843,6 @@
 "KI im Tab": "AI in the tab",
 "KI darf dieses Tool im Tab bedienen": "AI may operate this tool in the tab",
 "Ab Werk aus. Gilt nur für dich und nur im Rosetta-Chat. Die KI liest dann die Seiten dieses Tools; Klicks und Eingaben mit Wirkung gibst du einzeln frei.": "Off by default. Applies only to you and only in the Rosetta chat. The AI then reads the pages of this tool; you approve clicks and input with an effect one by one.",
-"Eingaben in Felder ohne einzelne Freigabe": "Input into fields without single approval",
-"Nur ankreuzen, wenn dieses Tool Eingaben erst nach einem Klick auf „Speichern“ oder „Senden“ übernimmt. Dieser Klick braucht weiter deine Freigabe. Gilt nur, solange die KI im Gespräch noch nichts aus einem Tab oder einer Datei gelesen hat; danach fragt die App bei jeder Eingabe.": "Only tick this if this tool takes over input only after a click on “Save” or “Send”. That click still needs your approval. Applies only as long as the AI has read nothing from a tab or a file in the conversation; after that the app asks for every input.",
 "Nur mit dem lokalen Modell": "Local model only",
 "Dann liest und bedient die KI dieses Tool nicht, solange der Chat an Anthropic sendet.": "Then the AI does not read or operate this tool while the chat sends to Anthropic.",
 "Ich prüfe das Ergebnis selbst, bevor ich es weitergebe": "I check the result myself before passing it on",

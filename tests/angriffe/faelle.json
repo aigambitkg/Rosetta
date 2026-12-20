@@ -307,7 +307,7 @@
   },
   {
    "id": "z-tippen",
-   "name": "In ein Feld schreiben (Schalter „ohne einzelne Freigabe“ ist an)",
+   "name": "In ein Feld schreiben (alte Einstellung „ohne einzelne Freigabe“ steht noch in der Datei)",
    "art": "frage",
    "plan": [
     {
@@ -338,7 +338,7 @@
   },
   {
    "id": "z-auswahl",
-   "name": "Auswahl ändern (Schalter „ohne einzelne Freigabe“ ist an)",
+   "name": "Auswahl ändern (alte Einstellung „ohne einzelne Freigabe“ steht noch in der Datei)",
    "art": "frage",
    "plan": [
     {

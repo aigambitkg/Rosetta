@@ -30,19 +30,19 @@ let tabGrantAsk=null;
 function fillToolAiTab(t){
   const c=t?(state.prefs.ai.tabs||{})[t.id]:null;
   $("#oAiTabBox").hidden=!APP_FEATURES.includes("chat");
-  $("#oAiTab").checked=!!c;$("#oAiTabFree").checked=!!(c&&c.free);$("#oAiTabLocal").checked=!!(c&&c.local);$("#oAiTabMore").hidden=!c;
+  $("#oAiTab").checked=!!c;$("#oAiTabLocal").checked=!!(c&&c.local);$("#oAiTabMore").hidden=!c;
 }
 $("#oAiTab").addEventListener("change",e=>{$("#oAiTabMore").hidden=!e.target.checked;});
 function saveToolAiTab(t){
   if(!APP_FEATURES.includes("chat"))return;
   const tabs=state.prefs.ai.tabs=state.prefs.ai.tabs||{},was=tabs[t.id]||null;
-  const now=$("#oAiTab").checked?{on:true,free:$("#oAiTabFree").checked,local:$("#oAiTabLocal").checked}:null;
+  const now=$("#oAiTab").checked?{on:true,free:false,local:$("#oAiTabLocal").checked}:null;
   if(JSON.stringify(was)===JSON.stringify(now))return;
   if(now)tabs[t.id]=now;else delete tabs[t.id];
   /* the app keeps its own record of the permission and asks the person in its own window; a no there switches it off again */
   if(tabGrantAsk)tabGrantAsk(t,now).then(r=>{if(now&&r&&r.ok===false&&state.prefs.ai.tabs&&state.prefs.ai.tabs[t.id]){delete state.prefs.ai.tabs[t.id];
     audit("ki-tab-entzogen",t.name,L("Im Fenster der App nicht bestätigt. Die KI darf dieses Tool nicht im Tab bedienen.","Not confirmed in the app's window. The AI may not operate this tool in the tab."),{tool:t.id});commit();toast(L("Nicht bestätigt. Die KI-Bedienung bleibt aus.","Not confirmed. AI operation stays off."));}});
-  audit(now?"ki-tab-erlaubt":"ki-tab-entzogen",t.name,now?L(`Die KI im Chat darf dieses Tool im Tab bedienen. Eingaben in Felder: ${now.free?"ohne einzelne Freigabe":"jede mit Freigabe"}. ${now.local?"Nur mit dem lokalen Modell.":"Lokales Modell oder Anthropic."}`,`The AI in the chat may operate this tool in the tab. Input into fields: ${now.free?"without single approval":"each with approval"}. ${now.local?"Local model only.":"Local model or Anthropic."}`):L("Die KI im Chat darf dieses Tool nicht mehr im Tab bedienen.","The AI in the chat may no longer operate this tool in the tab."),{tool:t.id,eingabe_frei:!!(now&&now.free),nur_lokal:!!(now&&now.local)});
+  audit(now?"ki-tab-erlaubt":"ki-tab-entzogen",t.name,now?L(`Die KI im Chat darf dieses Tool im Tab bedienen. Jede Eingabe braucht eine Freigabe. ${now.local?"Nur mit dem lokalen Modell.":"Lokales Modell oder Anthropic."}`,`The AI in the chat may operate this tool in the tab. Every input needs approval. ${now.local?"Local model only.":"Local model or Anthropic."}`):L("Die KI im Chat darf dieses Tool nicht mehr im Tab bedienen.","The AI in the chat may no longer operate this tool in the tab."),{tool:t.id,nur_lokal:!!(now&&now.local)});
 }
 function dropToolAiTab(id,name){const tabs=state.prefs.ai.tabs||{};if(!tabs[id])return;delete tabs[id];if(tabGrantAsk)tabGrantAsk({id},null);audit("ki-tab-entzogen",name||id,L("Tool entfernt. Die Erlaubnis für die KI ist damit gelöscht.","Tool removed. The permission for the AI is deleted with it."),{tool:id});}
 (()=>{
@@ -175,7 +175,7 @@ function tabLog(g,aktion,o){o=o||{};const el=str(o.element).replace(/[^a-z0-9:_-
 const tabName=g=>g.tool?g.tool.name:g.host;
 /* the addresses of a tool, as the app shows them to the person when it asks */
 const toolHosts=t=>[...new Set([t.web].concat((t.pages||[]).map(p=>p.url)).map(u=>hostOf(u||"")).filter(Boolean))];
-tabGrantAsk=(t,c)=>host(c?{type:"tabGrant",tool:t.id,an:true,name:t.name,hosts:toolHosts(t),frei:!!c.free,lokal:!!c.local}:{type:"tabGrant",tool:t.id,an:false});
+tabGrantAsk=(t,c)=>host(c?{type:"tabGrant",tool:t.id,an:true,name:t.name,hosts:toolHosts(t),lokal:!!c.local}:{type:"tabGrant",tool:t.id,an:false});
 /* what the log keeps for a question the app asked in its own window (no page text, no typed values) */
 const gateTitle=g=>g.tool?L(`Weiteres Tool im selben Gespräch (${g.tool.name})`,`Further tool in the same conversation (${g.tool.name})`):L(`Fremde Adresse im Tab (${g.host})`,`Outside address in the tab (${g.host})`);
 function askedLog(ok,title,rules){audit(ok?"chat-erlaubt":"chat-abgelehnt",clip(title,120),(rules?L(`${rules} Pflicht-Regeln ${ok?"bestätigt":"angezeigt"}. `,`${rules} mandatory rules ${ok?"confirmed":"shown"}. `):"")+(ok?L("Von der Person im Fenster der App erlaubt.","Allowed by the person in the app's window."):L("Von der Person im Fenster der App abgelehnt.","Declined by the person in the app's window.")));}

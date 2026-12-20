@@ -77,7 +77,8 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
   - **Stufen:** Oben im Chat steht „Stufe: sauber“ oder „Stufe: berührt“. Sauber ist ein Gespräch, bis die KI etwas aus
     einem Tab liest oder die Prüfung etwas findet. Ab dann fragt die App bei jeder Eingabe und Auswahl, bei jeder
     Adresse, die die KI selbst zusammensetzt, und beim Kopieren; ihre Fenster tragen einen Warnhinweis. *Neu* beginnt
-    ein sauberes Gespräch. Der Schalter „Eingaben ohne einzelne Freigabe“ wirkt deshalb praktisch nicht mehr.
+    ein sauberes Gespräch. Den Schalter „Eingaben ohne einzelne Freigabe“ gibt es deshalb nicht mehr: Jede Eingabe
+    fragt. Eine alte Einstellung in der Datei beachten die Apps nicht.
   - **Protokoll:** Jeder Fund steht als `eingangspruefung` im Freigabe-Protokoll, mit der Kennung der Regel, nie mit dem
     Text. Lässt sich das Protokoll nicht schreiben, führt die App nichts mit Wirkung aus.
   - **Grenze:** Eine feste Prüfung erkennt bekannte Muster. Frei umschriebene Bitten ohne typische Formulierung erkennt
@@ -102,8 +103,8 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
     Eingabe oder Auswahl wartet auf *Erlauben* im Fenster der App. Das Fenster zeigt Tool und Adresse, die Art des
     Elements, die Beschriftung laut Seite, den Text, der eingetragen wird, und die Pflicht-Regeln zum Abhaken.
     *Ablehnen* ist die Vorgabe. Ändert die Seite das Element, während das Fenster offen ist, führt die App nichts aus.
-    Je Tool einstellbar: „Eingaben in Felder ohne einzelne Freigabe“ (für Tools, die erst beim Speichern übernehmen;
-    Enter und Knöpfe fragen weiter) und „Nur mit dem lokalen Modell“.
+    Je Tool einstellbar: „Nur mit dem lokalen Modell“. (Den Schalter „Eingaben in Felder ohne einzelne Freigabe“
+    gibt es seit Harness Schritt 2 nicht mehr.)
   - **Protokoll je Aktion ohne Inhalte.** Im Freigabe-Protokoll steht je Tab-Aktion eine Zeile (`tab-aktion`): Zeit,
     Person, Tool oder Seite, Art der Aktion, Art des Elements, Modell, freigegeben oder nicht. Keine Seitentexte, keine
     Beschriftungen, keine Eingaben, keine vollständigen Adressen. Ein- und Ausschalten je Tool steht ebenfalls dort.

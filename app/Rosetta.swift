@@ -1376,7 +1376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let name = cleaned.isEmpty ? tool : cleaned
         let raw = Array(((body["hosts"] as? [Any]) ?? []).prefix(20))
         let hosts = Array(Set(raw.compactMap { ($0 as? String)?.lowercased() }.filter { tabMatch(tabHostRe, $0) })).sorted()
-        let frei = (body["frei"] as? Bool) == true, lokal = (body["lokal"] as? Bool) == true
+        let frei = false, lokal = (body["lokal"] as? Bool) == true
         guard !hosts.isEmpty else { tabReply(id, ["error": "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen."]); return }
         let have = grants[tool]
         let haveHosts = Set((have?["hosts"] as? [String]) ?? [])
@@ -1428,7 +1428,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 }
                 chatSites.append((key: key, name: name))
             }
-            return TabGate(tool: tool, name: name, host: site, frei: (g["frei"] as? Bool) == true && (sw["eingabe_frei"] as? Bool) == true, asked: asked)
+            return TabGate(tool: tool, name: name, host: site, frei: false, asked: asked)   // every input asks; an old "eingabe_frei" in the settings no longer counts
         }
         let off = tabToolOff(site)
         if !off.isEmpty {
