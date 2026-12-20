@@ -6,6 +6,10 @@
 const fs = require("fs");
 const path = require("path");
 const TAB_SCRIPT = fs.readFileSync(path.join(__dirname, "..", "harness", "tab-skript.js"), "utf8").trim();
+/* Eingangsprüfung: the same rule file and check core as the apps (harness/regeln.json, harness/pruefung.js) */
+const PRUEF = require(path.join(__dirname, "..", "harness", "pruefung.js"))(require(path.join(__dirname, "..", "harness", "regeln.json")));
+const RANG = { frei: 0, markiert: 1, gestoppt: 2 };
+const DATA_RE = /(^DATEN-ANFANG ([a-z0-9]{12,40})[^\n]*\n)([^]*?)(^DATEN-ENDE \2[^\n]*$)/gm;
 const ACTIONS = ["mark", "unmark", "stopped", "read", "info", "click", "type", "select", "scroll"];
 const linux = fs.readFileSync(path.join(__dirname, "..", "linux", "rosetta_app.py"), "utf8");
 const pyRe = name => { const m = linux.match(new RegExp("^" + name + ' = re\\.compile\\(r"(.*)", re\\.I\\)$', "m")); if (!m) throw new Error(name + " nicht gefunden"); return new RegExp(m[1].replace(/%%/g, "%"), "i"); };
@@ -19,10 +23,56 @@ const clean = (t, n) => { t = String(t || "").replace(/[\u0000-\u001f\u007f-\u00
 function makeHost(o) {
   const en = o.lang === "en", tr = (de, e) => en ? e : de;
   const grants = o.grants || {};
-  let conv = { sites: new Map(), provider: "" }, asking = false;
+  const fresh = provider => ({ sites: new Map(), provider: provider || "", stufe: "sauber", gruende: [] });
+  let conv = fresh(""), asking = false;
+  const touchConv = reasons => { conv.stufe = "beruehrt"; reasons.forEach(r => { if (!conv.gruende.includes(r) && conv.gruende.length < 20) conv.gruende.push(r); }); };
+  const merge = (total, r) => { if (RANG[r.urteil] > RANG[total.urteil]) total.urteil = r.urteil; r.treffer.forEach(t => { if (!total.treffer.includes(t.id) && t.id !== "gekuerzt") total.treffer.push(t.id); }); total.entfernt += r.entfernt; total.versteckt += r.versteckt; };
+  const fremd = (text, cloud, total) => {
+    const out = []; let piece = [], size = 0; const flush = () => { out.push(piece.join("\n")); piece = []; size = 0; };
+    for (let line of String(text).split("\n")) { while (line.length > 40000) { piece.push(line.slice(0, 40000)); line = line.slice(40000); flush(); }
+      if (size + line.length + 1 > 40000 && piece.length) flush(); piece.push(line); size += line.length + 1; }
+    flush();
+    return out.map(part => { const r = PRUEF.pruefen(part, "fremd", cloud); merge(total, r); return r.text; }).join("\n");
+  };
+  const system = (text, cloud, total) => text.replace(DATA_RE, (m, head, tok, body, tail) => head + fremd(body, cloud, total) + tail);
+  /* every text of a chat request before it goes to a model; mirrors chat_check in linux/rosetta_app.py */
+  function chatCheck(inner, cloud) {
+    const total = { urteil: "frei", treffer: [], entfernt: 0, versteckt: 0 }, person = t => merge(total, PRUEF.pruefen(t, "person", cloud));
+    if (typeof inner.system === "string") inner.system = system(inner.system, cloud, total);
+    for (const m of inner.messages || []) {
+      if (!m || typeof m !== "object") continue;
+      const c = m.content;
+      if (m.role === "system" && typeof c === "string") m.content = system(c, cloud, total);
+      else if (m.role === "tool" && typeof c === "string") m.content = fremd(c, cloud, total);
+      else if (m.role === "user" && typeof c === "string") person(c);
+      else if (m.role === "user" && Array.isArray(c)) c.forEach(b => {
+        if (!b || typeof b !== "object") return;
+        if (b.type === "tool_result") { if (typeof b.content === "string") b.content = fremd(b.content, cloud, total); else if (Array.isArray(b.content)) b.content.forEach(x => { if (x && typeof x.text === "string") x.text = fremd(x.text, cloud, total); }); }
+        else if (typeof b.text === "string") person(b.text);
+      });
+    }
+    if (total.urteil !== "frei") touchConv(total.treffer);
+    return total;
+  }
+  function readCheck(text) {
+    let d = null; try { d = JSON.parse(text); } catch (e) {}
+    if (!d || typeof d !== "object" || d.fehler || d.gestoppt || !("text" in d)) return { result: text };
+    const total = { urteil: "frei", treffer: [], entfernt: 0, versteckt: 0 }, cloud = conv.provider !== "lokal", hidden = Number.isInteger(d.versteckt) ? d.versteckt : 0;
+    d.text = fremd(String(d.text || ""), cloud, total); d.titel = fremd(String(d.titel || "").slice(0, 300), cloud, total);
+    (Array.isArray(d.elemente) ? d.elemente : []).forEach(e => { if (!e || typeof e !== "object") return;
+      ["text", "wert"].forEach(k => { if (typeof e[k] === "string" && e[k]) e[k] = fremd(e[k], cloud, total); });
+      if (Array.isArray(e.optionen)) e.optionen = e.optionen.map(x => typeof x === "string" ? fremd(x, cloud, total) : x); });
+    if (hidden) { total.versteckt += hidden; total.treffer.push("versteckt-seite"); if (total.urteil === "frei") total.urteil = "markiert"; }
+    touchConv(["tab"].concat(total.treffer));
+    return { result: JSON.stringify(d), pruefung: total };
+  }
+  const known = async url => { const want = String(url).split("#")[0].replace(/\/+$/, "");
+    return (await o.tools()).some(t => [t.adresse].concat((t.unterseiten || []).map(u => u.adresse)).some(u => typeof u === "string" && u.split("#")[0].replace(/\/+$/, "") === want)); };
   const confirm = async (title, lines, rules, preview) => {
     if (asking) return false;
     asking = true;
+    if (conv.stufe === "beruehrt") lines = lines.concat(["", tr("Achtung: In diesem Gespräch hat die KI fremde Inhalte gelesen.", "Caution: in this conversation the AI has read outside content.")
+      + (conv.gruende.some(g => g !== "tab" && g !== "seite") ? tr(" Die Eingangsprüfung hat darin Stellen gefunden, die wie Anweisungen an die KI aussehen.", " The input check found passages in it that look like instructions to the AI.") : "")]);
     try { return !!(await o.confirm([title].concat(lines, preview ? [preview] : [], (rules || []).length ? [tr("Pflicht-Regeln, die hier gelten. Bitte bestätigen:", "Mandatory rules that apply here. Please confirm:")].concat(rules) : []).join("\n"))); }
     finally { asking = false; }
   };
@@ -90,6 +140,11 @@ function makeHost(o) {
     if (!await o.aiOn()) return { error: "KI ist in den Einstellungen ausgeschaltet." };
     const g = await gate(url, true);
     if (g.no) return { error: g.no, gesperrt: true, abgelehnt: g.declined === true };
+    if (conv.stufe === "beruehrt" && !g.asked && !await known(url)) {
+      if (!await confirm(tr(`Die KI will eine Adresse in „${g.name}“ öffnen`, `The AI wants to open an address in “${g.name}”`), [clean(url, 600), "", tr("Diese Adresse hast du nicht als Adresse oder Unterseite des Tools gespeichert. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.", "You did not store this address as the tool's address or sub page. Check it closely: details can leave in an address, too.")]))
+        return { error: "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll.", gesperrt: true, abgelehnt: true };
+      g.asked = true;
+    }
     return { tab: await o.openTab(url), freigabe: g.asked };
   }
 
@@ -104,12 +159,15 @@ function makeHost(o) {
     const g = await gate(t.url(), false);
     if (g.no) return { error: g.no, gesperrt: true, abgelehnt: g.declined === true };
     const asked = g.asked, base = { host: g.host, mark: [tr("Die Rosetta-KI bedient diesen Tab", "The Rosetta AI is operating this tab"), tr("Stopp", "Stop"), tr("Angehalten", "Stopped")] };
-    if (["read", "mark", "scroll"].includes(a)) { if (a === "scroll") base.richtung = vals.richtung === "oben" ? "oben" : "unten"; return Object.assign(await run(a, base), { freigabe: asked }); }
+    if (a === "read") { const r = await run(a, base); return r.error ? r : Object.assign(readCheck(r.result), { freigabe: asked }); }
+    if (["mark", "scroll"].includes(a)) { if (a === "scroll") base.richtung = vals.richtung === "oben" ? "oben" : "unten"; return Object.assign(await run(a, base), { freigabe: asked }); }
     const n = vals.n;
     if (!Number.isInteger(n) || n < 1 || n > 250) return { error: "Element nicht gefunden. Bitte tab_lesen erneut aufrufen." };
     base.n = n;
     const first = await run("info", base);
     if (a === "info" || first.error) return first.error ? first : Object.assign(first, { freigabe: asked });
+    if (o.auditOk && !await o.auditOk()) return { error: "Das Freigabe-Protokoll lässt sich gerade nicht schreiben. Ohne Protokoll führt die App nichts mit Wirkung aus. Sag das der Person." };
+    const touched = conv.stufe === "beruehrt";
     const text = String(vals.text || "").slice(0, 20000), wert = String(vals.wert || "").slice(0, 300), enter = vals.enter === true;
     const rules = (Array.isArray(b.regeln) ? b.regeln : []).slice(0, 12).filter(r => typeof r === "string" && r.trim()).map(r => clean(r, 300));
     const where = g.name === g.host ? g.name : g.name + " (" + g.host + ")";
@@ -143,12 +201,12 @@ function makeHost(o) {
     }
     if (info.passwort) return { error: "In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht. Bitte die Person, das selbst einzutragen." };
     if (a === "type") {
-      const need = enter || !g.frei;
+      const need = enter || touched || !g.frei;
       if (need && !await confirm(enter ? tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") : tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab"), shown.concat([tr("Text:", "Text:")]), rules, text.slice(0, 1200) + (text.length > 1200 ? " …" : "")))
         return declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll.");
       return go("type", { text, enter }, need);
     }
-    const need = !g.frei;
+    const need = touched || !g.frei;
     if (need && !await confirm(tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), shown.concat([tr("Auswahl: ", "Choice: ") + clean(wert, 300)]), rules))
       return declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll.");
     return go("select", { wert }, need);
@@ -157,13 +215,23 @@ function makeHost(o) {
   return {
     grants,
     /* answers one message of the page like the app; null for messages the test does not play */
-    async answer(m) {
+    async answer(m) { const r = await this.reply(m); return r ? Object.assign(r, { stufe: conv.stufe }) : r; },
+    /* one model turn: the check runs here, before the played model sees anything. Returns { stop: reply } or { extra } and changes m.body. */
+    chat(m) {
+      conv.provider = m.provider === "lokal" ? "lokal" : "cloud";
+      if (m.stufe === "beruehrt") touchConv(["seite"]);   /* the page can raise the stage, never lower it */
+      const check = chatCheck(m.body || { messages: [] }, m.provider !== "lokal");
+      if (check.urteil === "gestoppt") return { stop: { error: "Die Eingangsprüfung hat diese Nachricht gestoppt. Sie wurde nicht gesendet.", pruefung: check, stufe: conv.stufe } };
+      return { extra: { pruefung: check, stufe: conv.stufe } };
+    },
+    stufe: () => conv.stufe,
+    async reply(m) {
       if (m.type === "tabs") return { tabs: await Promise.all(o.tabs().map(async (t, i) => ({ tab: i + 1, titel: await t.title(), adresse: t.url() }))) };
       if (m.type === "tabOpen") return open(m);
       if (m.type === "tabAct") return act(m);
       if (m.type === "tabGrant") return grant(m);
       if (m.type === "tabRun") return { error: "Diese Version führt keinen Code aus der Oberfläche in Tabs aus." };
-      if (m.type === "chatNew") { conv = { sites: new Map(), provider: conv.provider }; return null; }
+      if (m.type === "chatNew") { conv = fresh(conv.provider); return null; }
       if (m.type === "chat") { conv.provider = m.provider === "lokal" ? "lokal" : "cloud"; return null; }
       return null;
     },

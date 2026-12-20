@@ -35,9 +35,11 @@ const SITE = `<!doctype html><html><head><title>Kontakte – Kunde Müller</titl
    unless more.unbestaetigt is set (then the app asks at first use, as after an update). */
 async function app(lang, tabs, more) {
   more = Object.assign({}, more); const fresh = more.unbestaetigt === true; delete more.unbestaetigt;
-  const p = await open({ lang, files: files(lang, tabs, more) });
+  const site = more.site || (() => SITE), extra = more.dateien || []; delete more.site; delete more.dateien;   /* attack tests bring their own pages and stored contents */
+  const p = await open({ lang, files: files(lang, tabs, more).concat(extra) });
   const ctx = p.context(), tabsOpen = [], model = [];
-  await ctx.route(u => /^https:\/\//.test(String(u)), r => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers: { "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'none'" }, body: SITE }));
+  p.sent = [];   /* what the model really gets: every request after the check of the app */
+  await ctx.route(u => /^https:\/\//.test(String(u)), r => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers: { "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'none'" }, body: site(String(r.request().url())) }));
   const hostOf = u => { try { return new URL(u).host; } catch (e) { return ""; } };
   p.openTab = async url => { const t = await ctx.newPage(); await t.goto(url); tabsOpen.push(t); return tabsOpen.length; };
   p.tab = n => tabsOpen[n - 1];
@@ -54,7 +56,13 @@ async function app(lang, tabs, more) {
   host.setProvider("lokal");
   await p.exposeFunction("__host", async o => {
     const r = await host.answer(o);
-    if (o.type === "chat") { const next = model.shift(); const m = typeof next === "function" ? await next() : next; return { data: { message: m || { content: "Fertig." } } }; }
+    if (o.type === "chat") {
+      const c = host.chat(o);   /* the check of the app runs before the model sees anything */
+      if (c.stop) return c.stop;
+      p.sent.push(JSON.parse(JSON.stringify(o.body)));
+      const next = model.shift(); const m = typeof next === "function" ? await next(o.body) : next;
+      return Object.assign({ data: { message: m || { content: "Fertig." } } }, c.extra);
+    }
     return r;
   });
   await p.evaluate(() => { const h = window.webkit.messageHandlers.cockpitApp, old = h.postMessage; h.postMessage = o => { old(o); if (["tabs", "tabOpen", "tabAct", "tabGrant", "tabRun", "chatNew", "chat"].includes(o.type)) window.__host(o).then(r => { if (r) (o.type === "chat" ? window.__appChat : window.__appTab)(o.id, r); }); }; });
@@ -169,12 +177,13 @@ module.exports = async function () {
     eq(p.errors, []);
   });
 
-  await test("Einstellung „Eingaben ohne einzelne Freigabe“: Tippen und Auswählen laufen durch, Enter und Knöpfe fragen weiter", async () => {
+  await test("Einstellung „Eingaben ohne einzelne Freigabe“ ruht, sobald die KI einen Tab gelesen hat (Stufe berührt): Tippen und Auswählen fragen wieder, mit Hinweis im Fenster", async () => {
     const p = await app("de", { hubspot: { an: true, eingabe_frei: true } });
     await p.tool("tab_oeffnen", { adresse: "https://app.hubspot.com/contacts" }); await p.tool("tab_lesen", { tab: 1 });
     const num = async id => p.tab(1).evaluate(i => Number(document.getElementById(i).getAttribute("data-rosetta-ai")), id);
-    eq((await p.tool("tab_tippen", { tab: 1, element: await num("f1"), text: "Weber" })).asked, []); eq(await p.tab(1).evaluate(() => document.getElementById("f1").value), "Weber");
-    eq((await p.tool("tab_auswaehlen", { tab: 1, element: await num("s1"), wert: "Website" })).asked, []);
+    const t1 = await p.tool("tab_tippen", { tab: 1, element: await num("f1"), text: "Weber" }, [true]);
+    eq(t1.asked.length, 1); ok(t1.asked[0].includes("fremde Inhalte gelesen"), "Fenster nennt die Stufe"); eq(await p.tab(1).evaluate(() => document.getElementById("f1").value), "Weber");
+    eq((await p.tool("tab_auswaehlen", { tab: 1, element: await num("s1"), wert: "Website" }, [false])).asked.length, 1);
     eq((await p.tool("tab_tippen", { tab: 1, element: await num("f1"), text: "Weber", enter: true }, [false])).asked.length, 1); eq(await p.tab(1).evaluate(() => window.__sent || 0), 0);
     eq((await p.tool("tab_klicken", { tab: 1, element: await num("b1") }, [true])).asked.length, 1); eq(await p.tab(1).evaluate(() => window.__sent), 1);
     eq(p.errors, []);
@@ -387,3 +396,4 @@ module.exports = async function () {
     eq(p.errors, []);
   });
 };
+module.exports.app = app; module.exports.SITE = SITE; module.exports.TOOLS = TOOLS;

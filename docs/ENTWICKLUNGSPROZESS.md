@@ -65,7 +65,9 @@ Die Prüfliste steht in der Vorlage für Pull Requests (`.github/pull_request_te
 - **Abnahmekriterien** aus Plan einzeln vorgeführt, in Deutsch und Englisch.
 - **Sicherheit unverändert:** Content Security Policy (`web/quellen/csp.txt`) nicht gelockert (Skripte nur per
   SHA-256 aus dem Bau, kein `unsafe-inline`), kein Code aus der Oberfläche in Tabs (nur die feste Aktionsliste der
-  Apps, Tab-Skript aus `harness/tab-skript.js`), kein neuer Netzwerkzugriff der Oberfläche, KI-Rechte nicht erweitert, Flags wie `ohne_klick` und `cloud_erlaubt` weiterhin nur durch Menschen setzbar.
+  Apps, Tab-Skript aus `harness/tab-skript.js`), Eingangsprüfung nicht umgangen (jeder neue Weg, auf dem Text zu einem
+  Modell kommt, läuft durch die Prüfung in der App; Regeln nur in `harness/regeln.json`; `tests/angriffe.test.js`
+  bleibt bei 0 Aktionen mit Wirkung ohne Ja), kein neuer Netzwerkzugriff der Oberfläche, KI-Rechte nicht erweitert, Flags wie `ohne_klick` und `cloud_erlaubt` weiterhin nur durch Menschen setzbar.
 - **Nachweis:** Neue freigabepflichtige Aktionen erzeugen einen Eintrag im Freigabe-Protokoll.
 - **Info für Datenschutzbeauftragte noch aktuell:** Die zweiseitige Info (Deutsch und Englisch, PDF, wird außerhalb
   des Repos gepflegt) beschreibt, was Rosetta verarbeitet, was den Rechner verlässt und welche Grenzen bekannt sind.
@@ -149,7 +151,7 @@ never renamed, so older versions can still read the files. German and English to
 Never commit keys, certificates, customer data or personal files.
 
 **Check.** Builds pass (`web/quellen/build.py`, `pakete/bauen.py`, `app/paket.sh`, `landing/bauen.py` as relevant);
-acceptance criteria shown in both languages; CSP not loosened, no new network access from the UI, AI permissions not widened;
+acceptance criteria shown in both languages; CSP not loosened, input check not bypassed (every new path of text to a model runs through the check in the app, rules only in `harness/regeln.json`), no new network access from the UI, AI permissions not widened;
 new approvals appear in the approval log; for medium and high risk, data from the new version opens in the previous version.
 `tests/bauen-und-pruefen.sh` builds and runs the automated checks for the approval log and rules (Playwright); all must pass.
 Everything else is still checked by hand and recorded in the pull request. Every change also checks whether the two-page

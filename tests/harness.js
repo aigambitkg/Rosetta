@@ -29,7 +29,9 @@ async function open(opts = {}) {
   if (opts.sso) boot.sso = opts.sso;
   await page.addInitScript(b => {
     window.__posts = [];
-    window.webkit = { messageHandlers: { cockpitApp: { postMessage: o => window.__posts.push(JSON.parse(JSON.stringify(o))) } } };
+    window.webkit = { messageHandlers: { cockpitApp: { postMessage: o => { window.__posts.push(JSON.parse(JSON.stringify(o)));
+      /* the played app confirms every line of the approval log; window.__auditFail plays a log that cannot be written */
+      if (o && o.type === "audit" && o.id) setTimeout(() => window.__appAudit && window.__appAudit(o.id, !window.__auditFail), 0); } } } };
     window.__COCKPIT_APP = b;
   }, boot);
   await page.goto(testPage());

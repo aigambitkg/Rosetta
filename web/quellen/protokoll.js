@@ -201,11 +201,20 @@ function auditWrite(art,objekt,text,daten){
         e.sk=auditKey.code;e.sig=b64(sig);out=JSON.stringify(e);
         if(auditFiles[file])auditFiles[file]=auditFiles[file].replace(line+"\n",out+"\n");}
     }catch(err){}
-    if(AUDIT_APP){appPost({type:"audit",datei:file,zeile:out,teamDatei:teamFile});if(teamFile)auditTeamSent.add(e.nr+":"+e.hash);}
-    else auditStoreLocal();
+    if(AUDIT_APP){appPost({type:"audit",id:"a"+e.nr,datei:file,zeile:out,teamDatei:teamFile});if(teamFile)auditTeamSent.add(e.nr+":"+e.hash);}
+    else{auditStoreLocal();auditAck("a"+e.nr,true);}
     if(auditKey&&auditAnnounced!==auditKey.code)auditAnnounce();
   }).catch(()=>{});
   return e;
+}
+/* Fail closed (Harness Schritt 2): the app answers every line it was handed. auditFest writes a line and resolves true only
+   when the app confirmed it; no answer within 8 seconds counts as not written. Who calls it does nothing with an effect on false. */
+const auditWaiting=new Map();
+function auditAck(id,ok){const r=auditWaiting.get(id);if(r){auditWaiting.delete(id);r(ok===true);}}
+window.__appAudit=auditAck;
+function auditFest(art,objekt,text,daten){
+  const e=audit(art,objekt,text,daten);if(!e)return Promise.resolve(false);
+  return new Promise(res=>{const id="a"+e.nr;auditWaiting.set(id,res);setTimeout(()=>auditAck(id,false),8000);});
 }
 /* all lines written so far have reached the app (used before exports and in tests) */
 const auditFlush=()=>auditQueue;

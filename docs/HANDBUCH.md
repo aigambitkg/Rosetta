@@ -95,6 +95,11 @@ Wichtig im Überblick:
   Adressen und jeder Klick oder jede Eingabe mit Wirkung brauchen dein Ja in einem Fenster der App: Die App selbst
   prüft und fragt, nicht die Oberfläche. Jede Aktion steht ohne Inhalte im Freigabe-Protokoll, und der bediente Tab
   zeigt einen Rahmen mit *Stopp*. Einzelheiten in [`KI-ANBINDUNG.md`](KI-ANBINDUNG.md).
+- **Noch nicht veröffentlicht: Eingangsprüfung vor jedem Modell.** Jeder Text geht durch eine feste Prüfung, bevor er zu
+  einer KI kommt: Verbotene Anwendungen, Missbrauch und Schlüssel an ein Cloud-Modell werden nicht gesendet; aus
+  Seiten und Dateien nimmt die App Stellen heraus, die wie Anweisungen an die KI aussehen. Hat die KI etwas aus einem
+  Tab gelesen, steht im Chat „Stufe: berührt“, und die App fragt ab dann bei jeder Eingabe, jeder selbst gebauten
+  Adresse und beim Kopieren. *Neu* beginnt ein sauberes Gespräch.
 - **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux
   (auf echter Hardware mit Windows 10 getestet, 05.12.2026).
 - **Installer:** `Rosetta-Setup.exe` (Windows), `.deb` (Ubuntu, Pop!_OS), `Rosetta.dmg` (Mac). Noch ohne Signatur;

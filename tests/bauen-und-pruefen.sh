@@ -7,10 +7,13 @@ cp web/quellen/rosetta-offline.html web/rosetta.html
 python3 tests/datenordner_test.py
 python3 tests/ansicht_test.py
 python3 tests/mcp_probelauf_test.py
+python3 tests/mcp_pruefung_test.py
 python3 tests/lebende_regeln_test.py
 python3 -I tests/update_test.py
 python3 -I tests/sso_test.py
 python3 harness/einbauen.py --pruefen
+# Eingangsprüfung: gemeinsame Fälle gegen alle Fassungen, die sich hier bauen lassen (Python immer; JS, C#, Swift wenn vorhanden)
+python3 tests/harness/pruefung_faelle.py
 python3 tests/tab_host_test.py
 # Tor 1 am echten Linux-Programm; überspringt sich selbst, wenn GTK oder ein Bildschirm fehlt.
 GTK_PY=python3
