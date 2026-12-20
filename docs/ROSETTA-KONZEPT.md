@@ -1,6 +1,6 @@
 # Rosetta – Konzept
 
-**Stand:** 06.12.2026 · aktuelle Version 2026.12.06.1 (Vorversion 2026.12.05.1) · Grundlage: Cockpit (Version 2026-11-04.1)
+**Stand:** 20.12.2026 · aktuelle Version 2026.12.20.1 (Vorversion 2026.12.06.1) · Grundlage: Cockpit (Version 2026-11-04.1)
 
 Was sich je Version geändert hat: [`CHANGELOG.md`](../CHANGELOG.md). Wie Änderungen ab jetzt geplant und geprüft werden:
 [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
@@ -292,3 +292,16 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
   meldet Rosetta neue Versionen selbst, wenn die Person es einschaltet.
 - **Weiter offen:** signierte Installer (von Kev zurückgestellt), Schlüssel im Schlüsselbund, Probe mit echten
   Entra-/Google-Mandanten, fachliche Durchsicht der Compliance-Pakete.
+
+## Release 2026.12.20.1 (20.12.2026)
+
+- **Enthält:** lebende Regeln Teil 1 (Steckbrief je Standard, Regel-Monitor, Frische-Siegel des Team-Standards,
+  Kenntnisnahme, Regel-Version im Protokoll), KI- und Tool-Inventar mit Landkarte und KI-Register aus den Steckbriefen,
+  Tab-Schutz für die KI im Rosetta-Chat (Variante A: Schalter je Tool, Freigabe je Aktion, Protokoll, Rahmen und
+  Stopp), mitwachsende Textfelder. Dazu die Unterlagen seit 2026.12.06.1 (README, Landingpage, Info für
+  Datenschutzbeauftragte Fassungen 4 und 5). Einzelheiten im [Changelog](../CHANGELOG.md).
+- **Wirkung:** Wer 2026.12.06.1 nutzt und Updates eingeschaltet hat, bekommt diese Version per Klick. Nach dem Update
+  ist die KI-Bedienung im Tab für alle Tools aus, bis die Person sie je Tool einschaltet.
+- **Als Nächstes:** lebende Regeln Teil 2 (lückenlose automatische Überwachung), Teams und Rollen, danach Tab-Steuerung
+  Variante B. Weiter offen: signierte Installer, Schlüssel im Schlüsselbund, Probe mit echten Entra-/Google-Mandanten,
+  fachliche Durchsicht der Compliance-Pakete.

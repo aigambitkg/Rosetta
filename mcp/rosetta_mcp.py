@@ -29,7 +29,7 @@ import zlib
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
-VERSION = "2026-12-06.1"
+VERSION = "2026-12-20.1"
 MAX_OUT = 50_000
 PROTOCOL = "2025-06-18"
 

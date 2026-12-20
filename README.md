@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: Apache 2.0" src="https://img.shields.io/badge/Lizenz-Apache%202.0-0f7a62?style=flat-square"></a>
-  <img alt="Version 2026.12.06.1" src="https://img.shields.io/badge/Version-2026.12.06.1-d4af37?style=flat-square">
+  <img alt="Version 2026.12.20.1" src="https://img.shields.io/badge/Version-2026.12.20.1-d4af37?style=flat-square">
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0d2329?style=flat-square">
   <img alt="Deutsch und Englisch" src="https://img.shields.io/badge/Sprache-DE%20%7C%20EN-10343a?style=flat-square">
   <img alt="Lokal, ohne Tracking" src="https://img.shields.io/badge/lokal-ohne%20Tracking-5cc4a8?style=flat-square">
@@ -56,7 +56,9 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 | **Freigabe-Protokoll** | Nachvollziehbar: Einträge sind verkettet (SHA-256), nachträgliche Änderungen fallen auf. Export als PDF und CSV, einstellbare Aufbewahrung, fertige Beschreibung für Datenschutzbeauftragte. |
 | **Übersicht für die Leitung** | Kennzahlen zur Einhaltung der Standards, bewusst ohne Zahlen je Person. |
 | **Vorlagen, Aufgaben, Notizen** | Textvorlagen mit Feldern, Aufgaben je Kalenderwoche, Besprechungsnotizen, Abwesenheiten mit Vertretung und Übergabe. |
-| **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. Mit einem Klick 1, 2 oder 4 Tabs nebeneinander. |
+| **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. Mit einem Klick 1, 2 oder 4 Tabs nebeneinander. Die KI im Rosetta-Chat bedient ein Tool im Tab nur, wenn du es je Tool einschaltest, und fragt vor jedem Klick und jeder Eingabe mit Wirkung. |
+| **Lebende Regeln** | Jeder Standard hat verantwortliche Person, Version, nächste Prüfung und Status; der Regel-Monitor zeigt, was fällig ist. Im Team zeigt ein signiertes Frische-Siegel, ob alle mit dem aktuellen Stand arbeiten, wesentliche Änderungen werden einmal als „Gelesen und verstanden“ bestätigt. |
+| **KI- und Tool-Inventar** | Steckbrief je Tool und eine Landkarte wie ein Organigramm: welche Tools und KI-Funktionen wo genutzt werden, mit Regeln, Risikostufen und Lücken. Das KI-Register entsteht aus den Steckbriefen, Export als Tabelle. |
 | **Compliance-Verweise** | Optional je Standard: für welches Regelwerk und welchen Artikel er dient (z. B. DSGVO Art. 30, EU AI Act Art. 4), sichtbar bis ins Freigabe-Protokoll. |
 | **Probeläufe zum Kennenlernen** | „Angebot über 6.000 €“ und „Datenschutz-Auskunft“ zeigen in einer Minute, wie Rosetta an einer Regel anhält und was im Nachweis steht. Dabei passiert nichts wirklich. |
 | **Updates per Klick** | Rosetta meldet neue Versionen und installiert sie erst nach deiner Bestätigung. Aus, bis du es einschaltest. Die Update-Datei ist signiert und wird vor jeder Installation geprüft. |
@@ -137,7 +139,7 @@ Mehr dazu: [`docs/KI-ANBINDUNG.md`](docs/KI-ANBINDUNG.md) · [`docs/MCP-Konzept.
 Ohne Termine, mit klarer Reihenfolge. Jede Stufe erscheint, wenn sie fertig und getestet ist.
 
 1. **Schlüssel sicher im System verwahrt:** im Schlüsselbund von Mac, Windows und Linux (in Arbeit).
-2. **Erinnerung zur Pflege:** Rosetta meldet, wenn eine Regel lange nicht geprüft wurde, damit alle mit dem aktuellen Stand arbeiten.
+2. **Lebende Regeln, Teil 2:** lückenlose automatische Überwachung der Regeln, damit alle ohne Nachdenken mit dem aktuellen Stand arbeiten (Teil 1 mit Regel-Monitor, Frische-Siegel und Kenntnisnahme ist seit 2026.12.20.1 da).
 3. **Teams und Rollen:** mehrere Teams je Person (z. B. für externe Beratende), Rechte je Team, Einladen.
 4. **Optionale Team-Cloud** mit Hosting in Deutschland bzw. der EU. Der lokale Weg bleibt, die Daten bleiben bei euch.
 
@@ -236,7 +238,14 @@ Rosetta runs locally on Windows, macOS and Linux, and your data stays on your co
   build a file name, checklist, task, minutes. Deterministic: the same input always gives the same result.
 - **Standards per tool:** purpose, owner and rules (mandatory or advisory). Mandatory rules become checkboxes nobody can skip.
   Optional compliance references (e.g. GDPR Art. 30, EU AI Act Art. 4) show which regulation a standard serves, down to the approval log.
-- **Tools as tabs** in the Windows, Mac and Linux apps, with 1, 2 or 4 tabs side by side in one click.
+- **Tools as tabs** in the Windows, Mac and Linux apps, with 1, 2 or 4 tabs side by side in one click. The AI in the
+  Rosetta chat operates a tool in a tab only if you switch it on for that tool, and asks before every click or input
+  with an effect.
+- **Living rules:** every standard has a responsible person, version, next review and status; the rule monitor shows
+  what is due. In a team, a signed freshness seal shows whether everyone works with the current version, and essential
+  changes are confirmed once as "read and understood".
+- **AI and tool inventory:** a profile per tool and an org-chart style map of which tools and AI functions are used
+  where, with rules, risk levels and gaps. The AI register is built from the profiles; CSV export.
 - **Starter packs** for sales, marketing, HR, accounting, projects, service, management and “Using AI safely”,
   plus the compliance packs “GDPR” and “EU AI Act” with coverage view and AI register (support, not legal advice).
 - **Test runs:** “Quote over €6,000” and “Data access request” show in one minute how Rosetta stops at a rule and what
@@ -286,7 +295,7 @@ Installers are on the **[Releases](../../releases)** page. No account, no admin 
 No dates, a clear order. Each stage ships when it is done and tested.
 
 1. **Keys kept safe by the system** in the keychain of Mac, Windows and Linux (in progress).
-2. **Maintenance reminders** when a rule has not been reviewed for a while, so everyone works with the current version.
+2. **Living rules, part 2:** gap-free automatic monitoring of the rules, so everyone works with the current version without having to think about it (part 1 with rule monitor, freshness seal and acknowledgement ships in 2026.12.20.1).
 3. **Teams and roles:** several teams per person (e.g. for external consultants), rights per team, invitations.
 4. **Optional team cloud** hosted in Germany or the EU. The local way stays, and your data stays with you.
 
