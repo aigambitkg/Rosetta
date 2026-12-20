@@ -10,7 +10,13 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 Noch nichts. / *Nothing yet.*
 
-## [2026.12.20.1] – 20.12.2026
+## [2026V0.34] – 20.12.2026 (technische Version 2026.12.20.1)
+
+Ab hier heißen Releases nach dem Schema `JJJJVx.y` (Kevs Vorgabe vom 20.12.2026). Tag, Dateinamen und die Version in
+der Update-Datei bleiben für dieses Release `2026.12.20.1`, weil installierte Apps nur dieses Format als Update
+annehmen. Mit dem nächsten Release lernen die Apps das neue Format und werten es höher als jedes alte.
+*EN: From now on releases are named `YYYYVx.y`. Tag, file names and update-file version stay `2026.12.20.1` for this
+release so installed apps accept the update; the next release teaches the apps the new format.*
 
 Enthält die Pull Requests #21 bis #28 (Abschnitte unten): lebende Regeln (Teil 1), KI- und Tool-Inventar mit
 Landkarte, Tab-Schutz für die KI, mitwachsende Textfelder sowie README, Landingpage und Info für

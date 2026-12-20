@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: Apache 2.0" src="https://img.shields.io/badge/Lizenz-Apache%202.0-0f7a62?style=flat-square"></a>
-  <img alt="Version 2026.12.20.1" src="https://img.shields.io/badge/Version-2026.12.20.1-d4af37?style=flat-square">
+  <img alt="Version 2026V0.34" src="https://img.shields.io/badge/Version-2026V0.34-d4af37?style=flat-square">
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0d2329?style=flat-square">
   <img alt="Deutsch und Englisch" src="https://img.shields.io/badge/Sprache-DE%20%7C%20EN-10343a?style=flat-square">
   <img alt="Lokal, ohne Tracking" src="https://img.shields.io/badge/lokal-ohne%20Tracking-5cc4a8?style=flat-square">
@@ -139,7 +139,7 @@ Mehr dazu: [`docs/KI-ANBINDUNG.md`](docs/KI-ANBINDUNG.md) · [`docs/MCP-Konzept.
 Ohne Termine, mit klarer Reihenfolge. Jede Stufe erscheint, wenn sie fertig und getestet ist.
 
 1. **Schlüssel sicher im System verwahrt:** im Schlüsselbund von Mac, Windows und Linux (in Arbeit).
-2. **Lebende Regeln, Teil 2:** lückenlose automatische Überwachung der Regeln, damit alle ohne Nachdenken mit dem aktuellen Stand arbeiten (Teil 1 mit Regel-Monitor, Frische-Siegel und Kenntnisnahme ist seit 2026.12.20.1 da).
+2. **Lebende Regeln, Teil 2:** lückenlose automatische Überwachung der Regeln, damit alle ohne Nachdenken mit dem aktuellen Stand arbeiten (Teil 1 mit Regel-Monitor, Frische-Siegel und Kenntnisnahme ist seit 2026V0.34 da).
 3. **Teams und Rollen:** mehrere Teams je Person (z. B. für externe Beratende), Rechte je Team, Einladen.
 4. **Optionale Team-Cloud** mit Hosting in Deutschland bzw. der EU. Der lokale Weg bleibt, die Daten bleiben bei euch.
 
@@ -295,7 +295,7 @@ Installers are on the **[Releases](../../releases)** page. No account, no admin 
 No dates, a clear order. Each stage ships when it is done and tested.
 
 1. **Keys kept safe by the system** in the keychain of Mac, Windows and Linux (in progress).
-2. **Living rules, part 2:** gap-free automatic monitoring of the rules, so everyone works with the current version without having to think about it (part 1 with rule monitor, freshness seal and acknowledgement ships in 2026.12.20.1).
+2. **Living rules, part 2:** gap-free automatic monitoring of the rules, so everyone works with the current version without having to think about it (part 1 with rule monitor, freshness seal and acknowledgement ships in 2026V0.34).
 3. **Teams and roles:** several teams per person (e.g. for external consultants), rights per team, invitations.
 4. **Optional team cloud** hosted in Germany or the EU. The local way stays, and your data stays with you.
 
