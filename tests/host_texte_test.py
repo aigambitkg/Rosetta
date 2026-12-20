@@ -56,6 +56,20 @@ ALLOW = {
     "Der Anmeldedienst hat die Anmeldung abgelehnt oder sie wurde abgebrochen. Du kannst dieses Fenster schließen und es in Rosetta noch einmal versuchen.",
 }
 
+# Tab-Schutz (Harness Schritt 1): Antworten des Programms auf Werkzeug-Aufrufe der KI. Sie gehen als Werkzeug-Ergebnis an das
+# Modell, nicht in die Oberfläche; was die Person liest, steht in den Fenstern des Programms (tr/Tr) und im Protokoll der Seite.
+ALLOW_KI = re.compile(r"^(Für das Tool „|“ ist die Bedienung durch die KI ausgeschaltet\. Einschalten kann das nur die Person|Das Tool „|“ darf die KI nur mit dem lokalen Modell bedienen\."
+                      r"|Die Person hat (das|diese Adresse|den Klick|die Eingabe|die Auswahl|das Abschicken) nicht freigegeben\.|Diese Aktion kennt die App nicht\.|Element nicht gefunden\. Bitte tab_lesen"
+                      r"|Die Seite hat sich geändert, während die Bestätigung offen war\.|In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht\.|Diese Seite kann die KI nicht bedienen"
+                      r"|Das Tool hat keine Web-Adresse\.|Diese Version führt keinen Code aus der Oberfläche in Tabs aus\.|Tool fehlt\.$)")
+
+def without_tab_script(text):
+    """The tab script built into the programs (harness/tab-skript.js) and the word lists for risky clicks are no window texts.
+    The lines stay (as empty ones), so line numbers in messages still fit."""
+    blank = lambda m: "\n" * m.group(0).count("\n")
+    text = re.sub(r"@@TAB_SKRIPT_ANFANG@@[\s\S]*?@@TAB_SKRIPT_ENDE@@", blank, text)
+    return re.sub(r"(?m)^.*\b(TAB_RISK_RE|TAB_URL_RISK_RE|tabRiskRe|tabUrlRiskRe|TabRiskRe|TabUrlRiskRe) = .*$", "", text)
+
 def strip_calls(text, names):
     """Removes the arguments of calls like tr(...), so only texts outside them remain."""
     out, i = [], 0
@@ -118,13 +132,13 @@ FILES = [
 ]
 missing = []
 for rel, calls, comment in FILES:
-    text = strip_calls(read(*rel.split("/")), calls)
+    text = strip_calls(without_tab_script(read(*rel.split("/"))), calls)
     if rel.endswith(".py"):
         text = re.sub(r'"""[\s\S]*?"""', '""', text)
     if rel.endswith(".swift") or rel.endswith(".cs"):
         text = re.sub(r"(?m)\s//[^\"\n]*$", "", text)   # trailing comments without quotes
     for no, lit in literals(text, comment):
-        if lit in ALLOW or not GERMAN.search(lit):
+        if lit in ALLOW or not GERMAN.search(lit) or ALLOW_KI.search(lit):
             continue
         if not covered(lit):
             missing.append(f"{rel}:{no}: {lit}")

@@ -91,9 +91,10 @@ Wichtig im Überblick:
   Schlüssel-Code (am besten am Telefon oder persönlich vergleichen); Rosetta meldet fehlende Einträge am Ende
   und **Übersicht für die Leitung** ohne Zahlen je Person.
 - **KI bedient Tools im Tab, abgesichert:** Im Chat kann die KI ein Tool im Tab lesen, klicken und ausfüllen, aber nur,
-  wenn du es im Tool-Fenster unter „KI im Tab“ einschaltest (ab Werk aus). Fremde Adressen und jeder Klick oder jede
-  Eingabe mit Wirkung brauchen deine Freigabe, jede Aktion steht ohne Inhalte im Freigabe-Protokoll, und der bediente
-  Tab zeigt einen Rahmen mit *Stopp*. Einzelheiten in [`KI-ANBINDUNG.md`](KI-ANBINDUNG.md).
+  wenn du es im Tool-Fenster unter „KI im Tab“ einschaltest (ab Werk aus) und im Fenster der App bestätigst. Fremde
+  Adressen und jeder Klick oder jede Eingabe mit Wirkung brauchen dein Ja in einem Fenster der App: Die App selbst
+  prüft und fragt, nicht die Oberfläche. Jede Aktion steht ohne Inhalte im Freigabe-Protokoll, und der bediente Tab
+  zeigt einen Rahmen mit *Stopp*. Einzelheiten in [`KI-ANBINDUNG.md`](KI-ANBINDUNG.md).
 - **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux
   (auf echter Hardware mit Windows 10 getestet, 05.12.2026).
 - **Installer:** `Rosetta-Setup.exe` (Windows), `.deb` (Ubuntu, Pop!_OS), `Rosetta.dmg` (Mac). Noch ohne Signatur;

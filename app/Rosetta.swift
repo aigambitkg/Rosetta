@@ -15,6 +15,89 @@ import Security
 import PDFKit
 import UniformTypeIdentifiers
 
+// Tab-Schutz: the app itself decides what the AI may do in a tab. The page only names an action from this list and its
+// values; the script that runs in the tab is part of the app (harness/tab-skript.js, built in by harness/einbauen.py).
+let tabActions: Set<String> = ["mark", "unmark", "stopped", "read", "info", "click", "type", "select", "scroll"]
+let tabWorld = WKContentWorld.world(name: "rosetta-ki")   // the script runs in its own script world
+let tabRiskRe = try! NSRegularExpression(pattern: #"(senden|send|absenden|abschicken|speichern|save|sichern|l(ö|oe)schen|delete|remove|entfernen|kaufen|buy|bezahlen|pay|bestellen|order|checkout|kasse|submit|ver(ö|oe)ffentlichen|publish|posten|\bpost\b|teilen|share|best(ä|ae)tigen|confirm|(ü|ue)bernehmen|apply|einreichen|buchen|book|archivieren|archive|k(ü|ue)ndigen|cancel|unsubscribe|einladen|invite|antworten|reply|weiterleiten|forward|hochladen|upload|freigeben|approve|genehmigen|ablehnen|reject|zahlung|überweis|ueberweis)"#, options: [.caseInsensitive])
+let tabUrlRiskRe = try! NSRegularExpression(pattern: #"(delete|remove|destroy|l(oe|%C3%B6)sch|logout|log_out|signout|sign_out|abmelden|unsubscribe|archiv|cancel|k(ue|%C3%BC)ndig|confirm|approve|pay|checkout|submit|invite|share|export|download)"#, options: [.caseInsensitive])
+let tabHostRe = try! NSRegularExpression(pattern: #"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$"#)
+// @@TAB_SKRIPT_ANFANG@@
+let tabScript = #"""
+(function(op,a){
+var SEL='a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=checkbox],[role=radio],[role=tab],[role=menuitem],[role=option],[role=combobox],[role=textbox],[role=switch],[contenteditable=""],[contenteditable=true],[onclick],[tabindex]:not([tabindex="-1"])';
+function vis(e){var r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;var s=getComputedStyle(e);return s.visibility!=="hidden"&&s.display!=="none"&&s.opacity!=="0";}
+function lab(e){var t=e.getAttribute("aria-label")||(e.labels&&e.labels[0]&&e.labels[0].innerText)||e.innerText||e.getAttribute("title")||e.getAttribute("placeholder")||e.getAttribute("alt")||e.getAttribute("name")||"";if(!t&&e.querySelector){var i=e.querySelector("img[alt],svg[aria-label]");if(i)t=i.getAttribute("alt")||i.getAttribute("aria-label")||"";}if(!t&&(e.type==="submit"||e.type==="button"))t=e.value||"";return String(t).replace(/\s+/g," ").trim().slice(0,90);}
+function get(n){return document.querySelector('[data-rosetta-ai="'+n+'"]');}
+function out(o){return JSON.stringify(o);}
+var M=document.getElementById("rosetta-ki-rahmen");
+if(op==="unmark"){if(M)M.remove();return out({ok:true});}
+if(op==="stopped")return out({gestoppt:!!(M&&M.getAttribute("data-stopp"))});
+if(a.host&&String(location.host).toLowerCase().replace(/^www\./,"")!==a.host)return out({gewechselt:true,fehler:"Der Tab zeigt inzwischen eine andere Adresse. Bitte tab_lesen erneut aufrufen."});
+if(M&&M.getAttribute("data-stopp"))return out({gestoppt:true});
+if(!M&&a.mark&&document.documentElement){try{
+ M=document.createElement("div");M.id="rosetta-ki-rahmen";
+ M.style.cssText="all:initial;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;pointer-events:none;border:4px solid #e8a33d;box-sizing:border-box";
+ var R=M.attachShadow?M.attachShadow({mode:"closed"}):M,bar=document.createElement("div"),tx=document.createElement("span"),sb=document.createElement("button");
+ bar.style.cssText="position:fixed;top:0;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 12px;background:#e8a33d;color:#1b1b1b;font:600 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;border-radius:0 0 10px 10px;pointer-events:auto;white-space:nowrap";
+ tx.textContent=a.mark[0];sb.type="button";sb.textContent=a.mark[1];
+ sb.style.cssText="font:700 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;padding:4px 12px;border:2px solid #1b1b1b;border-radius:8px;background:#fff;color:#1b1b1b;cursor:pointer";
+ sb.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();M.setAttribute("data-stopp","1");tx.textContent=a.mark[2];sb.remove();M.style.borderColor="#b42318";bar.style.background="#b42318";bar.style.color="#fff";},true);
+ bar.appendChild(tx);bar.appendChild(sb);R.appendChild(bar);document.documentElement.appendChild(M);}catch(x){}}
+if(op==="mark")return out({ok:true});
+if(op==="read"){var els=[],n=0;document.querySelectorAll("[data-rosetta-ai]").forEach(function(e){e.removeAttribute("data-rosetta-ai");});
+ document.querySelectorAll(SEL).forEach(function(e){if(n>=250||!vis(e))return;if(e.closest("[aria-hidden=true]")||e.closest("#rosetta-ki-rahmen"))return;n++;e.setAttribute("data-rosetta-ai",n);
+  var tag=e.tagName.toLowerCase(),type=(e.getAttribute("type")||e.getAttribute("role")||"").toLowerCase(),o={n:n,art:tag+(type?":"+type:""),text:lab(e)};
+  if(tag==="input"||tag==="textarea"){if(type==="password")o.wert="(Passwortfeld)";else if(e.value)o.wert=String(e.value).slice(0,80);if(type==="checkbox"||type==="radio")o.an=!!e.checked;}
+  if(tag==="select")o.optionen=[].slice.call(e.options,0,30).map(function(x){return x.text.trim();});
+  if(tag==="a"&&e.href&&!/^javascript:/i.test(e.href))o.ziel=e.href.slice(0,120);
+  if(e.form||e.closest("form"))o.formular=true;if(e.disabled)o.gesperrt=true;els.push(o);});
+ var txt=(document.body&&document.body.innerText||"").replace(/\n{3,}/g,"\n\n");
+ return out({titel:document.title,adresse:location.href,text:txt.slice(0,14000)+(txt.length>14000?"\n[… Seite gekürzt, tab_scrollen zeigt mehr]":""),elemente:els,scroll:Math.round(scrollY)+"/"+Math.max(0,document.documentElement.scrollHeight-innerHeight)});}
+if(op==="info"){var e=get(a.n);if(!e)return out({fehler:"Element nicht gefunden. Bitte tab_lesen erneut aufrufen."});var tag=e.tagName.toLowerCase();
+ var ac=(e.getAttribute("autocomplete")||"").toLowerCase(),ty=(e.getAttribute("type")||"").toLowerCase();
+ return out({text:lab(e),art:tag,typ:ty,rolle:(e.getAttribute("role")||"").toLowerCase(),ziel:tag==="a"&&e.href&&!e.hasAttribute("download")?String(e.href):"",neu:tag==="a"&&(e.getAttribute("target")||"").toLowerCase()==="_blank",formular:!!(e.form||e.closest("form")),passwort:ty==="password"||/password|one-time-code|cc-/.test(ac)});}
+if(op==="click"){var e=get(a.n);if(!e)return out({fehler:"Element nicht gefunden. Bitte tab_lesen erneut aufrufen."});e.scrollIntoView({block:"center"});try{e.focus();}catch(x){}
+ ["pointerdown","mousedown","pointerup","mouseup"].forEach(function(t){e.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));});e.click();return out({ok:true});}
+if(op==="type"){var e=get(a.n);if(!e)return out({fehler:"Element nicht gefunden. Bitte tab_lesen erneut aufrufen."});e.scrollIntoView({block:"center"});e.focus();
+ if((e.getAttribute("type")||"").toLowerCase()==="password"||/password|one-time-code|cc-/.test((e.getAttribute("autocomplete")||"").toLowerCase()))return out({fehler:"In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht."});
+ if(e.isContentEditable){var r=document.createRange();r.selectNodeContents(e);var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("insertText",false,a.text);}
+ else{var p=e.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,d=Object.getOwnPropertyDescriptor(p,"value");if(d&&d.set)d.set.call(e,a.text);else e.value=a.text;
+  e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));}
+ if(a.enter){["keydown","keypress","keyup"].forEach(function(t){e.dispatchEvent(new KeyboardEvent(t,{key:"Enter",code:"Enter",keyCode:13,which:13,bubbles:true,cancelable:true}));});var f=e.form||e.closest("form");if(f&&f.requestSubmit)try{f.requestSubmit();}catch(x){}}
+ return out({ok:true});}
+if(op==="select"){var e=get(a.n);if(!e||e.tagName!=="SELECT")return out({fehler:"Keine Auswahlliste mit dieser Nummer."});var w=String(a.wert).toLowerCase(),o=[].find.call(e.options,function(x){return x.text.trim().toLowerCase()===w||x.value.toLowerCase()===w;})||[].find.call(e.options,function(x){return x.text.toLowerCase().indexOf(w)>=0;});
+ if(!o)return out({fehler:"Eintrag nicht gefunden."});e.value=o.value;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));return out({ok:true,gewaehlt:o.text.trim()});}
+if(op==="scroll"){scrollBy(0,(a.richtung==="oben"?-0.85:0.85)*innerHeight);return out({ok:true});}
+return out({fehler:"unbekannt"});})
+"""#
+// @@TAB_SKRIPT_ENDE@@
+
+func tabMatch(_ re: NSRegularExpression, _ s: String) -> Bool {
+    re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
+}
+
+/// Host of an http(s) address in lower case without www. Empty for anything else.
+func tabSite(_ url: String) -> String {
+    guard let c = URLComponents(string: url), let scheme = c.scheme?.lowercased(), scheme == "http" || scheme == "https",
+          var host = c.host?.lowercased(), !host.isEmpty else { return "" }
+    if let p = c.port { host += ":\(p)" }
+    return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+}
+
+/// A page belongs to a tool when it is on the tool's address or on a sub domain of it (never the other way round).
+func tabSiteIn(_ site: String, _ hosts: [String]) -> Bool {
+    !site.isEmpty && hosts.contains { site == $0 || site.hasSuffix("." + $0) }
+}
+
+/// Text from a page for a window of the app: one line, no control or invisible characters, cut.
+func tabClean(_ text: Any?, _ limit: Int) -> String {
+    var s = (text as? String) ?? ""
+    s = s.replacingOccurrences(of: #"[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]"#, with: " ", options: .regularExpression)
+    s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    return s.count > limit ? String(s.prefix(limit)) + " …" : s
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate {
     var window: NSWindow!
     var web: WKWebView!
@@ -24,6 +107,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let allFolders = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen", "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege", "anhaenge", "archiv", "export"]
     /// open tool and website tabs
     var tabs: [WebTab] = []
+    // Tab-Schutz: what the app remembers of the running conversation (sites the AI acts on, where the model runs)
+    var chatSites: [(key: String, name: String)] = []
+    var chatProvider = ""
+    var tabAsking = false
+    var tabChecks: [NSButton] = []
+    weak var tabAllow: NSButton?
     var tabSeq = 0
     // split view: slots hold page ids (0 = Rosetta itself, otherwise the tabId); all pages stay subviews of splitHost,
     // arrange() only sets frames and hides the rest, so no web view is ever moved to another parent.
@@ -313,6 +402,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func loadPage() {
         applyLanguage()
+        chatSites = []   // a freshly loaded page starts a new conversation: approvals for sites do not carry over
+        chatProvider = ""
         let ucc = web.configuration.userContentController
         ucc.removeAllUserScripts()
         lastSent = Date()
@@ -622,8 +713,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             tabReply((body["id"] as? String) ?? "", ["tabs": list])
         case "tabOpen":
             chatTabOpen(body)
+        case "tabAct":
+            tabAct(body)
+        case "tabGrant":
+            tabGrant(body)
+        case "chatNew":
+            chatSites = []
+            chatProvider = ""
         case "tabRun":
-            tabRun(body)
+            // up to 2026.12.20 the page sent the script itself. The app no longer runs code the page sends.
+            tabReply((body["id"] as? String) ?? "", ["error": "Diese Version führt keinen Code aus der Oberfläche in Tabs aus."])
         case "focus":
             showRosetta()
             NSApp.activate(ignoringOtherApps: true)
@@ -945,40 +1044,340 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     // MARK: Rosetta-Chat
     // The page runs the conversation and the tools. The host sends each model turn (rules checked again here,
-    // log without content) and runs the page's small script in a tab to read, click or type.
+    // log without content). In tabs the host acts itself: its own script, its own checks, its own confirmation windows.
     func tabReply(_ id: String, _ res: [String: Any]) {
         web.evaluateJavaScript("window.__appTab&&window.__appTab(\(json(id)),\(json(res)));", completionHandler: nil)
     }
 
+    // MARK: Tab-Schutz: the trust boundary. Nothing here relies on what the page says about itself.
+    // The page names an action from a fixed list and its values. Address, switch and the person's confirmation are
+    // checked here; anything with an effect waits for the person's yes in a window of the app.
+    func tabGrants() -> [String: [String: Any]] {
+        (UserDefaults.standard.dictionary(forKey: "kiTabs") as? [String: [String: Any]]) ?? [:]
+    }
+
+    /// The switch of a tool in the person's settings. Off there is off, whatever was allowed before.
+    func tabSwitch(_ tool: String) -> [String: Any]? {
+        let cfg = readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))
+        guard let c = (cfg["tabs"] as? [String: Any])?[tool] as? [String: Any], (c["an"] as? Bool) == true else { return nil }
+        return c
+    }
+
+    /// Name of one of the person's tools that covers this address while its switch is off. Such a page is never an
+    /// "outside address" the person could wave through: off stays off.
+    func tabToolOff(_ site: String) -> String {
+        let dir = dataDir.appendingPathComponent("tools")
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".json") }.sorted().prefix(2000)
+        for n in names {
+            let t = readJSONFile(dir.appendingPathComponent(n))
+            var hosts = [tabSite((t["adresse"] as? String) ?? "")]
+            for u in (t["unterseiten"] as? [[String: Any]]) ?? [] { hosts.append(tabSite((u["adresse"] as? String) ?? "")) }
+            let id = (t["id"] as? String) ?? String(n.dropLast(5))
+            if tabSiteIn(site, hosts.filter { !$0.isEmpty }) && tabSwitch(id) == nil {
+                let name = tabClean(t["name"], 80)
+                return name.isEmpty ? String(n.dropLast(5)) : name
+            }
+        }
+        return ""
+    }
+
+    /// The person's yes or no in a window of the app. The page can neither show nor answer it.
+    func tabConfirm(_ title: String, _ lines: [String], rules: [String] = [], preview: String = "") -> Bool {
+        if tabAsking { return false }   // one question at a time: whatever arrives while a window is open is declined
+        tabAsking = true
+        defer { tabAsking = false; tabChecks = []; tabAllow = nil }
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = lines.joined(separator: "\n")
+        let allow = alert.addButton(withTitle: tr("Erlauben", "Allow"))
+        let deny = alert.addButton(withTitle: tr("Ablehnen", "Decline"))
+        allow.keyEquivalent = ""
+        deny.keyEquivalent = "\r"   // Return declines; allowing takes a click
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+        var checks: [NSButton] = []
+        if !preview.isEmpty {
+            let f = NSTextField(wrappingLabelWithString: preview)
+            f.isSelectable = false
+            f.preferredMaxLayoutWidth = 420
+            stack.addArrangedSubview(f)
+        }
+        if !rules.isEmpty {
+            stack.addArrangedSubview(NSTextField(labelWithString: tr("Pflicht-Regeln, die hier gelten. Bitte bestätigen:", "Mandatory rules that apply here. Please confirm:")))
+            for r in rules {
+                let b = NSButton(checkboxWithTitle: r, target: self, action: #selector(tabRuleToggled(_:)))
+                b.lineBreakMode = .byWordWrapping
+                b.cell?.wraps = true
+                b.widthAnchor.constraint(lessThanOrEqualToConstant: 420).isActive = true
+                checks.append(b)
+                stack.addArrangedSubview(b)
+            }
+            allow.isEnabled = false
+        }
+        if !stack.arrangedSubviews.isEmpty {
+            stack.widthAnchor.constraint(equalToConstant: 420).isActive = true
+            stack.layoutSubtreeIfNeeded()
+            stack.frame = NSRect(x: 0, y: 0, width: 420, height: stack.fittingSize.height)
+            alert.accessoryView = stack
+        }
+        tabChecks = checks
+        tabAllow = allow
+        NSApp.activate(ignoringOtherApps: true)
+        let ok = alert.runModal() == .alertFirstButtonReturn
+        return ok && checks.allSatisfy { $0.state == .on }
+    }
+
+    @objc func tabRuleToggled(_ sender: NSButton) {
+        tabAllow?.isEnabled = tabChecks.allSatisfy { $0.state == .on }
+    }
+
+    /// The person switches the AI on for one tool. The app shows name and addresses and keeps the answer itself.
+    func tabGrant(_ body: [String: Any]) {
+        let id = (body["id"] as? String) ?? ""
+        let tool = String(((body["tool"] as? String) ?? "").prefix(120))
+        var grants = tabGrants()
+        guard !tool.isEmpty else { tabReply(id, ["error": "Tool fehlt."]); return }
+        guard (body["an"] as? Bool) == true else {
+            if grants.removeValue(forKey: tool) != nil { UserDefaults.standard.set(grants, forKey: "kiTabs") }
+            tabReply(id, ["ok": true]); return
+        }
+        let cleaned = tabClean(body["name"], 80)
+        let name = cleaned.isEmpty ? tool : cleaned
+        let raw = Array(((body["hosts"] as? [Any]) ?? []).prefix(20))
+        let hosts = Array(Set(raw.compactMap { ($0 as? String)?.lowercased() }.filter { tabMatch(tabHostRe, $0) })).sorted()
+        let frei = (body["frei"] as? Bool) == true, lokal = (body["lokal"] as? Bool) == true
+        guard !hosts.isEmpty else { tabReply(id, ["error": "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen."]); return }
+        let have = grants[tool]
+        let haveHosts = Set((have?["hosts"] as? [String]) ?? [])
+        let covered = have != nil && Set(hosts).isSubset(of: haveHosts) && (!frei || (have?["frei"] as? Bool) == true) && (lokal || (have?["lokal"] as? Bool) != true)
+        if !covered {
+            let lines = [tr("Adressen: ", "Addresses: ") + hosts.joined(separator: ", "),
+                         tr("Eingaben in Felder: ", "Input into fields: ") + (frei ? tr("ohne einzelne Bestätigung", "without single confirmation") : tr("jede mit Bestätigung", "each with confirmation")),
+                         lokal ? tr("Nur mit dem lokalen Modell.", "Local model only.") : tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."),
+                         "", tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.",
+                                "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.")]
+            guard tabConfirm(tr("Darf die KI „\(name)“ im Tab bedienen?", "May the AI operate “\(name)” in the tab?"), lines) else { tabReply(id, ["ok": false]); return }
+        }
+        grants[tool] = ["name": name, "hosts": hosts, "frei": frei, "lokal": lokal]
+        UserDefaults.standard.set(grants, forKey: "kiTabs")
+        tabReply(id, ["ok": true, "gefragt": !covered])
+    }
+
+    struct TabGate {
+        var no = "", declined = false, tool = "", name = "", host = "", frei = false, asked = false
+    }
+
+    /// May the AI act on this address at all? Tools the person allowed are free, a second tool in the same conversation
+    /// and every address that is no allowed tool need the person's yes in a window of the app.
+    func tabGate(_ url: String, opening: Bool) -> TabGate {
+        let site = tabSite(url)
+        guard !site.isEmpty else { return TabGate(no: "Diese Seite kann die KI nicht bedienen (keine Website).") }
+        let grants = tabGrants()
+        for tool in grants.keys.sorted() {
+            guard let g = grants[tool], tabSiteIn(site, (g["hosts"] as? [String]) ?? []) else { continue }
+            let name = (g["name"] as? String) ?? tool
+            guard let sw = tabSwitch(tool) else {
+                return TabGate(no: "Für das Tool „\(name)“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg.")
+            }
+            if ((g["lokal"] as? Bool) == true || (sw["nur_lokal"] as? Bool) == true) && chatProvider != "lokal" {
+                return TabGate(no: "Das Tool „\(name)“ darf die KI nur mit dem lokalen Modell bedienen. Die Person kann oben im Chat auf „Lokal“ umstellen.")
+            }
+            let key = "t:" + tool
+            var asked = false
+            if !chatSites.contains(where: { $0.key == key }) {
+                if !chatSites.isEmpty {
+                    let before = chatSites.map { $0.name }.joined(separator: ", ")
+                    var lines = [tr("Bisher: \(before).", "So far: \(before)."),
+                                 tr("Was die KI dort gelesen hat, kann sie in „\(name)“ eintragen.", "What the AI has read there, it can enter in “\(name)”.")]
+                    if opening { lines += ["", tr("Adresse: ", "Address: ") + tabClean(url, 600)] }
+                    guard tabConfirm(tr("Die KI will in diesem Gespräch auch „\(name)“ bedienen", "The AI also wants to operate “\(name)” in this conversation"), lines) else {
+                        return TabGate(no: "Die Person hat das nicht freigegeben. Frag nach, wie es weitergehen soll.", declined: true)
+                    }
+                    asked = true
+                }
+                chatSites.append((key: key, name: name))
+            }
+            return TabGate(tool: tool, name: name, host: site, frei: (g["frei"] as? Bool) == true && (sw["eingabe_frei"] as? Bool) == true, asked: asked)
+        }
+        let off = tabToolOff(site)
+        if !off.isEmpty {
+            return TabGate(no: "Für das Tool „\(off)“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg.")
+        }
+        let key = "h:" + site
+        var asked = false
+        if opening || !chatSites.contains(where: { $0.key == key }) {
+            let title = opening ? tr("Fremde Adresse öffnen: \(site)", "Open an outside address: \(site)") : tr("Die KI will eine fremde Seite bedienen: \(site)", "The AI wants to operate an outside page: \(site)")
+            let lines = [tabClean(url, 600), "", tr("Diese Adresse gehört zu keinem Tool, das du für die KI eingeschaltet hast. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.",
+                                                    "This address belongs to none of the tools you switched on for the AI. Check it closely: details can leave in an address, too.")]
+            guard tabConfirm(title, lines) else {
+                return TabGate(no: "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll.", declined: true)
+            }
+            if !chatSites.contains(where: { $0.key == key }) { chatSites.append((key: key, name: site)) }
+            asked = true
+        }
+        return TabGate(tool: "", name: site, host: site, frei: false, asked: asked)
+    }
+
     func chatTabOpen(_ body: [String: Any]) {
         let id = (body["id"] as? String) ?? ""
-        guard let u = URL(string: (body["url"] as? String) ?? ""), let scheme = u.scheme?.lowercased(),
+        let raw = (body["url"] as? String) ?? ""
+        guard let u = URL(string: raw), let scheme = u.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else { tabReply(id, ["error": "Nur http- und https-Adressen."]); return }
+        guard (readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))["an"] as? Bool) == true else {
+            tabReply(id, ["error": "KI ist in den Einstellungen ausgeschaltet."]); return
+        }
+        let gate = tabGate(raw, opening: true)
+        guard gate.no.isEmpty else { tabReply(id, ["error": gate.no, "gesperrt": true, "abgelehnt": gate.declined]); return }
         let host = u.host?.lowercased() ?? ""
         if let t = tabs.first(where: { $0.site == host }) {
             t.view.load(URLRequest(url: u))
-            tabReply(id, ["tab": t.tabId])
+            tabReply(id, ["tab": t.tabId, "freigabe": gate.asked])
             return
         }
         let t = WebTab(owner: self, url: u, title: host, configuration: nil)
         addTab(t, show: false)   // Rosetta (and the chat) stays in front
-        tabReply(id, ["tab": t.tabId])
+        tabReply(id, ["tab": t.tabId, "freigabe": gate.asked])
     }
 
-    func tabRun(_ body: [String: Any]) {
+    /// Runs the app's own tab script with one action, in its own script world: the site in the tab cannot bend it.
+    func tabScriptRun(_ t: WebTab, _ op: String, _ args: [String: Any], _ done: @escaping (String?, String) -> Void) {
+        let code = tabScript + "(" + json(op) + "," + json(args) + ")"
+        t.view.evaluateJavaScript(code, in: nil, in: tabWorld) { result in
+            switch result {
+            case .success(let v):
+                if let s = v as? String { done(s, "") } else { done(nil, "Die Seite hat die Aktion nicht zugelassen.") }
+            case .failure(let e):
+                done(nil, "Die Seite hat die Aktion nicht zugelassen (" + String(e.localizedDescription.prefix(120)) + ").")
+            }
+        }
+    }
+
+    func tabParse(_ t: String?) -> [String: Any] {
+        guard let d = t?.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
+        return o
+    }
+
+    func tabAct(_ body: [String: Any]) {
         let id = (body["id"] as? String) ?? ""
-        let n = (body["tab"] as? NSNumber)?.intValue ?? -1
-        guard let t = tabs.first(where: { $0.tabId == n }) else {
+        let act = (body["aktion"] as? String) ?? ""
+        let vals = (body["werte"] as? [String: Any]) ?? [:]
+        guard tabActions.contains(act) else { tabReply(id, ["error": "Diese Aktion kennt die App nicht."]); return }
+        let tabNo = (body["tab"] as? NSNumber)?.intValue ?? -1
+        guard let t = tabs.first(where: { $0.tabId == tabNo }) else {
             tabReply(id, ["error": "Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs."]); return
         }
-        let code = (body["code"] as? String) ?? ""
-        guard code.count <= 200000 else { tabReply(id, ["error": "Zu lang."]); return }
-        t.view.evaluateJavaScript(code) { result, error in
-            if let s = result as? String {
-                self.tabReply(id, ["result": s])
-            } else {
-                self.tabReply(id, ["error": "Die Seite hat die Aktion nicht zugelassen" + (error.map { " (\(String($0.localizedDescription.prefix(120))))" } ?? "") + "."])
+        func run(_ op: String, _ args: [String: Any], _ then: @escaping (String) -> Void) {
+            tabScriptRun(t, op, args) { text, err in
+                if let text = text { then(text) } else { self.tabReply(id, ["error": err]) }
             }
+        }
+        if act == "unmark" || act == "stopped" { run(act, [:]) { self.tabReply(id, ["result": $0]) }; return }
+        guard (readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))["an"] as? Bool) == true else {
+            tabReply(id, ["error": "KI ist in den Einstellungen ausgeschaltet."]); return
+        }
+        let gate = tabGate(t.view.url?.absoluteString ?? "", opening: false)
+        guard gate.no.isEmpty else { tabReply(id, ["error": gate.no, "gesperrt": true, "abgelehnt": gate.declined]); return }
+        let asked = gate.asked
+        var base: [String: Any] = ["host": gate.host, "mark": [tr("Die Rosetta-KI bedient diesen Tab", "The Rosetta AI is operating this tab"), tr("Stopp", "Stop"), tr("Angehalten", "Stopped")]]
+        if act == "read" || act == "mark" || act == "scroll" {
+            if act == "scroll" { base["richtung"] = (vals["richtung"] as? String) == "oben" ? "oben" : "unten" }
+            run(act, base) { self.tabReply(id, ["result": $0, "freigabe": asked]) }
+            return
+        }
+        guard let num = vals["n"] as? NSNumber, CFGetTypeID(num) != CFBooleanGetTypeID(), num.doubleValue == Double(num.intValue), (1...250).contains(num.intValue) else {
+            tabReply(id, ["error": "Element nicht gefunden. Bitte tab_lesen erneut aufrufen."]); return
+        }
+        let n = num.intValue
+        base["n"] = n
+        if act == "info" { run("info", base) { self.tabReply(id, ["result": $0, "freigabe": asked]) }; return }
+        let text = String(((vals["text"] as? String) ?? "").prefix(20000))
+        let wert = String(((vals["wert"] as? String) ?? "").prefix(300))
+        let enter = (vals["enter"] as? Bool) == true
+        let rules = Array(((body["regeln"] as? [Any]) ?? []).prefix(12)).compactMap { $0 as? String }.map { tabClean($0, 300) }.filter { !$0.isEmpty }
+        let place = gate.name == gate.host ? gate.name : gate.name + " (" + gate.host + ")"
+        let same = ["art", "typ", "rolle", "text", "ziel", "passwort", "formular"]
+        let args0 = base
+        run("info", args0) { first in
+            let info = self.tabParse(first)
+            if info.isEmpty || info["fehler"] != nil || info["gewechselt"] != nil || info["gestoppt"] != nil { self.tabReply(id, ["result": first]); return }
+            let art = (info["art"] as? String) ?? ""
+            let typRaw = (info["typ"] as? String) ?? ""
+            let typ = typRaw.isEmpty ? ((info["rolle"] as? String) ?? "") : typRaw
+            let kind = String((art + (typ.isEmpty ? "" : ":" + typ)).lowercased().replacingOccurrences(of: "[^a-z0-9:_-]", with: "", options: .regularExpression).prefix(40))
+            let cleanLabel = tabClean(info["text"], 90)
+            let label = cleanLabel.isEmpty ? "Element \(n)" : cleanLabel
+            let shown = [self.tr("Wo: ", "Where: ") + place,
+                         self.tr("Element: ", "Element: ") + kind + ((info["formular"] as? Bool) == true ? self.tr(", in einem Formular", ", in a form") : ""),
+                         self.tr("Beschriftung laut Seite: ", "Label according to the page: ") + "„" + label + "“"]
+            // Runs the action. After a window was shown the page may have changed: the element must still be the same.
+            func go(_ op: String, _ args: [String: Any], _ approved: Bool) {
+                let now = {
+                    run(op, args0.merging(args) { _, b in b }) { r in
+                        self.tabReply(id, ["result": r, "freigabe": approved || asked, "bestaetigt": approved, "element": kind, "regeln": approved ? rules.count : 0])
+                    }
+                }
+                if !approved { now(); return }
+                run("info", args0) { second in
+                    let i2 = self.tabParse(second)
+                    if same.contains(where: { String(describing: i2[$0] ?? "") != String(describing: info[$0] ?? "") }) {
+                        self.tabReply(id, ["error": "Die Seite hat sich geändert, während die Bestätigung offen war. Nichts ausgeführt. Bitte tab_lesen erneut aufrufen."]); return
+                    }
+                    now()
+                }
+            }
+            func declined(_ msg: String) { self.tabReply(id, ["error": msg, "abgelehnt": true, "element": kind, "regeln": rules.count]) }
+            if act == "click" {
+                let ziel = (info["ziel"] as? String) ?? ""
+                let zielSite = tabSite(ziel)
+                let link = art == "a" && !zielSite.isEmpty && ziel.count <= 2000 && (info["rolle"] as? String) != "button"
+                var outside = false
+                let inside = gate.tool.isEmpty ? zielSite == gate.host : tabSiteIn(zielSite, (self.tabGrants()[gate.tool]?["hosts"] as? [String]) ?? [])
+                if link && !inside {
+                    let g2 = self.tabGate(ziel, opening: true)   // a link that leaves the tool is a new address: asked with the target shown
+                    guard g2.no.isEmpty else { self.tabReply(id, ["error": g2.no, "abgelehnt": g2.declined, "element": kind]); return }
+                    outside = g2.asked
+                }
+                let parts = URLComponents(string: ziel)
+                let where_ = (parts?.percentEncodedPath ?? "") + "?" + (parts?.percentEncodedQuery ?? "")
+                let harmless = link && (vals["wirkung"] as? Bool) != true && (info["neu"] as? Bool) != true
+                    && !tabMatch(tabRiskRe, (info["text"] as? String) ?? "") && !tabMatch(tabUrlRiskRe, where_)
+                if link && (harmless || outside), let target = URL(string: ziel) {
+                    // free is only real navigation, and the app does it itself: a link with a script behind it never runs unasked
+                    t.view.load(URLRequest(url: target))
+                    self.tabReply(id, ["result": "{\"ok\":true}", "freigabe": outside || asked, "bestaetigt": outside, "element": kind, "navigiert": true])
+                    return
+                }
+                let lines = shown + (ziel.isEmpty ? [] : [self.tr("Ziel: ", "Target: ") + tabClean(ziel, 300)]) + ["", self.tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something.")]
+                guard self.tabConfirm(self.tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"), lines, rules: rules) else {
+                    declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll."); return
+                }
+                go("click", [:], true)
+                return
+            }
+            if (info["passwort"] as? Bool) == true {
+                self.tabReply(id, ["error": "In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht. Bitte die Person, das selbst einzutragen."]); return
+            }
+            if act == "type" {
+                let need = enter || !gate.frei
+                if need {
+                    let title = enter ? self.tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter")
+                                      : self.tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab")
+                    guard self.tabConfirm(title, shown + [self.tr("Text:", "Text:")], rules: rules, preview: String(text.prefix(1200)) + (text.count > 1200 ? " …" : "")) else {
+                        declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll."); return
+                    }
+                }
+                go("type", ["text": text, "enter": enter], need)
+                return
+            }
+            let need = !gate.frei
+            if need {
+                guard self.tabConfirm(self.tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), shown + [self.tr("Auswahl: ", "Choice: ") + tabClean(wert, 300)], rules: rules) else {
+                    declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll."); return
+                }
+            }
+            go("select", ["wert": wert], need)
         }
     }
 
@@ -997,6 +1396,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         let size = (try? JSONSerialization.data(withJSONObject: inner))?.count ?? 0
         guard size <= 600000 else { chatReply(id, data: nil, error: "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen."); return }
+        // where the conversation runs decides what the AI may touch in tabs ("local model only" per tool)
+        chatProvider = provider == "lokal" ? "lokal" : "cloud"
         var req: URLRequest
         var model = ""
         if provider == "anthropic" {

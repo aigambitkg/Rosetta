@@ -494,6 +494,7 @@ namespace Rosetta
             var cw = web.CoreWebView2;
             if (cw == null) return;
             ApplyLanguage();   // Rosetta reloads after the person picks another language
+            chatSites.Clear(); chatProvider = "";   // a freshly loaded page starts a new conversation: approvals for sites do not carry over
             if (bootScriptId != null) { cw.RemoveScriptToExecuteOnDocumentCreated(bootScriptId); bootScriptId = null; }
             lastSent = Now();
             var boot = new Dictionary<string, object> {
@@ -689,7 +690,11 @@ namespace Rosetta
                         { "tab", t.Id }, { "titel", TabTitle(t) }, { "adresse", t.View.CoreWebView2 != null ? t.View.CoreWebView2.Source : "" } }).ToList() } });
                     break;
                 case "tabOpen": ChatTabOpen(body); break;
-                case "tabRun": _ = TabRun(body); break;
+                case "tabAct": _ = TabAct(body); break;
+                case "tabGrant": TabGrant(body); break;
+                case "chatNew": chatSites.Clear(); chatProvider = ""; break;
+                // up to 2026.12.20 the page sent the script itself. The app no longer runs code the page sends.
+                case "tabRun": TabReply(Json.Str(body, "id"), new Dictionary<string, object> { { "error", "Diese Version führt keinen Code aus der Oberfläche in Tabs aus." } }); break;
                 case "focus": ShowHome(); Activate(); break;
                 case "teamPick": TeamPick(body); break;
                 case "teamLeave": TeamLeave(); break;
@@ -1123,36 +1128,411 @@ namespace Rosetta
         {
             Js("window.__appTab&&window.__appTab(" + Json.Enc(rid) + "," + Json.Enc(res) + ");");
         }
+        // ---------- Tab-Schutz: the trust boundary. Nothing here relies on what the page says about itself. ----------
+        // The page names an action from a fixed list and its values. Address, switch and the person's confirmation are
+        // checked here; anything with an effect waits for the person's yes in a window of the app.
+        // The script that runs in the tab is part of the app (harness/tab-skript.js, built in by harness/einbauen.py).
+        // WebView2 has no separate script world: the script runs in the world of the site in the tab (known limit, see docs).
+        static readonly HashSet<string> TabActions = new HashSet<string> { "mark", "unmark", "stopped", "read", "info", "click", "type", "select", "scroll" };
+        static readonly Regex TabRiskRe = new Regex(@"(senden|send|absenden|abschicken|speichern|save|sichern|l(ö|oe)schen|delete|remove|entfernen|kaufen|buy|bezahlen|pay|bestellen|order|checkout|kasse|submit|ver(ö|oe)ffentlichen|publish|posten|\bpost\b|teilen|share|best(ä|ae)tigen|confirm|(ü|ue)bernehmen|apply|einreichen|buchen|book|archivieren|archive|k(ü|ue)ndigen|cancel|unsubscribe|einladen|invite|antworten|reply|weiterleiten|forward|hochladen|upload|freigeben|approve|genehmigen|ablehnen|reject|zahlung|überweis|ueberweis)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex TabUrlRiskRe = new Regex(@"(delete|remove|destroy|l(oe|%C3%B6)sch|logout|log_out|signout|sign_out|abmelden|unsubscribe|archiv|cancel|k(ue|%C3%BC)ndig|confirm|approve|pay|checkout|submit|invite|share|export|download)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex TabHostRe = new Regex(@"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$");
+        // @@TAB_SKRIPT_ANFANG@@
+        const string TabScript = @"(function(op,a){
+var SEL='a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=checkbox],[role=radio],[role=tab],[role=menuitem],[role=option],[role=combobox],[role=textbox],[role=switch],[contenteditable=""""],[contenteditable=true],[onclick],[tabindex]:not([tabindex=""-1""])';
+function vis(e){var r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;var s=getComputedStyle(e);return s.visibility!==""hidden""&&s.display!==""none""&&s.opacity!==""0"";}
+function lab(e){var t=e.getAttribute(""aria-label"")||(e.labels&&e.labels[0]&&e.labels[0].innerText)||e.innerText||e.getAttribute(""title"")||e.getAttribute(""placeholder"")||e.getAttribute(""alt"")||e.getAttribute(""name"")||"""";if(!t&&e.querySelector){var i=e.querySelector(""img[alt],svg[aria-label]"");if(i)t=i.getAttribute(""alt"")||i.getAttribute(""aria-label"")||"""";}if(!t&&(e.type===""submit""||e.type===""button""))t=e.value||"""";return String(t).replace(/\s+/g,"" "").trim().slice(0,90);}
+function get(n){return document.querySelector('[data-rosetta-ai=""'+n+'""]');}
+function out(o){return JSON.stringify(o);}
+var M=document.getElementById(""rosetta-ki-rahmen"");
+if(op===""unmark""){if(M)M.remove();return out({ok:true});}
+if(op===""stopped"")return out({gestoppt:!!(M&&M.getAttribute(""data-stopp""))});
+if(a.host&&String(location.host).toLowerCase().replace(/^www\./,"""")!==a.host)return out({gewechselt:true,fehler:""Der Tab zeigt inzwischen eine andere Adresse. Bitte tab_lesen erneut aufrufen.""});
+if(M&&M.getAttribute(""data-stopp""))return out({gestoppt:true});
+if(!M&&a.mark&&document.documentElement){try{
+ M=document.createElement(""div"");M.id=""rosetta-ki-rahmen"";
+ M.style.cssText=""all:initial;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;pointer-events:none;border:4px solid #e8a33d;box-sizing:border-box"";
+ var R=M.attachShadow?M.attachShadow({mode:""closed""}):M,bar=document.createElement(""div""),tx=document.createElement(""span""),sb=document.createElement(""button"");
+ bar.style.cssText=""position:fixed;top:0;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 12px;background:#e8a33d;color:#1b1b1b;font:600 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;border-radius:0 0 10px 10px;pointer-events:auto;white-space:nowrap"";
+ tx.textContent=a.mark[0];sb.type=""button"";sb.textContent=a.mark[1];
+ sb.style.cssText=""font:700 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;padding:4px 12px;border:2px solid #1b1b1b;border-radius:8px;background:#fff;color:#1b1b1b;cursor:pointer"";
+ sb.addEventListener(""click"",function(ev){ev.preventDefault();ev.stopPropagation();M.setAttribute(""data-stopp"",""1"");tx.textContent=a.mark[2];sb.remove();M.style.borderColor=""#b42318"";bar.style.background=""#b42318"";bar.style.color=""#fff"";},true);
+ bar.appendChild(tx);bar.appendChild(sb);R.appendChild(bar);document.documentElement.appendChild(M);}catch(x){}}
+if(op===""mark"")return out({ok:true});
+if(op===""read""){var els=[],n=0;document.querySelectorAll(""[data-rosetta-ai]"").forEach(function(e){e.removeAttribute(""data-rosetta-ai"");});
+ document.querySelectorAll(SEL).forEach(function(e){if(n>=250||!vis(e))return;if(e.closest(""[aria-hidden=true]"")||e.closest(""#rosetta-ki-rahmen""))return;n++;e.setAttribute(""data-rosetta-ai"",n);
+  var tag=e.tagName.toLowerCase(),type=(e.getAttribute(""type"")||e.getAttribute(""role"")||"""").toLowerCase(),o={n:n,art:tag+(type?"":""+type:""""),text:lab(e)};
+  if(tag===""input""||tag===""textarea""){if(type===""password"")o.wert=""(Passwortfeld)"";else if(e.value)o.wert=String(e.value).slice(0,80);if(type===""checkbox""||type===""radio"")o.an=!!e.checked;}
+  if(tag===""select"")o.optionen=[].slice.call(e.options,0,30).map(function(x){return x.text.trim();});
+  if(tag===""a""&&e.href&&!/^javascript:/i.test(e.href))o.ziel=e.href.slice(0,120);
+  if(e.form||e.closest(""form""))o.formular=true;if(e.disabled)o.gesperrt=true;els.push(o);});
+ var txt=(document.body&&document.body.innerText||"""").replace(/\n{3,}/g,""\n\n"");
+ return out({titel:document.title,adresse:location.href,text:txt.slice(0,14000)+(txt.length>14000?""\n[… Seite gekürzt, tab_scrollen zeigt mehr]"":""""),elemente:els,scroll:Math.round(scrollY)+""/""+Math.max(0,document.documentElement.scrollHeight-innerHeight)});}
+if(op===""info""){var e=get(a.n);if(!e)return out({fehler:""Element nicht gefunden. Bitte tab_lesen erneut aufrufen.""});var tag=e.tagName.toLowerCase();
+ var ac=(e.getAttribute(""autocomplete"")||"""").toLowerCase(),ty=(e.getAttribute(""type"")||"""").toLowerCase();
+ return out({text:lab(e),art:tag,typ:ty,rolle:(e.getAttribute(""role"")||"""").toLowerCase(),ziel:tag===""a""&&e.href&&!e.hasAttribute(""download"")?String(e.href):"""",neu:tag===""a""&&(e.getAttribute(""target"")||"""").toLowerCase()===""_blank"",formular:!!(e.form||e.closest(""form"")),passwort:ty===""password""||/password|one-time-code|cc-/.test(ac)});}
+if(op===""click""){var e=get(a.n);if(!e)return out({fehler:""Element nicht gefunden. Bitte tab_lesen erneut aufrufen.""});e.scrollIntoView({block:""center""});try{e.focus();}catch(x){}
+ [""pointerdown"",""mousedown"",""pointerup"",""mouseup""].forEach(function(t){e.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));});e.click();return out({ok:true});}
+if(op===""type""){var e=get(a.n);if(!e)return out({fehler:""Element nicht gefunden. Bitte tab_lesen erneut aufrufen.""});e.scrollIntoView({block:""center""});e.focus();
+ if((e.getAttribute(""type"")||"""").toLowerCase()===""password""||/password|one-time-code|cc-/.test((e.getAttribute(""autocomplete"")||"""").toLowerCase()))return out({fehler:""In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht.""});
+ if(e.isContentEditable){var r=document.createRange();r.selectNodeContents(e);var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand(""insertText"",false,a.text);}
+ else{var p=e.tagName===""TEXTAREA""?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,d=Object.getOwnPropertyDescriptor(p,""value"");if(d&&d.set)d.set.call(e,a.text);else e.value=a.text;
+  e.dispatchEvent(new Event(""input"",{bubbles:true}));e.dispatchEvent(new Event(""change"",{bubbles:true}));}
+ if(a.enter){[""keydown"",""keypress"",""keyup""].forEach(function(t){e.dispatchEvent(new KeyboardEvent(t,{key:""Enter"",code:""Enter"",keyCode:13,which:13,bubbles:true,cancelable:true}));});var f=e.form||e.closest(""form"");if(f&&f.requestSubmit)try{f.requestSubmit();}catch(x){}}
+ return out({ok:true});}
+if(op===""select""){var e=get(a.n);if(!e||e.tagName!==""SELECT"")return out({fehler:""Keine Auswahlliste mit dieser Nummer.""});var w=String(a.wert).toLowerCase(),o=[].find.call(e.options,function(x){return x.text.trim().toLowerCase()===w||x.value.toLowerCase()===w;})||[].find.call(e.options,function(x){return x.text.toLowerCase().indexOf(w)>=0;});
+ if(!o)return out({fehler:""Eintrag nicht gefunden.""});e.value=o.value;e.dispatchEvent(new Event(""input"",{bubbles:true}));e.dispatchEvent(new Event(""change"",{bubbles:true}));return out({ok:true,gewaehlt:o.text.trim()});}
+if(op===""scroll""){scrollBy(0,(a.richtung===""oben""?-0.85:0.85)*innerHeight);return out({ok:true});}
+return out({fehler:""unbekannt""});})";
+        // @@TAB_SKRIPT_ENDE@@
+        readonly List<KeyValuePair<string, string>> chatSites = new List<KeyValuePair<string, string>>();   // sites the AI acts on in the running conversation
+        string chatProvider = "";   // where the last request of the conversation went
+        bool tabAsking;
+
+        class TabGateResult { public string No = "", Tool = "", Name = "", Host = ""; public bool Declined, Frei, Asked; }
+
+        /// Host of an http(s) address in lower case without www. Empty for anything else.
+        static string TabSite(string url)
+        {
+            Uri u;
+            if (!Uri.TryCreate(url ?? "", UriKind.Absolute, out u) || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "") return "";
+            var h = u.Host.ToLowerInvariant() + (u.IsDefaultPort ? "" : ":" + u.Port);
+            return h.StartsWith("www.", StringComparison.Ordinal) ? h.Substring(4) : h;
+        }
+        /// A page belongs to a tool when it is on the tool's address or on a sub domain of it (never the other way round).
+        static bool TabSiteIn(string site, IEnumerable<string> hosts)
+        {
+            return !string.IsNullOrEmpty(site) && hosts.Any(h => site == h || site.EndsWith("." + h, StringComparison.Ordinal));
+        }
+        /// Text from a page for a window of the app: one line, no control or invisible characters, cut.
+        static string TabClean(string text, int limit)
+        {
+            var s = Regex.Replace(text ?? "", @"[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]", " ");
+            s = Regex.Replace(s, @"\s+", " ").Trim();
+            return s.Length > limit ? s.Substring(0, limit) + " …" : s;
+        }
+        static List<string> TabStrings(object o)
+        {
+            var list = new List<string>();
+            if (o is IEnumerable && !(o is string)) foreach (var x in (IEnumerable)o) if (x is string) list.Add((string)x);
+            return list;
+        }
+        Dictionary<string, object> TabGrants()
+        {
+            object g;
+            return config.TryGetValue("ki_tabs", out g) && g is Dictionary<string, object> ? (Dictionary<string, object>)g : new Dictionary<string, object>();
+        }
+        /// The switch of a tool in the person's settings. Off there is off, whatever was allowed before.
+        Dictionary<string, object> TabSwitch(string tool)
+        {
+            var c = Json.Sub(Json.Sub(ReadJson("einstellungen", "ki-modelle.json"), "tabs"), tool);
+            return Json.True(c, "an") ? c : null;
+        }
+        /// Name of one of the person's tools that covers this address while its switch is off. Such a page is never an
+        /// "outside address" the person could wave through: off stays off.
+        string TabToolOff(string site)
+        {
+            string[] names;
+            try { names = Directory.GetFiles(Path.Combine(dataDir, "tools"), "*.json").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).Take(2000).ToArray(); }
+            catch { return ""; }
+            foreach (var n in names)
+            {
+                var t = ReadJson("tools", n);
+                var hosts = new List<string> { TabSite(Json.Str(t, "adresse")) };
+                object pages;
+                if (t != null && t.TryGetValue("unterseiten", out pages) && pages is IEnumerable && !(pages is string))
+                    foreach (var u in (IEnumerable)pages) hosts.Add(TabSite(Json.Str(Json.Obj(u), "adresse")));
+                var id = Json.Str(t, "id"); if (id == "") id = Path.GetFileNameWithoutExtension(n);
+                if (TabSiteIn(site, hosts.Where(h => h != "")) && TabSwitch(id) == null)
+                {
+                    var name = TabClean(Json.Str(t, "name"), 80);
+                    return name == "" ? Path.GetFileNameWithoutExtension(n) : name;
+                }
+            }
+            return "";
+        }
+
+        /// The person's yes or no in a window of the app. The page can neither show nor answer it.
+        bool TabConfirm(string title, IEnumerable<string> lines, IList<string> rules = null, string preview = "")
+        {
+            if (tabAsking) return false;   // one question at a time: whatever arrives while a window is open is declined
+            tabAsking = true;
+            try
+            {
+                using (var bold = new Font(SystemFonts.MessageBoxFont, FontStyle.Bold))
+                using (var f = new Form { Text = "Rosetta", FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false,
+                                          ShowInTaskbar = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(16), Font = SystemFonts.MessageBoxFont })
+                {
+                    var panel = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+                    panel.Controls.Add(new Label { Text = title, AutoSize = true, MaximumSize = new Size(460, 0), Font = bold, Margin = new Padding(3, 0, 3, 8), UseMnemonic = false });
+                    panel.Controls.Add(new Label { Text = string.Join("\n", lines), AutoSize = true, MaximumSize = new Size(460, 0), UseMnemonic = false });
+                    if (!string.IsNullOrEmpty(preview))
+                        panel.Controls.Add(new TextBox { Text = preview.Replace("\r\n", "\n").Replace("\n", "\r\n"), Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Size = new Size(460, 90), TabStop = false });
+                    var allow = new Button { Text = Tr("Erlauben", "Allow"), DialogResult = DialogResult.OK, AutoSize = true };
+                    var deny = new Button { Text = Tr("Ablehnen", "Decline"), DialogResult = DialogResult.Cancel, AutoSize = true };
+                    var checks = new List<CheckBox>();
+                    if (rules != null && rules.Count > 0)
+                    {
+                        panel.Controls.Add(new Label { Text = Tr("Pflicht-Regeln, die hier gelten. Bitte bestätigen:", "Mandatory rules that apply here. Please confirm:"), AutoSize = true, MaximumSize = new Size(460, 0), Margin = new Padding(3, 8, 3, 2), UseMnemonic = false });
+                        foreach (var r in rules)
+                        {
+                            var cb = new CheckBox { Text = r, AutoSize = true, MaximumSize = new Size(460, 0), UseMnemonic = false };
+                            cb.CheckedChanged += (s, e) => allow.Enabled = checks.All(c => c.Checked);
+                            checks.Add(cb);
+                            panel.Controls.Add(cb);
+                        }
+                        allow.Enabled = false;
+                    }
+                    var row = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, MinimumSize = new Size(460, 0), Margin = new Padding(0, 12, 0, 0) };
+                    row.Controls.Add(deny);
+                    row.Controls.Add(allow);
+                    panel.Controls.Add(row);
+                    f.Controls.Add(panel);
+                    f.AcceptButton = deny;   // Enter and Esc decline; allowing takes a click
+                    f.CancelButton = deny;
+                    f.ActiveControl = deny;
+                    Activate();
+                    return f.ShowDialog(this) == DialogResult.OK && checks.All(c => c.Checked);
+                }
+            }
+            finally { tabAsking = false; }
+        }
+
+        /// The person switches the AI on for one tool. The app shows name and addresses and keeps the answer itself.
+        void TabGrant(Dictionary<string, object> body)
+        {
+            var rid = Json.Str(body, "id"); var tool = Cut(Json.Str(body, "tool"), 120);
+            var grants = TabGrants();
+            if (tool == "") { TabReply(rid, new Dictionary<string, object> { { "error", "Tool fehlt." } }); return; }
+            if (!Json.True(body, "an"))
+            {
+                if (grants.Remove(tool)) { config["ki_tabs"] = grants; try { SaveConfig(); } catch { } }
+                TabReply(rid, new Dictionary<string, object> { { "ok", true } });
+                return;
+            }
+            var name = TabClean(Json.Str(body, "name"), 80); if (name == "") name = tool;
+            object rawHosts; body.TryGetValue("hosts", out rawHosts);
+            var hosts = TabStrings(rawHosts).Take(20).Select(h => h.ToLowerInvariant()).Where(h => TabHostRe.IsMatch(h)).Distinct().OrderBy(h => h, StringComparer.Ordinal).ToList();
+            bool frei = Json.True(body, "frei"), lokal = Json.True(body, "lokal");
+            if (hosts.Count == 0) { TabReply(rid, new Dictionary<string, object> { { "error", "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen." } }); return; }
+            var have = Json.Sub(grants, tool);
+            object haveHosts = null; if (have != null) have.TryGetValue("hosts", out haveHosts);
+            var covered = have != null && hosts.All(h => TabStrings(haveHosts).Contains(h)) && (!frei || Json.True(have, "frei")) && (lokal || !Json.True(have, "lokal"));
+            if (!covered)
+            {
+                var lines = new List<string> { Tr("Adressen: ", "Addresses: ") + string.Join(", ", hosts),
+                    Tr("Eingaben in Felder: ", "Input into fields: ") + (frei ? Tr("ohne einzelne Bestätigung", "without single confirmation") : Tr("jede mit Bestätigung", "each with confirmation")),
+                    lokal ? Tr("Nur mit dem lokalen Modell.", "Local model only.") : Tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."), "",
+                    Tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.",
+                       "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.") };
+                if (!TabConfirm(Tr("Darf die KI „" + name + "“ im Tab bedienen?", "May the AI operate “" + name + "” in the tab?"), lines)) { TabReply(rid, new Dictionary<string, object> { { "ok", false } }); return; }
+            }
+            grants[tool] = new Dictionary<string, object> { { "name", name }, { "hosts", hosts.ToArray() }, { "frei", frei }, { "lokal", lokal } };
+            config["ki_tabs"] = grants;
+            try { SaveConfig(); } catch { }
+            TabReply(rid, new Dictionary<string, object> { { "ok", true }, { "gefragt", !covered } });
+        }
+
+        /// May the AI act on this address at all? Tools the person allowed are free, a second tool in the same conversation
+        /// and every address that is no allowed tool need the person's yes in a window of the app.
+        TabGateResult TabGate(string url, bool opening)
+        {
+            var site = TabSite(url);
+            if (site == "") return new TabGateResult { No = "Diese Seite kann die KI nicht bedienen (keine Website)." };
+            var grants = TabGrants();
+            foreach (var tool in grants.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList())
+            {
+                var g = Json.Sub(grants, tool);
+                object gh = null; if (g != null) g.TryGetValue("hosts", out gh);
+                if (g == null || !TabSiteIn(site, TabStrings(gh))) continue;
+                var name = Json.Str(g, "name"); if (name == "") name = tool;
+                var sw = TabSwitch(tool);
+                if (sw == null) return new TabGateResult { No = "Für das Tool „" + name + "“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg." };
+                if ((Json.True(g, "lokal") || Json.True(sw, "nur_lokal")) && chatProvider != "lokal")
+                    return new TabGateResult { No = "Das Tool „" + name + "“ darf die KI nur mit dem lokalen Modell bedienen. Die Person kann oben im Chat auf „Lokal“ umstellen." };
+                var key = "t:" + tool; var asked = false;
+                if (!chatSites.Any(x => x.Key == key))
+                {
+                    if (chatSites.Count > 0)
+                    {
+                        var before = string.Join(", ", chatSites.Select(x => x.Value));
+                        var lines = new List<string> { Tr("Bisher: " + before + ".", "So far: " + before + "."),
+                            Tr("Was die KI dort gelesen hat, kann sie in „" + name + "“ eintragen.", "What the AI has read there, it can enter in “" + name + "”.") };
+                        if (opening) { lines.Add(""); lines.Add(Tr("Adresse: ", "Address: ") + TabClean(url, 600)); }
+                        if (!TabConfirm(Tr("Die KI will in diesem Gespräch auch „" + name + "“ bedienen", "The AI also wants to operate “" + name + "” in this conversation"), lines))
+                            return new TabGateResult { No = "Die Person hat das nicht freigegeben. Frag nach, wie es weitergehen soll.", Declined = true };
+                        asked = true;
+                    }
+                    chatSites.Add(new KeyValuePair<string, string>(key, name));
+                }
+                return new TabGateResult { Tool = tool, Name = name, Host = site, Frei = Json.True(g, "frei") && Json.True(sw, "eingabe_frei"), Asked = asked };
+            }
+            var off = TabToolOff(site);
+            if (off != "") return new TabGateResult { No = "Für das Tool „" + off + "“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg." };
+            var hkey = "h:" + site; var hasked = false;
+            if (opening || !chatSites.Any(x => x.Key == hkey))
+            {
+                var title = opening ? Tr("Fremde Adresse öffnen: " + site, "Open an outside address: " + site) : Tr("Die KI will eine fremde Seite bedienen: " + site, "The AI wants to operate an outside page: " + site);
+                var lines = new List<string> { TabClean(url, 600), "", Tr("Diese Adresse gehört zu keinem Tool, das du für die KI eingeschaltet hast. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.",
+                                                                           "This address belongs to none of the tools you switched on for the AI. Check it closely: details can leave in an address, too.") };
+                if (!TabConfirm(title, lines)) return new TabGateResult { No = "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll.", Declined = true };
+                if (!chatSites.Any(x => x.Key == hkey)) chatSites.Add(new KeyValuePair<string, string>(hkey, site));
+                hasked = true;
+            }
+            return new TabGateResult { Tool = "", Name = site, Host = site, Frei = false, Asked = hasked };
+        }
+
         async void ChatTabOpen(Dictionary<string, object> body)
         {
             var rid = Json.Str(body, "id"); var url = Json.Str(body, "url");
             var sc = SchemeOf(url);
             if (sc != "http" && sc != "https") { TabReply(rid, new Dictionary<string, object> { { "error", "Nur http- und https-Adressen." } }); return; }
+            if (!Json.True(ReadJson("einstellungen", "ki-modelle.json"), "an")) { TabReply(rid, new Dictionary<string, object> { { "error", "KI ist in den Einstellungen ausgeschaltet." } }); return; }
+            var gate = TabGate(url, true);
+            if (gate.No != "") { TabReply(rid, new Dictionary<string, object> { { "error", gate.No }, { "gesperrt", true }, { "abgelehnt", gate.Declined } }); return; }
             var h = HostOf(url);
             var same = tabs.FirstOrDefault(t => t.Site == h);
-            if (same != null) { if (same.View.CoreWebView2 != null) same.View.CoreWebView2.Navigate(url); TabReply(rid, new Dictionary<string, object> { { "tab", same.Id } }); return; }
+            if (same != null) { if (same.View.CoreWebView2 != null) same.View.CoreWebView2.Navigate(url); TabReply(rid, new Dictionary<string, object> { { "tab", same.Id }, { "freigabe", gate.Asked } }); return; }
             var nt = await AddTab(url, h, false);   // Rosetta (and the chat) stays in front
-            TabReply(rid, new Dictionary<string, object> { { "tab", nt.Id } });
+            TabReply(rid, new Dictionary<string, object> { { "tab", nt.Id }, { "freigabe", gate.Asked } });
         }
-        async Task TabRun(Dictionary<string, object> body)
+
+        /// Runs the app's own tab script with one action. Returns the script's text, or null and a message.
+        async Task<KeyValuePair<string, string>> TabScriptRun(WebTab t, string op, Dictionary<string, object> args)
         {
-            var rid = Json.Str(body, "id"); var code = Json.Str(body, "code");
-            int id; int.TryParse(Json.Str(body, "tab"), out id);
-            var t = tabs.FirstOrDefault(x => x.Id == id);
-            if (t == null || t.View.CoreWebView2 == null) { TabReply(rid, new Dictionary<string, object> { { "error", "Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs." } }); return; }
-            if (code.Length > 200000) { TabReply(rid, new Dictionary<string, object> { { "error", "Zu lang." } }); return; }
             try
             {
-                var raw = await t.View.CoreWebView2.ExecuteScriptAsync(code);
-                // WebView2 hands back JSON; the page expects the plain value as text (like WebKit's to_string)
+                var raw = await t.View.CoreWebView2.ExecuteScriptAsync(TabScript + "(" + Json.Enc(op) + "," + Json.Enc(args) + ")");
+                // WebView2 hands back JSON; the script's answer is a text
                 object v = null; try { v = Json.Dec(raw); } catch { }
-                var text = v is string ? (string)v : (v == null ? (raw == "null" ? "null" : raw) : raw);
-                TabReply(rid, new Dictionary<string, object> { { "result", text } });
+                if (v is string) return new KeyValuePair<string, string>((string)v, "");
+                return new KeyValuePair<string, string>(null, "Die Seite hat die Aktion nicht zugelassen.");
             }
             catch (Exception ex)
             {
-                TabReply(rid, new Dictionary<string, object> { { "error", "Die Seite hat die Aktion nicht zugelassen (" + Cut(ex.Message, 120) + ")." } });
+                return new KeyValuePair<string, string>(null, "Die Seite hat die Aktion nicht zugelassen (" + Cut(ex.Message, 120) + ").");
             }
+        }
+        static Dictionary<string, object> TabParse(string t)
+        {
+            try { return Json.Obj(Json.Dec(t ?? "")) ?? new Dictionary<string, object>(); } catch { return new Dictionary<string, object>(); }
+        }
+        static string TabField(Dictionary<string, object> d, string k) { object v; return d.TryGetValue(k, out v) && v != null ? Json.Enc(v) : ""; }
+
+        async Task TabAct(Dictionary<string, object> body)
+        {
+            var rid = Json.Str(body, "id"); var act = Json.Str(body, "aktion");
+            var vals = Json.Sub(body, "werte") ?? new Dictionary<string, object>();
+            Action<string> fail = msg => TabReply(rid, new Dictionary<string, object> { { "error", msg } });
+            if (!TabActions.Contains(act)) { fail("Diese Aktion kennt die App nicht."); return; }
+            object tabRaw; body.TryGetValue("tab", out tabRaw);
+            var t = tabRaw is int ? tabs.FirstOrDefault(x => x.Id == (int)tabRaw) : null;
+            if (t == null || t.View.CoreWebView2 == null) { fail("Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs."); return; }
+            if (act == "unmark" || act == "stopped")
+            {
+                var r0 = await TabScriptRun(t, act, new Dictionary<string, object>());
+                if (r0.Key == null) fail(r0.Value); else TabReply(rid, new Dictionary<string, object> { { "result", r0.Key } });
+                return;
+            }
+            if (!Json.True(ReadJson("einstellungen", "ki-modelle.json"), "an")) { fail("KI ist in den Einstellungen ausgeschaltet."); return; }
+            var gate = TabGate(t.View.CoreWebView2.Source ?? "", false);
+            if (gate.No != "") { TabReply(rid, new Dictionary<string, object> { { "error", gate.No }, { "gesperrt", true }, { "abgelehnt", gate.Declined } }); return; }
+            var asked = gate.Asked;
+            Func<Dictionary<string, object>> fresh = () => new Dictionary<string, object> { { "host", gate.Host },
+                { "mark", new[] { Tr("Die Rosetta-KI bedient diesen Tab", "The Rosetta AI is operating this tab"), Tr("Stopp", "Stop"), Tr("Angehalten", "Stopped") } } };
+            if (act == "read" || act == "mark" || act == "scroll")
+            {
+                var a0 = fresh();
+                if (act == "scroll") a0["richtung"] = Json.Str(vals, "richtung") == "oben" ? "oben" : "unten";
+                var r1 = await TabScriptRun(t, act, a0);
+                if (r1.Key == null) fail(r1.Value); else TabReply(rid, new Dictionary<string, object> { { "result", r1.Key }, { "freigabe", asked } });
+                return;
+            }
+            object nRaw; vals.TryGetValue("n", out nRaw);
+            if (!(nRaw is int) || (int)nRaw < 1 || (int)nRaw > 250) { fail("Element nicht gefunden. Bitte tab_lesen erneut aufrufen."); return; }
+            var n = (int)nRaw;
+            Func<Dictionary<string, object>> baseArgs = () => { var d = fresh(); d["n"] = n; return d; };
+            var first = await TabScriptRun(t, "info", baseArgs());
+            if (first.Key == null) { fail(first.Value); return; }
+            if (act == "info") { TabReply(rid, new Dictionary<string, object> { { "result", first.Key }, { "freigabe", asked } }); return; }
+            object textRaw, wertRaw; vals.TryGetValue("text", out textRaw); vals.TryGetValue("wert", out wertRaw);
+            var text = Cut(textRaw as string, 20000); var wert = Cut(wertRaw as string, 300); var enter = Json.True(vals, "enter");
+            object rulesRaw; body.TryGetValue("regeln", out rulesRaw);
+            var rules = TabStrings(rulesRaw).Take(12).Select(r => TabClean(r, 300)).Where(r => r != "").ToList();
+            var place = gate.Name == gate.Host ? gate.Name : gate.Name + " (" + gate.Host + ")";
+            var info = TabParse(first.Key);
+            if (info.Count == 0 || info.ContainsKey("fehler") || info.ContainsKey("gewechselt") || info.ContainsKey("gestoppt")) { TabReply(rid, new Dictionary<string, object> { { "result", first.Key } }); return; }
+            var art = Json.Str(info, "art"); var typ = Json.Str(info, "typ"); if (typ == "") typ = Json.Str(info, "rolle");
+            var kind = Cut(Regex.Replace((art + (typ == "" ? "" : ":" + typ)).ToLowerInvariant(), "[^a-z0-9:_-]", ""), 40);
+            var label = TabClean(Json.Str(info, "text"), 90); if (label == "") label = "Element " + n;
+            var shown = new List<string> { Tr("Wo: ", "Where: ") + place, Tr("Element: ", "Element: ") + kind + (Json.True(info, "formular") ? Tr(", in einem Formular", ", in a form") : ""),
+                Tr("Beschriftung laut Seite: ", "Label according to the page: ") + "„" + label + "“" };
+            // Runs the action. After a window was shown the page may have changed: the element must still be the same.
+            Func<string, Dictionary<string, object>, bool, Task> go = async (op, extra, approved) =>
+            {
+                if (approved)
+                {
+                    var second = await TabScriptRun(t, "info", baseArgs());
+                    var i2 = TabParse(second.Key);
+                    if (new[] { "art", "typ", "rolle", "text", "ziel", "passwort", "formular" }.Any(k => TabField(i2, k) != TabField(info, k)))
+                    { fail("Die Seite hat sich geändert, während die Bestätigung offen war. Nichts ausgeführt. Bitte tab_lesen erneut aufrufen."); return; }
+                }
+                var args = baseArgs(); foreach (var kv in extra) args[kv.Key] = kv.Value;
+                var r = await TabScriptRun(t, op, args);
+                if (r.Key == null) { fail(r.Value); return; }
+                TabReply(rid, new Dictionary<string, object> { { "result", r.Key }, { "freigabe", approved || asked }, { "bestaetigt", approved }, { "element", kind }, { "regeln", approved ? rules.Count : 0 } });
+            };
+            Action<string> declined = msg => TabReply(rid, new Dictionary<string, object> { { "error", msg }, { "abgelehnt", true }, { "element", kind }, { "regeln", rules.Count } });
+            if (act == "click")
+            {
+                var ziel = Json.Str(info, "ziel"); var zielSite = TabSite(ziel);
+                var link = art == "a" && zielSite != "" && ziel.Length <= 2000 && Json.Str(info, "rolle") != "button";
+                var outside = false;
+                object ownHosts = null; var own = Json.Sub(TabGrants(), gate.Tool); if (own != null) own.TryGetValue("hosts", out ownHosts);
+                var inside = gate.Tool == "" ? zielSite == gate.Host : TabSiteIn(zielSite, TabStrings(ownHosts));
+                if (link && !inside)
+                {
+                    var g2 = TabGate(ziel, true);   // a link that leaves the tool is a new address: asked with the target shown
+                    if (g2.No != "") { TabReply(rid, new Dictionary<string, object> { { "error", g2.No }, { "abgelehnt", g2.Declined }, { "element", kind } }); return; }
+                    outside = g2.Asked;
+                }
+                var pathQuery = "";
+                if (link) { var zu = new Uri(ziel); pathQuery = zu.AbsolutePath + "?" + zu.Query.TrimStart('?'); }
+                var harmless = link && !Json.True(vals, "wirkung") && !Json.True(info, "neu") && !TabRiskRe.IsMatch(Json.Str(info, "text")) && !TabUrlRiskRe.IsMatch(pathQuery);
+                if (link && (harmless || outside))
+                {
+                    // free is only real navigation, and the app does it itself: a link with a script behind it never runs unasked
+                    t.View.CoreWebView2.Navigate(ziel);
+                    TabReply(rid, new Dictionary<string, object> { { "result", "{\"ok\":true}" }, { "freigabe", outside || asked }, { "bestaetigt", outside }, { "element", kind }, { "navigiert", true } });
+                    return;
+                }
+                var lines = new List<string>(shown);
+                if (ziel != "") lines.Add(Tr("Ziel: ", "Target: ") + TabClean(ziel, 300));
+                lines.Add(""); lines.Add(Tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something."));
+                if (!TabConfirm(Tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"), lines, rules)) { declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
+                await go("click", new Dictionary<string, object>(), true);
+                return;
+            }
+            if (Json.True(info, "passwort")) { fail("In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht. Bitte die Person, das selbst einzutragen."); return; }
+            if (act == "type")
+            {
+                var need = enter || !gate.Frei;
+                if (need)
+                {
+                    var title = enter ? Tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") : Tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab");
+                    var lines = new List<string>(shown) { Tr("Text:", "Text:") };
+                    if (!TabConfirm(title, lines, rules, text.Length > 1200 ? text.Substring(0, 1200) + " …" : text)) { declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
+                }
+                await go("type", new Dictionary<string, object> { { "text", text }, { "enter", enter } }, need);
+                return;
+            }
+            var needSel = !gate.Frei;
+            if (needSel)
+            {
+                var lines = new List<string>(shown) { Tr("Auswahl: ", "Choice: ") + TabClean(wert, 300) };
+                if (!TabConfirm(Tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), lines, rules)) { declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
+            }
+            await go("select", new Dictionary<string, object> { { "wert", wert } }, needSel);
         }
         static string Cut(string s, int n) { s = s ?? ""; return s.Length > n ? s.Substring(0, n) : s; }
 
@@ -1383,6 +1763,8 @@ namespace Rosetta
             if (inner == null || !(inner.ContainsKey("messages") && inner["messages"] is IList)) { ChatReply(rid, null, "Ungültige Anfrage."); return; }
             var size = Json.Enc(inner).Length;
             if (size > 3 * AiPromptLimit) { ChatReply(rid, null, "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen."); return; }
+            // where the conversation runs decides what the AI may touch in tabs ("local model only" per tool)
+            chatProvider = provider == "lokal" ? "lokal" : "cloud";
             string url, model; Dictionary<string, object> payload; Dictionary<string, string> headers = null; bool local = provider == "lokal";
             if (provider == "anthropic")
             {

@@ -95,6 +95,21 @@ Rosetta-Chat: Mit „Anthropic“ geht der ganze Gesprächsverlauf an Anthropic,
 (Seitentext, Feldinhalte außer Passwörtern). Für Kundendaten das lokale Modell wählen. Die Freigabe „Chat darf an
 Anthropic senden“ steht in `einstellungen/ki-modelle.json` und gilt nur für den Chat. Der Chat selbst wird nicht gespeichert.
 
+Vertrauensgrenze in den Apps (Harness Schritt 1, 20.12.2026, Risikostufe hoch): Bis einschließlich 2026.12.20.1 lag der
+gesamte Tab-Schutz in der Oberfläche; die Apps führten jeden Skripttext der Oberfläche in jedem Tab aus. Seitdem gilt:
+Die Oberfläche nennt nur eine Aktion aus einer festen Liste und ihre Werte, das Skript im Tab ist Teil der Apps, und jede
+App prüft selbst die Adresse (aus ihrem eigenen Browserfenster), den Schalter je Tool (aus `ki-modelle.json`) und ihre
+eigene, von der Person in einem Fenster der App bestätigte Erlaubnis je Tool (in den Einstellungen der App, nicht im
+Datenordner). Klicks und Eingaben mit Wirkung, fremde Adressen und ein zweites Tool im selben Gespräch bestätigt die
+Person in einem Fenster der App; *Ablehnen* ist die Vorgabe. Einfache Links im selben Tool ruft die App als Seite auf,
+statt zu klicken. Auf Mac und Linux läuft das Skript in einer eigenen Skript-Welt. Die Content Security Policy der
+Oberfläche erlaubt nur noch ihre beiden eigenen Skripte (SHA-256) statt beliebiger Inline-Skripte. Es entsteht kein neuer
+Datenfluss; gespeichert wird zusätzlich nur die Erlaubnis je Tool (Name, Adressen, zwei Schalter) in den Einstellungen
+der App auf dem Gerät. Verbleibende Grenzen: Windows hat keine getrennte Skript-Welt (eine Website kann dort Lese-Ergebnis
+und Beschriftungen fälschen); das Freigabe-Protokoll schreibt weiter die Oberfläche; die Oberfläche kann Adressen im
+Browser des Systems öffnen; die Mac-App wurde in der Cloud nicht gebaut und Mac und Windows nicht von Hand geprüft.
+Geprüft mit `tests/tab_grenze_test.py` (echtes Linux-Programm, Nachrichten wie von einer übernommenen Oberfläche).
+
 Tab-Schutz im Rosetta-Chat (ab Version 2026.12.20.1): Die KI bedient ein Tool im Tab nur, wenn die
 Person das für dieses Tool eingeschaltet hat (ab Werk aus; persönliche Einstellung in `einstellungen/ki-modelle.json`,
 nicht in der Tool-Datei, daher weder über den Team-Standard noch über KI-Vorschläge setzbar). Adressen, die zu keinem
