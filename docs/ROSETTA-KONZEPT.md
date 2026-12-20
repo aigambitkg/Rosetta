@@ -1,6 +1,6 @@
 # Rosetta – Konzept
 
-**Stand:** 20.12.2026 · aktuelle Version 2026.12.20.1 (Vorversion 2026.12.06.1) · Grundlage: Cockpit (Version 2026-11-04.1)
+**Stand:** 20.12.2026 · aktuelle Version 2026V0.34, technisch 2026.12.20.1 (Vorversion 2026.12.06.1) · Grundlage: Cockpit (Version 2026-11-04.1)
 
 Was sich je Version geändert hat: [`CHANGELOG.md`](../CHANGELOG.md). Wie Änderungen ab jetzt geplant und geprüft werden:
 [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
@@ -293,7 +293,10 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 - **Weiter offen:** signierte Installer (von Kev zurückgestellt), Schlüssel im Schlüsselbund, Probe mit echten
   Entra-/Google-Mandanten, fachliche Durchsicht der Compliance-Pakete.
 
-## Release 2026.12.20.1 (20.12.2026)
+## Release 2026V0.34 (technisch 2026.12.20.1, 20.12.2026)
+
+- **Versionsschema:** Ab hier `JJJJVx.y` (Kev, 20.12.2026). Dieses Release behält technisch 2026.12.20.1, damit
+  installierte Apps das Update annehmen; das nächste Release bringt den Versionsvergleich für das neue Format.
 
 - **Enthält:** lebende Regeln Teil 1 (Steckbrief je Standard, Regel-Monitor, Frische-Siegel des Team-Standards,
   Kenntnisnahme, Regel-Version im Protokoll), KI- und Tool-Inventar mit Landkarte und KI-Register aus den Steckbriefen,
