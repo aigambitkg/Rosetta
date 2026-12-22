@@ -127,6 +127,8 @@ Rosetta funktioniert vollständig ohne KI. Wer möchte, schaltet sie zu:
 - **Claude (Anthropic):** nur nach Freigabe je Ablauf, mit Pseudonymisierung.
 - **MCP-Server** `mcp/rosetta_mcp.py` (stdio, nur Python-Standardbibliothek): Eine KI wie Claude Desktop kann
   Abläufe lesen, prüfen und als **Entwurf** anlegen. Freigeben und Ausführen macht immer ein Mensch.
+- **Eigenes Claude-Konto** (ab dem nächsten Release): In der App auf *Mit Claude verbinden* klicken und in Claude Desktop bestätigen, ohne
+  Schlüssel. Was Claude liest, geht an Anthropic: [`docs/CLAUDE-DESKTOP-ABO.md`](docs/CLAUDE-DESKTOP-ABO.md)
 
 ```bash
 python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
@@ -266,6 +268,7 @@ Rosetta runs locally on Windows, macOS and Linux, and your data stays on your co
 - **Bilingual:** English and German, including the menus, dialogs and messages of the app windows.
 - **AI optional:** local via Ollama, or Claude only after approval per workflow with pseudonymization, plus an MCP server
   (`mcp/rosetta_mcp.py`) so an AI can draft workflows that a human approves.
+  From the next release: connect your own Claude account with one button ([how it works](docs/CLAUDE-DESKTOP-ABO.md)).
 
 <p align="center">
   <img src="docs/bilder/screenshot-ablauf-en.png" alt="Edit workflow: steps such as prepare text, copy to clipboard and checklist" width="49%">

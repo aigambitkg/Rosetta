@@ -8,6 +8,24 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Mit Claude verbinden: eigenes Claude-Konto per Knopf (22.12.2026, Risiko hoch)
+- **Anlass:** Die Einrichtung über das eigene Claude-Abo war für Laien nicht zu schaffen: Python fehlte auf Windows und Mac,
+  die beschriebene Konfigurationsdatei legten die Installer nicht an, und Rosetta zeigte nicht, ob die Verbindung steht.
+- **Ein Knopf:** Speichern und Einstellungen > KI-Zugriff > „Mit Claude verbinden“ öffnet die mitgelieferte Erweiterung
+  `Rosetta.mcpb` in Claude Desktop (Mac, Windows, Linux). Ohne Schlüssel, ohne Python auf Mac und Windows, ohne Download.
+- **Erst aufklären, dann verbinden:** Vorher steht, was Claude sieht, dass es an Anthropic geht, welches Konto für
+  Firmendaten passt und was Rosetta nicht steuern kann (Websuche, andere Erweiterungen in Claude).
+- **Anzeige und Ausschalter:** „Nicht verbunden“, „Wartet auf Claude“, „Verbunden, zuletzt genutzt am …“ oder „veraltet“.
+  „Trennen“ wirkt sofort, auch bei laufendem Claude. Beides steht im Freigabe-Protokoll.
+- **Technik:** Der MCP-Server liegt zusätzlich in JavaScript vor (`mcp/server.js`), weil Claude Desktop auf Mac und Windows
+  Node.js mitbringt. Beide Fassungen bekommen im Test dieselben Anfragen und müssen dieselben Antworten geben. Den
+  Datenordner liest die Erweiterung aus `~/.rosetta/verbindung.json`, die Rosetta erst nach dem Ja der Person schreibt.
+- **Anleitung neu:** `docs/CLAUDE-DESKTOP-ABO.md` (DE/EN); `docs/KI-ANBINDUNG.md` und Datenschutz-Dokument berichtigt.
+- **PACE:** P = PR und nächstes Release, zusammen mit oder nach Harness Schritt 1 und 2. A = Bereich in `claude.js` abschalten;
+  bestehende Verbindungen trennt die Person. C = Vorversion; kein geändertes Datenformat. E = Release-Dateien zurückziehen.
+- *English: Connect your own Claude account with one button. Rosetta opens its bundled extension in Claude Desktop, explains
+  first what Claude sees and where it goes, shows the connection state and disconnects at once.*
+
 ### Eingangsprüfung vor jedem Modell, Stufen „sauber/berührt“, Angriffstests (Harness Schritt 2, 20.12.2026, Risiko hoch)
 - **Anlass:** Bewertung der Agenten-Harness vom 20.12.2026, Befund K3: Der Schutz vor eingeschleusten Anweisungen stand
   vor allem im Systemprompt, es gab keine Angriffstests und keine Verschärfung, nachdem die KI fremde Inhalte gelesen

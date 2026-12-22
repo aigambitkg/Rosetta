@@ -160,7 +160,7 @@ und führt ihn dann aus. Dateien landen als Anhang am Ablauf. Jeder Lauf steht u
 (Datei `einstellungen/laeufe.json`, die letzten 50) und lässt sich wiederholen. `laeufe_lesen` zeigt der KI nur
 Ergebnis und Fehler, keine Inhalte.
 
-Technisch: nur stdio (kein Netzwerk-Port), nur Python-Standardbibliothek, feste Ordner, Antworten höchstens 50 KB,
+Technisch: nur stdio (kein Netzwerk-Port), keine Fremdbibliotheken (Python bzw. in der Claude-Erweiterung JavaScript), feste Ordner, Antworten höchstens 50 KB,
 jeder Aufruf wird ohne Inhalte in `daten/einstellungen/mcp-protokoll.jsonl` notiert.
 
 Ein Protokoll-Schritt kann eine Protokoll-Vorlage nutzen: `{"art": "protokoll", "vorlage": "<id>"}`.
@@ -169,16 +169,14 @@ Was die KI künftig zusätzlich können soll (Abo oder API, multimodal): `ROSETT
 
 ## Einrichten
 
-Schritt für Schritt mit Claude Desktop und Abo: `CLAUDE-DESKTOP-ABO.md`.
+**Claude Desktop:** ein Knopf in der Rosetta-App, ohne Python und ohne Konfigurationsdatei: Speichern und Einstellungen >
+*KI-Zugriff* > **Mit Claude verbinden**. Alles dazu in `CLAUDE-DESKTOP-ABO.md`.
 
-Voraussetzung: Python 3 (Linux und Mac: vorhanden; Windows: von python.org installieren).
-
-Der Installer legt im Installationsordner `mcp/mcp-konfiguration.json` an, mit den richtigen Pfaden.
-Den Inhalt in die Konfiguration des KI-Programms übernehmen:
-
-- **Claude Desktop:** Einstellungen → Entwickler → Konfiguration bearbeiten (`claude_desktop_config.json`),
-  den Block `"rosetta": {...}` unter `mcpServers` einfügen, Claude Desktop neu starten.
-- **LM Studio:** Programm → Integrations → `mcp.json` bearbeiten, denselben Block einfügen.
+**Andere KI-Programme (z. B. LM Studio), von Hand:** Voraussetzung ist Python 3 (Linux: vorhanden; Mac und Windows: von
+python.org). In LM Studio: Programm → Integrations → `mcp.json` bearbeiten und den Block unten mit deinen Pfaden einfügen.
+`rosetta_mcp.py` liegt im Installationsordner unter `mcp/` (Mac: `Rosetta.app/Contents/Resources/mcp/`), den Datenordner
+nennt Rosetta unter Speichern und Einstellungen. Nur die Ordner-Pakete mit Installationsskript und `app/build.sh` legen
+eine fertige `mcp/mcp-konfiguration.json` an.
 
 Beispiel (Pfade anpassen):
 
