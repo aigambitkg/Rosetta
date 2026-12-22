@@ -67,6 +67,61 @@ LOCAL_AI_RE = re.compile(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?
 RISKY = {"exe", "msi", "bat", "cmd", "com", "ps1", "vbs", "js", "jse", "wsf", "scr", "jar", "sh", "bash", "run",
          "bin", "appimage", "desktop", "py", "pl", "rb", "app", "command", "pkg", "dmg", "deb", "rpm", "lnk", "reg"}
 WEB_DATA_DIR = os.path.join(GLib.get_user_data_dir(), "rosetta", "web")
+# Tab-Schutz: the app itself decides what the AI may do in a tab. The page only names an action from this list and its values;
+# the script that runs in the tab is part of the app (harness/tab-skript.js, built in by harness/einbauen.py).
+TAB_ACTIONS = ("mark", "unmark", "stopped", "read", "info", "click", "type", "select", "scroll")
+TAB_WORLD = "rosetta-ki"   # the script runs in its own script world, the site in the tab cannot bend it
+TAB_RISK_RE = re.compile(r"(senden|send|absenden|abschicken|speichern|save|sichern|l(ö|oe)schen|delete|remove|entfernen|kaufen|buy|bezahlen|pay|bestellen|order|checkout|kasse|submit|ver(ö|oe)ffentlichen|publish|posten|\bpost\b|teilen|share|best(ä|ae)tigen|confirm|(ü|ue)bernehmen|apply|einreichen|buchen|book|archivieren|archive|k(ü|ue)ndigen|cancel|unsubscribe|einladen|invite|antworten|reply|weiterleiten|forward|hochladen|upload|freigeben|approve|genehmigen|ablehnen|reject|zahlung|überweis|ueberweis)", re.I)
+TAB_URL_RISK_RE = re.compile(r"(delete|remove|destroy|l(oe|%C3%B6)sch|logout|log_out|signout|sign_out|abmelden|unsubscribe|archiv|cancel|k(ue|%C3%BC)ndig|confirm|approve|pay|checkout|submit|invite|share|export|download)", re.I)
+TAB_HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$")
+# @@TAB_SKRIPT_ANFANG@@
+TAB_SCRIPT = r'''(function(op,a){
+var SEL='a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=checkbox],[role=radio],[role=tab],[role=menuitem],[role=option],[role=combobox],[role=textbox],[role=switch],[contenteditable=""],[contenteditable=true],[onclick],[tabindex]:not([tabindex="-1"])';
+function vis(e){var r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;var s=getComputedStyle(e);return s.visibility!=="hidden"&&s.display!=="none"&&s.opacity!=="0";}
+function lab(e){var t=e.getAttribute("aria-label")||(e.labels&&e.labels[0]&&e.labels[0].innerText)||e.innerText||e.getAttribute("title")||e.getAttribute("placeholder")||e.getAttribute("alt")||e.getAttribute("name")||"";if(!t&&e.querySelector){var i=e.querySelector("img[alt],svg[aria-label]");if(i)t=i.getAttribute("alt")||i.getAttribute("aria-label")||"";}if(!t&&(e.type==="submit"||e.type==="button"))t=e.value||"";return String(t).replace(/\s+/g," ").trim().slice(0,90);}
+function get(n){return document.querySelector('[data-rosetta-ai="'+n+'"]');}
+function out(o){return JSON.stringify(o);}
+var M=document.getElementById("rosetta-ki-rahmen");
+if(op==="unmark"){if(M)M.remove();return out({ok:true});}
+if(op==="stopped")return out({gestoppt:!!(M&&M.getAttribute("data-stopp"))});
+if(a.host&&String(location.host).toLowerCase().replace(/^www\./,"")!==a.host)return out({gewechselt:true,fehler:"Der Tab zeigt inzwischen eine andere Adresse. Bitte tab_lesen erneut aufrufen."});
+if(M&&M.getAttribute("data-stopp"))return out({gestoppt:true});
+if(!M&&a.mark&&document.documentElement){try{
+ M=document.createElement("div");M.id="rosetta-ki-rahmen";
+ M.style.cssText="all:initial;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;pointer-events:none;border:4px solid #e8a33d;box-sizing:border-box";
+ var R=M.attachShadow?M.attachShadow({mode:"closed"}):M,bar=document.createElement("div"),tx=document.createElement("span"),sb=document.createElement("button");
+ bar.style.cssText="position:fixed;top:0;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 12px;background:#e8a33d;color:#1b1b1b;font:600 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;border-radius:0 0 10px 10px;pointer-events:auto;white-space:nowrap";
+ tx.textContent=a.mark[0];sb.type="button";sb.textContent=a.mark[1];
+ sb.style.cssText="font:700 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;padding:4px 12px;border:2px solid #1b1b1b;border-radius:8px;background:#fff;color:#1b1b1b;cursor:pointer";
+ sb.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();M.setAttribute("data-stopp","1");tx.textContent=a.mark[2];sb.remove();M.style.borderColor="#b42318";bar.style.background="#b42318";bar.style.color="#fff";},true);
+ bar.appendChild(tx);bar.appendChild(sb);R.appendChild(bar);document.documentElement.appendChild(M);}catch(x){}}
+if(op==="mark")return out({ok:true});
+if(op==="read"){var els=[],n=0;document.querySelectorAll("[data-rosetta-ai]").forEach(function(e){e.removeAttribute("data-rosetta-ai");});
+ document.querySelectorAll(SEL).forEach(function(e){if(n>=250||!vis(e))return;if(e.closest("[aria-hidden=true]")||e.closest("#rosetta-ki-rahmen"))return;n++;e.setAttribute("data-rosetta-ai",n);
+  var tag=e.tagName.toLowerCase(),type=(e.getAttribute("type")||e.getAttribute("role")||"").toLowerCase(),o={n:n,art:tag+(type?":"+type:""),text:lab(e)};
+  if(tag==="input"||tag==="textarea"){if(type==="password")o.wert="(Passwortfeld)";else if(e.value)o.wert=String(e.value).slice(0,80);if(type==="checkbox"||type==="radio")o.an=!!e.checked;}
+  if(tag==="select")o.optionen=[].slice.call(e.options,0,30).map(function(x){return x.text.trim();});
+  if(tag==="a"&&e.href&&!/^javascript:/i.test(e.href))o.ziel=e.href.slice(0,120);
+  if(e.form||e.closest("form"))o.formular=true;if(e.disabled)o.gesperrt=true;els.push(o);});
+ var txt=(document.body&&document.body.innerText||"").replace(/\n{3,}/g,"\n\n");
+ return out({titel:document.title,adresse:location.href,text:txt.slice(0,14000)+(txt.length>14000?"\n[… Seite gekürzt, tab_scrollen zeigt mehr]":""),elemente:els,scroll:Math.round(scrollY)+"/"+Math.max(0,document.documentElement.scrollHeight-innerHeight)});}
+if(op==="info"){var e=get(a.n);if(!e)return out({fehler:"Element nicht gefunden. Bitte tab_lesen erneut aufrufen."});var tag=e.tagName.toLowerCase();
+ var ac=(e.getAttribute("autocomplete")||"").toLowerCase(),ty=(e.getAttribute("type")||"").toLowerCase();
+ return out({text:lab(e),art:tag,typ:ty,rolle:(e.getAttribute("role")||"").toLowerCase(),ziel:tag==="a"&&e.href&&!e.hasAttribute("download")?String(e.href):"",neu:tag==="a"&&(e.getAttribute("target")||"").toLowerCase()==="_blank",formular:!!(e.form||e.closest("form")),passwort:ty==="password"||/password|one-time-code|cc-/.test(ac)});}
+if(op==="click"){var e=get(a.n);if(!e)return out({fehler:"Element nicht gefunden. Bitte tab_lesen erneut aufrufen."});e.scrollIntoView({block:"center"});try{e.focus();}catch(x){}
+ ["pointerdown","mousedown","pointerup","mouseup"].forEach(function(t){e.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));});e.click();return out({ok:true});}
+if(op==="type"){var e=get(a.n);if(!e)return out({fehler:"Element nicht gefunden. Bitte tab_lesen erneut aufrufen."});e.scrollIntoView({block:"center"});e.focus();
+ if((e.getAttribute("type")||"").toLowerCase()==="password"||/password|one-time-code|cc-/.test((e.getAttribute("autocomplete")||"").toLowerCase()))return out({fehler:"In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht."});
+ if(e.isContentEditable){var r=document.createRange();r.selectNodeContents(e);var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("insertText",false,a.text);}
+ else{var p=e.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,d=Object.getOwnPropertyDescriptor(p,"value");if(d&&d.set)d.set.call(e,a.text);else e.value=a.text;
+  e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));}
+ if(a.enter){["keydown","keypress","keyup"].forEach(function(t){e.dispatchEvent(new KeyboardEvent(t,{key:"Enter",code:"Enter",keyCode:13,which:13,bubbles:true,cancelable:true}));});var f=e.form||e.closest("form");if(f&&f.requestSubmit)try{f.requestSubmit();}catch(x){}}
+ return out({ok:true});}
+if(op==="select"){var e=get(a.n);if(!e||e.tagName!=="SELECT")return out({fehler:"Keine Auswahlliste mit dieser Nummer."});var w=String(a.wert).toLowerCase(),o=[].find.call(e.options,function(x){return x.text.trim().toLowerCase()===w||x.value.toLowerCase()===w;})||[].find.call(e.options,function(x){return x.text.toLowerCase().indexOf(w)>=0;});
+ if(!o)return out({fehler:"Eintrag nicht gefunden."});e.value=o.value;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));return out({ok:true,gewaehlt:o.text.trim()});}
+if(op==="scroll"){scrollBy(0,(a.richtung==="oben"?-0.85:0.85)*innerHeight);return out({ok:true});}
+return out({fehler:"unbekannt"});})'''
+# @@TAB_SKRIPT_ENDE@@
 WEB_SCHEMES = {"http", "https", "mailto", "tel"}
 BLOCKED_SCHEMES = {"file", "javascript", "vbscript", "data", "blob", "about", "ms-msdt", "search-ms",
                    "ms-officecmd", "shell"}
@@ -100,6 +155,31 @@ def write_atomic(path, text):
     with open(tmp, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
     os.replace(tmp, path)
+
+
+
+def tab_site(url):
+    """Host of an http(s) address in lower case without www. Empty for anything else."""
+    try:
+        parts = urlsplit(str(url or ""))
+    except ValueError:
+        return ""
+    if parts.scheme.lower() not in ("http", "https"):
+        return ""
+    host = parts.netloc.lower().rsplit("@", 1)[-1]
+    return host[4:] if host.startswith("www.") else host
+
+
+def tab_site_in(site, hosts):
+    """A page belongs to a tool when it is on the tool's address or on a sub domain of it (never the other way round)."""
+    return bool(site) and any(site == h or site.endswith("." + h) for h in hosts)
+
+
+def tab_clean(text, limit):
+    """Text from a page for a window of the app: one line, no control or invisible characters, cut."""
+    text = re.sub(r"[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]", " ", str(text or ""))
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:limit] + (" …" if len(text) > limit else "")
 
 
 def load_config():
@@ -606,6 +686,7 @@ class RosettaApp:
 
     def load_page(self):
         self.apply_language()   # Rosetta reloads after the person picks another language
+        self.chat_conv = None   # a freshly loaded page starts a new conversation: approvals for sites do not carry over
         self.ucm.remove_all_scripts()
         self.last_sent = time.time()
         boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
@@ -845,8 +926,15 @@ class RosettaApp:
                                                                 "adresse": p.view.get_uri() or ""} for p in self.web_tabs()]})
         elif kind == "tabOpen":
             self.chat_tab_open(body)
+        elif kind == "tabAct":
+            self.tab_act(body)
+        elif kind == "tabGrant":
+            self.tab_grant(body)
+        elif kind == "chatNew":
+            self.chat_conv = None
         elif kind == "tabRun":
-            self.tab_run(body)
+            # up to 2026.12.20 the page sent the script itself. The app no longer runs code the page sends.
+            self.tab_reply(str(body.get("id") or ""), {"error": "Diese Version führt keinen Code aus der Oberfläche in Tabs aus."})
         elif kind == "focus":
             self.panes.show(self.home)
             self.window.present()
@@ -1677,41 +1765,304 @@ class RosettaApp:
         self.js("window.__appTab&&window.__appTab(" + json.dumps(rid) + "," + json.dumps(res, ensure_ascii=False) + ");")
         return False
 
+    # ----- Tab-Schutz: the trust boundary. Nothing here relies on what the page says about itself. -----
+    def tab_conv(self):
+        """What the app remembers of the running conversation: the sites the AI acts on and where the model runs."""
+        c = getattr(self, "chat_conv", None)
+        if c is None:
+            c = self.chat_conv = {"sites": {}, "provider": ""}
+        return c
+
+    def tab_grants(self):
+        """Tools the person allowed for the AI in a window of the app. Kept in the app's own settings, which the page cannot write."""
+        g = self.config.get("ki_tabs")
+        return g if isinstance(g, dict) else {}
+
+    def tab_switch(self, tool_id):
+        """The switch of a tool in the person's settings. Off there is off, whatever was allowed before."""
+        c = (self.read_json("einstellungen", "ki-modelle.json").get("tabs") or {}).get(tool_id)
+        return c if isinstance(c, dict) and c.get("an") is True else None
+
+    def tab_tool_off(self, site):
+        """Name of one of the person's tools that covers this address while its switch is off. Such a page is never an
+        "outside address" the person could wave through: off stays off."""
+        folder = os.path.join(self.data_dir, "tools")
+        try:
+            names = sorted(n for n in os.listdir(folder) if n.endswith(".json"))
+        except OSError:
+            return ""
+        for n in names[:2000]:
+            t = self.read_json("tools", n)
+            pages = t.get("unterseiten") if isinstance(t.get("unterseiten"), list) else []
+            hosts = [tab_site(t.get("adresse"))] + [tab_site(u.get("adresse")) for u in pages if isinstance(u, dict)]
+            if tab_site_in(site, [h for h in hosts if h]) and not self.tab_switch(str(t.get("id") or n[:-5])):
+                return tab_clean(t.get("name"), 80) or n[:-5]
+        return ""
+
+    def tab_confirm(self, title, lines, rules=(), preview=""):
+        """The person's yes or no in a window of the app. The page can neither show nor answer it."""
+        if getattr(self, "tab_asking", False):
+            return False   # one question at a time: whatever arrives while a window is open is declined
+        self.tab_asking = True
+        try:
+            return self.tab_confirm_window(title, lines, rules, preview)
+        finally:
+            self.tab_asking = False
+
+    def tab_confirm_window(self, title, lines, rules=(), preview=""):
+        dlg = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                buttons=Gtk.ButtonsType.NONE, text=title)
+        dlg.format_secondary_text("\n".join(lines))
+        area = dlg.get_message_area()
+        if preview:
+            label = Gtk.Label(label=preview, xalign=0)
+            label.set_line_wrap(True)
+            label.set_max_width_chars(70)
+            box = Gtk.ScrolledWindow()
+            box.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            box.set_min_content_height(min(160, 24 + 18 * preview.count("\n") + len(preview) // 4))
+            box.set_shadow_type(Gtk.ShadowType.IN)
+            box.add(label)
+            area.pack_start(box, False, False, 4)
+        checks = []
+        if rules:
+            area.pack_start(Gtk.Label(label=self.tr("Pflicht-Regeln, die hier gelten. Bitte bestätigen:", "Mandatory rules that apply here. Please confirm:"), xalign=0), False, False, 4)
+        for r in rules:
+            cb = Gtk.CheckButton(label=r)
+            cb.get_child().set_line_wrap(True)
+            cb.get_child().set_max_width_chars(70)
+            checks.append(cb)
+            area.pack_start(cb, False, False, 0)
+        dlg.add_buttons(self.tr("Ablehnen", "Decline"), Gtk.ResponseType.CANCEL, self.tr("Erlauben", "Allow"), Gtk.ResponseType.OK)
+        dlg.set_default_response(Gtk.ResponseType.CANCEL)
+        allow = dlg.get_widget_for_response(Gtk.ResponseType.OK)
+        allow.set_sensitive(not checks)
+        for cb in checks:
+            cb.connect("toggled", lambda *_a: allow.set_sensitive(all(c.get_active() for c in checks)))
+        dlg.show_all()
+        self.window.present()
+        ok = dlg.run() == Gtk.ResponseType.OK
+        dlg.destroy()
+        return ok
+
+    def tab_grant(self, body):
+        """The person switches the AI on for one tool. The app shows name and addresses and keeps the answer itself."""
+        rid, tool = str(body.get("id") or ""), str(body.get("tool") or "")[:120]
+        grants = dict(self.tab_grants())
+        if not tool:
+            return self.tab_reply(rid, {"error": "Tool fehlt."})
+        if body.get("an") is not True:
+            if grants.pop(tool, None) is not None:
+                self.config["ki_tabs"] = grants
+                save_config(self.config)
+            return self.tab_reply(rid, {"ok": True})
+        name = tab_clean(body.get("name"), 80) or tool
+        hosts = body.get("hosts") if isinstance(body.get("hosts"), list) else []
+        hosts = sorted({str(h).lower() for h in hosts[:20] if isinstance(h, str) and TAB_HOST_RE.match(h.lower())})
+        want = {"name": name, "hosts": hosts, "frei": body.get("frei") is True, "lokal": body.get("lokal") is True}
+        if not hosts:
+            return self.tab_reply(rid, {"error": "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen."})
+        have = grants.get(tool) if isinstance(grants.get(tool), dict) else None
+        covered = (have is not None and set(hosts) <= set(have.get("hosts") or []) and (not want["frei"] or have.get("frei") is True)
+                   and (want["lokal"] or have.get("lokal") is not True))
+        if not covered:
+            lines = [self.tr("Adressen: ", "Addresses: ") + ", ".join(hosts),
+                     self.tr("Eingaben in Felder: ", "Input into fields: ") + (self.tr("ohne einzelne Bestätigung", "without single confirmation") if want["frei"] else self.tr("jede mit Bestätigung", "each with confirmation")),
+                     self.tr("Nur mit dem lokalen Modell.", "Local model only.") if want["lokal"] else self.tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."),
+                     "", self.tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.",
+                                 "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.")]
+            if not self.tab_confirm(self.tr(f"Darf die KI „{name}“ im Tab bedienen?", f"May the AI operate “{name}” in the tab?"), lines):
+                return self.tab_reply(rid, {"ok": False})
+        grants[tool] = want
+        if have != want:
+            self.config["ki_tabs"] = grants
+            save_config(self.config)
+        return self.tab_reply(rid, {"ok": True, "gefragt": not covered})
+
+    def tab_gate(self, url, opening):
+        """May the AI act on this address at all? Tools the person allowed are free, a second tool in the same conversation
+        and every address that is no allowed tool need the person's yes in a window of the app."""
+        site = tab_site(url)
+        if not site:
+            return {"no": "Diese Seite kann die KI nicht bedienen (keine Website)."}
+        conv = self.tab_conv()
+        for tool, g in self.tab_grants().items():
+            if not isinstance(g, dict) or not tab_site_in(site, g.get("hosts") or []):
+                continue
+            name, sw = str(g.get("name") or tool), self.tab_switch(tool)
+            if not sw:
+                return {"no": f"Für das Tool „{name}“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg."}
+            if (g.get("lokal") is True or sw.get("nur_lokal") is True) and conv["provider"] != "lokal":
+                return {"no": f"Das Tool „{name}“ darf die KI nur mit dem lokalen Modell bedienen. Die Person kann oben im Chat auf „Lokal“ umstellen."}
+            key, asked = "t:" + tool, False
+            if key not in conv["sites"]:
+                if conv["sites"]:
+                    before = ", ".join(conv["sites"].values())
+                    lines = [self.tr(f"Bisher: {before}.", f"So far: {before}."),
+                             self.tr(f"Was die KI dort gelesen hat, kann sie in „{name}“ eintragen.", f"What the AI has read there, it can enter in “{name}”.")]
+                    if opening:
+                        lines += ["", self.tr("Adresse: ", "Address: ") + tab_clean(url, 600)]
+                    if not self.tab_confirm(self.tr(f"Die KI will in diesem Gespräch auch „{name}“ bedienen", f"The AI also wants to operate “{name}” in this conversation"), lines):
+                        return {"no": "Die Person hat das nicht freigegeben. Frag nach, wie es weitergehen soll.", "declined": True}
+                    asked = True
+                conv["sites"][key] = name
+            return {"tool": tool, "name": name, "host": site, "frei": g.get("frei") is True and sw.get("eingabe_frei") is True, "asked": asked}
+        off = self.tab_tool_off(site)
+        if off:
+            return {"no": f"Für das Tool „{off}“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg."}
+        key, asked = "h:" + site, False
+        if opening or key not in conv["sites"]:
+            title = self.tr(f"Fremde Adresse öffnen: {site}", f"Open an outside address: {site}") if opening else self.tr(f"Die KI will eine fremde Seite bedienen: {site}", f"The AI wants to operate an outside page: {site}")
+            lines = [tab_clean(url, 600), "", self.tr("Diese Adresse gehört zu keinem Tool, das du für die KI eingeschaltet hast. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.",
+                                                       "This address belongs to none of the tools you switched on for the AI. Check it closely: details can leave in an address, too.")]
+            if not self.tab_confirm(title, lines):
+                return {"no": "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll.", "declined": True}
+            conv["sites"][key] = site
+            asked = True
+        return {"tool": "", "name": site, "host": site, "frei": False, "asked": asked}
+
     def chat_tab_open(self, body):
         rid, url = str(body.get("id") or ""), str(body.get("url") or "")
         if urlsplit(url).scheme.lower() not in ("http", "https"):
             return self.tab_reply(rid, {"error": "Nur http- und https-Adressen."})
+        if self.read_json("einstellungen", "ki-modelle.json").get("an") is not True:
+            return self.tab_reply(rid, {"error": "KI ist in den Einstellungen ausgeschaltet."})
+        gate = self.tab_gate(url, True)
+        if gate.get("no"):
+            return self.tab_reply(rid, {"error": gate["no"], "gesperrt": True, "abgelehnt": gate.get("declined") is True})
         host = urlsplit(url).netloc.lower()
         for page in self.web_tabs():
             if page.site == host:
                 page.view.load_uri(url)
-                return self.tab_reply(rid, {"tab": page.tab_id})
+                return self.tab_reply(rid, {"tab": page.tab_id, "freigabe": gate["asked"]})
         self.add_tab(url=url, title=host)
         self.tabs.set_current_page(0)   # Rosetta (and the chat) stays in front
-        return self.tab_reply(rid, {"tab": self.web_tabs()[-1].tab_id})
+        return self.tab_reply(rid, {"tab": self.web_tabs()[-1].tab_id, "freigabe": gate["asked"]})
 
-    def tab_run(self, body):
-        """Runs the page's tab script in one tab (read, click, type) and hands back its JSON text."""
-        rid, code = str(body.get("id") or ""), str(body.get("code") or "")
+    def tab_script(self, page, op, args, done):
+        """Runs the app's own tab script with one action. done(text, error)."""
+        code = TAB_SCRIPT + "(" + json.dumps(op) + "," + json.dumps(args, ensure_ascii=False) + ")"
+        new_api = hasattr(page.view, "evaluate_javascript")
+
+        def fin(view, res):
+            try:
+                val = view.evaluate_javascript_finish(res) if new_api else view.run_javascript_in_world_finish(res).get_js_value()
+                done(val.to_string(), "")
+            except GLib.Error as e:
+                done("", "Die Seite hat die Aktion nicht zugelassen (" + str(e.message)[:120] + ").")
+        if new_api:
+            page.view.evaluate_javascript(code, -1, TAB_WORLD, None, None, fin)
+        else:
+            page.view.run_javascript_in_world(code, TAB_WORLD, None, fin)
+
+    def tab_act(self, body):
+        """One action of the AI in a tab. The page names the action and its values; address, switch and the person's
+        confirmation are checked here. Anything with an effect waits for the person's yes in a window of the app."""
+        rid, act = str(body.get("id") or ""), str(body.get("aktion") or "")
+        vals = body.get("werte") if isinstance(body.get("werte"), dict) else {}
+        reply = lambda res: self.tab_reply(rid, res)
+        if act not in TAB_ACTIONS:
+            return reply({"error": "Diese Aktion kennt die App nicht."})
         page = next((p for p in self.web_tabs() if p.tab_id == body.get("tab")), None)
         if page is None:
-            return self.tab_reply(rid, {"error": "Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs."})
-        if len(code) > 200000:
-            return self.tab_reply(rid, {"error": "Zu lang."})
+            return reply({"error": "Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs."})
 
-        def done(view, res):
+        def run(op, args, then=None):
+            def done(text, err):
+                if err:
+                    return reply({"error": err})
+                return then(text) if then else reply({"result": text})
+            self.tab_script(page, op, args, done)
+        if act in ("unmark", "stopped"):
+            return run(act, {})
+        if self.read_json("einstellungen", "ki-modelle.json").get("an") is not True:
+            return reply({"error": "KI ist in den Einstellungen ausgeschaltet."})
+        gate = self.tab_gate(page.view.get_uri() or "", False)
+        if gate.get("no"):
+            return reply({"error": gate["no"], "gesperrt": True, "abgelehnt": gate.get("declined") is True})
+        asked = gate["asked"]
+        base = {"host": gate["host"], "mark": [self.tr("Die Rosetta-KI bedient diesen Tab", "The Rosetta AI is operating this tab"), self.tr("Stopp", "Stop"), self.tr("Angehalten", "Stopped")]}
+        if act in ("read", "mark", "scroll"):
+            if act == "scroll":
+                base["richtung"] = "oben" if vals.get("richtung") == "oben" else "unten"
+            return run(act, base, lambda t: reply({"result": t, "freigabe": asked}))
+        n = vals.get("n")
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 250:
+            return reply({"error": "Element nicht gefunden. Bitte tab_lesen erneut aufrufen."})
+        base["n"] = n
+        if act == "info":
+            return run("info", base, lambda t: reply({"result": t, "freigabe": asked}))
+        text, wert, enter = str(vals.get("text") or "")[:20000], str(vals.get("wert") or "")[:300], vals.get("enter") is True
+        rules = [tab_clean(r, 300) for r in (body.get("regeln") if isinstance(body.get("regeln"), list) else [])[:12] if isinstance(r, str) and r.strip()]
+        where = gate["name"] if gate["name"] == gate["host"] else gate["name"] + " (" + gate["host"] + ")"
+
+        def parse(t):
             try:
-                if hasattr(view, "evaluate_javascript_finish"):
-                    val = view.evaluate_javascript_finish(res)
-                else:
-                    val = view.run_javascript_finish(res).get_js_value()
-                self.tab_reply(rid, {"result": val.to_string()})
-            except GLib.Error as e:
-                self.tab_reply(rid, {"error": "Die Seite hat die Aktion nicht zugelassen (" + str(e.message)[:120] + ")."})
-        if hasattr(page.view, "evaluate_javascript"):
-            page.view.evaluate_javascript(code, -1, None, None, None, done)
-        else:
-            page.view.run_javascript(code, None, done)
+                d = json.loads(t)
+                return d if isinstance(d, dict) else {}
+            except ValueError:
+                return {}
+
+        def with_info(t):
+            info = parse(t)
+            if not info or info.get("fehler") or info.get("gewechselt") or info.get("gestoppt"):
+                return reply({"result": t})
+            art, typ = str(info.get("art") or ""), str(info.get("typ") or info.get("rolle") or "")
+            kind = re.sub(r"[^a-z0-9:_-]", "", (art + (":" + typ if typ else "")).lower())[:40]
+            label = tab_clean(info.get("text"), 90) or self.tr(f"Element {n}", f"Element {n}")
+            shown = [self.tr("Wo: ", "Where: ") + where, self.tr("Element: ", "Element: ") + kind + (self.tr(", in einem Formular", ", in a form") if info.get("formular") else ""),
+                     self.tr("Beschriftung laut Seite: ", "Label according to the page: ") + "„" + label + "“"]
+
+            def go(op, args, approved):
+                """Runs the action. After a window was shown the page may have changed: the element must still be the same."""
+                def now():
+                    run(op, dict(base, **args), lambda r: reply({"result": r, "freigabe": approved or asked, "bestaetigt": approved, "element": kind, "regeln": len(rules) if approved else 0}))
+                if not approved:
+                    return now()
+
+                def again(t2):
+                    i2 = parse(t2)
+                    if any(i2.get(k) != info.get(k) for k in ("art", "typ", "rolle", "text", "ziel", "passwort", "formular")):
+                        return reply({"error": "Die Seite hat sich geändert, während die Bestätigung offen war. Nichts ausgeführt. Bitte tab_lesen erneut aufrufen."})
+                    now()
+                run("info", base, again)
+
+            def declined(msg):
+                return reply({"error": msg, "abgelehnt": True, "element": kind, "regeln": len(rules)})
+
+            if act == "click":
+                ziel = str(info.get("ziel") or "")
+                link = art == "a" and bool(tab_site(ziel)) and len(ziel) <= 2000 and info.get("rolle") != "button"
+                outside = False
+                if link and not (tab_site_in(tab_site(ziel), (self.tab_grants().get(gate["tool"]) or {}).get("hosts") or []) if gate["tool"] else tab_site(ziel) == gate["host"]):
+                    g2 = self.tab_gate(ziel, True)   # a link that leaves the tool is a new address: asked with the target shown
+                    if g2.get("no"):
+                        return reply({"error": g2["no"], "abgelehnt": g2.get("declined") is True, "element": kind})
+                    outside = g2["asked"]
+                parts = urlsplit(ziel) if link else None
+                harmless = (link and vals.get("wirkung") is not True and info.get("neu") is not True and not TAB_RISK_RE.search(str(info.get("text") or ""))
+                            and not TAB_URL_RISK_RE.search(parts.path + "?" + parts.query))
+                if link and (harmless or outside):
+                    # free is only real navigation, and the app does it itself: a link with a script behind it never runs unasked
+                    page.view.load_uri(ziel)
+                    return reply({"result": json.dumps({"ok": True}), "freigabe": outside or asked, "bestaetigt": outside, "element": kind, "navigiert": True})
+                if not self.tab_confirm(self.tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"),
+                                        shown + ([self.tr("Ziel: ", "Target: ") + tab_clean(ziel, 300)] if ziel else []) + ["", self.tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something.")], rules):
+                    return declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll.")
+                return go("click", {}, True)
+            if info.get("passwort"):
+                return reply({"error": "In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht. Bitte die Person, das selbst einzutragen."})
+            if act == "type":
+                need = enter or not gate["frei"]
+                if need and not self.tab_confirm(self.tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") if enter
+                                                 else self.tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab"), shown + [self.tr("Text:", "Text:")], rules, text[:1200] + (" …" if len(text) > 1200 else "")):
+                    return declined("Die Person hat das Abschicken nicht freigegeben." if enter else "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll.")
+                return go("type", {"text": text, "enter": enter}, need)
+            need = not gate["frei"]
+            if need and not self.tab_confirm(self.tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), shown + [self.tr("Auswahl: ", "Choice: ") + tab_clean(wert, 300)], rules):
+                return declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll.")
+            return go("select", {"wert": wert}, need)
+        run("info", base, with_info)
         return False
 
     def chat_reply(self, rid, data=None, error=""):
@@ -1730,6 +2081,8 @@ class RosettaApp:
         size = len(json.dumps(inner))
         if size > 3 * AI_PROMPT_LIMIT:
             return self.chat_reply(rid, error="Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen.")
+        # where the conversation runs decides what the AI may touch in tabs ("local model only" per tool)
+        self.tab_conv()["provider"] = "lokal" if provider == "lokal" else "cloud"
         if provider == "anthropic":
             if (cfg.get("chat") or {}).get("anthropic") is not True:
                 return self.chat_reply(rid, error="Senden an Anthropic ist für den Chat nicht freigegeben.")

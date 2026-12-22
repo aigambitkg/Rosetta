@@ -63,8 +63,9 @@ Die Prüfliste steht in der Vorlage für Pull Requests (`.github/pull_request_te
 - **Bauen ohne Fehler:** `python3 web/quellen/build.py`, bei App-Änderungen `python3 pakete/bauen.py`
   (Windows, Linux) und `bash app/paket.sh` (Mac), bei der Landingpage `python3 landing/bauen.py`.
 - **Abnahmekriterien** aus Plan einzeln vorgeführt, in Deutsch und Englisch.
-- **Sicherheit unverändert:** Content Security Policy (`web/quellen/csp.txt`) nicht gelockert, kein neuer Netzwerkzugriff
-  der Oberfläche, KI-Rechte nicht erweitert, Flags wie `ohne_klick` und `cloud_erlaubt` weiterhin nur durch Menschen setzbar.
+- **Sicherheit unverändert:** Content Security Policy (`web/quellen/csp.txt`) nicht gelockert (Skripte nur per
+  SHA-256 aus dem Bau, kein `unsafe-inline`), kein Code aus der Oberfläche in Tabs (nur die feste Aktionsliste der
+  Apps, Tab-Skript aus `harness/tab-skript.js`), kein neuer Netzwerkzugriff der Oberfläche, KI-Rechte nicht erweitert, Flags wie `ohne_klick` und `cloud_erlaubt` weiterhin nur durch Menschen setzbar.
 - **Nachweis:** Neue freigabepflichtige Aktionen erzeugen einen Eintrag im Freigabe-Protokoll.
 - **Info für Datenschutzbeauftragte noch aktuell:** Die zweiseitige Info (Deutsch und Englisch, PDF, wird außerhalb
   des Repos gepflegt) beschreibt, was Rosetta verarbeitet, was den Rechner verlässt und welche Grenzen bekannt sind.

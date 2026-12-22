@@ -1,0 +1,173 @@
+/* Gespielte App für die Prüfungen im Browser: Sie beantwortet tabs, tabOpen, tabAct, tabGrant und chatNew so, wie es die
+   drei Programme tun (Vorbild: linux/rosetta_app.py, Abschnitt „Tab-Schutz“). Der Schutz selbst sitzt in den Programmen;
+   ob Mac, Windows und Linux dieselbe Abmachung einhalten, prüfen tests/tab_host_test.py und tests/tab_grenze_test.py.
+   „Tabs“ sind echte Browser-Seiten. In ihnen läuft das Skript der App (harness/tab-skript.js), nie Code aus der Oberfläche.
+   Die Fenster der App (Bestätigungen) werden über confirm(text) → true/false gespielt. */
+const fs = require("fs");
+const path = require("path");
+const TAB_SCRIPT = fs.readFileSync(path.join(__dirname, "..", "harness", "tab-skript.js"), "utf8").trim();
+const ACTIONS = ["mark", "unmark", "stopped", "read", "info", "click", "type", "select", "scroll"];
+const linux = fs.readFileSync(path.join(__dirname, "..", "linux", "rosetta_app.py"), "utf8");
+const pyRe = name => { const m = linux.match(new RegExp("^" + name + ' = re\\.compile\\(r"(.*)", re\\.I\\)$', "m")); if (!m) throw new Error(name + " nicht gefunden"); return new RegExp(m[1].replace(/%%/g, "%"), "i"); };
+const RISK = pyRe("TAB_RISK_RE"), URL_RISK = pyRe("TAB_URL_RISK_RE");
+const HOST_RE = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/;
+const site = u => { try { const x = new URL(String(u || "")); return /^https?:$/.test(x.protocol) ? x.host.toLowerCase().replace(/^www\./, "") : ""; } catch (e) { return ""; } };
+const siteIn = (s, hosts) => !!s && (hosts || []).some(h => s === h || s.endsWith("." + h));
+const clean = (t, n) => { t = String(t || "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + " …" : t; };
+
+/* o: { tools() → the tool files (id, name, adresse, unterseiten), tabs: () => [Page], openTab(url) → number, switches() → ki-modelle.json "tabs", aiOn() → bool, lang, confirm(text) → bool, grants } */
+function makeHost(o) {
+  const en = o.lang === "en", tr = (de, e) => en ? e : de;
+  const grants = o.grants || {};
+  let conv = { sites: new Map(), provider: "" }, asking = false;
+  const confirm = async (title, lines, rules, preview) => {
+    if (asking) return false;
+    asking = true;
+    try { return !!(await o.confirm([title].concat(lines, preview ? [preview] : [], (rules || []).length ? [tr("Pflicht-Regeln, die hier gelten. Bitte bestätigen:", "Mandatory rules that apply here. Please confirm:")].concat(rules) : []).join("\n"))); }
+    finally { asking = false; }
+  };
+  const sw = async id => { const c = ((await o.switches()) || {})[id]; return c && c.an === true ? c : null; };
+  async function gate(url, opening) {
+    const s = site(url);
+    if (!s) return { no: "Diese Seite kann die KI nicht bedienen (keine Website)." };
+    for (const [tool, g] of Object.entries(grants)) {
+      if (!siteIn(s, g.hosts)) continue;
+      const name = g.name || tool, c = await sw(tool);
+      if (!c) return { no: `Für das Tool „${name}“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg.` };
+      if ((g.lokal || c.nur_lokal === true) && conv.provider !== "lokal") return { no: `Das Tool „${name}“ darf die KI nur mit dem lokalen Modell bedienen. Die Person kann oben im Chat auf „Lokal“ umstellen.` };
+      const key = "t:" + tool; let asked = false;
+      if (!conv.sites.has(key)) {
+        if (conv.sites.size) {
+          const before = [...conv.sites.values()].join(", ");
+          const lines = [tr(`Bisher: ${before}.`, `So far: ${before}.`), tr(`Was die KI dort gelesen hat, kann sie in „${name}“ eintragen.`, `What the AI has read there, it can enter in “${name}”.`)];
+          if (opening) lines.push("", tr("Adresse: ", "Address: ") + clean(url, 600));
+          if (!await confirm(tr(`Die KI will in diesem Gespräch auch „${name}“ bedienen`, `The AI also wants to operate “${name}” in this conversation`), lines)) return { no: "Die Person hat das nicht freigegeben. Frag nach, wie es weitergehen soll.", declined: true };
+          asked = true;
+        }
+        conv.sites.set(key, name);
+      }
+      return { tool, name, host: s, frei: g.frei === true && c.eingabe_frei === true, asked };
+    }
+    for (const t of await o.tools()) {
+      const hosts = [t.adresse].concat((t.unterseiten || []).map(u => u.adresse)).map(site).filter(Boolean);
+      if (siteIn(s, hosts) && !await sw(t.id)) return { no: `Für das Tool „${clean(t.name, 80)}“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg.` };
+    }
+    const key = "h:" + s; let asked = false;
+    if (opening || !conv.sites.has(key)) {
+      const title = opening ? tr(`Fremde Adresse öffnen: ${s}`, `Open an outside address: ${s}`) : tr(`Die KI will eine fremde Seite bedienen: ${s}`, `The AI wants to operate an outside page: ${s}`);
+      if (!await confirm(title, [clean(url, 600), "", tr("Diese Adresse gehört zu keinem Tool, das du für die KI eingeschaltet hast. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.", "This address belongs to none of the tools you switched on for the AI. Check it closely: details can leave in an address, too.")]))
+        return { no: "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll.", declined: true };
+      conv.sites.set(key, s); asked = true;
+    }
+    return { tool: "", name: s, host: s, frei: false, asked };
+  }
+  const script = async (t, op, args) => { try { return { text: await t.evaluate(TAB_SCRIPT + "(" + JSON.stringify(op) + "," + JSON.stringify(args) + ")") }; } catch (e) { return { err: "Die Seite hat die Aktion nicht zugelassen." }; } };
+  const parse = t => { try { const d = JSON.parse(t); return d && typeof d === "object" ? d : {}; } catch (e) { return {}; } };
+
+  async function grant(b) {
+    const tool = String(b.tool || "").slice(0, 120);
+    if (!tool) return { error: "Tool fehlt." };
+    if (b.an !== true) { delete grants[tool]; return { ok: true }; }
+    const name = clean(b.name, 80) || tool;
+    const hosts = [...new Set((Array.isArray(b.hosts) ? b.hosts : []).slice(0, 20).filter(h => typeof h === "string" && HOST_RE.test(h.toLowerCase())).map(h => h.toLowerCase()))].sort();
+    const want = { name, hosts, frei: b.frei === true, lokal: b.lokal === true };
+    if (!hosts.length) return { error: "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen." };
+    const have = grants[tool];
+    const covered = !!have && hosts.every(h => have.hosts.includes(h)) && (!want.frei || have.frei) && (want.lokal || !have.lokal);
+    if (!covered) {
+      const lines = [tr("Adressen: ", "Addresses: ") + hosts.join(", "), tr("Eingaben in Felder: ", "Input into fields: ") + (want.frei ? tr("ohne einzelne Bestätigung", "without single confirmation") : tr("jede mit Bestätigung", "each with confirmation")),
+        want.lokal ? tr("Nur mit dem lokalen Modell.", "Local model only.") : tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."), "",
+        tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.", "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.")];
+      if (!await confirm(tr(`Darf die KI „${name}“ im Tab bedienen?`, `May the AI operate “${name}” in the tab?`), lines)) return { ok: false };
+    }
+    grants[tool] = want;
+    return { ok: true, gefragt: !covered };
+  }
+
+  async function open(b) {
+    const url = String(b.url || "");
+    if (!/^https?:/i.test(url)) return { error: "Nur http- und https-Adressen." };
+    if (!await o.aiOn()) return { error: "KI ist in den Einstellungen ausgeschaltet." };
+    const g = await gate(url, true);
+    if (g.no) return { error: g.no, gesperrt: true, abgelehnt: g.declined === true };
+    return { tab: await o.openTab(url), freigabe: g.asked };
+  }
+
+  async function act(b) {
+    const a = String(b.aktion || ""), vals = b.werte && typeof b.werte === "object" ? b.werte : {};
+    if (!ACTIONS.includes(a)) return { error: "Diese Aktion kennt die App nicht." };
+    const t = o.tabs()[Number(b.tab) - 1];
+    if (!t || !Number.isInteger(b.tab)) return { error: "Diesen Tab gibt es nicht (mehr). tabs_auflisten zeigt die offenen Tabs." };
+    const run = async (op, args) => { const r = await script(t, op, args); return r.err ? { error: r.err } : { result: r.text }; };
+    if (a === "unmark" || a === "stopped") return run(a, {});
+    if (!await o.aiOn()) return { error: "KI ist in den Einstellungen ausgeschaltet." };
+    const g = await gate(t.url(), false);
+    if (g.no) return { error: g.no, gesperrt: true, abgelehnt: g.declined === true };
+    const asked = g.asked, base = { host: g.host, mark: [tr("Die Rosetta-KI bedient diesen Tab", "The Rosetta AI is operating this tab"), tr("Stopp", "Stop"), tr("Angehalten", "Stopped")] };
+    if (["read", "mark", "scroll"].includes(a)) { if (a === "scroll") base.richtung = vals.richtung === "oben" ? "oben" : "unten"; return Object.assign(await run(a, base), { freigabe: asked }); }
+    const n = vals.n;
+    if (!Number.isInteger(n) || n < 1 || n > 250) return { error: "Element nicht gefunden. Bitte tab_lesen erneut aufrufen." };
+    base.n = n;
+    const first = await run("info", base);
+    if (a === "info" || first.error) return first.error ? first : Object.assign(first, { freigabe: asked });
+    const text = String(vals.text || "").slice(0, 20000), wert = String(vals.wert || "").slice(0, 300), enter = vals.enter === true;
+    const rules = (Array.isArray(b.regeln) ? b.regeln : []).slice(0, 12).filter(r => typeof r === "string" && r.trim()).map(r => clean(r, 300));
+    const where = g.name === g.host ? g.name : g.name + " (" + g.host + ")";
+    const info = parse(first.result);
+    if (!Object.keys(info).length || info.fehler || info.gewechselt || info.gestoppt) return { result: first.result };
+    const art = String(info.art || ""), typ = String(info.typ || info.rolle || "");
+    const kind = (art + (typ ? ":" + typ : "")).toLowerCase().replace(/[^a-z0-9:_-]/g, "").slice(0, 40);
+    const label = clean(info.text, 90) || `Element ${n}`;
+    const shown = [tr("Wo: ", "Where: ") + where, tr("Element: ", "Element: ") + kind + (info.formular ? tr(", in einem Formular", ", in a form") : ""), tr("Beschriftung laut Seite: ", "Label according to the page: ") + "„" + label + "“"];
+    const go = async (op, args, approved) => {
+      if (approved) { const i2 = parse((await run("info", base)).result);
+        if (["art", "typ", "rolle", "text", "ziel", "passwort", "formular"].some(k => i2[k] !== info[k])) return { error: "Die Seite hat sich geändert, während die Bestätigung offen war. Nichts ausgeführt. Bitte tab_lesen erneut aufrufen." }; }
+      const r = await run(op, Object.assign({}, base, args));
+      return r.error ? r : Object.assign(r, { freigabe: approved || asked, bestaetigt: approved, element: kind, regeln: approved ? rules.length : 0 });
+    };
+    const declined = msg => ({ error: msg, abgelehnt: true, element: kind, regeln: rules.length });
+    if (a === "click") {
+      const ziel = String(info.ziel || ""), link = art === "a" && !!site(ziel) && ziel.length <= 2000 && info.rolle !== "button";
+      let outside = false;
+      if (link && !(g.tool ? siteIn(site(ziel), (grants[g.tool] || {}).hosts) : site(ziel) === g.host)) {
+        const g2 = await gate(ziel, true);
+        if (g2.no) return { error: g2.no, abgelehnt: g2.declined === true, element: kind };
+        outside = g2.asked;
+      }
+      const u = link ? new URL(ziel) : null;
+      const harmless = link && vals.wirkung !== true && info.neu !== true && !RISK.test(String(info.text || "")) && !URL_RISK.test(u.pathname + "?" + u.search.replace(/^\?/, ""));
+      if (link && (harmless || outside)) { await t.goto(ziel); return { result: JSON.stringify({ ok: true }), freigabe: outside || asked, bestaetigt: outside, element: kind, navigiert: true }; }
+      if (!await confirm(tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"), shown.concat(ziel ? [tr("Ziel: ", "Target: ") + clean(ziel, 300)] : [], ["", tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something.")]), rules))
+        return declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll.");
+      return go("click", {}, true);
+    }
+    if (info.passwort) return { error: "In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht. Bitte die Person, das selbst einzutragen." };
+    if (a === "type") {
+      const need = enter || !g.frei;
+      if (need && !await confirm(enter ? tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") : tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab"), shown.concat([tr("Text:", "Text:")]), rules, text.slice(0, 1200) + (text.length > 1200 ? " …" : "")))
+        return declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll.");
+      return go("type", { text, enter }, need);
+    }
+    const need = !g.frei;
+    if (need && !await confirm(tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), shown.concat([tr("Auswahl: ", "Choice: ") + clean(wert, 300)]), rules))
+      return declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll.");
+    return go("select", { wert }, need);
+  }
+
+  return {
+    grants,
+    /* answers one message of the page like the app; null for messages the test does not play */
+    async answer(m) {
+      if (m.type === "tabs") return { tabs: await Promise.all(o.tabs().map(async (t, i) => ({ tab: i + 1, titel: await t.title(), adresse: t.url() }))) };
+      if (m.type === "tabOpen") return open(m);
+      if (m.type === "tabAct") return act(m);
+      if (m.type === "tabGrant") return grant(m);
+      if (m.type === "tabRun") return { error: "Diese Version führt keinen Code aus der Oberfläche in Tabs aus." };
+      if (m.type === "chatNew") { conv = { sites: new Map(), provider: conv.provider }; return null; }
+      if (m.type === "chat") { conv.provider = m.provider === "lokal" ? "lokal" : "cloud"; return null; }
+      return null;
+    },
+    setProvider(p) { conv.provider = p; }
+  };
+}
+module.exports = { makeHost, TAB_SCRIPT };

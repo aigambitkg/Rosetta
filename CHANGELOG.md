@@ -8,7 +8,58 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
-Noch nichts. / *Nothing yet.*
+### Vertrauensgrenze in den Apps: feste Aktionsliste, Bestätigung im Fenster der App (Harness Schritt 1, 20.12.2026, Risiko hoch)
+- **Anlass:** Bewertung der Agenten-Harness vom 20.12.2026, Befund K1: Alle Freigaben und der Tab-Schutz liefen in der
+  Oberfläche. Die drei Apps führten jeden JavaScript-Text, den die Oberfläche schickte, ungeprüft in jedem Tab aus und
+  öffneten jede Adresse. Wer die Oberfläche übernommen hätte, hätte alle angemeldeten Tabs gesteuert.
+  Kev hat die Änderungskarte am 20.12.2026 freigegeben (Bestätigung im Fenster der App).
+- **Kein Code mehr aus der Oberfläche:** Die Oberfläche nennt nur noch eine Aktion aus einer festen Liste und ihre Werte
+  (`tabAct`: lesen, Element-Info, klicken, tippen, auswählen, scrollen, Rahmen, Stopp-Abfrage). Das Skript, das im Tab
+  läuft, ist Teil der Apps (eine Quelle: `harness/tab-skript.js`, eingebaut mit `harness/einbauen.py`). Die alte
+  Nachricht `tabRun` wird abgewiesen. Die Apps prüfen Art und Größe jedes Werts.
+- **Schalter und Adresse prüft die App selbst:** Die Adresse nimmt die App aus ihrem eigenen Browserfenster, den Schalter
+  „KI im Tab“ liest sie aus `einstellungen/ki-modelle.json`. Ist er aus, ist die KI aus oder gilt „nur lokal“ bei einem
+  Cloud-Modell, weist die App ab, egal was die Oberfläche sagt. Ein Tool mit Schalter aus wird nie zur „fremden
+  Adresse“, die man durchwinken könnte.
+- **Erlaubnis je Tool im Fenster der App:** Wer „KI darf dieses Tool im Tab bedienen“ einschaltet, bestätigt das einmal
+  in einem Fenster der App, das Name und Adressen des Tools zeigt. Die App hält diese Erlaubnis in ihren eigenen
+  Einstellungen (nicht im Datenordner, die Oberfläche kann sie nicht schreiben). Neue Adressen oder eine lockerere
+  Einstellung fragen erneut. **Nach dem Update fragt die App für jedes schon eingeschaltete Tool einmal nach.**
+- **Bestätigung im Fenster der App statt Karte im Chat:** Klicks und Eingaben mit Wirkung, fremde Adressen und ein
+  zweites Tool im selben Gespräch bestätigt die Person in einem Fenster der App. Es zeigt Tool und Adresse (aus der
+  App), Art des Elements, die Beschriftung laut Seite, den einzutragenden Text und die Pflicht-Regeln zum Abhaken.
+  *Ablehnen* ist die Vorgabe, es gibt immer nur eine Frage zur Zeit. Ändert die Seite das Element, während das Fenster
+  offen ist, wird nichts ausgeführt. Karten im Chat bleiben für alles, was nur in Rosetta etwas anlegt.
+- **Frei ist nur echte Navigation:** Einfache Links im selben Tool führt die App als Seitenaufruf aus, nicht als Klick.
+  Ein Skript hinter einem Link läuft damit nie ohne Bestätigung. Links, deren Beschriftung oder Adresse nach einer
+  Aktion aussieht (löschen, abmelden, bestätigen …), und das Aufklappen von Abschnitten fragen jetzt.
+- **Eigene Skript-Welt:** Auf Mac und Linux läuft das Tab-Skript getrennt von den Skripten der Website, die Website kann
+  es nicht umbiegen. Windows (WebView2) bietet das nicht; dort bleibt die bekannte Grenze, dass eine Website Lese-Ergebnis
+  und Beschriftungen fälschen kann. Die Bestätigung zeigt deshalb Elementart und Adresse aus der App.
+- **Seite gehärtet:** Die Content Security Policy der Apps erlaubt nur noch die beiden eigenen Skripte der Oberfläche,
+  benannt per SHA-256 (bisher: jedes Inline-Skript). Eingeschleustes HTML mit Skript oder `onclick` läuft nicht.
+- **Bekannte Grenzen:** Das Freigabe-Protokoll schreibt weiter die Oberfläche (Schritt 2 lässt Aktionen anhalten, wenn
+  es nicht schreiben kann). Die Oberfläche kann weiterhin Adressen im Browser des Systems öffnen. Tools aus dem
+  Team-Standard mit Schalter aus erkennt die App nicht selbst als Tool (sie fragt dann wie bei einer fremden Adresse).
+- **PACE:** P = PR und nächstes Release. A = Schalter je Tool aus lassen oder Funktion „chat“ abschalten, Fix als nächste
+  Version. C = Vorversion; `ki-modelle.json` ist unverändert, die Erlaubnis der App ist ein Zusatz in ihren eigenen
+  Einstellungen und wird von älteren Versionen ignoriert. E = Release zurückziehen, Sicherheitshinweis, Kev informieren.
+- Tests: `tests/tab_grenze_test.py` (Tor 1: 54 Prüfungen am echten Linux-Programm im echten Fenster, Nachrichten wie von
+  einer übernommenen Oberfläche), `tests/tabschutz.test.js` (15, davon 3 neu), `tests/seitenschutz.test.js` (2 neu),
+  `tests/tab_host_test.py` neu gefasst (Abgleich der drei Apps). Windows-App in der Cloud gebaut (0 Fehler, 0 Warnungen).
+  **Mac-App hier nicht kompiliert, Mac und Windows nicht von Hand geprüft.**
+- Unterlagen: `docs/KI-ANBINDUNG.md`, `docs/DATENSCHUTZ-UND-SICHERHEIT.md`, `docs/HANDBUCH.md`,
+  `docs/ENTWICKLUNGSPROZESS.md`. Info für Datenschutzbeauftragte: Satz „Schutz in der App“ kommt mit dem Release,
+  das diesen Schritt enthält (Kevs Entscheidung 20.12.2026).
+- *EN: Trust boundary moved into the apps (harness step 1). The page no longer sends code for tabs; it names an action
+  from a fixed list and its values, and the script that runs in a tab is part of the apps. Each app checks the address
+  (from its own browser view) and the per-tool switch itself, keeps the per-tool permission in its own settings, and
+  asks the person in a window of the app before any click or input with an effect, any outside address and a second
+  tool in a conversation; Decline is the default. Plain links inside a tool are loaded by the app as navigation, so a
+  script behind a link never runs unasked. On Mac and Linux the tab script runs in its own script world. The page's
+  Content Security Policy now names its two scripts by SHA-256 instead of allowing any inline script. After the update
+  the app asks once for every tool that was already switched on. Mac build not compiled here; Mac and Windows not
+  tested by hand.*
 
 ## [2026V0.34] – 20.12.2026 (technische Version 2026.12.20.1)
 

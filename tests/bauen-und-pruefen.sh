@@ -10,6 +10,17 @@ python3 tests/mcp_probelauf_test.py
 python3 tests/lebende_regeln_test.py
 python3 -I tests/update_test.py
 python3 -I tests/sso_test.py
+python3 harness/einbauen.py --pruefen
 python3 tests/tab_host_test.py
+# Tor 1 am echten Linux-Programm; überspringt sich selbst, wenn GTK oder ein Bildschirm fehlt.
+GTK_PY=python3
+for p in python3 /usr/bin/python3 /usr/bin/python3.12 /usr/bin/python3.11; do
+  if "$p" -c "import gi" >/dev/null 2>&1; then GTK_PY="$p"; break; fi
+done
+if command -v xvfb-run >/dev/null 2>&1; then
+  xvfb-run -a "$GTK_PY" tests/tab_grenze_test.py
+else
+  "$GTK_PY" tests/tab_grenze_test.py
+fi
 python3 tests/host_texte_test.py
 node tests/alle.js "$@"

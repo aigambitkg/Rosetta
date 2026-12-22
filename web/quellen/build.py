@@ -15,5 +15,13 @@ uri = lambda n: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(IC
 assert page.count('@@LOGO@@') == 1 and page.count('@@FAVICON@@') == 1
 page = page.replace('@@LOGO@@', uri('rosetta-128.png')).replace('@@FAVICON@@', uri('favicon-32.png'))
 open(os.path.join(D, 'rosetta.html'), 'w', encoding='utf-8').write(page)
-off = page.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" id="cockpit-csp" content="%s">\n' % r('csp.txt'), 1)
+# Content Security Policy of the apps: only the page's own scripts run, named by their SHA-256. A line of HTML that got into
+# the page (inline script, onclick=…) is refused by the browser engine. Before 2026.12.21 the policy allowed any inline script.
+import hashlib, re
+scripts = re.findall(r'<script data-cockpit>(.*?)</script>', page, re.S)
+assert len(scripts) == 2 and len(re.findall(r'<script\b(?! data-cockpit>| id="cockpit-data" type="application)', page)) == 0, 'unerwartete Skript-Blöcke in der Seite'
+hashes = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() for x in scripts)
+csp = r('csp.txt').strip()
+assert csp.count('@@SKRIPTE@@') == 1 and 'unsafe-inline' not in csp.split('style-src')[0] and 'unsafe-eval' not in csp
+off = page.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" id="cockpit-csp" content="%s">\n' % csp.replace('@@SKRIPTE@@', hashes), 1)
 open(os.path.join(D, 'rosetta-offline.html'), 'w', encoding='utf-8').write(off)

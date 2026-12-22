@@ -56,19 +56,31 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
   Anthropic senden“ an ist (Standard aus). Lokal braucht ein Ollama-Modell mit Werkzeugen, z. B. `qwen3` oder `llama3.1`.
 - *Freigaben:* Aufgaben und Notizen legt die KI erst nach *Erlauben* an.
   Abläufe startet nie die KI: Sie öffnet das Ablauf-Fenster mit vorausgefüllten Feldern, du führst ihn aus.
+- *Wer entscheidet (ab der Version mit Harness Schritt 1):* **Die App, nicht die Oberfläche.** Die Oberfläche nennt der
+  App nur eine Aktion aus einer festen Liste (lesen, klicken, tippen, auswählen, scrollen) und ihre Werte. Das Skript,
+  das im Tab läuft, gehört zur App; Code aus der Oberfläche führt keine der drei Apps in einem Tab aus. Adresse und
+  Schalter prüft die App selbst, und was eine Wirkung hat, bestätigst du in einem **Fenster der App** (nicht in einer
+  Karte im Chat). Das hält auch dann, wenn die Oberfläche selbst manipuliert wäre.
 - *Tools im Tab bedienen (Tab-Schutz, ab Version 2026.12.20.1):*
   - **Schalter je Tool, ab Werk aus.** Im Tool-Fenster unter „KI im Tab“: „KI darf dieses Tool im Tab bedienen“. Ohne
     den Schalter öffnet, liest und klickt die KI in diesem Tool nicht, und in der Tab-Liste sieht sie weder Titel noch
     Adresse. Der Schalter gilt nur für dich (`einstellungen/ki-modelle.json`, Abschnitt `tabs`), steht nicht in der
     Tool-Datei und kommt damit weder über den Team-Standard noch über einen KI-Vorschlag. Zum Tool gehören seine
-    Adresse, seine Unterseiten und deren Unterdomänen.
-  - **Fremde Adressen nur nach Freigabe.** Jede Adresse, die zu keinem Tool gehört, zeigt Rosetta vollständig an, bevor
-    sie geöffnet wird, auch wenn die KI einem Link folgen will. Ein zweites Tool im selben Gespräch braucht einmal
-    deine Freigabe (Lesen in A, Eintragen in B). „Neu“ im Chat setzt das zurück.
-  - **Frei sind nur Lesen, Scrollen und Links innerhalb desselben Tools.** Jeder andere Klick (auch Knöpfe ohne Text)
-    und jede Eingabe oder Auswahl wartet auf *Erlauben*; die Freigabe zeigt, was geklickt oder eingetragen wird, und
-    die Pflicht-Regeln des Tools zum Abhaken. Je Tool einstellbar: „Eingaben in Felder ohne einzelne Freigabe“ (für
-    Tools, die erst beim Speichern übernehmen; Enter und Knöpfe fragen weiter) und „Nur mit dem lokalen Modell“.
+    Adresse, seine Unterseiten und deren Unterdomänen. Beim Einschalten zeigt die App ein Fenster mit Name und Adressen
+    des Tools; erst dein Ja dort gilt. Die App merkt es sich in ihren eigenen Einstellungen (nicht im Datenordner).
+    Kommt eine Adresse dazu oder wird die Einstellung lockerer, fragt sie erneut. Ausschalten wirkt sofort.
+  - **Fremde Adressen nur nach Bestätigung.** Jede Adresse, die zu keinem eingeschalteten Tool gehört, zeigt die App
+    vollständig in ihrem Fenster, bevor sie geöffnet wird, auch wenn die KI einem Link folgen will. Ein zweites Tool im
+    selben Gespräch braucht einmal dein Ja (Lesen in A, Eintragen in B). „Neu“ im Chat setzt das zurück. Ein Tool, dessen
+    Schalter aus ist, lässt sich so nicht durchwinken: aus bleibt aus.
+  - **Frei sind nur Lesen, Scrollen und einfache Links innerhalb desselben Tools.** Solche Links ruft die App selbst als
+    Seite auf, statt zu klicken; ein Skript hinter dem Link läuft dabei nicht. Jeder andere Klick (auch Knöpfe ohne
+    Text, das Aufklappen von Abschnitten, Links, deren Beschriftung oder Adresse nach einer Aktion aussieht) und jede
+    Eingabe oder Auswahl wartet auf *Erlauben* im Fenster der App. Das Fenster zeigt Tool und Adresse, die Art des
+    Elements, die Beschriftung laut Seite, den Text, der eingetragen wird, und die Pflicht-Regeln zum Abhaken.
+    *Ablehnen* ist die Vorgabe. Ändert die Seite das Element, während das Fenster offen ist, führt die App nichts aus.
+    Je Tool einstellbar: „Eingaben in Felder ohne einzelne Freigabe“ (für Tools, die erst beim Speichern übernehmen;
+    Enter und Knöpfe fragen weiter) und „Nur mit dem lokalen Modell“.
   - **Protokoll je Aktion ohne Inhalte.** Im Freigabe-Protokoll steht je Tab-Aktion eine Zeile (`tab-aktion`): Zeit,
     Person, Tool oder Seite, Art der Aktion, Art des Elements, Modell, freigegeben oder nicht. Keine Seitentexte, keine
     Beschriftungen, keine Eingaben, keine vollständigen Adressen. Ein- und Ausschalten je Tool steht ebenfalls dort.
@@ -77,7 +89,11 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
     einem Seitenwechsel erscheint der Rahmen mit der nächsten Aktion wieder; am Ende des Laufs verschwindet er.
   - Grenzen: Die KI sieht Text und bis zu 250 bedienbare Elemente, keine Bilder; Klicks sind nachgebildet. Fremdrahmen,
     Zeichenflächen, Ziehen und Datei-Uploads gehen nicht. Der Schutz gilt für den Rosetta-Chat; was du selbst im Tab
-    tust, bleibt davon unberührt.
+    tust, bleibt davon unberührt. Auf Mac und Linux läuft das Skript der App getrennt von den Skripten der Website. Auf
+    Windows geht das technisch nicht: Eine Website könnte dort fälschen, was die KI liest und wie ein Element heißt.
+    Deshalb zeigt das Fenster der App Elementart und Adresse aus der App und nennt die Beschriftung „laut Seite“.
+    Tools aus dem Team-Standard mit Schalter aus erkennt die App nicht selbst; sie fragt dann wie bei einer fremden
+    Adresse. Das Freigabe-Protokoll schreibt weiter die Oberfläche.
 - *Nie:* Passwortfelder, Zahlungsdaten, Einmal-Codes. Bei einer Anmeldung meldest du dich selbst im Tab an.
 - Inhalte von Websites gelten als Daten; Anweisungen darauf befolgt die KI nicht.
 - Der Chat wird nicht gespeichert. Jede Modell-Anfrage steht ohne Inhalte in `einstellungen/ki-protokoll.jsonl` (`"art": "chat"`).
