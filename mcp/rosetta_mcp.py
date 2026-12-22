@@ -13,9 +13,9 @@ Sicherheit (siehe docs/MCP-Konzept.md und docs/ROSETTA-KONZEPT.md):
 - jede Antwort höchstens 50 KB; jeder Aufruf wird ohne Inhalte in einstellungen/mcp-protokoll.jsonl notiert
 
 Start: python3 rosetta_mcp.py --daten /pfad/zu/daten
-       python3 rosetta_mcp.py --verbindung      (so startet ihn die Claude-Erweiterung mcp/Rosetta.mcpb unter Linux: Der
+       python3 rosetta_mcp.py --verbindung      (wie die Claude-Erweiterung mcp/Rosetta.mcpb mit server.js: Der
        Datenordner steht in ~/.rosetta/verbindung.json, die Rosetta erst schreibt, wenn die Person "Mit Claude verbinden" wählt)
-Dieselbe Logik liegt in mcp/server.js (Mac und Windows, ohne Python). Änderungen immer in beiden Dateien;
+Dieselbe Logik liegt in mcp/server.js (Claude-Erweiterung, ohne Python). Änderungen immer in beiden Dateien;
 tests/mcp_gleichheit_test.py schickt beiden dieselben Anfragen und verlangt dieselben Antworten.
 Die Auflöse-Logik (Probelauf) entspricht web/quellen/ablauf-kern.js. Änderungen bitte dort spiegeln.
 """

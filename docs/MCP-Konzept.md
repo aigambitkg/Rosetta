@@ -105,8 +105,8 @@ Kontos liegen in Claude. Vor dem Verbinden nennt Rosetta beides und empfiehlt Cl
 
 **Umgesetzt (Stufe D, Version 2026-11-30.7): Modelle anschließen**
 - Abo: Rosetta bleibt MCP-Server (stdio), das MCP-Programm nutzt sein eigenes Abo.
-- Claude Desktop per Knopf (nach 2026.12.20.1): Erweiterung `mcp/Rosetta.mcpb`, eine Datei für alle Systeme und Personen. Auf Mac
-  und Windows läuft `mcp/server.js`, unter Linux `mcp/rosetta_mcp.py`; `tests/mcp_gleichheit_test.py` hält beide gleich.
+- Claude Desktop per Knopf (nach 2026.12.20.1): Erweiterung `mcp/Rosetta.mcpb`, eine Datei für alle Systeme und Personen. Darin
+  läuft `mcp/server.js`, für andere MCP-Programme gibt es `mcp/rosetta_mcp.py`; `tests/mcp_gleichheit_test.py` hält beide gleich.
   Gelesen wird nur, solange `~/.rosetta/verbindung.json` besteht. Die Datei schreibt nur die App nach dem Ja der Person;
   der Server prüft sie vor jedem Aufruf. Rosetta meldet sich nie selbst bei Anthropic an und leitet keine Abo-Zugänge weiter.
 - API: Schritt `ki` (`text`, `ergebnis`, `anbieter`: `lokal` oder `anthropic`). Der Host (App für Mac, Linux oder Windows) sendet, nie die Seite.

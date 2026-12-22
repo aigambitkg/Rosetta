@@ -8,7 +8,7 @@ python3 tests/datenordner_test.py
 python3 tests/ansicht_test.py
 python3 tests/mcp_probelauf_test.py
 python3 tests/mcp_pruefung_test.py
-# Claude-Erweiterung: server.js (Mac, Windows) antwortet wie rosetta_mcp.py (Linux)
+# Claude-Erweiterung: server.js antwortet wie rosetta_mcp.py
 python3 tests/mcp_gleichheit_test.py
 python3 tests/lebende_regeln_test.py
 python3 -I tests/update_test.py

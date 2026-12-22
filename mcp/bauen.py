@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Baut die Claude-Erweiterung mcp/Rosetta.mcpb: eine Datei für Mac, Windows und Linux, gleich für alle Personen.
 
-Inhalt: manifest.json, icon.png, server.js + daten.js (Mac und Windows: Claude Desktop bringt Node.js mit) und
-server.py (Linux: dort gehört Python zum Rosetta-Paket). Texte, Werkzeugliste und Konstanten für server.js kommen aus
+Inhalt: manifest.json, icon.png, server.js + daten.js (Claude Desktop bringt Node.js auf allen drei Systemen mit). Kein
+eigener Startbefehl je System: Claude Desktop wählt die Startart am Grundbefehl und bricht bei "node" plus
+platform_overrides mit python3 ab. Texte, Werkzeugliste und Konstanten für server.js kommen aus
 rosetta_mcp.py, der Prüfkern aus harness/. So gibt es jede Aussage nur einmal.
 Persönliches steht nie in der Datei: Den Datenordner liest der Server aus ~/.rosetta/verbindung.json, die Rosetta erst
 schreibt, wenn die Person "Mit Claude verbinden" wählt. Gleiche Quellen ergeben byte-gleiche Dateien.
@@ -51,8 +52,7 @@ def manifest():
                             "Claude sees tasks, notes and attachments only if you allow it in Rosetta. You switch the connection on and off in Rosetta.",
         "author": {"name": "AI-Gambit", "url": "https://rosetta.ing"}, "homepage": "https://rosetta.ing", "license": "Apache-2.0", "icon": "icon.png",
         "server": {"type": "node", "entry_point": "server.js",
-                   "mcp_config": {"command": "node", "args": ["${__dirname}/server.js", "--verbindung"],
-                                  "platform_overrides": {"linux": {"command": "python3", "args": ["${__dirname}/server.py", "--verbindung"]}}}},
+                   "mcp_config": {"command": "node", "args": ["${__dirname}/server.js", "--verbindung"]}},
         "tools": [{"name": t["name"], "description": t["description"]} for t in m.TOOLS],
         "compatibility": {"platforms": ["darwin", "win32", "linux"]},
     }
@@ -62,7 +62,7 @@ def dateien():
     with open(os.path.join(ROOT, "icons", "rosetta-512.png"), "rb") as fh:
         icon = fh.read()
     return {"manifest.json": (json.dumps(manifest(), ensure_ascii=False, indent=2) + "\n").encode("utf-8"), "icon.png": icon, "server.js": read("mcp", "server.js").encode("utf-8"),
-            "daten.js": daten_js().encode("utf-8"), "server.py": read("mcp", "rosetta_mcp.py").encode("utf-8"), "LICENSE": read("LICENSE").encode("utf-8")}
+            "daten.js": daten_js().encode("utf-8"), "LICENSE": read("LICENSE").encode("utf-8")}
 
 
 def bauen(ziel):

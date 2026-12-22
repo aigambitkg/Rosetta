@@ -64,7 +64,7 @@ Grenzen:
 ## Für die IT
 
 - `Rosetta.mcpb` liegt im Installationsordner unter `mcp/` (Mac: `Rosetta.app/Contents/Resources/mcp/`). Sie enthält das
-  Manifest, den Server in JavaScript (Mac und Windows, läuft mit dem Node.js von Claude Desktop) und in Python (Linux).
+  Manifest und den Server in JavaScript; er läuft auf allen drei Systemen mit dem Node.js von Claude Desktop.
   Bauen: `python3 mcp/bauen.py`; gleiche Quellen ergeben dieselbe Datei. Die Datei ist nicht signiert.
 - Der Server spricht nur über stdio, öffnet keinen Port, lädt nichts nach und baut keine Netzwerkverbindung auf.
 - Er liest den Datenordner nur, solange `~/.rosetta/verbindung.json` besteht (Windows: `%USERPROFILE%\.rosetta\`).

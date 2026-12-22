@@ -1,4 +1,4 @@
-"""Die Claude-Erweiterung läuft auf Mac und Windows mit mcp/server.js, unter Linux mit mcp/rosetta_mcp.py. Diese Prüfung
+"""Die Claude-Erweiterung läuft mit mcp/server.js, andere MCP-Programme starten mcp/rosetta_mcp.py. Diese Prüfung
 startet beide wie Claude Desktop (stdio), schickt dieselben Anfragen an zwei gleiche Datenordner und verlangt dieselben
 Antworten und dieselben geschriebenen Dateien. Dazu: Verbindung ein- und ausschalten, Umzug, Inhalt der Datei Rosetta.mcpb.
 Braucht node; ohne node nur die Prüfungen am Python-Server."""
@@ -183,14 +183,15 @@ with tempfile.TemporaryDirectory() as tmp:
         z.extractall(ext)
         texts = [z.read(n).decode("utf-8", "replace") for n in z.namelist() if not n.endswith(".png")]
     man = json.loads(open(os.path.join(ext, "manifest.json"), encoding="utf-8").read())
-    check(all(os.path.exists(os.path.join(ext, n)) for n in (man["icon"], man["server"]["entry_point"], "daten.js", "server.py")), "alle im Manifest genannten Dateien sind enthalten")
+    check(all(os.path.exists(os.path.join(ext, n)) for n in (man["icon"], man["server"]["entry_point"], "daten.js")), "alle im Manifest genannten Dateien sind enthalten")
+    check(man["server"]["mcp_config"] == {"command": "node", "args": ["${__dirname}/server.js", "--verbindung"]}, "ein Startbefehl für alle Systeme (Claude Desktop bricht bei node plus python3 je System ab)")
     check([t["name"] for t in man["tools"]] == [t["name"] for t in m.TOOLS] and len(m.TOOLS) == 25, "das Manifest nennt genau die 25 Werkzeuge")
     check(not any(os.path.expanduser("~") in t for t in texts), "kein persönlicher Pfad in der Datei")
     src = open(os.path.join(ROOT, "mcp", "server.js"), encoding="utf-8").read()
     mods = set(re.findall(r'require\("([^"]+)"\)', src))
     check(mods == {"fs", "os", "path", "zlib", "crypto", "child_process", "./daten.js"} and not re.search(r"\bfetch\(|\beval\(|new Function|(?<!ObjC\.)import\(", src), "server.js nutzt nur eingebaute Module und kein Netzwerk")
 
-    PY = [sys.executable, os.path.join(ext, "server.py")]
+    PY = [sys.executable, os.path.join(ROOT, "mcp", "rosetta_mcp.py")]
     JS = [NODE, os.path.join(ext, "server.js")] if NODE else None
     if JS:
         r1, r2 = os.path.join(tmp, "daten-py"), os.path.join(tmp, "daten-js")

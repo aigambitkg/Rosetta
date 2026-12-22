@@ -81,8 +81,8 @@ with open(fake, "w") as fh:
 import json, os, subprocess, sys, zipfile
 d = {os.path.join(TMP, 'claude')!r}
 zipfile.ZipFile(sys.argv[1]).extractall(d)
-c = json.load(open(d + "/manifest.json"))["server"]["mcp_config"]["platform_overrides"]["linux"]
-p = subprocess.Popen([sys.executable] + [x.replace("${{__dirname}}", d) for x in c["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+c = json.load(open(d + "/manifest.json"))["server"]["mcp_config"]
+p = subprocess.Popen([{shutil.which("node")!r}] + [x.replace("${{__dirname}}", d) for x in c["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 for q in ({{"id": 1, "method": "initialize"}}, {{"id": 2, "method": "tools/call", "params": {{"name": "tools_auflisten", "arguments": {{}}}}}}):
     p.stdin.write(json.dumps(q) + "\\n"); p.stdin.flush(); out = p.stdout.readline()
 open({os.path.join(TMP, 'antwort')!r}, "w").write(out)
