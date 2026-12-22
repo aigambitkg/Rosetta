@@ -24,8 +24,10 @@ for p in python3 /usr/bin/python3 /usr/bin/python3.12 /usr/bin/python3.11; do
 done
 if command -v xvfb-run >/dev/null 2>&1; then
   xvfb-run -a "$GTK_PY" tests/tab_grenze_test.py
+  xvfb-run -a "$GTK_PY" tests/claude_test.py
 else
   "$GTK_PY" tests/tab_grenze_test.py
+  "$GTK_PY" tests/claude_test.py
 fi
 python3 tests/host_texte_test.py
 node tests/alle.js "$@"
