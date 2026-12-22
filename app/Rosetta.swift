@@ -1379,20 +1379,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let name = cleaned.isEmpty ? tool : cleaned
         let raw = Array(((body["hosts"] as? [Any]) ?? []).prefix(20))
         let hosts = Array(Set(raw.compactMap { ($0 as? String)?.lowercased() }.filter { tabMatch(tabHostRe, $0) })).sorted()
-        let frei = false, lokal = (body["lokal"] as? Bool) == true
+        let lokal = (body["lokal"] as? Bool) == true
         guard !hosts.isEmpty else { tabReply(id, ["error": "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen."]); return }
         let have = grants[tool]
         let haveHosts = Set((have?["hosts"] as? [String]) ?? [])
-        let covered = have != nil && Set(hosts).isSubset(of: haveHosts) && (!frei || (have?["frei"] as? Bool) == true) && (lokal || (have?["lokal"] as? Bool) != true)
+        let covered = have != nil && Set(hosts).isSubset(of: haveHosts) && (lokal || (have?["lokal"] as? Bool) != true)
         if !covered {
             let lines = [tr("Adressen: ", "Addresses: ") + hosts.joined(separator: ", "),
-                         tr("Eingaben in Felder: ", "Input into fields: ") + (frei ? tr("ohne einzelne Bestätigung", "without single confirmation") : tr("jede mit Bestätigung", "each with confirmation")),
+                         tr("Eingaben in Felder: ", "Input into fields: ") + tr("jede mit Bestätigung", "each with confirmation"),
                          lokal ? tr("Nur mit dem lokalen Modell.", "Local model only.") : tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."),
                          "", tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.",
                                 "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.")]
             guard tabConfirm(tr("Darf die KI „\(name)“ im Tab bedienen?", "May the AI operate “\(name)” in the tab?"), lines) else { tabReply(id, ["ok": false]); return }
         }
-        grants[tool] = ["name": name, "hosts": hosts, "frei": frei, "lokal": lokal]
+        grants[tool] = ["name": name, "hosts": hosts, "frei": false, "lokal": lokal]
         UserDefaults.standard.set(grants, forKey: "kiTabs")
         tabReply(id, ["ok": true, "gefragt": !covered])
     }

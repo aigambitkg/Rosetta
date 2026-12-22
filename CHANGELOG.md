@@ -80,7 +80,8 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
   gespeicherte Inhalte, Protokoll-Ausfall), `tests/tab_grenze_test.py` (71 Prüfungen am echten Linux-Programm, davon 17
   neu, mit gespieltem lokalem Modell auf der Leitung), `tests/mcp_pruefung_test.py` (18). Gesamt 216 Browser-Prüfungen.
   Windows-App in der Cloud gebaut (0 Fehler). Mac-App: Syntax geprüft und Prüfkern unter Linux kompiliert und
-  verglichen, **App nicht als Ganzes kompiliert; Mac und Windows nicht von Hand geprüft; kein Lauf mit einem echten
+  verglichen, am 20.12.2026 auf einem Mac als Ganzes gebaut (keine Fehler) und die 111 Fälle dort verglichen.
+  **Mac und Windows nicht von Hand geprüft; kein Lauf mit einem echten
   lokalen oder Cloud-Modell** (das gespielte Modell ist der schlimmste Fall, ersetzt aber keinen Praxistest).
 - Unterlagen: `docs/KI-ANBINDUNG.md`, `docs/DATENSCHUTZ-UND-SICHERHEIT.md`, `docs/HANDBUCH.md`,
   `docs/ENTWICKLUNGSPROZESS.md`, `harness/LIESMICH.md`.
@@ -94,7 +95,7 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
   holds fixed rules only; stored contents travel as data blocks with a random delimiter. Without a written approval log
   nothing with an effect happens. The per-tool switch “inputs without single approval” is removed; every input asks. 68 attack cases with a scripted hostile model: no action with an effect without the person's yes. Known
   limit: fixed patterns do not catch free paraphrases; the guarantee comes from the app boundary and the confirmation.
-  Mac app not compiled as a whole here; Mac and Windows not tested by hand; no run with a real model.*
+  Mac app built on a Mac without errors; Mac and Windows not tested by hand; no run with a real model.*
 
 ### Vertrauensgrenze in den Apps: feste Aktionsliste, Bestätigung im Fenster der App (Harness Schritt 1, 20.12.2026, Risiko hoch)
 - **Anlass:** Bewertung der Agenten-Harness vom 20.12.2026, Befund K1: Alle Freigaben und der Tab-Schutz liefen in der

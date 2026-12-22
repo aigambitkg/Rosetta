@@ -1486,21 +1486,21 @@ return out({fehler:""unbekannt""});})";
             var name = TabClean(Json.Str(body, "name"), 80); if (name == "") name = tool;
             object rawHosts; body.TryGetValue("hosts", out rawHosts);
             var hosts = TabStrings(rawHosts).Take(20).Select(h => h.ToLowerInvariant()).Where(h => TabHostRe.IsMatch(h)).Distinct().OrderBy(h => h, StringComparer.Ordinal).ToList();
-            bool frei = false, lokal = Json.True(body, "lokal");
+            bool lokal = Json.True(body, "lokal");
             if (hosts.Count == 0) { TabReply(rid, new Dictionary<string, object> { { "error", "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen." } }); return; }
             var have = Json.Sub(grants, tool);
             object haveHosts = null; if (have != null) have.TryGetValue("hosts", out haveHosts);
-            var covered = have != null && hosts.All(h => TabStrings(haveHosts).Contains(h)) && (!frei || Json.True(have, "frei")) && (lokal || !Json.True(have, "lokal"));
+            var covered = have != null && hosts.All(h => TabStrings(haveHosts).Contains(h)) && (lokal || !Json.True(have, "lokal"));
             if (!covered)
             {
                 var lines = new List<string> { Tr("Adressen: ", "Addresses: ") + string.Join(", ", hosts),
-                    Tr("Eingaben in Felder: ", "Input into fields: ") + (frei ? Tr("ohne einzelne Bestätigung", "without single confirmation") : Tr("jede mit Bestätigung", "each with confirmation")),
+                    Tr("Eingaben in Felder: ", "Input into fields: ") + Tr("jede mit Bestätigung", "each with confirmation"),
                     lokal ? Tr("Nur mit dem lokalen Modell.", "Local model only.") : Tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."), "",
                     Tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.",
                        "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.") };
                 if (!TabConfirm(Tr("Darf die KI „" + name + "“ im Tab bedienen?", "May the AI operate “" + name + "” in the tab?"), lines)) { TabReply(rid, new Dictionary<string, object> { { "ok", false } }); return; }
             }
-            grants[tool] = new Dictionary<string, object> { { "name", name }, { "hosts", hosts.ToArray() }, { "frei", frei }, { "lokal", lokal } };
+            grants[tool] = new Dictionary<string, object> { { "name", name }, { "hosts", hosts.ToArray() }, { "frei", false }, { "lokal", lokal } };
             config["ki_tabs"] = grants;
             try { SaveConfig(); } catch { }
             TabReply(rid, new Dictionary<string, object> { { "ok", true }, { "gefragt", !covered } });
