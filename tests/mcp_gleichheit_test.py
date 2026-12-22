@@ -255,11 +255,14 @@ with tempfile.TemporaryDirectory() as tmp:
         for bad in ({"daten": "relativ"}, {"daten": os.path.join(tmp, "weg")}, {"daten": 5}, [], "{"):
             put(home, ".rosetta/verbindung.json", bad)
             check(ask()["isError"], f"{label}: ungültige Verbindung {json.dumps(bad)[:20]} liest nichts", quiet=True)
-        put(home, ".rosetta/verbindung.json", {"daten": one})
-        c.ask("initialize")
+        put(one, "einstellungen/mcp-protokoll.jsonl", "")
+        for since in ("A", "A", "B"):
+            put(home, ".rosetta/verbindung.json", {"daten": one, "seit": since})
+            c.ask("initialize")
+        ask()
         with open(os.path.join(one, "einstellungen", "mcp-protokoll.jsonl"), encoding="utf-8") as fh:
-            last = json.loads(fh.read().strip().split("\n")[-1])
-        check(last["werkzeug"] == "verbunden" and last["version"] == m.VERSION, f"{label}: Start steht mit Fassung im Protokoll")
+            lines = [json.loads(x) for x in fh.read().strip().split("\n")]
+        check([x["werkzeug"] for x in lines] == ["verbunden", "verbunden", "tools_auflisten"] and lines[0]["version"] == m.VERSION, f"{label}: jede neue Verbindung steht einmal mit Fassung im Protokoll")
         os.remove(link)
         check(ask()["isError"], f"{label}: ausgeschaltet wirkt sofort")
         c.close()

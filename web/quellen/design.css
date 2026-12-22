@@ -223,6 +223,17 @@ dialog.docked.under{display:none!important}
 .att button.att-ki{border:1px solid var(--line-strong);background:var(--panel);color:var(--muted);font:inherit;font-family:var(--font-display);font-size:.66rem;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:var(--r-sm);cursor:pointer;transition:background-color .15s,color .15s,border-color .15s}
 .att button.att-ki[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .att-ki-on{font-family:var(--font-display);font-weight:800;font-size:.66rem;color:var(--brand)}
+.cla-box{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;font-weight:400}
+.cla-box .hint{margin:0}
+.cla-state{display:flex;align-items:center;gap:8px;font-weight:600}
+.cla-state i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.cla-state.wartet i,.cla-state.alt i{background:#d08a00}
+.cla-state.verbunden i{background:#1f9d61}
+.cla-steps{margin:0;padding-left:20px;display:grid;gap:6px}
+.cla-row{display:flex;gap:8px;flex-wrap:wrap}
+.cla-help ul{margin:8px 0 0;padding-left:20px;display:grid;gap:8px}
+.cla-points{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.cla-points li{display:grid;gap:2px}
 .ki-row{display:flex;align-items:center;gap:8px;font-weight:500}
 .ki-row input{width:18px;height:18px;accent-color:var(--brand)}
 

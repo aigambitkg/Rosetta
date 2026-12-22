@@ -654,6 +654,7 @@
         <div><button class="btn small" type="button" id="ssoSave">Speichern</button></div>
       </div>
       <div style="display:grid;gap:8px;font-weight:700;font-size:.92rem" id="kiBox">KI-Zugriff (MCP)
+        <div class="cla-box" id="claudeBox" data-no-i18n></div>
         <span class="hint" style="margin:0;font-weight:400">Eine angebundene KI sieht Tools, Abläufe, Vorlagen und Prompts und darf dafür Vorschläge machen. Du übernimmst oder verwirfst sie. Zusätzlich erlauben:</span>
         <label class="ki-row"><input type="checkbox" id="kiTasks"> <span>Aufgaben lesen und neue vorschlagen</span></label>
         <label class="ki-row"><input type="checkbox" id="kiNotes"> <span>Notizen lesen und Entwürfe vorschlagen</span></label>
@@ -852,6 +853,15 @@
   <div class="dlg">
     <div class="dlg-body" style="padding-top:18px"><p id="confirmMsg" style="margin:0;font-weight:700"></p><p id="confirmSub" class="hint" style="margin:0"></p></div>
     <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" id="confirmNo">Abbrechen</button><button class="btn primary" type="button" id="confirmYes" data-primary>Löschen</button></div>
+  </div>
+</dialog>
+
+<!-- Claude Desktop: what the person has to know before connecting (filled by claude.js) -->
+<dialog id="claudeDlg" aria-labelledby="claudeH" style="width:min(560px,calc(100vw - 24px))" data-no-i18n>
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="claudeH"></h2></div>
+    <div class="dlg-body"><ul class="cla-points" id="claudePoints"></ul><p class="hint" style="margin:0" id="claudeEnd"></p></div>
+    <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" id="claudeNo"></button><button class="btn primary" type="button" id="claudeYes" data-primary></button></div>
   </div>
 </dialog>
 

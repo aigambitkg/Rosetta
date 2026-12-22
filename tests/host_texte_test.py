@@ -129,6 +129,7 @@ FILES = [
     ("app/Rosetta.swift", ["tr", "button"], r"//"), ("app/Update.swift", ["tr"], r"//"),
     ("windows/app/Rosetta.cs", ["Tr", "Loc"], r"//"), ("windows/app/Update.cs", ["Tr", "Loc"], r"//"),
     ("app/Sso.swift", ["tr"], r"//"), ("windows/app/Sso.cs", ["Tr", "Loc"], r"//"), ("linux/rosetta_sso.py", [r"self\.tr"], r'#|"""'),
+    ("app/Claude.swift", ["tr"], r"//"), ("windows/app/Claude.cs", ["Tr"], r"//"), ("linux/rosetta_claude.py", [r"self\.tr"], r'#|"""'),
     ("linux/rosetta_app.py", [r"self\.tr", r"self\.loc", r"app\.tr", "entry"], r'#|"""'), ("linux/rosetta_update.py", [r"self\.tr"], r'#|"""'),
 ]
 missing = []

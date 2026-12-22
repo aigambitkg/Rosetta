@@ -422,9 +422,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let ucc = web.configuration.userContentController
         ucc.removeAllUserScripts()
         lastSent = Date()
+        claudeLink.follow(dataDir)   // a moved data folder keeps its connection to Claude
         let boot: [String: Any] = ["dataDir": dataDir.path, "files": readFiles(), "folders": managed, "platform": "mac",
-                                   "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso"] + (updatesOn ? ["updates"] : []),
-                                   "team": readTeam().map { $0 as Any } ?? NSNull(), "update": updateState(), "sso": ssoState(),
+                                   "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso", "claude"] + (updatesOn ? ["updates"] : []),
+                                   "team": readTeam().map { $0 as Any } ?? NSNull(), "update": updateState(), "sso": ssoState(), "claude": claudeState(),
                                    "konto": account(), "protokoll": auditFiles(dataDir.appendingPathComponent(auditDir)),
                                    "datenordner": dataDirInfo()]
         ucc.addUserScript(WKUserScript(source: "window.__COCKPIT_APP=\(json(boot));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -760,6 +761,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             secretStatus()
         case "updateSet", "updateAsked", "updateCheck", "updateDownload", "updateApply":
             updateMessage(type, body)
+        case "claudeStatus", "claudeConnect", "claudeDisconnect", "claudeFile":
+            claudeMessage(type)
         case "ssoStart", "ssoCancel", "ssoKeys":
             ssoMessage(type, body)
         default:

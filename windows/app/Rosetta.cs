@@ -497,10 +497,11 @@ namespace Rosetta
             chatSites.Clear(); chatProvider = ""; chatStufe = "sauber"; chatGruende.Clear();   // a freshly loaded page starts a new conversation: approvals for sites do not carry over
             if (bootScriptId != null) { cw.RemoveScriptToExecuteOnDocumentCreated(bootScriptId); bootScriptId = null; }
             lastSent = Now();
+            ClaudeLink.Follow(ClaudeLink.Home(), dataDir);   // a moved data folder keeps its connection to Claude
             var boot = new Dictionary<string, object> {
                 { "dataDir", dataDir }, { "files", ReadFiles() }, { "folders", Managed }, { "platform", "windows" },
-                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso" } },
-                { "team", ReadTeam() }, { "update", UpdateState() }, { "sso", SsoState() },
+                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso", "claude", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso", "claude" } },
+                { "team", ReadTeam() }, { "update", UpdateState() }, { "sso", SsoState() }, { "claude", ClaudeState() },
                 { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) }, { "datenordner", DataDirInfo() } };
             // the page talks to the desktop apps through window.webkit.messageHandlers.cockpitApp; WebView2 gets the same door
             var script = "window.webkit=window.webkit||{};window.webkit.messageHandlers={cockpitApp:{postMessage:function(o){window.chrome.webview.postMessage(o);}}};"
@@ -709,6 +710,7 @@ namespace Rosetta
                 case "secretSet": SecretSet(Json.Str(body, "provider"), Json.Str(body, "key")); break;
                 case "secretStatus": SecretStatus(); break;
                 case "updateSet": case "updateAsked": case "updateCheck": case "updateDownload": case "updateApply": UpdateMessage(kind, body); break;
+                case "claudeStatus": case "claudeConnect": case "claudeDisconnect": case "claudeFile": ClaudeMessage(kind); break;
                 case "ssoStart": case "ssoCancel": case "ssoKeys": SsoMessage(kind, body); break;
                 case "purgeArchive": { int days; if (int.TryParse(Json.Str(body, "days"), out days)) PurgeArchive(days); break; }
             }

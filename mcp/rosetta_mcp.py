@@ -1604,19 +1604,21 @@ def link_file():
 
 
 def linked_dir():
-    """Data folder of a connection the person switched on in Rosetta; "" if it is off or the folder is gone."""
+    """(data folder, time) of a connection the person switched on in Rosetta; ("", "") if it is off or the folder is gone."""
     try:
         with open(link_file(), encoding="utf-8") as fh:
             d = json.load(fh)
         root = d.get("daten") if isinstance(d, dict) else None
-        return root if isinstance(root, str) and os.path.isabs(root) and os.path.isdir(root) else ""
+        if isinstance(root, str) and os.path.isabs(root) and os.path.isdir(root):
+            return root, str(d.get("seit") or "")
     except (OSError, ValueError):
-        return ""
+        pass
+    return "", ""
 
 
 class Server:
     def __init__(self, root, linked=False):
-        self.linked = linked
+        self.linked, self.since = linked, None
         self.store = Store(root) if root else None
         self.pseudo = Pseudo()
 
@@ -1624,15 +1626,19 @@ class Server:
         """Started by the Claude extension: look at the connection before every call, so switching it off in Rosetta
         works at once and a moved data folder is followed."""
         if self.linked:
-            root = linked_dir()
+            root, since = linked_dir()
             if not root:
-                self.store = None
-            elif not self.store or self.store.root != os.path.realpath(root):
-                self.store, self.pseudo = Store(root), Pseudo()
+                self.store = self.since = None
+            else:
+                if not self.store or self.store.root != os.path.realpath(root):
+                    self.store, self.pseudo, self.since = Store(root), Pseudo(), None
+                if self.since != since:   # first start, or switched on again while Claude kept running
+                    self.since = since
+                    self.log_start()
         return self.store is not None
 
     def log_start(self):
-        """One line per start of an AI program, so Rosetta can show that the connection works. No contents."""
+        """One line per connection of the Claude extension, so Rosetta can show that the connection works. No contents."""
         try:
             with open(self.store.path("einstellungen", "mcp-protokoll.jsonl"), "a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"zeit": datetime.now().isoformat(timespec="seconds"), "werkzeug": "verbunden", "ok": True, "id": "", "version": VERSION}) + "\n")
@@ -1845,8 +1851,7 @@ class Server:
         if mid is None:
             return None  # notification
         if method == "initialize":
-            if self.ready():
-                self.log_start()
+            self.ready()
             return {"jsonrpc": "2.0", "id": mid, "result": {
                 "protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": {"tools": {}},
                 "serverInfo": {"name": "rosetta", "version": VERSION},
