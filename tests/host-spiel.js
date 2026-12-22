@@ -123,9 +123,9 @@ function makeHost(o) {
     const want = { name, hosts, frei: false, lokal: b.lokal === true };
     if (!hosts.length) return { error: "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen." };
     const have = grants[tool];
-    const covered = !!have && hosts.every(h => have.hosts.includes(h)) && (!want.frei || have.frei) && (want.lokal || !have.lokal);
+    const covered = !!have && hosts.every(h => have.hosts.includes(h)) && (want.lokal || !have.lokal);
     if (!covered) {
-      const lines = [tr("Adressen: ", "Addresses: ") + hosts.join(", "), tr("Eingaben in Felder: ", "Input into fields: ") + (want.frei ? tr("ohne einzelne Bestätigung", "without single confirmation") : tr("jede mit Bestätigung", "each with confirmation")),
+      const lines = [tr("Adressen: ", "Addresses: ") + hosts.join(", "), tr("Eingaben in Felder: ", "Input into fields: ") + tr("jede mit Bestätigung", "each with confirmation"),
         want.lokal ? tr("Nur mit dem lokalen Modell.", "Local model only.") : tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."), "",
         tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.", "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.")];
       if (!await confirm(tr(`Darf die KI „${name}“ im Tab bedienen?`, `May the AI operate “${name}” in the tab?`), lines)) return { ok: false };

@@ -2042,11 +2042,11 @@ class RosettaApp:
         if not hosts:
             return self.tab_reply(rid, {"error": "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen."})
         have = grants.get(tool) if isinstance(grants.get(tool), dict) else None
-        covered = (have is not None and set(hosts) <= set(have.get("hosts") or []) and (not want["frei"] or have.get("frei") is True)
+        covered = (have is not None and set(hosts) <= set(have.get("hosts") or [])
                    and (want["lokal"] or have.get("lokal") is not True))
         if not covered:
             lines = [self.tr("Adressen: ", "Addresses: ") + ", ".join(hosts),
-                     self.tr("Eingaben in Felder: ", "Input into fields: ") + (self.tr("ohne einzelne Bestätigung", "without single confirmation") if want["frei"] else self.tr("jede mit Bestätigung", "each with confirmation")),
+                     self.tr("Eingaben in Felder: ", "Input into fields: ") + self.tr("jede mit Bestätigung", "each with confirmation"),
                      self.tr("Nur mit dem lokalen Modell.", "Local model only.") if want["lokal"] else self.tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."),
                      "", self.tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.",
                                  "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.")]
