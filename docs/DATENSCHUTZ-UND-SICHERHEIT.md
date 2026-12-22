@@ -174,6 +174,14 @@ Hinweis KI (MCP): Aufgaben, Protokolle und Anhang-Inhalte sieht eine angeschloss
 Freigabe in Rosetta (Standard aus). Text aus Anhängen wird lokal ausgelesen. Ob die Daten danach das Gerät
 verlassen, hängt vom angeschlossenen KI-Programm ab (lokales Modell oder Cloud-Abo); bei Cloud-Anbietern AVV prüfen.
 
+Hinweis Claude Desktop (nach Version 2026.12.20.1, Standard aus): Klickt die Person auf „Mit Claude verbinden“ und bestätigt die
+Aufklärung, öffnet Rosetta die mitgelieferte Erweiterung in Claude Desktop. Sie läuft auf dem Gerät und baut selbst keine
+Netzwerkverbindung auf. **Was Claude damit liest, geht über das Claude-Konto der Person an Anthropic (USA).** Vorher gelten
+Eingangsprüfung und Pseudonymisierung. Für personenbezogene Firmendaten ein Konto mit Auftragsverarbeitung nutzen (Claude
+Team oder Enterprise). Neu gespeichert werden `~/.rosetta/verbindung.json` (Pfad des Datenordners, Zeitpunkt) und je
+Verbindung eine Zeile mit Zeit und Fassung im MCP-Protokoll. Trennen löscht die Datei; ab dann liest die Erweiterung
+nichts mehr. Nicht in Rosettas Hand: Websuche und andere Erweiterungen in Claude, und was dort selbst eingetippt wird.
+
 Hinweis: Abwesenheitsgründe sind bewusst allgemein gehalten (Urlaub, Fortbildung, Dienstreise, Elternzeit,
 Sonstiges). Krankheit oder andere Gesundheitsangaben nicht eintragen (Art. 9 DSGVO); dafür „Sonstiges“ wählen.
 

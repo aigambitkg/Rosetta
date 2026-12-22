@@ -1,6 +1,7 @@
 build/
 __pycache__/
 mcp/mcp-konfiguration.json
+mcp/Rosetta.mcpb
 .netlify/
 # persönliche Schlüssel und Protokolle gehören nie ins Repo
 daten/einstellungen/protokoll-schluessel.json

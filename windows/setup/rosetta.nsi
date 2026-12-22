@@ -127,6 +127,9 @@ Section "Uninstall"
   ; browser cache of the app windows (no personal files)
   RMDir /r "$LOCALAPPDATA\Rosetta"
   DeleteRegKey HKCU "${UNKEY}"
+  ; connection to Claude Desktop: without this file the extension reads nothing any more
+  Delete "$PROFILE\.rosetta\verbindung.json"
+  RMDir "$PROFILE\.rosetta"
   MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(T_WIPE)" /SD IDNO IDYES wipe IDNO keep
   wipe:
   RMDir /r "$DOCUMENTS\Rosetta"

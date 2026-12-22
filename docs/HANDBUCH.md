@@ -32,6 +32,10 @@ Vorlagen und Abläufe lesen, den Wegweiser fragen, Abläufe prüfen und probelau
 und Starts vorbereiten. Entwürfe laufen erst nach „Freigeben“ durch einen Menschen; vorbereitete Starts
 erscheinen in Rosetta als Banner und werden dort vom Menschen ausgeführt. Meine Angaben liest die KI nie.
 
+**Mit Claude verbinden:** Speichern und Einstellungen > *KI-Zugriff*. Ein Klick öffnet die mitgelieferte Erweiterung in Claude
+Desktop; Rosetta zeigt danach „Verbunden“ und trennt auf Klick sofort. Du nutzt dein eigenes Claude-Konto, ohne Schlüssel:
+[`docs/CLAUDE-DESKTOP-ABO.md`](CLAUDE-DESKTOP-ABO.md). Andere KI-Programme starten den Server selbst:
+
 ```bash
 python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 ```
@@ -151,7 +155,7 @@ Wichtig im Überblick:
 | `daten/export/` | manuelle JSON-Exporte (nicht im Repo) | `.json` |
 | `web/rosetta.html` | die Oberfläche der App (läuft auch im Browser) | |
 | `web/quellen/` | Bausteine der Oberfläche und Build-Skript | |
-| `mcp/` | MCP-Server für die KI-Anbindung | `.py` |
+| `mcp/` | MCP-Server für die KI-Anbindung und Erweiterung für Claude Desktop | `.py`, `.js` |
 | `app/` | Quellcode und Build-Skript der Mac-App | |
 | `icons/` | Logo, App-Icons, Wortmarken; `python3 icons/erzeugen.py` leitet alle Größen ab | `.png`, `.ico`, `.icns` |
 | `linux/` | Linux-App, Installer und Deinstaller (Python, GTK) | `.py` |

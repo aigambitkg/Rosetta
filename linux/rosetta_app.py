@@ -38,6 +38,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
 import rosetta_update as ru  # noqa: E402  (liegt neben dieser Datei)
 import rosetta_sso as rs  # noqa: E402
+import rosetta_claude as rc  # noqa: E402
 import rosetta_pruefung as rp  # noqa: E402  (Eingangsprüfung, erzeugt von harness/einbauen.py)
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -703,9 +704,10 @@ class RosettaApp:
         self.chat_conv = None   # a freshly loaded page starts a new conversation: approvals for sites do not carry over
         self.ucm.remove_all_scripts()
         self.last_sent = time.time()
+        rc.nachziehen(self.data_dir)   # a moved data folder keeps its connection to Claude
         boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
-                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"] + (["updates"] if ru.UPDATE_KEY else []) + ["sso"],
-                "team": self.read_team(), "update": self.update_state(), "sso": self.sso_state(),
+                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll"] + (["updates"] if ru.UPDATE_KEY else []) + ["sso", "claude"],
+                "team": self.read_team(), "update": self.update_state(), "sso": self.sso_state(), "claude": self.claude_state(),
                 "konto": self.account(), "protokoll": self.audit_files(os.path.join(self.data_dir, AUDIT_DIR)),
                 "datenordner": self.data_dir_info()}
         script = WebKit2.UserScript.new(
@@ -976,6 +978,8 @@ class RosettaApp:
             self.update_download(str(body.get("version") or ""))
         elif kind == "updateApply":
             self.update_apply(str(body.get("version") or ""))
+        elif kind in ("claudeStatus", "claudeConnect", "claudeDisconnect", "claudeFile"):
+            self.claude_message(kind)
         elif kind == "ssoStart":
             self.sso_start(body)
         elif kind == "ssoCancel":
@@ -1620,6 +1624,42 @@ class RosettaApp:
     def update_locked(self):
         # Richtlinie der IT: /etc/rosetta/richtlinien.json ("Updates": "aus") oder ROSETTA_UPDATES=aus
         return "verwaltung" if rs.ist_aus(rs.richtlinien().get("Updates")) else ""
+
+    # ---------- Claude Desktop: extension on this computer, only after a click; see rosetta_claude.py ----------
+    def claude_app(self):
+        """Claude Desktop as installed by its package. The file type is not asked: archive managers claim every zip."""
+        for a in Gio.AppInfo.get_all():
+            if os.path.basename(a.get_executable() or "") == "claude-desktop" or (a.get_id() or "") in ("claude-desktop.desktop", "com.anthropic.Claude.desktop"):
+                return a
+        return None
+
+    def claude_state(self):
+        return rc.zustand(self.data_dir, APP_DIR, self.claude_app())
+
+    def claude_message(self, kind):
+        extra = {}
+        try:
+            if kind == "claudeDisconnect":
+                rc.trennen()
+            elif kind != "claudeStatus" and not rc.erweiterung(APP_DIR):
+                extra = {"fehler": "Die Datei Rosetta.mcpb fehlt in dieser Installation. Bitte installiere Rosetta neu."}
+            elif kind == "claudeConnect":
+                rc.verbinden(self.data_dir)
+                app = self.claude_app()
+                if app:
+                    app.launch([Gio.File.new_for_path(rc.erweiterung(APP_DIR))], None)
+                    extra = {"weg": "geoeffnet"}
+                else:
+                    extra = {"weg": "fehlt"}
+            elif kind == "claudeFile":
+                folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~")
+                self.reveal_path(os.path.dirname(rc.ablegen(APP_DIR, folder)))
+                extra = {"weg": "datei"}
+        except GLib.Error:
+            extra = {"weg": "fehlt"}
+        except OSError as e:
+            extra = {"fehler": "Speichern fehlgeschlagen: " + str(e)}
+        self.js("window.__appClaude&&window.__appClaude(" + json.dumps(dict(self.claude_state(), aktion=kind, **extra), ensure_ascii=False) + ");")
 
     # ---------- Firmenkonto (SSO): only after a click; see rosetta_sso.py. Nothing is stored here. ----------
     def sso_state(self):

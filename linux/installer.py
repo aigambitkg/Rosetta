@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 SETUP_DIR = os.path.dirname(os.path.abspath(__file__))
-PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_pruefung.py", "rosetta.png", "deinstallieren.py"]
+PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_claude.py", "rosetta_pruefung.py", "rosetta.png", "deinstallieren.py"]
 DATA_FOLDERS = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen",
                 "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege", "anhaenge", "archiv", "export"]
 HOME = os.path.expanduser("~")
@@ -95,6 +95,9 @@ def write_mcp(target):
     mcp_dir = os.path.join(target, "mcp")
     os.makedirs(mcp_dir, exist_ok=True)
     shutil.copy2(src, os.path.join(mcp_dir, "rosetta_mcp.py"))
+    ext = os.path.join(SETUP_DIR, "mcp", "Rosetta.mcpb")   # extension for Claude Desktop, opened by the button in Rosetta
+    if os.path.exists(ext):
+        shutil.copy2(ext, os.path.join(mcp_dir, "Rosetta.mcpb"))
     cfg = {"mcpServers": {"rosetta": {"command": sys.executable,
                                       "args": [os.path.join(mcp_dir, "rosetta_mcp.py"), "--daten", os.path.join(target, "daten")]}}}
     with open(os.path.join(mcp_dir, "mcp-konfiguration.json"), "w", encoding="utf-8") as fh:

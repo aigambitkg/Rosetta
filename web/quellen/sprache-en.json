@@ -2104,5 +2104,7 @@
 "An": "On",
 "Aus: Der Bereich „Inventar“ verschwindet, das KI-Register zeigt wieder nur die Notizen. Steckbriefe bleiben gespeichert.": "Off: the “Inventory” area disappears and the AI register shows only the notes again. Profiles stay saved.",
 "Inventar durchsuchen …": "Search the inventory …",
-"mit Steckbrief": "with a profile"
+"mit Steckbrief": "with a profile",
+ "Die Datei Rosetta.mcpb fehlt in dieser Installation. Bitte installiere Rosetta neu.": "The file Rosetta.mcpb is missing in this installation. Please install Rosetta again.",
+ "Speichern fehlgeschlagen: {*}": "Saving failed: {*}"
 }
