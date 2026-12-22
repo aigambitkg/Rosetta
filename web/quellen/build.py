@@ -5,9 +5,13 @@ import os
 D = os.path.dirname(os.path.abspath(__file__))
 r = lambda n: open(os.path.join(D, n), encoding='utf-8').read()
 app = r('app.js')
-for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js'), ('/*@@STANDARDS@@*/', 'standards.js', 'inventar.js'), ('/*@@CHAT@@*/', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js', 'probelauf.js', 'sso.js')):
+for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js'), ('/*@@STANDARDS@@*/', 'standards.js', 'inventar.js'), ('/*@@CHAT@@*/', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js', 'probelauf.js', 'sso.js', 'claude.js')):
     assert app.count(marker) == 1, marker
     app = app.replace(marker, '\n'.join(r(x) for x in parts))
+# version of the MCP server in this release: Rosetta sees by it whether the extension in Claude is out of date
+import re
+assert app.count('@@MCP_VERSION@@') == 1
+app = app.replace('@@MCP_VERSION@@', re.search(r'^VERSION = "([^"]+)"', open(os.path.join(D, '..', '..', 'mcp', 'rosetta_mcp.py'), encoding='utf-8').read(), re.M).group(1))
 # Eingangsprüfung: the page gets the same rule file and check core as the apps and the MCP server (harness/)
 import json
 H = os.path.join(D, '..', '..', 'harness')

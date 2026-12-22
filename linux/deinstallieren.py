@@ -11,7 +11,7 @@ CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME
 DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share")
 CACHE_HOME = os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache")
 MENU_ENTRY = os.path.join(DATA_HOME, "applications", "rosetta.desktop")
-PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_pruefung.py", "rosetta.png", "LIESMICH.txt", "deinstallieren.py"]
+PROGRAM_FILES = ["rosetta.html", "rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_claude.py", "rosetta_pruefung.py", "rosetta.png", "LIESMICH.txt", "deinstallieren.py"]
 
 
 def desktop_dir():
@@ -47,6 +47,10 @@ def uninstall(delete_data=False):
     # the app's own browser storage and caches (no user data)
     for p in (os.path.join(DATA_HOME, "rosetta"), os.path.join(CACHE_HOME, "rosetta")):
         shutil.rmtree(p, ignore_errors=True)
+    # connection to Claude Desktop: without this file the extension reads nothing any more
+    link = os.path.join(HOME, ".rosetta", "verbindung.json")
+    if os.path.exists(link):
+        os.remove(link)
     data = data_folder()
     if delete_data and os.path.isdir(data):
         shutil.rmtree(data, ignore_errors=True)

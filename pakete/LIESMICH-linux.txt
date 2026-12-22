@@ -51,7 +51,9 @@ KI-ANBINDUNG (optional)
 -----------------------
 Eine KI (Claude Desktop, LM Studio) kann Abläufe für dich entwerfen und Starts
 vorbereiten. Freigeben und Ausführen bleibt immer bei dir.
-Die fertige Konfiguration mit deinen Pfaden liegt nach der Installation in
+Claude Desktop: in Rosetta unter Speichern und Einstellungen > KI-Zugriff auf
+"Mit Claude verbinden" klicken. Andere KI-Programme: Die fertige Konfiguration mit
+deinen Pfaden liegt nach der Installation in
   mcp/mcp-konfiguration.json
 Anleitung: dokumente/KI-ANBINDUNG.md
 

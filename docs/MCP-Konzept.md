@@ -42,6 +42,9 @@ Auflagen für Cloud-Modelle (Claude, Gemini):
 3. Im selben KI-Profil **keine** Werkzeuge mit Internetzugriff (Websuche, Web-Abruf, E-Mail o. Ä.).
 4. Auftragsverarbeitungsvertrag (AVV) mit dem Anbieter, möglichst EU-Datenverarbeitung.
 
+Mit Claude Desktop kann Rosetta die Auflagen 3 und 4 **nicht erzwingen**: Websuche, andere Erweiterungen und die Art des
+Kontos liegen in Claude. Vor dem Verbinden nennt Rosetta beides und empfiehlt Claude Team oder Enterprise.
+
 ## Verbindliche Sicherheitsvorgaben (MUSS)
 
 1. **Nur stdio**, kein HTTP-Server, kein offener Port.
@@ -102,6 +105,10 @@ Auflagen für Cloud-Modelle (Claude, Gemini):
 
 **Umgesetzt (Stufe D, Version 2026-11-30.7): Modelle anschließen**
 - Abo: Rosetta bleibt MCP-Server (stdio), das MCP-Programm nutzt sein eigenes Abo.
+- Claude Desktop per Knopf (nach 2026.12.20.1): Erweiterung `mcp/Rosetta.mcpb`, eine Datei für alle Systeme und Personen. Darin
+  läuft `mcp/server.js`, für andere MCP-Programme gibt es `mcp/rosetta_mcp.py`; `tests/mcp_gleichheit_test.py` hält beide gleich.
+  Gelesen wird nur, solange `~/.rosetta/verbindung.json` besteht. Die Datei schreibt nur die App nach dem Ja der Person;
+  der Server prüft sie vor jedem Aufruf. Rosetta meldet sich nie selbst bei Anthropic an und leitet keine Abo-Zugänge weiter.
 - API: Schritt `ki` (`text`, `ergebnis`, `anbieter`: `lokal` oder `anthropic`). Der Host (App für Mac, Linux oder Windows) sendet, nie die Seite.
   Prüft vor jedem Senden erneut: KI an (`einstellungen/ki-modelle.json`), bei Anthropic `cloud_erlaubt` im Ablauf und Schlüssel
   im System-Schlüsselbund; lokale Adressen nur localhost. Protokoll `einstellungen/ki-protokoll.jsonl` ohne Inhalte.
