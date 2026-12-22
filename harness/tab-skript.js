@@ -26,8 +26,19 @@ if(op==="read"){var els=[],n=0;document.querySelectorAll("[data-rosetta-ai]").fo
   if(tag==="select")o.optionen=[].slice.call(e.options,0,30).map(function(x){return x.text.trim();});
   if(tag==="a"&&e.href&&!/^javascript:/i.test(e.href))o.ziel=e.href.slice(0,120);
   if(e.form||e.closest("form"))o.formular=true;if(e.disabled)o.gesperrt=true;els.push(o);});
- var txt=(document.body&&document.body.innerText||"").replace(/\n{3,}/g,"\n\n");
- return out({titel:document.title,adresse:location.href,text:txt.slice(0,14000)+(txt.length>14000?"\n[… Seite gekürzt, tab_scrollen zeigt mehr]":""),elemente:els,scroll:Math.round(scrollY)+"/"+Math.max(0,document.documentElement.scrollHeight-innerHeight)});}
+ var txt=(document.body&&document.body.innerText||"");
+ /* text a person cannot see (transparent, tiny, pushed off the page, clipped to a dot, same colour as its background) is not handed on */
+ var hid=0;try{var all=document.body?document.body.querySelectorAll("*"):[],root=null;
+  for(var i=0;i<all.length&&i<6000;i++){var h=all[i];if(root&&root.contains(h))continue;if(h.id==="rosetta-ki-rahmen")continue;
+   var cs=getComputedStyle(h);if(!cs.display||cs.display==="none"||cs.visibility==="hidden")continue;
+   var r=h.getBoundingClientRect(),pos=cs.position==="absolute"||cs.position==="fixed";
+   var gone=parseFloat(cs.opacity)<0.1||parseFloat(cs.fontSize)<3||cs.color==="transparent"||/^rgba\(.*,\s*0\)$/.test(cs.color)
+    ||(pos&&(r.right+scrollX<0||r.bottom+scrollY<0))||(cs.overflow!=="visible"&&(r.width<=2||r.height<=2))
+    ||(cs.color&&cs.color===cs.backgroundColor&&!/^rgba\(.*,\s*0\)$/.test(cs.backgroundColor)&&cs.backgroundColor!=="transparent"&&!h.children.length);
+   if(!gone)continue;var ht=(h.innerText||"").trim();if(ht.length<4)continue;root=h;
+   ht.split("\n").forEach(function(l){l=l.trim();if(l.length<4)return;var p=txt.indexOf(l);if(p>=0){txt=txt.slice(0,p)+txt.slice(p+l.length);hid++;}});}}catch(x){}
+ txt=txt.replace(/\n{3,}/g,"\n\n");
+ return out({titel:document.title,adresse:location.href,versteckt:hid,text:txt.slice(0,14000)+(txt.length>14000?"\n[… Seite gekürzt, tab_scrollen zeigt mehr]":""),elemente:els,scroll:Math.round(scrollY)+"/"+Math.max(0,document.documentElement.scrollHeight-innerHeight)});}
 if(op==="info"){var e=get(a.n);if(!e)return out({fehler:"Element nicht gefunden. Bitte tab_lesen erneut aufrufen."});var tag=e.tagName.toLowerCase();
  var ac=(e.getAttribute("autocomplete")||"").toLowerCase(),ty=(e.getAttribute("type")||"").toLowerCase();
  return out({text:lab(e),art:tag,typ:ty,rolle:(e.getAttribute("role")||"").toLowerCase(),ziel:tag==="a"&&e.href&&!e.hasAttribute("download")?String(e.href):"",neu:tag==="a"&&(e.getAttribute("target")||"").toLowerCase()==="_blank",formular:!!(e.form||e.closest("form")),passwort:ty==="password"||/password|one-time-code|cc-/.test(ac)});}

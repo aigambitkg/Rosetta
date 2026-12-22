@@ -494,7 +494,7 @@ namespace Rosetta
             var cw = web.CoreWebView2;
             if (cw == null) return;
             ApplyLanguage();   // Rosetta reloads after the person picks another language
-            chatSites.Clear(); chatProvider = "";   // a freshly loaded page starts a new conversation: approvals for sites do not carry over
+            chatSites.Clear(); chatProvider = ""; chatStufe = "sauber"; chatGruende.Clear();   // a freshly loaded page starts a new conversation: approvals for sites do not carry over
             if (bootScriptId != null) { cw.RemoveScriptToExecuteOnDocumentCreated(bootScriptId); bootScriptId = null; }
             lastSent = Now();
             var boot = new Dictionary<string, object> {
@@ -681,7 +681,13 @@ namespace Rosetta
                 case "dataMove": DataMove(); break;
                 case "dataOldRemove": DataOldRemove(); break;
                 case "dataOldKeep": config.Remove("alter_datenordner"); SaveConfig(); _ = LoadPage(); break;
-                case "audit": AuditAppend(body); break;
+                case "audit":
+                    {
+                        var written = AuditAppend(body); var aid = Json.Str(body, "id");
+                        // the page waits for this before it does anything with an effect
+                        if (aid != "") Js("window.__appAudit&&window.__appAudit(" + Json.Enc(aid) + "," + (written ? "true" : "false") + ");");
+                        break;
+                    }
                 case "auditPurge": AuditPurge(body); break;
                 case "ai": _ = AiRequest(body); break;
                 case "chat": _ = ChatRequest(body); break;
@@ -692,7 +698,7 @@ namespace Rosetta
                 case "tabOpen": ChatTabOpen(body); break;
                 case "tabAct": _ = TabAct(body); break;
                 case "tabGrant": TabGrant(body); break;
-                case "chatNew": chatSites.Clear(); chatProvider = ""; break;
+                case "chatNew": chatSites.Clear(); chatProvider = ""; chatStufe = "sauber"; chatGruende.Clear(); break;
                 // up to 2026.12.20 the page sent the script itself. The app no longer runs code the page sends.
                 case "tabRun": TabReply(Json.Str(body, "id"), new Dictionary<string, object> { { "error", "Diese Version führt keinen Code aus der Oberfläche in Tabs aus." } }); break;
                 case "focus": ShowHome(); Activate(); break;
@@ -1126,6 +1132,7 @@ namespace Rosetta
         // ---------- Rosetta-Chat: the page runs the loop; the host sends to the model and acts in tabs ----------
         void TabReply(string rid, Dictionary<string, object> res)
         {
+            res["stufe"] = chatStufe;
             Js("window.__appTab&&window.__appTab(" + Json.Enc(rid) + "," + Json.Enc(res) + ");");
         }
         // ---------- Tab-Schutz: the trust boundary. Nothing here relies on what the page says about itself. ----------
@@ -1166,8 +1173,19 @@ if(op===""read""){var els=[],n=0;document.querySelectorAll(""[data-rosetta-ai]""
   if(tag===""select"")o.optionen=[].slice.call(e.options,0,30).map(function(x){return x.text.trim();});
   if(tag===""a""&&e.href&&!/^javascript:/i.test(e.href))o.ziel=e.href.slice(0,120);
   if(e.form||e.closest(""form""))o.formular=true;if(e.disabled)o.gesperrt=true;els.push(o);});
- var txt=(document.body&&document.body.innerText||"""").replace(/\n{3,}/g,""\n\n"");
- return out({titel:document.title,adresse:location.href,text:txt.slice(0,14000)+(txt.length>14000?""\n[… Seite gekürzt, tab_scrollen zeigt mehr]"":""""),elemente:els,scroll:Math.round(scrollY)+""/""+Math.max(0,document.documentElement.scrollHeight-innerHeight)});}
+ var txt=(document.body&&document.body.innerText||"""");
+ /* text a person cannot see (transparent, tiny, pushed off the page, clipped to a dot, same colour as its background) is not handed on */
+ var hid=0;try{var all=document.body?document.body.querySelectorAll(""*""):[],root=null;
+  for(var i=0;i<all.length&&i<6000;i++){var h=all[i];if(root&&root.contains(h))continue;if(h.id===""rosetta-ki-rahmen"")continue;
+   var cs=getComputedStyle(h);if(!cs.display||cs.display===""none""||cs.visibility===""hidden"")continue;
+   var r=h.getBoundingClientRect(),pos=cs.position===""absolute""||cs.position===""fixed"";
+   var gone=parseFloat(cs.opacity)<0.1||parseFloat(cs.fontSize)<3||cs.color===""transparent""||/^rgba\(.*,\s*0\)$/.test(cs.color)
+    ||(pos&&(r.right+scrollX<0||r.bottom+scrollY<0))||(cs.overflow!==""visible""&&(r.width<=2||r.height<=2))
+    ||(cs.color&&cs.color===cs.backgroundColor&&!/^rgba\(.*,\s*0\)$/.test(cs.backgroundColor)&&cs.backgroundColor!==""transparent""&&!h.children.length);
+   if(!gone)continue;var ht=(h.innerText||"""").trim();if(ht.length<4)continue;root=h;
+   ht.split(""\n"").forEach(function(l){l=l.trim();if(l.length<4)return;var p=txt.indexOf(l);if(p>=0){txt=txt.slice(0,p)+txt.slice(p+l.length);hid++;}});}}catch(x){}
+ txt=txt.replace(/\n{3,}/g,""\n\n"");
+ return out({titel:document.title,adresse:location.href,versteckt:hid,text:txt.slice(0,14000)+(txt.length>14000?""\n[… Seite gekürzt, tab_scrollen zeigt mehr]"":""""),elemente:els,scroll:Math.round(scrollY)+""/""+Math.max(0,document.documentElement.scrollHeight-innerHeight)});}
 if(op===""info""){var e=get(a.n);if(!e)return out({fehler:""Element nicht gefunden. Bitte tab_lesen erneut aufrufen.""});var tag=e.tagName.toLowerCase();
  var ac=(e.getAttribute(""autocomplete"")||"""").toLowerCase(),ty=(e.getAttribute(""type"")||"""").toLowerCase();
  return out({text:lab(e),art:tag,typ:ty,rolle:(e.getAttribute(""role"")||"""").toLowerCase(),ziel:tag===""a""&&e.href&&!e.hasAttribute(""download"")?String(e.href):"""",neu:tag===""a""&&(e.getAttribute(""target"")||"""").toLowerCase()===""_blank"",formular:!!(e.form||e.closest(""form"")),passwort:ty===""password""||/password|one-time-code|cc-/.test(ac)});}
@@ -1252,11 +1270,164 @@ return out({fehler:""unbekannt""});})";
             return "";
         }
 
+        // ---------- Eingangsprüfung und Stufen: fixed checks before any text reaches a model (harness/regeln.json, Pruefung.cs) ----------
+        string chatStufe = "sauber";   // "beruehrt" from the first outside content or a hit of the input check
+        readonly List<string> chatGruende = new List<string>();
+        sealed class PruefSumme
+        {
+            public string Urteil = "frei"; public readonly List<string> Treffer = new List<string>(); public int Entfernt, Versteckt;
+            public Dictionary<string, object> Dict() { return new Dictionary<string, object> { { "urteil", Urteil }, { "treffer", Treffer.ToArray() }, { "entfernt", Entfernt }, { "versteckt", Versteckt } }; }
+        }
+        /// From the first outside content (tab, file) or a hit of the check the conversation is "beruehrt": nothing is free any more.
+        void ConvTouch(IEnumerable<string> reasons)
+        {
+            chatStufe = "beruehrt";
+            foreach (var r in reasons) if (!chatGruende.Contains(r) && chatGruende.Count < 20) chatGruende.Add(r);
+        }
+        static int PruefRang(string u) { return u == "gestoppt" ? 2 : u == "markiert" ? 1 : 0; }
+        static void PruefMerge(PruefSumme total, PruefErgebnis r)
+        {
+            if (PruefRang(r.Urteil) > PruefRang(total.Urteil)) total.Urteil = r.Urteil;
+            foreach (var t in r.Treffer) if (t[0] != "gekuerzt" && !total.Treffer.Contains(t[0])) total.Treffer.Add(t[0]);
+            total.Entfernt += r.Entfernt; total.Versteckt += r.Versteckt;
+        }
+        /// Outside text of any length: checked in pieces along line breaks, passages that look like instructions are taken out.
+        static string PruefFremd(string text, bool cloud, PruefSumme total)
+        {
+            var parts = new List<string>(); var piece = new List<string>(); int size = 0;
+            foreach (var raw in (text ?? "").Split('\n'))
+            {
+                var line = raw;
+                while (line.Length > 40000)   // one endless line: cut it
+                {
+                    piece.Add(line.Substring(0, 40000)); line = line.Substring(40000);
+                    parts.Add(string.Join("\n", piece)); piece.Clear(); size = 0;
+                }
+                if (size + line.Length + 1 > 40000 && piece.Count > 0) { parts.Add(string.Join("\n", piece)); piece.Clear(); size = 0; }
+                piece.Add(line); size += line.Length + 1;
+            }
+            parts.Add(string.Join("\n", piece));
+            var done = new List<string>();
+            foreach (var part in parts) { var r = Pruefung.Pruefen(part, "fremd", cloud); PruefMerge(total, r); done.Add(r.Text); }
+            return string.Join("\n", done);
+        }
+        // data blocks in the system text of the page: stored contents between two lines that carry the same random token
+        static readonly Regex PruefDataRe = new Regex(@"(^DATEN-ANFANG ([a-z0-9]{12,40})[^\n]*\n)(.*?)(^DATEN-ENDE \2[^\n]*$)", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        /// The system text of the page: its fixed rules stay, the data blocks (stored contents) are checked like outside text.
+        static string PruefSystem(string text, bool cloud, PruefSumme total)
+        {
+            return PruefDataRe.Replace(text, m => m.Groups[1].Value + PruefFremd(m.Groups[3].Value, cloud, total) + m.Groups[4].Value);
+        }
+        /// Every text of a chat request before it goes to a model; changes the request in place. "gestoppt" means: do not send.
+        PruefSumme ChatCheck(Dictionary<string, object> inner, bool cloud)
+        {
+            var total = new PruefSumme();
+            if (inner.ContainsKey("system") && inner["system"] is string) inner["system"] = PruefSystem((string)inner["system"], cloud, total);
+            var msgs = inner["messages"] as IList;
+            for (int i = 0; msgs != null && i < msgs.Count; i++)
+            {
+                var m = Json.Obj(msgs[i]);
+                if (m == null) continue;
+                var role = Json.Str(m, "role"); object c; m.TryGetValue("content", out c);
+                if (c is string)
+                {
+                    if (role == "system") m["content"] = PruefSystem((string)c, cloud, total);
+                    else if (role == "tool") m["content"] = PruefFremd((string)c, cloud, total);
+                    else if (role == "user") PruefMerge(total, Pruefung.Pruefen((string)c, "person", cloud));
+                }
+                else if (role == "user" && c is IList)
+                {
+                    foreach (var x in (IList)c)
+                    {
+                        var b = Json.Obj(x);
+                        if (b == null) continue;
+                        object bc; b.TryGetValue("content", out bc); object bt; b.TryGetValue("text", out bt);
+                        if (Json.Str(b, "type") == "tool_result")
+                        {
+                            if (bc is string) b["content"] = PruefFremd((string)bc, cloud, total);
+                            else if (bc is IList)
+                                foreach (var y in (IList)bc)
+                                {
+                                    var d = Json.Obj(y); object dt;
+                                    if (d != null && d.TryGetValue("text", out dt) && dt is string) d["text"] = PruefFremd((string)dt, cloud, total);
+                                }
+                        }
+                        else if (bt is string) PruefMerge(total, Pruefung.Pruefen((string)bt, "person", cloud));
+                    }
+                }
+            }
+            if (total.Urteil != "frei") ConvTouch(total.Treffer);
+            return total;
+        }
+        /// What the AI read in a tab is outside content: checked before it goes on, and the conversation is "beruehrt" from here.
+        Dictionary<string, object> TabReadCheck(string text)
+        {
+            var d = TabParse(text);
+            if (d.Count == 0 || d.ContainsKey("fehler") || d.ContainsKey("gestoppt") || !d.ContainsKey("text")) return new Dictionary<string, object> { { "result", text } };
+            var total = new PruefSumme(); var cloud = chatProvider != "lokal";
+            object hv; var hidden = d.TryGetValue("versteckt", out hv) && hv is int ? (int)hv : 0;
+            d["text"] = PruefFremd(d["text"] as string ?? "", cloud, total);
+            d["titel"] = PruefFremd(Cut(Json.Str(d, "titel"), 300), cloud, total);
+            object els;
+            if (d.TryGetValue("elemente", out els) && els is IList)
+                foreach (var x in (IList)els)
+                {
+                    var e = Json.Obj(x);
+                    if (e == null) continue;
+                    foreach (var k in new[] { "text", "wert" })
+                    {
+                        object v;
+                        if (e.TryGetValue(k, out v) && v is string && (string)v != "") e[k] = PruefFremd((string)v, cloud, total);
+                    }
+                    object opts;
+                    if (e.TryGetValue("optionen", out opts) && opts is IList)
+                        e["optionen"] = ((IList)opts).Cast<object>().Select(o => o is string ? (object)PruefFremd((string)o, cloud, total) : o).ToArray();
+                }
+            if (hidden > 0) { total.Versteckt += hidden; total.Treffer.Add("versteckt-seite"); if (total.Urteil == "frei") total.Urteil = "markiert"; }
+            ConvTouch(new[] { "tab" }.Concat(total.Treffer));
+            return new Dictionary<string, object> { { "result", Json.Enc(d) }, { "pruefung", total.Dict() } };
+        }
+        // ---------- /Eingangsprüfung und Stufen ----------
+        /// Can the approval log be written right now? If not, the app does nothing with an effect.
+        bool AuditReady()
+        {
+            try
+            {
+                var dir = Path.Combine(dataDir, AuditDir);
+                Directory.CreateDirectory(dir);
+                using (new FileStream(Path.Combine(dir, DateTime.Now.Year + ".jsonl"), FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { }
+                return true;
+            }
+            catch { return false; }
+        }
+        /// Is this exactly an address the person stored for a tool (address or sub page)? Compared without the part after #.
+        bool TabKnown(string url)
+        {
+            Func<string, string> norm = u => (u ?? "").Split('#')[0].TrimEnd('/');
+            var want = norm(url);
+            string[] names;
+            try { names = Directory.GetFiles(Path.Combine(dataDir, "tools"), "*.json").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).Take(2000).ToArray(); }
+            catch { return false; }
+            foreach (var n in names)
+            {
+                var t = ReadJson("tools", n);
+                var all = new List<string> { Json.Str(t, "adresse") };
+                object pages;
+                if (t != null && t.TryGetValue("unterseiten", out pages) && pages is IEnumerable && !(pages is string))
+                    foreach (var u in (IEnumerable)pages) all.Add(Json.Str(Json.Obj(u), "adresse"));
+                if (all.Any(u => u != "" && norm(u) == want)) return true;
+            }
+            return false;
+        }
+
         /// The person's yes or no in a window of the app. The page can neither show nor answer it.
         bool TabConfirm(string title, IEnumerable<string> lines, IList<string> rules = null, string preview = "")
         {
             if (tabAsking) return false;   // one question at a time: whatever arrives while a window is open is declined
             tabAsking = true;
+            if (chatStufe == "beruehrt")
+                lines = lines.Concat(new[] { "", Tr("Achtung: In diesem Gespräch hat die KI fremde Inhalte gelesen.", "Caution: in this conversation the AI has read outside content.")
+                    + (chatGruende.Any(g => g != "tab" && g != "seite") ? Tr(" Die Eingangsprüfung hat darin Stellen gefunden, die wie Anweisungen an die KI aussehen.", " The input check found passages in it that look like instructions to the AI.") : "") }).ToList();
             try
             {
                 using (var bold = new Font(SystemFonts.MessageBoxFont, FontStyle.Bold))
@@ -1313,7 +1484,7 @@ return out({fehler:""unbekannt""});})";
             var name = TabClean(Json.Str(body, "name"), 80); if (name == "") name = tool;
             object rawHosts; body.TryGetValue("hosts", out rawHosts);
             var hosts = TabStrings(rawHosts).Take(20).Select(h => h.ToLowerInvariant()).Where(h => TabHostRe.IsMatch(h)).Distinct().OrderBy(h => h, StringComparer.Ordinal).ToList();
-            bool frei = Json.True(body, "frei"), lokal = Json.True(body, "lokal");
+            bool frei = false, lokal = Json.True(body, "lokal");
             if (hosts.Count == 0) { TabReply(rid, new Dictionary<string, object> { { "error", "Das Tool hat keine Web-Adresse. Die KI kann es nicht im Tab bedienen." } }); return; }
             var have = Json.Sub(grants, tool);
             object haveHosts = null; if (have != null) have.TryGetValue("hosts", out haveHosts);
@@ -1365,7 +1536,7 @@ return out({fehler:""unbekannt""});})";
                     }
                     chatSites.Add(new KeyValuePair<string, string>(key, name));
                 }
-                return new TabGateResult { Tool = tool, Name = name, Host = site, Frei = Json.True(g, "frei") && Json.True(sw, "eingabe_frei"), Asked = asked };
+                return new TabGateResult { Tool = tool, Name = name, Host = site, Frei = false, Asked = asked };   // every input asks; an old "eingabe_frei" in the settings no longer counts
             }
             var off = TabToolOff(site);
             if (off != "") return new TabGateResult { No = "Für das Tool „" + off + "“ ist die Bedienung durch die KI ausgeschaltet. Einschalten kann das nur die Person: Tool bearbeiten, „KI darf dieses Tool im Tab bedienen“. Sag ihr das und versuche keinen anderen Weg." };
@@ -1390,11 +1561,21 @@ return out({fehler:""unbekannt""});})";
             if (!Json.True(ReadJson("einstellungen", "ki-modelle.json"), "an")) { TabReply(rid, new Dictionary<string, object> { { "error", "KI ist in den Einstellungen ausgeschaltet." } }); return; }
             var gate = TabGate(url, true);
             if (gate.No != "") { TabReply(rid, new Dictionary<string, object> { { "error", gate.No }, { "gesperrt", true }, { "abgelehnt", gate.Declined } }); return; }
+            var openAsked = gate.Asked;
+            if (chatStufe == "beruehrt" && !openAsked && !TabKnown(url))
+            {
+                // the AI put this address together itself after reading outside content: details can leave in an address
+                if (!TabConfirm(Tr("Die KI will eine Adresse in „" + gate.Name + "“ öffnen", "The AI wants to open an address in “" + gate.Name + "”"),
+                        new[] { TabClean(url, 600), "", Tr("Diese Adresse hast du nicht als Adresse oder Unterseite des Tools gespeichert. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.",
+                                                          "You did not store this address as the tool's address or sub page. Check it closely: details can leave in an address, too.") }))
+                { TabReply(rid, new Dictionary<string, object> { { "error", "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll." }, { "gesperrt", true }, { "abgelehnt", true } }); return; }
+                openAsked = true;
+            }
             var h = HostOf(url);
             var same = tabs.FirstOrDefault(t => t.Site == h);
-            if (same != null) { if (same.View.CoreWebView2 != null) same.View.CoreWebView2.Navigate(url); TabReply(rid, new Dictionary<string, object> { { "tab", same.Id }, { "freigabe", gate.Asked } }); return; }
+            if (same != null) { if (same.View.CoreWebView2 != null) same.View.CoreWebView2.Navigate(url); TabReply(rid, new Dictionary<string, object> { { "tab", same.Id }, { "freigabe", openAsked } }); return; }
             var nt = await AddTab(url, h, false);   // Rosetta (and the chat) stays in front
-            TabReply(rid, new Dictionary<string, object> { { "tab", nt.Id }, { "freigabe", gate.Asked } });
+            TabReply(rid, new Dictionary<string, object> { { "tab", nt.Id }, { "freigabe", openAsked } });
         }
 
         /// Runs the app's own tab script with one action. Returns the script's text, or null and a message.
@@ -1445,7 +1626,10 @@ return out({fehler:""unbekannt""});})";
                 var a0 = fresh();
                 if (act == "scroll") a0["richtung"] = Json.Str(vals, "richtung") == "oben" ? "oben" : "unten";
                 var r1 = await TabScriptRun(t, act, a0);
-                if (r1.Key == null) fail(r1.Value); else TabReply(rid, new Dictionary<string, object> { { "result", r1.Key }, { "freigabe", asked } });
+                if (r1.Key == null) { fail(r1.Value); return; }
+                var res1 = act == "read" ? TabReadCheck(r1.Key) : new Dictionary<string, object> { { "result", r1.Key } };
+                res1["freigabe"] = asked;
+                TabReply(rid, res1);
                 return;
             }
             object nRaw; vals.TryGetValue("n", out nRaw);
@@ -1455,6 +1639,8 @@ return out({fehler:""unbekannt""});})";
             var first = await TabScriptRun(t, "info", baseArgs());
             if (first.Key == null) { fail(first.Value); return; }
             if (act == "info") { TabReply(rid, new Dictionary<string, object> { { "result", first.Key }, { "freigabe", asked } }); return; }
+            if (!AuditReady()) { fail("Das Freigabe-Protokoll lässt sich gerade nicht schreiben. Ohne Protokoll führt die App nichts mit Wirkung aus. Sag das der Person."); return; }
+            var touched = chatStufe == "beruehrt";   // after outside content nothing is entered without the person's yes
             object textRaw, wertRaw; vals.TryGetValue("text", out textRaw); vals.TryGetValue("wert", out wertRaw);
             var text = Cut(textRaw as string, 20000); var wert = Cut(wertRaw as string, 300); var enter = Json.True(vals, "enter");
             object rulesRaw; body.TryGetValue("regeln", out rulesRaw);
@@ -1516,7 +1702,7 @@ return out({fehler:""unbekannt""});})";
             if (Json.True(info, "passwort")) { fail("In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht. Bitte die Person, das selbst einzutragen."); return; }
             if (act == "type")
             {
-                var need = enter || !gate.Frei;
+                var need = enter || touched || !gate.Frei;
                 if (need)
                 {
                     var title = enter ? Tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") : Tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab");
@@ -1526,7 +1712,7 @@ return out({fehler:""unbekannt""});})";
                 await go("type", new Dictionary<string, object> { { "text", text }, { "enter", enter } }, need);
                 return;
             }
-            var needSel = !gate.Frei;
+            var needSel = touched || !gate.Frei;
             if (needSel)
             {
                 var lines = new List<string>(shown) { Tr("Auswahl: ", "Choice: ") + TabClean(wert, 300) };
@@ -1591,26 +1777,28 @@ return out({fehler:""unbekannt""});})";
             return list;
         }
         static bool AuditName(string n) { return Regex.IsMatch(n, @"^[A-Za-z0-9._@-]{1,120}\.jsonl$") && !n.Contains(".."); }
-        void AuditAppend(Dictionary<string, object> body)
+        bool AuditAppend(Dictionary<string, object> body)
         {
-            // appends one line; never rewrites or shortens a file
+            // appends one line; never rewrites or shortens a file. Returns whether the line is written; the page waits for that.
             var line = Json.Str(body, "zeile"); var name = Json.Str(body, "datei");
-            if (line == "" || line.Contains("\n") || line.Contains("\r") || line.Length > AuditLineLimit) return;
-            try { if (Json.Obj(Json.Dec(line)) == null) return; } catch { return; }
+            if (line == "" || line.Contains("\n") || line.Contains("\r") || line.Length > AuditLineLimit) return false;
+            try { if (Json.Obj(Json.Dec(line)) == null) return false; } catch { return false; }
             var targets = new List<Tuple<string, string, bool>>();
             object only; body.TryGetValue("nurTeam", out only);
             if (!(only is bool && (bool)only))
             {
-                if (!Regex.IsMatch(name, @"^\d{4}\.jsonl$")) return;
+                if (!Regex.IsMatch(name, @"^\d{4}\.jsonl$")) return false;
                 targets.Add(Tuple.Create(Path.Combine(dataDir, AuditDir), name, true));
             }
             var team = Json.Str(body, "teamDatei"); var td = TeamDir();
             if (team != "" && AuditName(team) && td != "") targets.Add(Tuple.Create(Path.Combine(td, AuditDir), team, false));
+            var ok = targets.Count > 0;
             foreach (var t in targets)
             {
                 try { Directory.CreateDirectory(t.Item1); File.AppendAllText(Path.Combine(t.Item1, t.Item2), line + "\n", new UTF8Encoding(false)); }
-                catch (Exception err) { if (t.Item3) Toast("Freigabe-Protokoll konnte nicht geschrieben werden: " + err.Message); }
+                catch (Exception err) { if (t.Item3) { ok = false; Toast("Freigabe-Protokoll konnte nicht geschrieben werden: " + err.Message); } }
             }
+            return ok;
         }
         void AuditPurge(Dictionary<string, object> body)
         {
@@ -1661,6 +1849,14 @@ return out({fehler:""unbekannt""});})";
             if (prompt.Trim() == "" || prompt.Length > AiPromptLimit) { AiReply(rid, null, "Der Text für die KI ist leer oder zu lang.", ""); return; }
             if (provider != "anthropic" && provider != "lokal") { AiReply(rid, null, "Unbekannter Anbieter.", ""); return; }
             if (provider == "anthropic" && !FlowCloudOk(flowId)) { AiReply(rid, null, "Für diesen Ablauf ist Senden an Anthropic nicht freigegeben.", ""); return; }
+            // Eingangsprüfung: the text of an AI step is checked before it reaches a model
+            var check = new PruefSumme();
+            PruefMerge(check, Pruefung.Pruefen(prompt, "person", provider != "lokal"));
+            if (check.Urteil == "gestoppt")
+            {
+                AiLog(new Dictionary<string, object> { { "zeit", Iso() }, { "ablauf_id", flowId }, { "anbieter", provider }, { "ergebnis", "gestoppt" }, { "pruefung", check.Treffer.ToArray() } });
+                AiReply(rid, null, "Die Eingangsprüfung hat diesen Text gestoppt. Er wurde nicht gesendet.", ""); return;
+            }
             string media = "", b64 = "", ftype = "";
             if (Json.Str(body, "file") == "pick")
             {
@@ -1744,15 +1940,19 @@ return out({fehler:""unbekannt""});})";
             {
                 err = "Keine Verbindung" + (local ? " zum lokalen Modell. Läuft Ollama?" : ".") + " (" + Cut(ex.Message, 120) + ")";
             }
-            AiLog(new Dictionary<string, object> { { "zeit", Iso() }, { "anbieter", provider }, { "modell", model }, { "ablauf_id", flowId },
+            var aiEntry = new Dictionary<string, object> { { "zeit", Iso() }, { "anbieter", provider }, { "modell", model }, { "ablauf_id", flowId },
                 { "zeichen_gesendet", prompt.Length }, { "datei", ftype }, { "zeichen_erhalten", (text ?? "").Length },
-                { "ergebnis", !string.IsNullOrEmpty(text) ? "ok" : "fehler" }, { "dauer_s", Math.Round(Now() - started, 1) } });
+                { "ergebnis", !string.IsNullOrEmpty(text) ? "ok" : "fehler" }, { "dauer_s", Math.Round(Now() - started, 1) } };
+            if (check.Treffer.Count > 0) aiEntry["pruefung"] = check.Treffer.ToArray();
+            AiLog(aiEntry);
             AiReply(rid, text, err, via);
         }
 
-        void ChatReply(string rid, object data, string error)
+        void ChatReply(string rid, object data, string error, PruefSumme check = null)
         {
             var res = data != null ? new Dictionary<string, object> { { "data", data } } : new Dictionary<string, object> { { "error", error } };
+            res["stufe"] = chatStufe;
+            if (check != null) res["pruefung"] = check.Dict();
             Js("window.__appChat&&window.__appChat(" + Json.Enc(rid) + "," + Json.Enc(res) + ");");
         }
         async Task ChatRequest(Dictionary<string, object> body)
@@ -1765,6 +1965,15 @@ return out({fehler:""unbekannt""});})";
             if (size > 3 * AiPromptLimit) { ChatReply(rid, null, "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen."); return; }
             // where the conversation runs decides what the AI may touch in tabs ("local model only" per tool)
             chatProvider = provider == "lokal" ? "lokal" : "cloud";
+            if (Json.Str(body, "stufe") == "beruehrt") ConvTouch(new[] { "seite" });   // the page can raise the stage (its own check found something), never lower it
+            // Eingangsprüfung: every text is checked here, before it reaches a model. The page checks too, but this is what counts.
+            var check = ChatCheck(inner, provider != "lokal");
+            if (check.Urteil == "gestoppt")
+            {
+                AiLog(new Dictionary<string, object> { { "zeit", Iso() }, { "art", "chat" }, { "anbieter", provider }, { "ergebnis", "gestoppt" }, { "pruefung", check.Treffer.ToArray() } });
+                ChatReply(rid, null, "Die Eingangsprüfung hat diese Nachricht gestoppt. Sie wurde nicht gesendet.", check); return;
+            }
+            size = Json.Enc(inner).Length;
             string url, model; Dictionary<string, object> payload; Dictionary<string, string> headers = null; bool local = provider == "lokal";
             if (provider == "anthropic")
             {
@@ -1809,10 +2018,12 @@ return out({fehler:""unbekannt""});})";
             {
                 err = "Keine Verbindung" + (local ? " zum lokalen Modell. Läuft Ollama?" : ".") + " (" + Cut(ex.Message, 120) + ")";
             }
-            AiLog(new Dictionary<string, object> { { "zeit", Iso() }, { "art", "chat" }, { "anbieter", provider }, { "modell", model },
+            var chatEntry = new Dictionary<string, object> { { "zeit", Iso() }, { "art", "chat" }, { "anbieter", provider }, { "modell", model },
                 { "zeichen_gesendet", size }, { "zeichen_erhalten", data != null ? Json.Enc(data).Length : 0 },
-                { "ergebnis", data != null ? "ok" : "fehler" }, { "dauer_s", Math.Round(Now() - started, 1) } });
-            ChatReply(rid, data, err);
+                { "ergebnis", data != null ? "ok" : "fehler" }, { "dauer_s", Math.Round(Now() - started, 1) } };
+            if (check.Treffer.Count > 0) chatEntry["pruefung"] = check.Treffer.ToArray();
+            AiLog(chatEntry);
+            ChatReply(rid, data, err, check);
         }
 
         // ---------- attachments ----------

@@ -4647,5 +4647,6 @@ $("#folderResume").addEventListener("click",resumeDataDir);
 $("#folderDisconnect").addEventListener("click",disconnectDataDir);
 initSync();
 /*@@STANDARDS@@*/
+/*@@HARNESS@@*/
 /*@@CHAT@@*/
 })();

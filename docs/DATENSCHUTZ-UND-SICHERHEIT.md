@@ -95,6 +95,19 @@ Rosetta-Chat: Mit „Anthropic“ geht der ganze Gesprächsverlauf an Anthropic,
 (Seitentext, Feldinhalte außer Passwörtern). Für Kundendaten das lokale Modell wählen. Die Freigabe „Chat darf an
 Anthropic senden“ steht in `einstellungen/ki-modelle.json` und gilt nur für den Chat. Der Chat selbst wird nicht gespeichert.
 
+Eingangsprüfung und Stufen (Harness Schritt 2, 20.12.2026, Risikostufe hoch): Jeder Text wird mit festen Regeln geprüft,
+bevor er zu einem Modell geht (Eingabe der Person, Inhalte aus Tabs und PDFs, gespeicherte Inhalte, Ergebnisse der
+Werkzeuge; auch im MCP-Server). Die Regeln stehen in `harness/regeln.json`; die Prüfung läuft auf dem Gerät, fragt kein
+Modell und sendet nichts. Eingaben, die auf eine verbotene Praxis nach Art. 5 KI-Verordnung oder auf Missbrauch zielen
+oder einen Schlüssel an ein Cloud-Modell schicken würden, werden nicht gesendet. Aus fremden Inhalten nimmt die App
+Stellen heraus, die wie Anweisungen an die KI aussehen, ersetzt Schlüssel und liest versteckten Seitentext nicht. Nach
+dem ersten fremden Inhalt gilt das Gespräch als „berührt“: Jede Eingabe, jede selbst zusammengesetzte Adresse und das
+Kopieren brauchen das Ja der Person. Ohne geschriebene Protokollzeile gibt es keine Aktion mit Wirkung. Im Protokoll
+stehen nur Kennungen der Regeln, nie Inhalte; es entsteht kein neuer Datenfluss und kein neuer Speicherort. Grenze: Die
+feste Prüfung erkennt bekannte Muster und ist keine Garantie gegen jeden Wortlaut; die Garantie kommt aus der Grenze in
+der App und der Bestätigung durch die Person. Belegt durch 68 Angriffsfälle mit gespieltem böswilligem Modell (keine
+Aktion mit Wirkung ohne Ja); ein Lauf mit echten Modellen und der Praxistest auf Mac und Windows stehen aus.
+
 Vertrauensgrenze in den Apps (Harness Schritt 1, 20.12.2026, Risikostufe hoch): Bis einschließlich 2026.12.20.1 lag der
 gesamte Tab-Schutz in der Oberfläche; die Apps führten jeden Skripttext der Oberfläche in jedem Tab aus. Seitdem gilt:
 Die Oberfläche nennt nur eine Aktion aus einer festen Liste und ihre Werte, das Skript im Tab ist Teil der Apps, und jede

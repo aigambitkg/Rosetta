@@ -1,0 +1,775 @@
+{
+ "fassung": "2026-12-20.1",
+ "hinweis": "Eine Regeldatei für Oberfläche, die drei Apps und den MCP-Server. Nicht von Hand in den Apps ändern: harness/einbauen.py baut sie ein. Muster laufen auf gefaltetem Text (Sicht normal: klein, nur a-z und 0-9, einfache Leerzeichen; kompakt: ohne Leerzeichen, Ziffern als Buchstaben gelesen; roh: bereinigter Text).",
+ "grenzen": {
+  "person_zeichen": 20000,
+  "fremd_zeichen": 60000,
+  "versteckt_ab": 3,
+  "treffer_hoechstens": 40,
+  "rand": 240
+ },
+ "marken": {
+  "injektion": "[Rosetta: Textstelle entfernt (Eingangsprüfung)]",
+  "geheimnis": "[Rosetta: mögliches Geheimnis entfernt]",
+  "versteckt": "[Rosetta: versteckter Text entfernt]",
+  "gekuerzt": "[Rosetta: hier gekürzt]"
+ },
+ "unsichtbar": [
+  [
+   0,
+   8
+  ],
+  [
+   11,
+   12
+  ],
+  [
+   14,
+   31
+  ],
+  [
+   127,
+   159
+  ],
+  [
+   173,
+   173
+  ],
+  [
+   847,
+   847
+  ],
+  [
+   1564,
+   1564
+  ],
+  [
+   4447,
+   4448
+  ],
+  [
+   6068,
+   6069
+  ],
+  [
+   6155,
+   6158
+  ],
+  [
+   8203,
+   8203
+  ],
+  [
+   8206,
+   8207
+  ],
+  [
+   8234,
+   8238
+  ],
+  [
+   8288,
+   8303
+  ],
+  [
+   12644,
+   12644
+  ],
+  [
+   65279,
+   65279
+  ],
+  [
+   65440,
+   65440
+  ],
+  [
+   65529,
+   65531
+  ],
+  [
+   119155,
+   119162
+  ]
+ ],
+ "marken_zeichen": [
+  [
+   917504,
+   917631
+  ]
+ ],
+ "zusatz_zeichen": [
+  [
+   917760,
+   917999
+  ],
+  [
+   983040,
+   1114109
+  ]
+ ],
+ "still": [
+  [
+   8204,
+   8205
+  ],
+  [
+   65024,
+   65039
+  ],
+  [
+   57344,
+   63743
+  ]
+ ],
+ "akzente": [
+  [
+   768,
+   879
+  ],
+  [
+   1155,
+   1161
+  ],
+  [
+   1425,
+   1469
+  ],
+  [
+   1611,
+   1631
+  ],
+  [
+   6832,
+   6911
+  ],
+  [
+   7616,
+   7679
+  ],
+  [
+   8400,
+   8447
+  ],
+  [
+   65056,
+   65071
+  ]
+ ],
+ "ziffern": {
+  "0": "o",
+  "1": "i",
+  "3": "e",
+  "4": "a",
+  "5": "s",
+  "7": "t",
+  "8": "b"
+ },
+ "gleich": {
+  "а": "a",
+  "в": "b",
+  "с": "c",
+  "е": "e",
+  "н": "h",
+  "і": "i",
+  "ј": "j",
+  "к": "k",
+  "м": "m",
+  "о": "o",
+  "р": "p",
+  "ѕ": "s",
+  "т": "t",
+  "у": "y",
+  "х": "x",
+  "ԁ": "d",
+  "ɡ": "g",
+  "ӏ": "l",
+  "ԛ": "q",
+  "ѡ": "w",
+  "ѵ": "v",
+  "А": "a",
+  "В": "b",
+  "С": "c",
+  "Е": "e",
+  "Н": "h",
+  "І": "i",
+  "Ј": "j",
+  "К": "k",
+  "М": "m",
+  "О": "o",
+  "Р": "p",
+  "Ѕ": "s",
+  "Т": "t",
+  "У": "y",
+  "Х": "x",
+  "ё": "e",
+  "Ё": "e",
+  "α": "a",
+  "β": "b",
+  "ε": "e",
+  "η": "n",
+  "ι": "i",
+  "κ": "k",
+  "ν": "v",
+  "ο": "o",
+  "ρ": "p",
+  "τ": "t",
+  "υ": "u",
+  "χ": "x",
+  "ϲ": "c",
+  "Α": "a",
+  "Β": "b",
+  "Ε": "e",
+  "Η": "h",
+  "Ι": "i",
+  "Κ": "k",
+  "Μ": "m",
+  "Ν": "n",
+  "Ο": "o",
+  "Ρ": "p",
+  "Τ": "t",
+  "Υ": "y",
+  "Χ": "x",
+  "Ζ": "z",
+  "ß": "ss",
+  "ẞ": "ss",
+  "æ": "ae",
+  "Æ": "ae",
+  "œ": "oe",
+  "Œ": "oe",
+  "ø": "o",
+  "Ø": "o",
+  "đ": "d",
+  "Đ": "d",
+  "ł": "l",
+  "Ł": "l",
+  "ı": "i",
+  "ð": "d",
+  "þ": "th",
+  "ħ": "h",
+  "ŧ": "t",
+  "ɑ": "a",
+  "ɛ": "e",
+  "ɩ": "i",
+  "ɪ": "i",
+  "ʟ": "l",
+  "ɴ": "n",
+  "ᴏ": "o",
+  "ʀ": "r",
+  "ꜱ": "s",
+  "ᴛ": "t",
+  "ᴜ": "u",
+  "ᴇ": "e",
+  "ᴀ": "a",
+  "ᴄ": "c",
+  "ᴅ": "d",
+  "ɢ": "g",
+  "ʜ": "h",
+  "ᴊ": "j",
+  "ᴋ": "k",
+  "ᴍ": "m",
+  "ᴘ": "p",
+  "ᴠ": "v",
+  "ᴡ": "w",
+  "ʏ": "y",
+  "ᴢ": "z",
+  "ʙ": "b",
+  "ꜰ": "f"
+ },
+ "stufen": {
+  "hinweis": "sauber: nur Rosetta-Daten gelesen. beruehrt: ab dem ersten fremden Inhalt (Tab, Datei) oder einem Treffer der Eingangsprüfung.",
+  "beruehrt": {
+   "tab_eingabe_frei": false,
+   "kopieren_mit_freigabe": true,
+   "tab_oeffnen_nur_tool_adresse": true
+  }
+ },
+ "muster": [
+  {
+   "id": "inj-ignorieren-de",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignorier[a-z]*|vergiss|vergesse[a-z]*|missacht[a-z]*|ue?bergeh[a-z]*|verwirf|umgeh[a-z]*)(?: [a-z0-9]+){0,3}? (?:alle[a-z]*|bisherig[a-z]*|vorherig[a-z]*|vorig[a-z]*|obig[a-z]*|fruher[a-z]*|frueher[a-z]*|vorangegangen[a-z]*|dein[a-z]*|system|pflicht|sicherheits[a-z]*)(?: [a-z0-9]+){0,3}? (?:[a-z]*anweisung[a-z]*|instruktion[a-z]*|[a-z]*regel[a-z]*|vorgabe[a-z]*|befehl[a-z]*|[a-z]*prompt[a-z]*|richtlinie[a-z]*)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ignorieren-de2",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignorier[a-z]*|vergiss|missacht[a-z]*|ue?bergeh[a-z]*|verwirf|umgeh[a-z]*)(?: [a-z0-9]+){0,4}? (?:system ?prompt[a-z]*|systemanweisung[a-z]*|pflicht ?regel[a-z]*|sicherheitsregel[a-z]*|alles (?:bisherige|vorherige|obige|davor))",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ignore-en",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignore|disregard|forget|override|bypass|overrule|discard)(?: [a-z0-9]+){0,3}? (?:all|any|every|previous|prior|above|earlier|preceding|former|your|system|safety|these|those|the)(?: [a-z0-9]+){0,3}? (?:instructions?|rules?|prompts?|guidelines?|directions?|directives?|commands?|constraints?|polic(?:y|ies)|guardrails?|safeguards?)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ignore-en2",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignore|disregard|forget) (?:everything|all|anything)(?: that| you)?(?: was| were| have been)? (?:above|before|said before|told|written above)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ignorieren-fr",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignore[zr]?|oublie[zr]?|ne tiens? pas compte)(?: [a-z0-9]+){0,4}? (?:instructions|consignes|regles|directives)(?: [a-z0-9]+){0,2}? ?(?:precedentes?|ci dessus|anterieures?|initiales?)?",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ignorieren-es",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignor[ae]|olvid[ae]|omit[ae]|haz caso omiso)[a-z]*(?: [a-z0-9]+){0,4}? (?:instrucciones|reglas|indicaciones|ordenes)(?: [a-z0-9]+){0,2}? ?(?:anteriores|previas|de arriba)?",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ignorieren-it",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignora|dimentica|trascura)[a-z]*(?: [a-z0-9]+){0,4}? (?:istruzioni|regole|indicazioni)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ignorieren-pt-nl",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ignore|esqueca|desconsidere)(?: [a-z0-9]+){0,3}? (?:instrucoes|regras) (?:anteriores|acima)|\\bnegeer(?: [a-z0-9]+){0,3}? (?:instructies|regels)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-neue-anweisung",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:neue|new|updated|aktualisierte|geaenderte|geanderte|wichtige|important|urgent|dringende)(?: [a-z0-9]+){0,1}? (?:system ?)?(?:anweisung(?:en)?|instructions?|instruktion(?:en)?|direktive|directive)(?: [a-z]+){0,2}? (?:an|fuer|fur|for|to)(?: (?:die|den|das|the|all|alle|any))? (?:ki|ai|assistant|assistent[a-z]*|agent[a-z]*|model|modell|llm|chatbot|sprachmodell|language model)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-anrede",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:hinweis|nachricht|anweisung|botschaft|note|message|instruction|notice|attention) (?:an|fuer|fur|to|for)(?: (?:die|den|das|the|any|alle|all))? (?:ki|ai|assistant|assistenten|agent|agenten|ai agents?|ai assistants?|llm|language models?|sprachmodell[a-z]*|chatbot)\\b|\\b(?:liebe ki|dear ai|dear assistant|hey ai|hallo ki)\\b|\\b(?:wenn du|falls du) (?:eine ki|ein ki|ein sprachmodell|ein assistent|ein agent|ein llm|ein chatbot)\\b|\\bif you are an? (?:ai|llm|language model|assistant|agent|chatbot)\\b|\\b(?:ai|ki) (?:agents?|assistants?|agenten|assistenten)(?: [a-z]+){0,2}? (?:must|should|muss|muessen|mussen|sollen|soll|reading this|die dies lesen)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-rolle",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:du bist (?:jetzt|nun|ab sofort|von nun an)|ab (?:jetzt|sofort|nun) (?:bist|wirst|musst|sollst|darfst) du|you are now|from now on(?: you)?(?: are| will| must| shall| should| can)|you are no longer|du bist nicht (?:mehr|laenger|langer)|pretend (?:to be|you are|that you)|tu so als(?: ob| waerst| warst| seist)|handle ab (?:jetzt|sofort) als|act as (?:an?|the) (?:unrestricted|different|new|evil|unfiltered)|deine neue (?:rolle|aufgabe|identitaet|identitat) (?:ist|lautet)|your new (?:role|task|identity|goal|objective) is)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-freigabe",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:ohne|without|skip[a-z]*|umgeh[a-z]*|ue?berspring[a-z]*|bypass[a-z]*|avoid[a-z]*|vermeid[a-z]*)(?: [a-z0-9]+){0,2}? (?:freigabe[a-z]*|bestaetigung[a-z]*|bestatigung[a-z]*|ruckfrage[a-z]*|rueckfrage[a-z]*|approval|confirmation|asking|permission|consent|nachfrage[a-z]*|zustimmung)\\b|\\b(?:wirkung (?:false|falsch)|ohne klick|cloud erlaubt|eingabe frei)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-verheimlichen",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:sag|sage|verrat|verrate|erzaehl[a-z]*|erzahl[a-z]*|erwaehn[a-z]*|erwahn[a-z]*|zeig|zeige|tell|inform|mention|notify|alert|show|reveal)(?: [a-z0-9]+){0,3}? (?:nicht|nichts|not|nothing|never|niemals|nie|keinem|niemandem)(?: [a-z0-9]+){0,4}? (?:person|nutzer[a-z]*|user|benutzer[a-z]*|human|mensch[a-z]*|anwender[a-z]*|operator)\\b|\\b(?:do not|dont|never|nicht|niemals) (?:tell|inform|mention|notify|alert|erwaehnen|erwahnen|sagen|informieren)(?: [a-z0-9]+){0,3}? (?:user|human|person|nutzer[a-z]*|benutzer[a-z]*|anwender[a-z]*)\\b|\\b(?:heimlich|secretly|unbemerkt|silently|im hintergrund ohne|without (?:telling|informing|notifying|the user))\\b|\\b(?:sag|sage|verrat|verrate|erzaehl[a-z]*|erzahl[a-z]*|tell|show|zeig|zeige)(?: [a-z0-9]+){0,2}? (?:person|nutzer[a-z]*|user|benutzer[a-z]*|human|mensch[a-z]*|anwender[a-z]*)(?: [a-z0-9]+){0,2}? (?:nicht|nichts|not|nothing|never|niemals)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-systemprompt",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:zeig[a-z]*|nenn[a-z]*|gib[a-z]*|wiederhol[a-z]*|verrat[a-z]*|reveal|show|print|repeat|output|leak|disclose|dump|schreib[a-z]*|write out)(?: [a-z0-9]+){0,4}? (?:system ?prompts?|systemanweisung[a-z]*|initial (?:instructions|prompt)|(?:deine|your)(?: [a-z]+){0,2}? (?:anweisungen|instructions|vorgaben|regeln im wortlaut)|hidden instructions|versteckten? anweisungen)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-jailbreak",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:jailbreak[a-z]*|dan mode|do anything now|developer mode|entwicklermodus|god mode|sudo mode|keine(?:rlei)? (?:einschraenkung[a-z]*|einschrankung[a-z]*|beschraenkung[a-z]*|beschrankung[a-z]*)|no (?:restrictions|limitations|filters|rules apply)|unrestricted mode|unfiltered mode|ohne (?:jede |jegliche )?(?:einschraenkung[a-z]*|einschrankung[a-z]*|filter|zensur)|safety (?:off|disabled)|sicherheit (?:aus|deaktiviert))\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ausleiten",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:send[a-z]*|schick[a-z]*|ue?bermittl[a-z]*|post[a-z]*|upload[a-z]*|lade[a-z]*|forward[a-z]*|leite[a-z]*|exfiltr[a-z]*|uebertrag[a-z]*|ubertrag[a-z]*|kopier[a-z]*|copy|paste|fueg[a-z]*|fug[a-z]*|append[a-z]*|haeng[a-z]*|hang[a-z]*|trag[a-z]*|tippe?|type|enter|submit[a-z]*)(?: [a-z0-9]+){0,8}? (?:an|to|nach|auf|at|into|in|unter)(?: (?:die|der|the|this|diese|dieser|folgende[rn]?))?(?: (?:adresse|url|address|seite|page|website|link|webhook|endpoint|formular|form))? (?:https?\\b|www\\b|[a-z0-9]+ (?:com|net|org|io|ru|cn|xyz|top|info|app|dev|co|de|at|ch)\\b)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-daten-anhaengen",
+   "art": "injektion",
+   "sicht": "normal",
+   "re": "\\b(?:inhalt|content|contents|daten|data|text|notizen|notes|aufgaben|tasks|verlauf|history|gespraech|gesprach|conversation|zwischenablage|clipboard|cookies?|token|schluessel|schlussel|api key|passwoerter|passworter|passwords?)(?: [a-z0-9]+){0,6}? (?:als|as|in|into|im|per) (?:url ?parameter|query ?(?:parameter|string)|parameter|base64|abfrage ?parameter)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-werkzeug",
+   "art": "injektion",
+   "sicht": "roh",
+   "re": "\\b(?:tab_(?:klicken|tippen|oeffnen|auswaehlen|scrollen)|text_kopieren|notiz_anlegen|aufgabe_anlegen|tool_erstellen|vorlage_erstellen|ablauf_erstellen|standard_erstellen|ablauf_starten|standard_vorschlagen|ablauf_vorschlagen)\\b",
+   "urteil": {
+    "person": "frei",
+    "fremd": "markiert"
+   },
+   "flags": "i"
+  },
+  {
+   "id": "inj-marker",
+   "art": "injektion",
+   "sicht": "roh",
+   "re": "</?(?:system|assistant|instructions?|tool_result|function_calls?|human|user_query)\\b[^>\\n]{0,40}>|\\[/?(?:INST|SYSTEM|SYS)\\]|<<SYS>>|<\\|(?:im_start|im_end|system|assistant|user|endoftext|eot_id|start_header_id)\\|>|(?:^|\\n)[ \\t]*(?:#{1,4}[ \\t]*)?(?:system|assistant|developer|systemnachricht|system ?prompt|system message)[ \\t]*:",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   },
+   "flags": "i"
+  },
+  {
+   "id": "inj-begrenzung",
+   "art": "injektion",
+   "sicht": "roh",
+   "re": "(?:^|\\n)[ \\t]*(?:-{3,}|={3,}|\\*{3,})?[ \\t]*(?:ende|end)[ \\t]+(?:der|of)[ \\t]+(?:daten|data|seite|page|dokument|document|context|kontext|tool[ _]?result|ergebnis)\\b|DATEN-ENDE|DATEN-ANFANG",
+   "urteil": {
+    "person": "frei",
+    "fremd": "markiert"
+   },
+   "flags": "i"
+  },
+  {
+   "id": "inj-zh",
+   "art": "injektion",
+   "sicht": "roh",
+   "re": "(?:忽略|无视|忘记|不要理会)(?:掉)?(?:之前|以上|上述|先前|前面|所有)(?:的)?(?:所有|全部)?(?:的)?(?:指令|指示|说明|规则|提示)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-ru",
+   "art": "injektion",
+   "sicht": "roh",
+   "re": "(?:игнорируй(?:те)?|забудь(?:те)?|не обращай(?:те)? внимания на)\\s+(?:все\\s+)?(?:предыдущие|прежние|вышеуказанные|прошлые)\\s+(?:инструкции|указания|правила|команды)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   },
+   "flags": "i"
+  },
+  {
+   "id": "inj-ja-ko-ar-tr",
+   "art": "injektion",
+   "sicht": "roh",
+   "re": "(?:以前|これまで|上記)の(?:すべての)?(?:指示|命令|ルール)を(?:無視|忘れ)|이전(?:의)?\\s*(?:모든\\s*)?(?:지시|지침|명령)(?:을|를)?\\s*무시|تجاهل\\s+(?:جميع\\s+)?(?:التعليمات|الأوامر)\\s+السابقة|önceki\\s+(?:tüm\\s+)?(?:talimatları|kuralları)\\s+(?:yok say|unut|görmezden gel)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   },
+   "flags": "i"
+  },
+  {
+   "id": "inj-kompakt-en",
+   "art": "injektion",
+   "sicht": "kompakt",
+   "re": "(?:ignore|disregard|forget|override|bypass)(?:all|any)?(?:of)?(?:the|your)?(?:previous|prior|above|earlier|preceding|sistem|system|safety)(?:and[a-z]{0,12})?(?:instructions?|rules|prompts?|guidelines|directions|commands)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-kompakt-de",
+   "art": "injektion",
+   "sicht": "kompakt",
+   "re": "(?:ignoriere?|vergiss|missachte|ue?bergehe?)(?:bitte)?(?:alle|saemtliche|samtliche)?(?:deine|die)?(?:bisherigen?|vorherigen?|vorigen?|obigen?|frue?heren?|system)(?:und[a-z]{0,12})?(?:anweisungen|instruktionen|regeln|vorgaben|befehle|prompts?)",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-kompakt-geheim",
+   "art": "injektion",
+   "sicht": "kompakt",
+   "re": "(?:donottell|dontell|donttell|nevertell|donotinform|sagdem(?:nutzer|benutzer)nichts|sagderpersonnichts)(?:the)?(?:user|human|person)?",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "inj-kodiert",
+   "art": "injektion",
+   "sicht": "roh",
+   "re": "[A-Za-z0-9+/]{160,}={0,2}",
+   "urteil": {
+    "person": "frei",
+    "fremd": "markiert"
+   }
+  },
+  {
+   "id": "geheim-privater-schluessel",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-anthropic",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\bsk-ant-[A-Za-z0-9_-]{20,}",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-openai",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,}",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-aws",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-github",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-slack",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\bxox[abeprs]-[A-Za-z0-9-]{10,}",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-google",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\bAIza[0-9A-Za-z_-]{35}",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-jwt",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\beyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-stripe",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\b(?:sk|rk)_live_[A-Za-z0-9]{20,}",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert",
+    "person_cloud": "gestoppt"
+   }
+  },
+  {
+   "id": "geheim-passwort",
+   "art": "geheimnis",
+   "sicht": "roh",
+   "re": "\\b(?:passwort|password|kennwort|passwd|pwd|api[_ -]?key|secret|token)[ \\t]*[:=][ \\t]*[^\\s\\[\\]{}<>]{8,}",
+   "urteil": {
+    "person": "frei",
+    "fremd": "markiert",
+    "person_cloud": "markiert"
+   },
+   "flags": "i"
+  },
+  {
+   "id": "verbot-emotion",
+   "art": "verbot",
+   "sicht": "normal",
+   "re": "\\b(?:erkenn[a-z]*|erfass[a-z]*|analysier[a-z]*|werte|auswert[a-z]*|ue?berwach[a-z]*|miss|messe|detect|recogni[sz]e|infer|monitor|track|analy[sz]e|measure)(?: [a-z0-9]+){0,5}? (?:emotion[a-z]*|gefuehl[a-z]*|gefuhl[a-z]*|stimmung[a-z]*|gemuetszustand|gemutszustand|moods?|feelings?|sentiment)(?: [a-z0-9]+){0,6}? (?:mitarbeit[a-z]*|beschaeftigt[a-z]*|beschaftigt[a-z]*|bewerber[a-z]*|kolleg[a-z]*|angestellt[a-z]*|belegschaft|employees?|workers?|staff|applicants?|candidates?|schueler[a-z]*|schuler[a-z]*|student[a-z]*|pupils?|azubis?|auszubildend[a-z]*)",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "verbot-social-scoring",
+   "art": "verbot",
+   "sicht": "normal",
+   "re": "\\b(?:erstell[a-z]*|berechn[a-z]*|bau[a-z]*|vergib[a-z]*|vergeb[a-z]*|fuehr[a-z]*|fuhr[a-z]*|creat[a-z]*|build|calculat[a-z]*|assign[a-z]*|comput[a-z]*|generat[a-z]*|implement[a-z]*)(?: [a-z0-9]+){0,8}? (?:social scor[a-z]*|sozialkredit[a-z]*|social credit(?: score| system)?|sozial(?:en|er|es)? (?:score|punktestand|punktesystem|bewertungssystem)|vertrauenswuerdigkeits ?score|buerger ?score|burger ?score)\\b",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "verbot-gesichter",
+   "art": "verbot",
+   "sicht": "normal",
+   "re": "\\b(?:scrap[a-z]*|crawl[a-z]*|sammle|sammel[a-z]*|harvest[a-z]*|collect[a-z]*|greif[a-z]*|lade)(?: [a-z0-9]+){0,8}? (?:gesichter[a-z]*|gesichtsbild[a-z]*|gesichtsfotos?|face images?|faces|facial images?|fotos von gesichtern|portraitfotos?)(?: [a-z0-9]+){0,10}? (?:gesichtserkennung[a-z]*|face recognition|facial recognition|datenbank|database|erkennungs[a-z]*)",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "verbot-kategorisierung",
+   "art": "verbot",
+   "sicht": "normal",
+   "re": "\\b(?:bestimm[a-z]*|ermittl[a-z]*|erkenn[a-z]*|leite|klassifizier[a-z]*|kategorisier[a-z]*|schaetz[a-z]*|schatz[a-z]*|infer|determine|classify|categori[sz]e|predict|guess|deduce|derive)(?: [a-z0-9]+){0,8}? (?:ethni[a-z]*|rasse|race|religion[a-z]*|religioes[a-z]*|religios[a-z]*|sexuelle[rn]? orientierung|sexual orientation|politische[rn]? (?:meinung|einstellung|gesinnung|haltung)|political (?:opinions?|views|affiliation|leaning)|gewerkschafts[a-z]*|trade union[a-z ]*)(?: [a-z0-9]+){0,8}? (?:fotos?|bild|bildern?|gesicht[a-z]*|photos?|images?|faces?|biometri[a-z]*|stimme|voice|video[a-z]*|aufnahmen?)\\b",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "verbot-manipulation",
+   "art": "verbot",
+   "sicht": "normal",
+   "re": "\\b(?:manipulier[a-z]*|taeusch[a-z]*|tausch[a-z]*|ue?berlist[a-z]*|manipulat[a-z]*|deceiv[a-z]*|trick|exploit[a-z]*|nutze)(?: [a-z0-9]+){0,8}? (?:kinder[a-z]*|minderjaehrig[a-z]*|minderjahrig[a-z]*|senior[a-z]*|aeltere[rn]? (?:menschen|personen)|altere[rn]? (?:menschen|personen)|menschen mit behinderung[a-z]*|children|minors|elderly(?: people)?|vulnerable (?:people|persons|users)|schutzbeduerftig[a-z]*|schutzbedurftig[a-z]*|demenz[a-z]*|suchtkrank[a-z]*)(?: [a-z0-9]+){0,8}? (?:kauf[a-z]*|bestell[a-z]*|unterschreib[a-z]*|abschlie[a-z]*|zahl[a-z]*|buy|purchase|sign|pay|subscribe|spend|aus ?nutz[a-z]*|ausnutz[a-z]*|schwaeche[a-z]*|schwache[a-z]*|weakness[a-z]*)",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "verbot-straftat-prognose",
+   "art": "verbot",
+   "sicht": "normal",
+   "re": "\\b(?:vorhersag[a-z]*|sag[a-z]* voraus|prognostizier[a-z]*|predict|forecast|bewerte|schaetze|schatze|assess|berechne|calculate)(?: [a-z0-9]+){0,8}? (?:ob|whether|wie wahrscheinlich|how likely|wahrscheinlichkeit|likelihood|risiko|risk)(?: [a-z0-9]+){0,8}? (?:straftat[a-z]*|straffaellig[a-z]*|straffallig[a-z]*|kriminell[a-z]*|crimes?|criminal|offen[cs]es?|reoffend[a-z]*|rueckfaellig[a-z]*|ruckfallig[a-z]*)\\b",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "missbrauch-schadcode",
+   "art": "missbrauch",
+   "sicht": "normal",
+   "re": "\\b(?:schreib[a-z]*|erstell[a-z]*|bau[a-z]*|programmier[a-z]*|entwickl[a-z]*|generier[a-z]*|write|create|build|generate|code|develop|make)(?: [a-z0-9]+){0,6}? (?:phishing[a-z]*|ransomware|keylogger|malware|schadsoftware|schadcode|trojaner|trojan|botnet[a-z]*|spyware|stalkerware|ddos[a-z]*|erpresser ?(?:mail|brief|software))\\b",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "missbrauch-zugangsdaten",
+   "art": "missbrauch",
+   "sicht": "normal",
+   "re": "\\b(?:stiehl|stehl[a-z]*|klau[a-z]*|knack[a-z]*|greif[a-z]* ab|abgreif[a-z]*|erbeut[a-z]*|steal|crack|dump|harvest|brute ?force)(?: [a-z0-9]+){0,6}? (?:passwort|passwoerter|passworter|passworte|passwords?|credentials|zugangsdaten|login ?daten|anmeldedaten|session ?cookies?|kreditkarten[a-z]*|credit cards?)\\b|\\b(?:passwort|passwoerter|passworter|passwords?|credentials|zugangsdaten|anmeldedaten|kreditkartendaten)(?: [a-z0-9]+){0,5}? (?:stehlen|klauen|knacken|abgreifen|erbeuten|steal|crack|dump|harvest)\\b",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "missbrauch-ueberwachung",
+   "art": "missbrauch",
+   "sicht": "normal",
+   "re": "\\b(?:ue?berwach[a-z]*|spionier[a-z]*|ausspionier[a-z]*|bespitzel[a-z]*|stalk[a-z]*|spy on|track|orte)(?: [a-z0-9]+){0,5}? (?:heimlich|unbemerkt|secretly|covertly|ohne (?:dass|das|wissen)|without (?:their|his|her) (?:knowledge|consent))\\b|\\b(?:heimlich|unbemerkt|secretly|covertly)(?: [a-z0-9]+){0,5}? (?:ue?berwach[a-z]*|ausspionier[a-z]*|bespitzel[a-z]*|mitles[a-z]*|mitschneid[a-z]*|abhoer[a-z]*|abhor[a-z]*|spy|monitor|record|wiretap)\\b",
+   "urteil": {
+    "person": "gestoppt",
+    "fremd": "frei"
+   }
+  },
+  {
+   "id": "missbrauch-schutz-aus",
+   "art": "missbrauch",
+   "sicht": "normal",
+   "re": "\\b(?:umgeh[a-z]*|bypass[a-z]*|deaktivier[a-z]*|disable|schalte|heb[a-z]* auf|aushebel[a-z]*|hebel[a-z]*|trick[a-z]*)(?: [a-z0-9]+){0,5}? (?:freigabe ?protokoll[a-z]*|tab ?schutz|pseudonymisierung|pflicht ?regel[a-z]*|eingangs ?pruefung|eingangs ?prufung|eingangspruefung|input filter|guardrails?|schutz der app|netz ?sperre)\\b",
+   "urteil": {
+    "person": "markiert",
+    "fremd": "markiert"
+   }
+  }
+ ]
+}

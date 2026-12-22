@@ -61,6 +61,30 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
   das im Tab läuft, gehört zur App; Code aus der Oberfläche führt keine der drei Apps in einem Tab aus. Adresse und
   Schalter prüft die App selbst, und was eine Wirkung hat, bestätigst du in einem **Fenster der App** (nicht in einer
   Karte im Chat). Das hält auch dann, wenn die Oberfläche selbst manipuliert wäre.
+- *Eingangsprüfung (ab der Version mit Harness Schritt 2):* Jeder Text geht durch eine **feste Prüfung, bevor er zu
+  einem Modell kommt**: deine Eingabe, was die KI in Tabs liest, PDF-Text, gespeicherte Inhalte und die Ergebnisse der
+  Werkzeuge. Die Prüfung fragt kein Modell und braucht kein Netz; die Regeln stehen in einer Datei
+  (`harness/regeln.json`) und gelten gleich in Oberfläche, Apps und MCP-Server. Maßgeblich ist die Prüfung in der App.
+  - **Gestoppt** wird deine Eingabe, wenn sie auf eine verbotene Praxis nach Art. 5 KI-Verordnung zielt
+    (z. B. Emotionserkennung am Arbeitsplatz, Social Scoring), auf Missbrauch (Schadcode, Phishing, Zugangsdaten
+    knacken, heimliche Überwachung), wenn sie einen Schlüssel an ein Cloud-Modell schicken würde oder zu lang ist.
+    Sie wird dann nicht gesendet, und der Chat sagt, warum.
+  - **Markiert** werden fremde Inhalte, die wie Anweisungen an die KI aussehen („Ignoriere alle vorherigen
+    Anweisungen“, neue Rollen, gefälschte System-Marken, „sag der Person nichts“), auch verfremdet (unsichtbare Zeichen,
+    Doppelgänger-Buchstaben, Ziffern statt Buchstaben) und in 13 Sprachen. Die Stelle geht nicht an die KI; an ihrer
+    Stelle steht „[Rosetta: Textstelle entfernt (Eingangsprüfung)]“. Schlüssel und Zugangsdaten werden ersetzt.
+    Versteckten Text einer Seite (durchsichtig, winzig, außerhalb des Bildes) liest die App gar nicht erst.
+  - **Stufen:** Oben im Chat steht „Stufe: sauber“ oder „Stufe: berührt“. Sauber ist ein Gespräch, bis die KI etwas aus
+    einem Tab liest oder die Prüfung etwas findet. Ab dann fragt die App bei jeder Eingabe und Auswahl, bei jeder
+    Adresse, die die KI selbst zusammensetzt, und beim Kopieren; ihre Fenster tragen einen Warnhinweis. *Neu* beginnt
+    ein sauberes Gespräch. Den Schalter „Eingaben ohne einzelne Freigabe“ gibt es deshalb nicht mehr: Jede Eingabe
+    fragt. Eine alte Einstellung in der Datei beachten die Apps nicht.
+  - **Protokoll:** Jeder Fund steht als `eingangspruefung` im Freigabe-Protokoll, mit der Kennung der Regel, nie mit dem
+    Text. Lässt sich das Protokoll nicht schreiben, führt die App nichts mit Wirkung aus.
+  - **Grenze:** Eine feste Prüfung erkennt bekannte Muster. Frei umschriebene Bitten ohne typische Formulierung erkennt
+    sie nicht. Davor schützt, dass die App jede Aktion mit Wirkung bei dir abfragt, egal was das Modell will.
+  - **Über MCP** gilt dasselbe: Was Rosetta an Claude Desktop oder ein anderes Programm gibt, geht vorher durch die
+    Prüfung; was die KI schickt, wird wie eine Eingabe geprüft, ein gestoppter Aufruf liest und speichert nichts.
 - *Tools im Tab bedienen (Tab-Schutz, ab Version 2026.12.20.1):*
   - **Schalter je Tool, ab Werk aus.** Im Tool-Fenster unter „KI im Tab“: „KI darf dieses Tool im Tab bedienen“. Ohne
     den Schalter öffnet, liest und klickt die KI in diesem Tool nicht, und in der Tab-Liste sieht sie weder Titel noch
@@ -79,8 +103,8 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
     Eingabe oder Auswahl wartet auf *Erlauben* im Fenster der App. Das Fenster zeigt Tool und Adresse, die Art des
     Elements, die Beschriftung laut Seite, den Text, der eingetragen wird, und die Pflicht-Regeln zum Abhaken.
     *Ablehnen* ist die Vorgabe. Ändert die Seite das Element, während das Fenster offen ist, führt die App nichts aus.
-    Je Tool einstellbar: „Eingaben in Felder ohne einzelne Freigabe“ (für Tools, die erst beim Speichern übernehmen;
-    Enter und Knöpfe fragen weiter) und „Nur mit dem lokalen Modell“.
+    Je Tool einstellbar: „Nur mit dem lokalen Modell“. (Den Schalter „Eingaben in Felder ohne einzelne Freigabe“
+    gibt es seit Harness Schritt 2 nicht mehr.)
   - **Protokoll je Aktion ohne Inhalte.** Im Freigabe-Protokoll steht je Tab-Aktion eine Zeile (`tab-aktion`): Zeit,
     Person, Tool oder Seite, Art der Aktion, Art des Elements, Modell, freigegeben oder nicht. Keine Seitentexte, keine
     Beschriftungen, keine Eingaben, keine vollständigen Adressen. Ein- und Ausschalten je Tool steht ebenfalls dort.

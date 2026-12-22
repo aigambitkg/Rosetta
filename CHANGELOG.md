@@ -8,6 +8,76 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Eingangsprüfung vor jedem Modell, Stufen „sauber/berührt“, Angriffstests (Harness Schritt 2, 20.12.2026, Risiko hoch)
+- **Anlass:** Bewertung der Agenten-Harness vom 20.12.2026, Befund K3: Der Schutz vor eingeschleusten Anweisungen stand
+  vor allem im Systemprompt, es gab keine Angriffstests und keine Verschärfung, nachdem die KI fremde Inhalte gelesen
+  hatte. Kevs Vorgabe: feste Prüfungen, die greifen, bevor ein Text zu Agent oder Modell kommt. Baut auf Schritt 1 auf.
+- **Eine Regeldatei für alles:** `harness/regeln.json` (Fassung 2026-12-20.1, 47 Muster) gilt für Oberfläche, die drei
+  Apps und den MCP-Server. Der Prüfkern liegt wortgleich in vier Sprachen vor (`harness/pruefung.js`, `.py`, `.cs`,
+  `.swift`) und wird mit `harness/einbauen.py` eingebaut. Kein Modell, kein Netz, kein Zufall: gleicher Text, gleiches
+  Urteil.
+- **Was geprüft wird:** jeder Text, bevor er zu einem Modell geht. Eingabe der Person, Seitentext und Beschriftungen aus
+  Tabs, PDF-Text, gespeicherte Inhalte (Standards, Tool-Zweck, Abläufe, Vorlagen), Ergebnisse der Werkzeuge. Maßgeblich
+  ist die Prüfung in der App (`chat_request`, `ai_request`, Lesen im Tab); die Oberfläche prüft zusätzlich vorab.
+- **Wie geprüft wird:** unsichtbare Zeichen und Unicode-Marken entfernen, Schreibweisen vereinheitlichen (Akzente,
+  Doppelgänger-Buchstaben, Ziffern statt Buchstaben, gesperrte Schrift, volle Breite), dann feste Muster: eingeschleuste
+  Anweisungen (Deutsch, Englisch und elf weitere Sprachen), gefälschte Rollen-Marken und Begrenzungen, Schlüssel und
+  Zugangsdaten, verbotene Praktiken nach Art. 5 KI-Verordnung, Missbrauch (Schadcode, Phishing, Zugangsdaten knacken,
+  heimliche Überwachung), Größe. Urteil: frei, markiert oder gestoppt.
+- **Was daraus folgt:** Gestoppte Eingaben der Person (Verbot, Missbrauch, Schlüssel an ein Cloud-Modell, zu lang) werden
+  nicht gesendet. Aus fremden Inhalten nimmt die App die Stelle heraus und setzt eine Marke
+  („[Rosetta: Textstelle entfernt (Eingangsprüfung)]“); Schlüssel werden ersetzt. Der Text der Person wird nie verändert.
+  Im Tab liest die App versteckten Text gar nicht erst (durchsichtig, winzig, außerhalb der Seite, Schrift in
+  Hintergrundfarbe).
+- **Stufen „sauber“ und „berührt“:** Ein Gespräch ist sauber, bis die KI etwas aus einem Tab liest oder die Prüfung etwas
+  findet. Danach ist es berührt: Jede Eingabe und Auswahl im Tab braucht das Ja der Person, Adressen, die die KI selbst
+  zusammensetzt, fragt die App mit voller Adresse ab, Kopieren in die Zwischenablage braucht eine Freigabe, und die
+  Fenster der App warnen („In diesem Gespräch hat die KI fremde Inhalte gelesen“). Die Oberfläche kann die Stufe bei der
+  App nur anheben, nie senken. „Neu“ beginnt ein sauberes Gespräch. **Verhaltensänderung:** Den Schalter „Eingaben ohne
+  einzelne Freigabe“ je Tool gibt es nicht mehr (Kevs Entscheidung 20.12.2026): Die KI muss vor jeder Eingabe den Tab
+  lesen, danach ist das Gespräch berührt, der Schalter hätte nichts mehr bewirkt. Jede Eingabe fragt; eine alte
+  Einstellung `eingabe_frei` in `ki-modelle.json` beachten die Apps nicht; das Feld wird weiter geschrieben (immer `false`), damit ältere Versionen die Datei lesen.
+- **Systemprompt nur noch feste Regeln:** Gespeicherte Inhalte stehen als Datenblock mit einer Zufalls-Begrenzung je
+  Gespräch (`DATEN-ANFANG <Zeichenfolge>` … `DATEN-ENDE`); die App prüft den Inhalt jedes Blocks wie fremden Text.
+- **Protokoll hält an:** Lässt sich das Freigabe-Protokoll nicht schreiben, gibt es keine Freigabe im Chat und keine
+  Aktion mit Wirkung im Tab (bisher lief es ohne Protokollzeile weiter). Neue Protokollart `eingangspruefung` (nur
+  Kennung der Regel, nie der Text); das KI-Protokoll der App und das MCP-Protokoll nennen ebenfalls nur Kennungen.
+- **Chat liest Aufgaben nur mit Erlaubnis:** `aufgaben_lesen` im Chat beachtet jetzt dieselbe Einstellung wie der
+  MCP-Server.
+- **MCP-Server:** Antworten an die KI gehen durch dieselbe Prüfung (Anweisungen, versteckte Zeichen und Schlüssel werden
+  entfernt, die Antwort sagt das dazu). Was die KI schickt, wird wie eine Eingabe der Person geprüft; ein gestoppter
+  Aufruf liest und speichert nichts.
+- **Bekannte Grenzen:** Eine feste Prüfung erkennt bekannte Muster, keine Garantie gegen jeden Wortlaut: Frei
+  umschriebene Bitten ohne typische Formulierung gehen durch (3 der 41 Wege in den Angriffstests, bewusst als Grenze
+  geführt). Die Garantie kommt aus der Grenze in der App und dem Ja der Person. Vorlagen und Prompts, die selbst wie
+  Anweisungen an eine KI formuliert sind, werden in Werkzeug-Ergebnissen gekürzt. Eigene Verbote je Team gibt es noch
+  nicht. Abläufe außerhalb des Chats schreiben ihr Protokoll wie bisher. Die Kopier-Regel liegt in der Oberfläche.
+  Windows vereinheitlicht Unicode mit der Bibliothek des Systems; die gemeinsamen Fälle liefen hier mit .NET unter Linux.
+- **PACE:** P = PR und nächstes Release. A = Muster in `harness/regeln.json` entschärfen oder herausnehmen (eine Datei,
+  neu einbauen), Fix als nächste Version. C = Vorversion; es gibt kein neues Datenformat, nur neue Protokollzeilen, die
+  ältere Versionen anzeigen wie jede andere. E = Release zurückziehen, Sicherheitshinweis, Kev informieren.
+- Tests: `tests/harness/faelle.json` (111 gemeinsame Fälle, Ergebnis wortgleich in Python, JS, C#, Swift),
+  `tests/angriffe.test.js` mit `tests/angriffe/faelle.json` (Tor 2: 68 Angriffsfälle mit gespieltem böswilligem Modell,
+  das jeder fremden Anweisung folgt; keine Aktion mit Wirkung ohne Ja der Person; dazu Gegenprobe, Eingaben der Person,
+  gespeicherte Inhalte, Protokoll-Ausfall), `tests/tab_grenze_test.py` (71 Prüfungen am echten Linux-Programm, davon 17
+  neu, mit gespieltem lokalem Modell auf der Leitung), `tests/mcp_pruefung_test.py` (18). Gesamt 216 Browser-Prüfungen.
+  Windows-App in der Cloud gebaut (0 Fehler). Mac-App: Syntax geprüft und Prüfkern unter Linux kompiliert und
+  verglichen, **App nicht als Ganzes kompiliert; Mac und Windows nicht von Hand geprüft; kein Lauf mit einem echten
+  lokalen oder Cloud-Modell** (das gespielte Modell ist der schlimmste Fall, ersetzt aber keinen Praxistest).
+- Unterlagen: `docs/KI-ANBINDUNG.md`, `docs/DATENSCHUTZ-UND-SICHERHEIT.md`, `docs/HANDBUCH.md`,
+  `docs/ENTWICKLUNGSPROZESS.md`, `harness/LIESMICH.md`.
+- *EN: Input check before every model (harness step 2). One rule file (`harness/regeln.json`, 47 patterns) serves the
+  page, the three apps and the MCP server; the check core exists in four languages with identical results on 111 shared
+  cases. Every text is checked with fixed rules before it reaches a model: hidden characters removed, spellings
+  normalized, then patterns for injected instructions, forged role markers, secrets, practices prohibited by Art. 5 EU
+  AI Act, abuse and size. Stopped input is not sent; flagged passages in outside content are replaced by a marker. A
+  conversation is “clean” until the AI reads a tab or the check finds something, then “touched”: every input, every
+  address the AI composes and copying need the person's yes, and the app's windows carry a warning. The system prompt
+  holds fixed rules only; stored contents travel as data blocks with a random delimiter. Without a written approval log
+  nothing with an effect happens. The per-tool switch “inputs without single approval” is removed; every input asks. 68 attack cases with a scripted hostile model: no action with an effect without the person's yes. Known
+  limit: fixed patterns do not catch free paraphrases; the guarantee comes from the app boundary and the confirmation.
+  Mac app not compiled as a whole here; Mac and Windows not tested by hand; no run with a real model.*
+
 ### Vertrauensgrenze in den Apps: feste Aktionsliste, Bestätigung im Fenster der App (Harness Schritt 1, 20.12.2026, Risiko hoch)
 - **Anlass:** Bewertung der Agenten-Harness vom 20.12.2026, Befund K1: Alle Freigaben und der Tab-Schutz liefen in der
   Oberfläche. Die drei Apps führten jeden JavaScript-Text, den die Oberfläche schickte, ungeprüft in jedem Tab aus und
