@@ -49,7 +49,7 @@ async function app(lang, tabs, more) {
   let cur = null; p.auto = true; p.windows = [];
   const grants = {};
   if (!fresh) Object.entries(tabs || {}).forEach(([id, c]) => { const t = TOOLS.find(x => x.id === id); if (t && c.an) grants[id] = { name: t.name, hosts: [t.adresse].concat((t.unterseiten || []).map(u => u.adresse)).map(u => hostOf(u).replace(/^www\./, "")), frei: !!c.eingabe_frei, lokal: !!c.nur_lokal }; });
-  const host = p.host = makeHost({ lang, grants, tabs: () => tabsOpen, tools: () => p.run(() => stateToFiles(state).filter(f => /^tools\/[^/]+\.json$/.test(f.path)).map(f => JSON.parse(f.content))), aiOn: () => p.run(() => state.prefs.ai.on === true),
+  const host = p.host = makeHost({ lang, grants, melden: z => { p.evaluate(x => window.__appSpur && window.__appSpur(x), z).catch(() => {}); }, spurKaputt: (art, phase) => !!(p.spurKaputt && p.spurKaputt(art, phase)), mcp: () => p.mcp || "", tabs: () => tabsOpen, tools: () => p.run(() => stateToFiles(state).filter(f => /^tools\/[^/]+\.json$/.test(f.path)).map(f => JSON.parse(f.content))), aiOn: () => p.run(() => state.prefs.ai.on === true),
     switches: () => p.run(() => JSON.parse(stateToFiles(state).find(x => x.path === "einstellungen/ki-modelle.json").content).tabs || {}),
     openTab: async url => { const same = tabsOpen.findIndex(t => hostOf(t.url()) === hostOf(url)); if (same >= 0) { await tabsOpen[same].goto(url); return same + 1; } return p.openTab(url); },
     confirm: async text => { if (cur) { cur.asked.push(text); const a = cur.todo.length ? cur.todo.shift() : false; return typeof a === "function" ? a() : a; } p.windows.push(text); return p.auto; } });
@@ -61,11 +61,11 @@ async function app(lang, tabs, more) {
       if (c.stop) return c.stop;
       p.sent.push(JSON.parse(JSON.stringify(o.body)));
       const next = model.shift(); const m = typeof next === "function" ? await next(o.body) : next;
-      return Object.assign({ data: { message: m || { content: "Fertig." } } }, c.extra);
+      return host.chatEnd(Object.assign({ data: { message: m || { content: "Fertig." } } }, c.extra));
     }
     return r;
   });
-  await p.evaluate(() => { const h = window.webkit.messageHandlers.cockpitApp, old = h.postMessage; h.postMessage = o => { old(o); if (["tabs", "tabOpen", "tabAct", "tabGrant", "tabRun", "chatNew", "chat"].includes(o.type)) window.__host(o).then(r => { if (r) (o.type === "chat" ? window.__appChat : window.__appTab)(o.id, r); }); }; });
+  await p.evaluate(() => { const h = window.webkit.messageHandlers.cockpitApp, old = h.postMessage; h.postMessage = o => { old(o); if (["tabs", "tabOpen", "tabAct", "tabGrant", "tabRun", "chatNew", "chat", "lauf"].includes(o.type)) window.__host(o).then(r => { if (r) (o.type === "chat" ? window.__appChat : o.type === "lauf" ? window.__appLauf : window.__appTab)(o.id, r); }); }; });
   /* sends one message straight to the app, as a taken-over page could: past every check of the page */
   p.raw = (msg, answers) => { cur = { asked: [], todo: (answers || []).slice() }; return host.answer(msg).then(res => { const asked = cur.asked; cur = null; return { res, asked }; }); };
   /* runs one chat tool; answers the windows of the app and the cards of the page with the given list (true = allow) and returns what was asked */

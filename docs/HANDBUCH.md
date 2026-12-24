@@ -104,6 +104,10 @@ Wichtig im Überblick:
   Seiten und Dateien nimmt die App Stellen heraus, die wie Anweisungen an die KI aussehen. Hat die KI etwas aus einem
   Tab gelesen, steht im Chat „Stufe: berührt“, und die App fragt ab dann bei jeder Eingabe, jeder selbst gebauten
   Adresse und beim Kopieren. *Neu* beginnt ein sauberes Gespräch.
+- **Noch nicht veröffentlicht: KI-Läufe.** Jede Aufgabe an die KI bekommt eine Laufnummer, und die App notiert jeden Schritt,
+  bevor er beginnt und mit dem Ergebnis. Du siehst die Schritte live unter dem Chat und danach unter *KI-Läufe* (im Chat, in den
+  Einstellungen und im Freigabe-Protokoll) in Klartext, mit Prüfung auf Lücken und Export als PDF und CSV. Den Wortlaut speichert
+  Rosetta nur, wenn du dort „Inhalte 30 Tage aufheben“ einschaltest. Lässt sich die Spur nicht schreiben, macht die KI nicht weiter.
 - **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux
   (auf echter Hardware mit Windows 10 getestet, 05.12.2026).
 - **Installer:** `Rosetta-Setup.exe` (Windows), `.deb` (Ubuntu, Pop!_OS), `Rosetta.dmg` (Mac). Noch ohne Signatur;

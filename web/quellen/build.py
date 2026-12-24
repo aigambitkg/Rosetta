@@ -5,7 +5,7 @@ import os
 D = os.path.dirname(os.path.abspath(__file__))
 r = lambda n: open(os.path.join(D, n), encoding='utf-8').read()
 app = r('app.js')
-for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js'), ('/*@@STANDARDS@@*/', 'standards.js', 'inventar.js'), ('/*@@CHAT@@*/', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js', 'probelauf.js', 'sso.js', 'claude.js')):
+for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js'), ('/*@@STANDARDS@@*/', 'standards.js', 'inventar.js'), ('/*@@CHAT@@*/', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js', 'laufspur.js', 'probelauf.js', 'sso.js', 'claude.js')):
     assert app.count(marker) == 1, marker
     app = app.replace(marker, '\n'.join(r(x) for x in parts))
 # version of the MCP server in this release: Rosetta sees by it whether the extension in Claude is out of date
