@@ -66,7 +66,7 @@ ALLOW = {
 ALLOW_KI = re.compile(r"^(Für das Tool „|“ ist die Bedienung durch die KI ausgeschaltet\. Einschalten kann das nur die Person|Das Tool „|“ darf die KI nur mit dem lokalen Modell bedienen\."
                       r"|Die Person hat (das|diese Adresse|den Klick|die Eingabe|die Auswahl|das Abschicken) nicht freigegeben\.|Diese Aktion kennt die App nicht\.|Element nicht gefunden\. Bitte tab_lesen"
                       r"|Die Seite hat sich geändert, während die Bestätigung offen war\.|In Passwort-, Code- und Zahlungsfelder schreibt die KI nicht\.|Diese Seite kann die KI nicht bedienen"
-                      r"|Das Freigabe-Protokoll lässt sich gerade nicht schreiben\. Ohne Protokoll führt die App nichts mit Wirkung aus\. Sag das der Person\.|Das Tool hat keine Web-Adresse\.|Diese Version führt keinen Code aus der Oberfläche in Tabs aus\.|Tool fehlt\.$)")
+                      r"|Das Freigabe-Protokoll lässt sich gerade nicht schreiben\. Ohne Protokoll führt die App nichts mit Wirkung aus\. Sag das der Person\.|Das Tool hat keine Web-Adresse\.|Diese Version führt keinen Code aus der Oberfläche in Tabs aus\.|Tool fehlt\.$|Der Schalter „Plan vor Wirkung“ ist aus\. Es braucht keinen Plan\.$)")
 
 def without_tab_script(text):
     """The tab script built into the programs (harness/tab-skript.js) and the word lists for risky clicks are no window texts.
@@ -135,6 +135,7 @@ FILES = [
     ("app/Sso.swift", ["tr"], r"//"), ("windows/app/Sso.cs", ["Tr", "Loc"], r"//"), ("linux/rosetta_sso.py", [r"self\.tr"], r'#|"""'),
     ("app/Claude.swift", ["tr"], r"//"), ("windows/app/Claude.cs", ["Tr"], r"//"), ("linux/rosetta_claude.py", [r"self\.tr"], r'#|"""'),
     ("app/Laufspur.swift", ["tr"], r"//"), ("windows/app/Laufspur.cs", ["Tr", "Loc"], r"//"),
+    ("app/PlanLauf.swift", ["tr"], r"//"), ("windows/app/PlanLauf.cs", ["Tr"], r"//"),   # Plan.swift, Plan.cs, rosetta_plan.py: nur Antworten an das Modell
     ("linux/rosetta_spur.py", [r"self\.tr"], r'#|"""'),
     ("linux/rosetta_app.py", [r"self\.tr", r"self\.loc", r"app\.tr", "entry"], r'#|"""'), ("linux/rosetta_update.py", [r"self\.tr"], r'#|"""'),
 ]

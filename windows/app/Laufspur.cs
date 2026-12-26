@@ -26,7 +26,7 @@ namespace Rosetta
         /// A freshly loaded page: a run that was open stays without an end and shows as broken off.
         void SpurNeu()
         {
-            lauf = null; spurOffen.Clear();
+            lauf = null; spurOffen.Clear(); PlanNeu(false);
             spur = new Spur(dataDir, z => Js("window.__appSpur&&window.__appSpur(" + Json.Enc(z) + ");"));
             inhalte.Aufraeumen(false);
             object m; ReadJson("einstellungen", "cockpit.json").TryGetValue("laufspur_monate", out m);
@@ -45,7 +45,11 @@ namespace Rosetta
         /// The running run. Whoever acts without having started one gets a run of its own, so nothing stays without a trace.
         SpurLauf LaufAktiv()
         {
-            if (lauf == null) lauf = spur.Beginn(new Dictionary<string, object> { { "weg", "chat" }, { "quelle", "ohne-anmeldung" }, { "fassung", PruefRegeln.Fassung } });
+            if (lauf == null)
+            {
+                PlanNeu(PlanPflicht(ReadJson("einstellungen", "ki-modelle.json")));
+                lauf = spur.Beginn(new Dictionary<string, object> { { "weg", "chat" }, { "quelle", "ohne-anmeldung" }, { "fassung", PruefRegeln.Fassung }, { "planpflicht", plan.Pflicht } });
+            }
             return lauf;
         }
         /// Notes the step before it happens. False: not written, the caller does nothing.
@@ -99,7 +103,9 @@ namespace Rosetta
             }
             var erg = Json.True(res, "abgelehnt") ? "abgelehnt" : Json.True(res, "gesperrt") ? "gesperrt" : res.ContainsKey("error") ? "fehler" : "ok";
             var d = new Dictionary<string, object> { { "freigabe", Json.True(res, "freigabe") }, { "element", Json.Str(res, "element") } };
-            object v;
+            object v; var frei = 0;
+            if (res.TryGetValue("plan_frei", out v)) { frei = (int)v; res.Remove("plan_frei"); }
+            if (plan.Pflicht && !planOffen.ContainsKey(rid) && (Json.True(res, "navigiert") || res.ContainsKey("tab"))) d["link"] = true;   // a plain link or an address the person stored: free, used up no step of the plan
             if (res.TryGetValue("tab", out v) && v is int) d["tab"] = v;
             if (res.TryGetValue("result", out v) && v is string)
             {
@@ -108,6 +114,8 @@ namespace Rosetta
                 if (Json.True(inner, "gestoppt")) erg = "gestoppt";
                 else if (inner.Count == 0 || Json.Str(inner, "fehler") != "") erg = "fehler";
             }
+            var nr = PlanFertig(rid, erg == "ok"); if (nr == 0) nr = frei;
+            if (nr > 0) d["planschritt"] = nr;
             if (SpurZu(rid, erg, d) && ok) return res;
             var no = SpurNein(); no["stufe"] = chatStufe; return no;
         }
@@ -154,20 +162,24 @@ namespace Rosetta
                 {
                     var cfg = ReadJson("einstellungen", "ki-modelle.json");
                     if (!Json.True(cfg, "an")) { no("KI ist in den Einstellungen ausgeschaltet."); return; }
-                    lauf = null;
+                    lauf = null; PlanNeu(PlanPflicht(cfg));
                     lauf = spur.Beginn(new Dictionary<string, object>(SpurModell(cfg, Json.Str(body, "provider"))) { { "weg", "chat" }, { "fassung", PruefRegeln.Fassung }, { "stufe", chatStufe },
-                        { "pseudonym", Json.True(daten, "pseudonym") }, { "inhalte", an } });
-                    reply(new Dictionary<string, object> { { "ok", true }, { "lauf", lauf.Id } });
+                        { "pseudonym", Json.True(daten, "pseudonym") }, { "inhalte", an }, { "planpflicht", plan.Pflicht } });
+                    reply(new Dictionary<string, object> { { "ok", true }, { "lauf", lauf.Id }, { "planpflicht", plan.Pflicht } });
                     return;
                 }
                 if (lauf == null || Json.Str(body, "lauf") != lauf.Id) { no("Diesen Lauf gibt es nicht (mehr)."); return; }
-                if (was == "ende") { var l = lauf; lauf = null; var r = spur.Schluss(l, daten); r["ok"] = true; reply(r); return; }
-                if (was == "schritt" && (art == "werkzeug" || art == "freigabe")) { reply(new Dictionary<string, object> { { "ok", true }, { "schritt", spur.Start(lauf, art, daten, "oberflaeche") } }); return; }
+                if (was == "ende") { var stand = PlanStand(); PlanAbgleich(); var l = lauf; lauf = null; var r = spur.Schluss(l, daten); r["ok"] = true; r["plan"] = stand; reply(r); return; }
+                if (was == "plan") { object roh; daten.TryGetValue("schritte", out roh); reply(PlanSetzen(roh)); return; }
+                if (was == "schritt" && art == "werkzeug") { reply(PlanWerkzeug(daten)); return; }
+                if (was == "schritt" && art == "freigabe") { plan.Zaehlen("freigabe"); reply(new Dictionary<string, object> { { "ok", true }, { "schritt", spur.Start(lauf, art, daten, "oberflaeche") } }); return; }
                 if (was == "schrittEnde")
                 {
                     object nr; Tuple<string, string, int> o = null; body.TryGetValue("schritt", out nr);
                     if (!(nr is int) || !lauf.Offen.TryGetValue((int)nr, out o) || o.Item2 != "oberflaeche") { no("Diesen Schritt hat die Oberfläche nicht gemeldet."); return; }
-                    spur.Ende(lauf, (int)nr, daten); reply(ok(true)); return;
+                    var d = PlanOhne(daten); var p = PlanFertig("werkzeug-" + nr, Json.Str(daten, "ergebnis") == "ok");
+                    if (p > 0) d["planschritt"] = p;
+                    spur.Ende(lauf, (int)nr, d); reply(new Dictionary<string, object> { { "ok", true }, { "plan", PlanStand() } }); return;
                 }
                 if (was == "eintrag" && art == "pruefung") { reply(new Dictionary<string, object> { { "ok", true }, { "schritt", spur.Eintrag(lauf, "pruefung", daten, "oberflaeche") } }); return; }
             }

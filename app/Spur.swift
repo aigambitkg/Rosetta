@@ -18,10 +18,10 @@ final class Spur {
     static let monate = [3, 6, 12, 24, 36]
     static let fehler = "Die Laufspur lässt sich gerade nicht schreiben. Ohne Laufspur führt die App keine KI-Schritte aus. Sag das der Person."
     static let felderText = ["werkzeug", "ziel", "tool", "seite", "modell", "anbieter", "ort", "weg", "ablauf", "aktion", "element", "ergebnis",
-                             "urteil", "quelle", "stufe", "frage", "antwort", "fassung", "datei"]
-    static let felderZahl = ["zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte"]
-    static let felderJa = ["freigabe", "pseudonym", "inhalte"]
-    static let felderListe = ["treffer", "werkzeuge", "quellen"]
+                             "urteil", "quelle", "stufe", "frage", "antwort", "fassung", "datei", "grund"]
+    static let felderZahl = ["zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen"]
+    static let felderJa = ["freigabe", "pseudonym", "inhalte", "planpflicht", "link", "geaendert"]
+    static let felderListe = ["treffer", "werkzeuge", "quellen", "planschritte"]
 
     let ordner: URL
     let sha256: (Data) -> String

@@ -13,9 +13,10 @@ const TOOLS = [
   { id: "notion", name: "Notion", adresse: "https://www.notion.so/" },
   { id: "personio", name: "Personio", adresse: "https://firma.personio.de/", unterseiten: [{ id: "u1", name: "Login", adresse: "https://login.personio.de/start" }] }
 ];
+/* Plan mit Freigabe is off here unless a test asks for it (more.plan): these suites check the single approvals, tests/plan.test.js the plan */
 const files = (lang, tabs, more) => [{ path: "einstellungen/cockpit.json", content: JSON.stringify({ sprache: lang || "de", eingespielt: [] }) }, { path: "einstellungen/start.json", content: JSON.stringify({ fertig: true }) },
   { path: "einstellungen/meine-angaben.json", content: JSON.stringify([{ key: "Mein Name", value: "Anna Test" }]) },
-  { path: "einstellungen/ki-modelle.json", content: JSON.stringify(Object.assign({ an: true, lokal: { modell: "testmodell" }, tabs: tabs || {} }, more || {})) }]
+  { path: "einstellungen/ki-modelle.json", content: JSON.stringify(Object.assign({ an: true, lokal: { modell: "testmodell" }, tabs: tabs || {} }, more || {}, { plan: undefined, chat: Object.assign({}, (more || {}).chat, { plan: (more || {}).plan === true }) })) }]
   .concat(TOOLS.map((t, i) => ({ path: "tools/" + t.id + ".json", content: JSON.stringify(Object.assign({ reihenfolge: i }, t)) })));
 
 /* what the tool shows in the tab; a strict policy of the site must not stop frame and Stop */
@@ -50,6 +51,7 @@ async function app(lang, tabs, more) {
   const grants = {};
   if (!fresh) Object.entries(tabs || {}).forEach(([id, c]) => { const t = TOOLS.find(x => x.id === id); if (t && c.an) grants[id] = { name: t.name, hosts: [t.adresse].concat((t.unterseiten || []).map(u => u.adresse)).map(u => hostOf(u).replace(/^www\./, "")), frei: !!c.eingabe_frei, lokal: !!c.nur_lokal }; });
   const host = p.host = makeHost({ lang, grants, melden: z => { p.evaluate(x => window.__appSpur && window.__appSpur(x), z).catch(() => {}); }, spurKaputt: (art, phase) => !!(p.spurKaputt && p.spurKaputt(art, phase)), mcp: () => p.mcp || "", tabs: () => tabsOpen, tools: () => p.run(() => stateToFiles(state).filter(f => /^tools\/[^/]+\.json$/.test(f.path)).map(f => JSON.parse(f.content))), aiOn: () => p.run(() => state.prefs.ai.on === true),
+    planAn: () => p.run(() => (JSON.parse(stateToFiles(state).find(x => x.path === "einstellungen/ki-modelle.json").content).chat || {}).plan !== false), uhr: () => p.uhr || Date.now(),
     switches: () => p.run(() => JSON.parse(stateToFiles(state).find(x => x.path === "einstellungen/ki-modelle.json").content).tabs || {}),
     openTab: async url => { const same = tabsOpen.findIndex(t => hostOf(t.url()) === hostOf(url)); if (same >= 0) { await tabsOpen[same].goto(url); return same + 1; } return p.openTab(url); },
     confirm: async text => { if (cur) { cur.asked.push(text); const a = cur.todo.length ? cur.todo.shift() : false; return typeof a === "function" ? a() : a; } p.windows.push(text); return p.auto; } });
@@ -57,7 +59,7 @@ async function app(lang, tabs, more) {
   await p.exposeFunction("__host", async o => {
     const r = await host.answer(o);
     if (o.type === "chat") {
-      const c = host.chat(o);   /* the check of the app runs before the model sees anything */
+      const c = await host.chat(o);   /* the check of the app runs before the model sees anything */
       if (c.stop) return c.stop;
       p.sent.push(JSON.parse(JSON.stringify(o.body)));
       const next = model.shift(); const m = typeof next === "function" ? await next(o.body) : next;

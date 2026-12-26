@@ -8,6 +8,7 @@ Seit Harness Schritt 1 (20.12.2026) ist die Oberfläche nicht mehr die Vertrauen
 5. Schalter, Adresse, Bestätigung: jedes Programm prüft selbst (Schalter aus der Datei, Erlaubnis in den eigenen Einstellungen,
    Fenster des Programms mit „Ablehnen“ als Vorgabe, eine Frage zur Zeit), mit denselben Wortlisten und Antworten.
 6. Das Skript läuft auf Mac und Linux in einer eigenen Skript-Welt.
+7. Plan mit Freigabe: jedes Programm fragt den Plan, bevor es ein Fenster zeigt oder im Tab etwas tut.
 Das Verhalten selbst prüfen tests/tab_grenze_test.py (echtes Linux-Programm) und tests/tabschutz.test.js (Oberfläche).
 Aufruf: python3 tests/tab_host_test.py"""
 import os, re, sys
@@ -79,6 +80,20 @@ if len(re.findall(r"WebMessageReceived \+=", HOSTS["Windows"])) != 1: bad.append
 if len(re.findall(r'register_script_message_handler\("cockpitApp"\)', HOSTS["Linux"])) != 1: bad.append("Linux: Brücke nicht genau einmal angemeldet")
 need("Linux", "Tabs teilen sich die Brücke mit Rosetta", r"WebKit2\.WebView\((related_view=related|web_context=self\.context\(\))\)")
 if re.search(r"WebKit2\.WebView\([^)\n]*user_content_manager", HOSTS["Linux"].replace("WebKit2.WebView.new_with_user_content_manager(self.ucm)", "", 1)): bad.append("Linux: eine weitere Ansicht bekommt die Brücke")
+
+# 7. the plan is asked before the gate opens a window: for every action in a tab, for every address, and the limits before every model request
+PLAN = {"Mac": read("app", "PlanLauf.swift"), "Windows": read("windows", "app", "PlanLauf.cs"), "Linux": HOSTS["Linux"]}
+for h, act, opening, click, model in (
+        ("Mac", r"func tabAct\(.*?planVorher\[act\].*?planNehmen\(id, act == \"select\".*?tabGate\(", r"planOeffnen\(id, raw\).*?tabGate\(raw, opening: true\)", r'planNehmen\(id, "tab_klicken", pOrt\).*?tabConfirm\(', r"guard planGrenze\(\) else \{ chatReply\("),
+        ("Windows", r"Task TabAct\(.*?PlanVorher\.ContainsKey\(act\).*?PlanNehmen\(rid, act == \"select\".*?TabGate\(", r"PlanOeffnen\(rid, url, out frei\).*?TabGate\(url, true\)", r'PlanNehmen\(rid, "tab_klicken", planOrt\).*?TabConfirm\(', r"if \(!PlanGrenze\(\)\) \{ ChatReply\("),
+        ("Linux", r"def tab_act\(.*?if act in PLAN_FREI:.*?self\.plan_nehmen\(rid, \"tab_absenden\".*?self\.tab_gate\(", r"self\.plan_oeffnen\(rid, url\).*?self\.tab_gate\(url, True\)", r'self\.plan_nehmen\(rid, "tab_klicken", p_ort\).*?self\.tab_confirm\(', r"if not self\.plan_grenze\(\):")):
+    need(h, "Plan wird vor einer Tab-Aktion nicht gefragt", act)
+    need(h, "Plan wird vor dem Öffnen einer Adresse nicht gefragt", opening)
+    need(h, "Plan wird vor einem Klick mit Wirkung nicht gefragt", click)
+    need(h, "Grenze des Laufs wird vor einer Modell-Anfrage nicht gefragt", model)
+for text in ("Diese Aufgabe dauert länger als üblich. Soll die KI weitermachen?", "Der Schalter „Plan vor Wirkung“ ist aus.", "Plan, Schritt ", "ki-modelle.json"):
+    for h in PLAN:
+        if text not in PLAN[h] and text not in HOSTS[h] and not (h != "Linux" and text in read(*(("app", "Laufspur.swift") if h == "Mac" else ("windows", "app", "Laufspur.cs")))): bad.append(f"{h}: Text fehlt: {text}")
 
 # the script itself: one expression, guarded parts in place; the page no longer carries it
 chat = read("web", "quellen", "chat.js")

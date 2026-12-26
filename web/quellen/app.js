@@ -481,7 +481,7 @@ function filesToState(files){
   {const k=json("einstellungen/ki-zugriff.json");if(k){st.prefs.kiTasks=k.aufgaben===true;st.prefs.kiNotes=k.protokolle===true;}else dirty=true;}
   /* Rosetta: einstellungen/anhaenge.json lists which file in anhaenge/ belongs to which tool, flow, template or prompt */
   {const a=json("einstellungen/anhaenge.json");st.attachments=a?normAttachments(a.anhaenge||a):[];}
-  {const k=json("einstellungen/ki-modelle.json");if(k)st.prefs.ai=normAi({on:k.an===true,anthropicModel:(k.anthropic||{}).modell,localUrl:(k.lokal||{}).adresse,localModel:(k.lokal||{}).modell,chatCloud:(k.chat||{}).anthropic===true,protect:k.schutzliste,cats:(k.schutz||{}).kategorien,vars:(k.schutz||{}).variablen,sensitive:(k.schutz||{}).stichworte,mcp:(k.schutz||{}).mcp!==false&&k.mcp_pseudonym!==false,tabs:k.tabs});else dirty=true;}
+  {const k=json("einstellungen/ki-modelle.json");if(k)st.prefs.ai=normAi({on:k.an===true,anthropicModel:(k.anthropic||{}).modell,localUrl:(k.lokal||{}).adresse,localModel:(k.lokal||{}).modell,chatCloud:(k.chat||{}).anthropic===true,plan:(k.chat||{}).plan!==false,protect:k.schutzliste,cats:(k.schutz||{}).kategorien,vars:(k.schutz||{}).variablen,sensitive:(k.schutz||{}).stichworte,mcp:(k.schutz||{}).mcp!==false&&k.mcp_pseudonym!==false,tabs:k.tabs});else dirty=true;}
   {const r=json("einstellungen/laeufe.json");st.runs=r?normRuns(r.laeufe||r):[];}
   {const r=json("einstellungen/standards.json");st.standards=r?normStandards(r.standards||r):[];}
   {const r=onbFromJson(json("einstellungen/start.json"));st.prefs.onb=r||normOnb(null);if(!r)dirty=true;}
@@ -4134,7 +4134,7 @@ function renderAi(){
   $("#aiCfg").hidden=!a.on||!aiCanRun();
   if(document.activeElement!==$("#aiLocalModel"))$("#aiLocalModel").value=a.localModel;
   if(document.activeElement!==$("#aiLocalUrl"))$("#aiLocalUrl").value=a.localUrl;
-  $("#aiModel").value=a.anthropicModel;$("#aiChatCloud").checked=a.chatCloud;if(document.activeElement!==$("#aiProtect"))$("#aiProtect").value=(a.protect||[]).join("\n");renderPseudoCfg();
+  $("#aiModel").value=a.anthropicModel;$("#aiChatCloud").checked=a.chatCloud;$("#aiPlan").checked=a.plan;if(document.activeElement!==$("#aiProtect"))$("#aiProtect").value=(a.protect||[]).join("\n");renderPseudoCfg();
   $("#aiKeyState").textContent=aiKeys.anthropic?"hinterlegt ✓":"nicht hinterlegt";$("#aiKeyDrop").hidden=!aiKeys.anthropic;
 }
 window.__appSecrets=s=>{aiKeys=s&&typeof s==="object"?s:{};renderAi();};
@@ -4154,6 +4154,7 @@ $("#pseudoCfg")&&$("#pseudoCfg").addEventListener("change",e=>{const a=state.pre
   if(t.id==="pseudoSens"){a.sensitive=t.value.split(/[,\n]/).map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,200);commit();toast(`${a.sensitive.length} sensible Stichworte gespeichert`);return;}
   if(t.id==="pseudoMcp"){a.mcp=t.checked;commit();audit(t.checked?"pseudonym-an":"pseudonym-aus","Claude Desktop (MCP)",t.checked?L("Gibt nur Platzhalter aus.","Outputs placeholders only."):L("Gibt Klartext aus.","Outputs plain text."));toast(t.checked?"Claude Desktop bekommt nur Platzhalter":"Achtung: Claude Desktop bekommt Klartext");}});
 $("#aiChatCloud").addEventListener("change",e=>{state.prefs.ai.chatCloud=e.target.checked;commit();audit(e.target.checked?"cloud-erlaubt":"cloud-entzogen","Chat",e.target.checked?L("Der Chat darf an Anthropic senden, wenn die Person es im Gespräch wählt.","The chat may send to Anthropic when the person picks it in the conversation."):L("Der Chat nutzt nur noch das lokale Modell.","The chat only uses the local model."));toast(e.target.checked?"Der Chat darf an Anthropic senden, wenn du es im Chat auswählst.":"Der Chat nutzt nur noch das lokale Modell.");});
+$("#aiPlan").addEventListener("change",e=>{state.prefs.ai.plan=e.target.checked;commit();audit("einstellung",L("Plan vor Wirkung","Plan before effect"),e.target.checked?L("An. Die KI im Chat braucht einen freigegebenen Plan, bevor sie etwas anlegt oder in Tabs auslöst.","On. The AI in the chat needs an approved plan before it creates anything or triggers anything in tabs."):L("Aus. Es gelten nur noch die einzelnen Freigaben.","Off. Only the individual approvals apply."));toast(e.target.checked?L("Ab der nächsten Aufgabe legt die KI erst einen Plan vor.","From the next task on, the AI presents a plan first."):L("Ohne Plan. Du gibst weiter jede Aktion einzeln frei.","Without a plan. You still approve every action individually."));});
 $("#aiModel").addEventListener("change",e=>{state.prefs.ai.anthropicModel=e.target.value;commit();audit("einstellung",L("KI-Modelle","AI models"),L(`Anthropic-Modell: ${e.target.value}.`,`Anthropic model: ${e.target.value}.`));toast("Modell gespeichert");});
 $("#aiLocalModel").addEventListener("change",e=>{state.prefs.ai.localModel=e.target.value.trim().slice(0,80);commit();});
 $("#aiLocalUrl").addEventListener("change",e=>{const v=e.target.value.trim();if(v&&!localAiUrl(v)){toast("Nur Adressen auf diesem Gerät, z. B. http://localhost:11434");e.target.value=state.prefs.ai.localUrl;return;}state.prefs.ai.localUrl=v||AI_LOCAL_URL;commit();});

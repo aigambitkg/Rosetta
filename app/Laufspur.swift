@@ -29,6 +29,7 @@ extension AppDelegate {
     func spurNeu() {
         lauf = nil
         spurOffen = [:]
+        planLauf = PlanLauf(pflicht: false)
         spur = Spur(dataDir, sha256: { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }, melden: { [weak self] zeile in
             guard let self = self else { return }
             self.web.evaluateJavaScript("window.__appSpur&&window.__appSpur(\(self.json(zeile)));", completionHandler: nil)
@@ -51,7 +52,8 @@ extension AppDelegate {
     /// The running run. Whoever acts without having started one gets a run of its own, so nothing stays without a trace.
     func laufAktiv() throws -> SpurLauf {
         if let l = lauf { return l }
-        let l = try spur.beginn(["weg": "chat", "quelle": "ohne-anmeldung", "fassung": PruefRegeln.fassung])
+        planLauf = PlanLauf(pflicht: planPflicht(readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))))
+        let l = try spur.beginn(["weg": "chat", "quelle": "ohne-anmeldung", "fassung": PruefRegeln.fassung, "planpflicht": planLauf.plan.pflicht])
         lauf = l
         return l
     }
@@ -103,18 +105,24 @@ extension AppDelegate {
         return ["seite": site, "tool": tool ?? ""]
     }
 
-    func spurTabZu(_ id: String, _ res: [String: Any]) -> [String: Any] {
-        guard let o = spurOffen[id] else { return res }
+    func spurTabZu(_ id: String, _ res0: [String: Any]) -> [String: Any] {
+        guard let o = spurOffen[id] else { return res0 }
+        var res = res0
+        let frei = (res.removeValue(forKey: "plan_frei") as? Int) ?? 0
         var ok = true
         if let p = res["pruefung"] as? [String: Any] { ok = spurCheckDict(o.lauf, "tab", p, 1) }
         var erg = (res["abgelehnt"] as? Bool) == true ? "abgelehnt" : (res["gesperrt"] as? Bool) == true ? "gesperrt" : res["error"] != nil ? "fehler" : "ok"
         var d: [String: Any] = ["freigabe": (res["freigabe"] as? Bool) == true, "element": (res["element"] as? String) ?? ""]
+        if planLauf.plan.pflicht && planLauf.offen[id] == nil && ((res["navigiert"] as? Bool) == true || res["tab"] != nil) { d["link"] = true }   // a plain link or an address the person stored: free, used up no step of the plan
         if let t = res["tab"] as? Int { d["tab"] = t }
         if let r = res["result"] as? String {
             d["zeichen"] = r.unicodeScalars.count
             let inner = tabParse(r)
             if (inner["gestoppt"] as? Bool) == true { erg = "gestoppt" } else if inner.isEmpty || !((inner["fehler"] as? String) ?? "").isEmpty { erg = "fehler" }
         }
+        let genommen = planFertig(id, erg == "ok")
+        let nr = genommen > 0 ? genommen : frei
+        if nr > 0 { d["planschritt"] = nr }
         if spurZu(id, erg, d) && ok { return res }
         var no = spurNein()
         no["stufe"] = chatStufe
@@ -166,25 +174,38 @@ extension AppDelegate {
                 let cfg = readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))
                 guard (cfg["an"] as? Bool) == true else { no("KI ist in den Einstellungen ausgeschaltet."); return }
                 lauf = nil
+                planLauf = PlanLauf(pflicht: planPflicht(cfg))
                 let l = try spur.beginn(spurModell(cfg, (body["provider"] as? String) ?? "").merging(
-                    ["weg": "chat", "fassung": PruefRegeln.fassung, "stufe": chatStufe, "pseudonym": (daten["pseudonym"] as? Bool) == true, "inhalte": an]) { _, b in b })
+                    ["weg": "chat", "fassung": PruefRegeln.fassung, "stufe": chatStufe, "pseudonym": (daten["pseudonym"] as? Bool) == true, "inhalte": an, "planpflicht": planLauf.plan.pflicht]) { _, b in b })
                 lauf = l
-                reply(["ok": true, "lauf": l.id])
+                reply(["ok": true, "lauf": l.id, "planpflicht": planLauf.plan.pflicht])
                 return
             }
             guard let l = lauf, (body["lauf"] as? String) == l.id else { no("Diesen Lauf gibt es nicht (mehr)."); return }
             if was == "ende" {
+                let stand = planStand()
+                try planAbgleich(l)
                 lauf = nil
                 var r = try spur.schluss(l, daten)
                 r["ok"] = true
+                r["plan"] = stand
                 reply(r)
                 return
             }
-            if was == "schritt" && (art == "werkzeug" || art == "freigabe") { reply(["ok": true, "schritt": try spur.start(l, art, daten, von: "oberflaeche")]); return }
+            if was == "plan" { reply(try planSetzen(l, daten["schritte"])); return }
+            if was == "schritt" && art == "werkzeug" { reply(try planWerkzeug(l, daten)); return }
+            if was == "schritt" && art == "freigabe" {
+                planLauf.plan.zaehlen("freigabe")
+                reply(["ok": true, "schritt": try spur.start(l, art, daten, von: "oberflaeche")])
+                return
+            }
             if was == "schrittEnde" {
                 guard let nr = (body["schritt"] as? NSNumber)?.intValue, l.offen[nr]?.von == "oberflaeche" else { no("Diesen Schritt hat die Oberfläche nicht gemeldet."); return }
-                try spur.ende(l, nr, daten)
-                reply(["ok": true])
+                var d = daten.filter { !planFelder.contains($0.key) }
+                let p = planFertig("werkzeug-\(nr)", (daten["ergebnis"] as? String) == "ok")
+                if p > 0 { d["planschritt"] = p }
+                try spur.ende(l, nr, d)
+                reply(["ok": true, "plan": planStand()])
                 return
             }
             if was == "eintrag" && art == "pruefung" { reply(["ok": true, "schritt": try spur.eintrag(l, "pruefung", daten, von: "oberflaeche")]); return }

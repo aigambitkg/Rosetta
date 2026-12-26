@@ -2123,5 +2123,7 @@
 "Inventar durchsuchen …": "Search the inventory …",
 "mit Steckbrief": "with a profile",
  "Die Datei Rosetta.mcpb fehlt in dieser Installation. Bitte installiere Rosetta neu.": "The file Rosetta.mcpb is missing in this installation. Please install Rosetta again.",
- "Speichern fehlgeschlagen: {*}": "Saving failed: {*}"
+ "Speichern fehlgeschlagen: {*}": "Saving failed: {*}",
+ "Plan vor Wirkung": "Plan before effect",
+ "Bevor die KI im Chat etwas anlegt oder in Tabs auslöst, legt sie einen Plan vor. Die App lässt nur zu, was du freigegeben hast.": "Before the AI in the chat creates anything or triggers anything in tabs, it presents a plan. The app allows only what you approved."
 }

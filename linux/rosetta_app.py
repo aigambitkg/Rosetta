@@ -40,6 +40,7 @@ import rosetta_update as ru  # noqa: E402  (liegt neben dieser Datei)
 import rosetta_sso as rs  # noqa: E402
 import rosetta_claude as rc  # noqa: E402
 import rosetta_pruefung as rp  # noqa: E402  (Eingangsprüfung, erzeugt von harness/einbauen.py)
+import rosetta_plan as rq  # noqa: E402  (Plan mit Freigabe)
 import rosetta_spur as rl  # noqa: E402  (Laufspur der KI)
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -75,6 +76,9 @@ WEB_DATA_DIR = os.path.join(GLib.get_user_data_dir(), "rosetta", "web")
 # Tab-Schutz: the app itself decides what the AI may do in a tab. The page only names an action from this list and its values;
 # the script that runs in the tab is part of the app (harness/tab-skript.js, built in by harness/einbauen.py).
 TAB_ACTIONS = ("mark", "unmark", "stopped", "read", "info", "click", "type", "select", "scroll")
+PLAN_FREI = {"read": "tab_lesen", "scroll": "tab_scrollen", "info": "tab_ansehen", "click": "tab_ansehen"}   # what an action needs before anything is known about its effect
+PLAN_NEHMEN = {"type": "tab_tippen", "select": "tab_auswaehlen"}
+PLAN_FELDER = ("plan", "planschritt", "planschritte", "planpflicht", "abgewiesen", "link")   # only the app writes these into the trace
 TAB_WORLD = "rosetta-ki"   # the script runs in its own script world, the site in the tab cannot bend it
 TAB_RISK_RE = re.compile(r"(senden|send|absenden|abschicken|speichern|save|sichern|l(ö|oe)schen|delete|remove|entfernen|kaufen|buy|bezahlen|pay|bestellen|order|checkout|kasse|submit|ver(ö|oe)ffentlichen|publish|posten|\bpost\b|teilen|share|best(ä|ae)tigen|confirm|(ü|ue)bernehmen|apply|einreichen|buchen|book|archivieren|archive|k(ü|ue)ndigen|cancel|unsubscribe|einladen|invite|antworten|reply|weiterleiten|forward|hochladen|upload|freigeben|approve|genehmigen|ablehnen|reject|zahlung|überweis|ueberweis)", re.I)
 TAB_URL_RISK_RE = re.compile(r"(delete|remove|destroy|l(oe|%C3%B6)sch|logout|log_out|signout|sign_out|abmelden|unsubscribe|archiv|cancel|k(ue|%C3%BC)ndig|confirm|approve|pay|checkout|submit|invite|share|export|download)", re.I)
@@ -705,6 +709,7 @@ class RosettaApp:
     def load_page(self):
         self.apply_language()   # Rosetta reloads after the person picks another language
         self.chat_conv = None   # a freshly loaded page starts a new conversation: approvals for sites do not carry over
+        self.plan_neu(False)
         self.lauf, self.spur_offen = None, {}   # a run that was open stays without an end and shows as broken off
         self.spur = rl.Spur(self.data_dir, self.spur_melden)
         self.inhalte = rl.Inhalte(INHALTE_DIR)
@@ -1893,7 +1898,8 @@ class RosettaApp:
     def lauf_aktiv(self):
         """The running run. Whoever acts without having started one gets a run of its own, so nothing stays without a trace."""
         if self.lauf is None:
-            self.lauf = self.spur.beginn({"weg": "chat", "quelle": "ohne-anmeldung", "fassung": rp.PRUEF_REGELN["fassung"]})
+            self.plan_neu(self.plan_pflicht(self.read_json("einstellungen", "ki-modelle.json")))
+            self.lauf = self.spur.beginn({"weg": "chat", "quelle": "ohne-anmeldung", "fassung": rp.PRUEF_REGELN["fassung"], "planpflicht": self.plan.pflicht})
         return self.lauf
 
     def spur_auf(self, rid, art, daten, lauf=None):
@@ -1946,6 +1952,9 @@ class RosettaApp:
             ok = self.spur_pruefung(o["lauf"], "tab", res["pruefung"], 1)
         erg = "abgelehnt" if res.get("abgelehnt") else "gesperrt" if res.get("gesperrt") else "fehler" if res.get("error") else "ok"
         d = {"freigabe": bool(res.get("freigabe")), "element": str(res.get("element") or "")}
+        frei = res.pop("plan_frei", 0)
+        if self.plan.pflicht and rid not in self.plan_offen and (res.get("navigiert") is True or "tab" in res):
+            d["link"] = True   # a plain link or an address the person stored: free, used up no step of the plan
         if isinstance(res.get("tab"), int):
             d["tab"] = res["tab"]
         if isinstance(res.get("result"), str):
@@ -1958,6 +1967,9 @@ class RosettaApp:
                 erg = "gestoppt"
             elif not isinstance(inner, dict) or inner.get("fehler"):
                 erg = "fehler"
+        nr = self.plan_fertig(rid, erg == "ok") or frei
+        if nr:
+            d["planschritt"] = nr
         if self.spur_zu(rid, erg, d) and ok:
             return res
         return {"error": rl.FEHLER, "spur": True, "stufe": res.get("stufe")}
@@ -1983,22 +1995,31 @@ class RosettaApp:
                 if cfg.get("an") is not True:
                     return reply({"ok": False, "error": "KI ist in den Einstellungen ausgeschaltet."})
                 self.lauf = None
+                self.plan_neu(self.plan_pflicht(cfg))
                 self.lauf = self.spur.beginn(dict(self.spur_modell(cfg, str(body.get("provider") or "")), weg="chat", fassung=rp.PRUEF_REGELN["fassung"],
-                                                  stufe=self.tab_conv()["stufe"], pseudonym=daten.get("pseudonym") is True, inhalte=self.config.get("laufinhalte") is True))
-                return reply({"ok": True, "lauf": self.lauf["id"]})
+                                                  stufe=self.tab_conv()["stufe"], pseudonym=daten.get("pseudonym") is True, inhalte=self.config.get("laufinhalte") is True, planpflicht=self.plan.pflicht))
+                return reply({"ok": True, "lauf": self.lauf["id"], "planpflicht": self.plan.pflicht})
             if self.lauf is None or body.get("lauf") != self.lauf["id"]:
                 return reply({"ok": False, "error": "Diesen Lauf gibt es nicht (mehr)."})
             if was == "ende":
+                stand = self.plan_stand()
+                self.plan_abgleich()
                 lauf, self.lauf = self.lauf, None
-                return reply(dict(self.spur.schluss(lauf, daten), ok=True))
-            if was == "schritt" and body.get("art") in ("werkzeug", "freigabe"):
-                return reply({"ok": True, "schritt": self.spur.start(self.lauf, body["art"], daten, "oberflaeche")})
+                return reply(dict(self.spur.schluss(lauf, daten), ok=True, plan=stand))
+            if was == "schritt" and body.get("art") == "werkzeug":
+                return reply(self.plan_werkzeug(daten))
+            if was == "schritt" and body.get("art") == "freigabe":
+                self.plan.zaehlen("freigabe")
+                return reply({"ok": True, "schritt": self.spur.start(self.lauf, "freigabe", daten, "oberflaeche")})
+            if was == "plan":
+                return reply(self.plan_setzen(daten.get("schritte")))
             if was == "schrittEnde":
                 nr = body.get("schritt")
                 if (self.lauf["offen"].get(nr) or ("", "", 0))[1] != "oberflaeche":
                     return reply({"ok": False, "error": "Diesen Schritt hat die Oberfläche nicht gemeldet."})
-                self.spur.ende(self.lauf, nr, daten)
-                return reply({"ok": True})
+                schritt = self.plan_fertig("werkzeug-%d" % nr, daten.get("ergebnis") == "ok")
+                self.spur.ende(self.lauf, nr, dict({k: v for k, v in daten.items() if k not in PLAN_FELDER}, **({"planschritt": schritt} if schritt else {})))
+                return reply({"ok": True, "plan": self.plan_stand()})
             if was == "eintrag" and body.get("art") == "pruefung":
                 return reply({"ok": True, "schritt": self.spur.eintrag(self.lauf, "pruefung", daten, "oberflaeche")})
         except rl.SpurFehler:
@@ -2016,6 +2037,159 @@ class RosettaApp:
             return text if size <= 400000 else text.split("\n", 1)[-1]
         except OSError:
             return ""
+
+    # ----- Plan mit Freigabe: the app holds the plan and compares by fixed rules (rosetta_plan.py) -----
+    def plan_neu(self, pflicht):
+        """A run begins without a plan: what was approved for one task never carries over to the next."""
+        self.plan, self.plan_offen, self.plan_unklar, self.plan_zweck, self.plan_seit = rq.Plan(pflicht), {}, set(), {}, time.monotonic()
+        self.plan_zu = False   # the person said no at a limit: nothing more in this run, and no second question
+
+    @staticmethod
+    def plan_pflicht(cfg):
+        """The switch "Plan vor Wirkung". On unless the person switched it off."""
+        return (cfg.get("chat") or {}).get("plan") is not False
+
+    def plan_stand(self):
+        return {"nummer": self.plan.nummer, "abgleich": self.plan.abgleich(), "abgewiesen": self.plan.abgewiesen, "erfuellt": self.plan.erfuellt()}
+
+    def plan_ort(self, url):
+        """Where an address belongs: to a tool of the person (allowed for the AI or not) or to a website."""
+        site = tab_site(url)
+        if not site:
+            return ""
+        tool = self.spur_ort(url)["tool"]
+        if not tool:
+            tool = next((t for t, _name, hosts in self.tab_tools() if tab_site_in(site, hosts)), "")
+        return "t:" + tool if tool else "h:" + site
+
+    def plan_nein(self, grund, werkzeug, ort=""):
+        """Refused by the rule, never asked. Written down before the AI hears of it."""
+        if grund in ("haltepunkt", "grenze"):   # decided by the person; the rule itself counts its own
+            self.plan.nein(grund)
+        self.spur.eintrag(self.lauf_aktiv(), "plan", {"aktion": "abgewiesen", "werkzeug": werkzeug, "tool": ort[2:] if ort.startswith("t:") else "",
+                                                      "seite": ort[2:] if ort.startswith("h:") else "", "grund": grund, "plan": self.plan.nummer})
+        return {"error": rq.GRUND[grund], "gesperrt": True, "plan": grund}
+
+    def plan_nehmen(self, rid, werkzeug, ort=""):
+        """Takes the step of the plan this action belongs to and stops at a breakpoint. None: go on, otherwise the refusal."""
+        try:
+            nr, grund = (0, "grenze") if self.plan_zu else self.plan.nehmen(werkzeug, ort)
+            if grund:
+                return self.plan_nein(grund, werkzeug, ort)
+            if nr:
+                self.plan_offen[rid] = nr
+                if self.plan.halt(nr):
+                    if not self.tab_confirm(self.tr(f"Haltepunkt: Weiter mit Schritt {nr} des Plans?", f"Breakpoint: continue with step {nr} of the plan?"),
+                                            [self.plan_zweck.get(nr) or "", self.tr("Diesen Halt hast du im Plan gesetzt.", "You set this stop in the plan.")], frage="haltepunkt"):
+                        return dict(self.plan_nein("haltepunkt", werkzeug, ort), abgelehnt=True)
+                    self.plan.halt_weiter(nr)
+            return None
+        except rl.SpurFehler:
+            return {"error": rl.FEHLER, "spur": True}
+
+    def plan_frei(self, werkzeug, ort=""):
+        """(refusal, step) for something without an effect."""
+        try:
+            nr, grund = (0, "grenze") if self.plan_zu else self.plan.frei(werkzeug, ort)
+            return (self.plan_nein(grund, werkzeug, ort) if grund else None), nr
+        except rl.SpurFehler:
+            return {"error": rl.FEHLER, "spur": True}, 0
+
+    def plan_oeffnen(self, rid, url):
+        """(refusal, step) for an address the AI wants to open. Free is only what the person stored for a tool; every other
+        address needs its step in the plan."""
+        ort = self.plan_ort(url)
+        if self.tab_known(url):
+            return self.plan_frei("tab_oeffnen", ort)
+        return self.plan_nehmen(rid, "tab_oeffnen", ort), 0
+
+    def plan_fertig(self, rid, gelungen):
+        """The action is over. It counts when it worked and also when it was sent off and nobody can say what became of it."""
+        nr = self.plan_offen.pop(rid, 0)
+        self.plan.fertig(nr, gelungen or rid in self.plan_unklar)
+        self.plan_unklar.discard(rid)
+        return nr
+
+    def plan_zeile(self, rid):
+        """The step of the plan, for the window in which the person confirms the single action."""
+        nr = self.plan_offen.get(rid)
+        return [self.tr(f"Plan, Schritt {nr}: ", f"Plan, step {nr}: ") + (self.plan_zweck.get(nr) or self.tr("ohne Angabe", "not stated"))] if nr else []
+
+    def plan_grenze(self):
+        """At a limit of the run the app asks in its own window. False: the run ends here."""
+        if self.plan_zu:
+            return False
+        minuten = int((time.monotonic() - self.plan_seit) // 60)
+        art = self.plan.grenze(minuten)
+        if not art:
+            return True
+        was = {"modell": self.tr(f"{self.plan.zahl['modell']} Anfragen an das Modell", f"{self.plan.zahl['modell']} requests to the model"),
+               "werkzeug": self.tr(f"{self.plan.zahl['werkzeug']} Werkzeuge", f"{self.plan.zahl['werkzeug']} tool calls"),
+               "freigabe": self.tr(f"{self.plan.zahl['freigabe']} Freigaben", f"{self.plan.zahl['freigabe']} approvals"),
+               "minuten": self.tr(f"{minuten} Minuten", f"{minuten} minutes")}[art]
+        if not self.tab_confirm(self.tr("Diese Aufgabe dauert länger als üblich. Soll die KI weitermachen?", "This task is taking longer than usual. Should the AI go on?"),
+                                [self.tr("Bisher: ", "So far: ") + was + ".", self.tr("Bei Nein hält sie an. Was schon geschehen ist, bleibt.", "If you say no it stops. What has already happened stays.")], frage="grenze"):
+            self.plan_zu = True
+            return False
+        self.plan.verlaengern(art, int((time.monotonic() - self.plan_seit) // 60))
+        return self.plan_grenze()
+
+    def plan_setzen(self, roh):
+        """Takes over a plan the person approved in the chat. A new plan replaces the old one, which is settled first."""
+        liste, zweck = [], {}
+        for nr, x in enumerate(roh if isinstance(roh, list) else [], 1):
+            x = x if isinstance(x, dict) else {}
+            tool, adresse = x.get("tool"), x.get("adresse")
+            ort = "t:" + tool[:120] if isinstance(tool, str) and tool else self.plan_ort(adresse) if isinstance(adresse, str) else ""
+            liste.append(dict(x, ort=ort))
+            zweck[nr] = tab_clean(x.get("zweck"), 200)
+        if not self.plan.pflicht:
+            return {"ok": True, "fehler": "Der Schalter „Plan vor Wirkung“ ist aus. Es braucht keinen Plan."}
+        schritte, fehler = self.plan.lesen(liste)
+        if fehler:
+            return {"ok": True, "fehler": fehler}
+        if self.plan.nummer:
+            self.plan_abgleich()
+        neu = rq.Plan(True)
+        neu.setzen(schritte)
+        self.spur.eintrag(self.lauf, "plan", {"aktion": "freigegeben", "plan": self.plan.nummer + 1, "planschritte": neu.liste()})
+        self.plan.setzen(schritte)
+        self.plan_zweck = zweck
+        return {"ok": True, "plan": self.plan_stand()}
+
+    def plan_abgleich(self):
+        """Planned against done, by counting. Written when a plan is replaced and when the run ends."""
+        if self.plan.nummer or self.plan.abgewiesen:
+            self.spur.eintrag(self.lauf, "plan", {"aktion": "abgleich", "plan": self.plan.nummer, "planschritte": self.plan.abgleich(), "abgewiesen": self.plan.abgewiesen,
+                                                  "ergebnis": "erfuellt" if self.plan.erfuellt() else "offen"})
+
+    def plan_werkzeug(self, daten):
+        """A tool call of the model, before it runs. Tools that act in the page alone are decided here; for tabs the app decides
+        again when the action arrives, because only then it knows the address."""
+        w, frei, nein = str(daten.get("werkzeug") or ""), 0, ""
+        d = {k: v for k, v in daten.items() if k not in PLAN_FELDER}
+        weiter = self.plan_grenze()
+        self.plan.zaehlen("werkzeug")
+        if not weiter:
+            nein = "grenze"
+        elif rq.im_tab(w):
+            nein = self.plan.vorab(w)
+        elif w not in rq.WIRKUNG and w != "plan_vorlegen":
+            frei, nein = self.plan.frei(w)
+        if frei:
+            d["planschritt"] = frei
+        nr = self.spur.start(self.lauf, "werkzeug", d, "oberflaeche")
+        res = {"ok": True, "schritt": nr}
+        if nein:
+            res["nein"] = self.plan_nein(nein, w)
+        elif w in rq.WIRKUNG and not rq.im_tab(w):
+            no = self.plan_nehmen("werkzeug-%d" % nr, w)
+            if no and no.get("spur"):
+                raise rl.SpurFehler("plan")
+            if no:
+                self.plan_fertig("werkzeug-%d" % nr, False)
+                res["nein"] = no
+        return dict(res, planschritt=self.plan_offen.get("werkzeug-%d" % nr, frei))
 
     # ----- contents of the runs: off by default, this computer only, key in the keychain -----
     def inhalte_state(self):
@@ -2178,18 +2352,19 @@ class RosettaApp:
     def tab_tool_off(self, site):
         """Name of one of the person's tools that covers this address while its switch is off. Such a page is never an
         "outside address" the person could wave through: off stays off."""
-        folder = os.path.join(self.data_dir, "tools")
+        return next((name for tool, name, hosts in self.tab_tools() if tab_site_in(site, hosts) and not self.tab_switch(tool)), "")
+
+    def tab_tools(self):
+        """The person's tools with a web address: (id, name, sites)."""
         try:
-            names = sorted(n for n in os.listdir(folder) if n.endswith(".json"))
+            names = sorted(n for n in os.listdir(os.path.join(self.data_dir, "tools")) if n.endswith(".json"))
         except OSError:
-            return ""
+            return
         for n in names[:2000]:
             t = self.read_json("tools", n)
             pages = t.get("unterseiten") if isinstance(t.get("unterseiten"), list) else []
             hosts = [tab_site(t.get("adresse"))] + [tab_site(u.get("adresse")) for u in pages if isinstance(u, dict)]
-            if tab_site_in(site, [h for h in hosts if h]) and not self.tab_switch(str(t.get("id") or n[:-5])):
-                return tab_clean(t.get("name"), 80) or n[:-5]
-        return ""
+            yield str(t.get("id") or n[:-5]), tab_clean(t.get("name"), 80) or n[:-5], [h for h in hosts if h]
 
     def tab_confirm(self, title, lines, rules=(), preview="", frage="", ort=None):
         """The person's yes or no in a window of the app. The page can neither show nor answer it.
@@ -2205,6 +2380,8 @@ class RosettaApp:
         rid = "frage"
         if spur and not self.spur_auf(rid, "freigabe", dict(ort or {}, frage=frage, regeln=len(rules), stufe=self.tab_conv()["stufe"])):
             return False
+        if spur and frage != "grenze":
+            self.plan.zaehlen("freigabe")
         ok = self.tab_confirm_ask(title, lines, rules, preview)
         return self.spur_zu(rid, "ok", {"antwort": "ja" if ok else "nein", "regeln": len(rules) if ok else 0}) and ok
 
@@ -2342,6 +2519,9 @@ class RosettaApp:
             return self.tab_reply(rid, {"error": "Nur http- und https-Adressen."})
         if self.read_json("einstellungen", "ki-modelle.json").get("an") is not True:
             return self.tab_reply(rid, {"error": "KI ist in den Einstellungen ausgeschaltet."})
+        no, frei = self.plan_oeffnen(rid, url)
+        if no:
+            return self.tab_reply(rid, no)
         gate = self.tab_gate(url, True)
         if gate.get("no"):
             return self.tab_reply(rid, {"error": gate["no"], "gesperrt": True, "abgelehnt": gate.get("declined") is True})
@@ -2357,10 +2537,10 @@ class RosettaApp:
         for page in self.web_tabs():
             if page.site == host:
                 page.view.load_uri(url)
-                return self.tab_reply(rid, {"tab": page.tab_id, "freigabe": gate["asked"]})
+                return self.tab_reply(rid, {"tab": page.tab_id, "freigabe": gate["asked"], "plan_frei": frei})
         self.add_tab(url=url, title=host)
         self.tabs.set_current_page(0)   # Rosetta (and the chat) stays in front
-        return self.tab_reply(rid, {"tab": self.web_tabs()[-1].tab_id, "freigabe": gate["asked"]})
+        return self.tab_reply(rid, {"tab": self.web_tabs()[-1].tab_id, "freigabe": gate["asked"], "plan_frei": frei})
 
     def tab_read_check(self, text):
         """What the AI read in a tab is outside content: checked before it goes on, and the conversation is "beruehrt" from here."""
@@ -2435,17 +2615,27 @@ class RosettaApp:
                 return reply({"error": rl.FEHLER, "spur": True})
         if self.read_json("einstellungen", "ki-modelle.json").get("an") is not True:
             return reply({"error": "KI ist in den Einstellungen ausgeschaltet."})
+        # Plan mit Freigabe: decided before any window opens. Reading needs a tab of the plan, input needs its step; whether a
+        # click has an effect is known only once the element was looked at.
+        p_ort, frei = self.plan_ort(page.view.get_uri() or ""), 0
+        if act in PLAN_FREI or act in PLAN_NEHMEN:
+            if act in PLAN_FREI:
+                no, frei = self.plan_frei(PLAN_FREI[act], p_ort)
+            else:
+                no = self.plan_nehmen(rid, "tab_absenden" if act == "type" and vals.get("enter") is True else PLAN_NEHMEN[act], p_ort)
+            if no:
+                return reply(no)
         gate = self.tab_gate(page.view.get_uri() or "", False)
         if gate.get("no"):
             return reply({"error": gate["no"], "gesperrt": True, "abgelehnt": gate.get("declined") is True})
         asked = gate["asked"]
         base = {"host": gate["host"], "mark": [self.tr("Die Rosetta-KI bedient diesen Tab", "The Rosetta AI is operating this tab"), self.tr("Stopp", "Stop"), self.tr("Angehalten", "Stopped")]}
         if act == "read":
-            return run(act, base, lambda t: reply(dict(self.tab_read_check(t), freigabe=asked)))
+            return run(act, base, lambda t: reply(dict(self.tab_read_check(t), freigabe=asked, plan_frei=frei)))
         if act in ("mark", "scroll"):
             if act == "scroll":
                 base["richtung"] = "oben" if vals.get("richtung") == "oben" else "unten"
-            return run(act, base, lambda t: reply({"result": t, "freigabe": asked}))
+            return run(act, base, lambda t: reply({"result": t, "freigabe": asked, "plan_frei": frei}))
         n = vals.get("n")
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 250:
             return reply({"error": "Element nicht gefunden. Bitte tab_lesen erneut aufrufen."})
@@ -2479,6 +2669,7 @@ class RosettaApp:
             def go(op, args, approved):
                 """Runs the action. After a window was shown the page may have changed: the element must still be the same."""
                 def now():
+                    self.plan_unklar.add(rid)   # sent off from here on: without an answer the step counts as done
                     run(op, dict(base, **args), lambda r: reply({"result": r, "freigabe": approved or asked, "bestaetigt": approved, "element": kind, "regeln": len(rules) if approved else 0}))
                 if not approved:
                     return now()
@@ -2496,8 +2687,12 @@ class RosettaApp:
             if act == "click":
                 ziel = str(info.get("ziel") or "")
                 link = art == "a" and bool(tab_site(ziel)) and len(ziel) <= 2000 and info.get("rolle") != "button"
-                outside = False
+                outside = leaves = False
                 if link and not (tab_site_in(tab_site(ziel), (self.tab_grants().get(gate["tool"]) or {}).get("hosts") or []) if gate["tool"] else tab_site(ziel) == gate["host"]):
+                    leaves = True
+                    no, _nr = self.plan_oeffnen(rid, ziel)
+                    if no:
+                        return reply(dict(no, element=kind))
                     g2 = self.tab_gate(ziel, True)   # a link that leaves the tool is a new address: asked with the target shown
                     if g2.get("no"):
                         return reply({"error": g2["no"], "abgelehnt": g2.get("declined") is True, "element": kind})
@@ -2506,11 +2701,20 @@ class RosettaApp:
                 harmless = (link and vals.get("wirkung") is not True and info.get("neu") is not True and not TAB_RISK_RE.search(str(info.get("text") or ""))
                             and not TAB_URL_RISK_RE.search(parts.path + "?" + parts.query))
                 if link and (harmless or outside):
+                    nr = 0
+                    if not leaves:
+                        no, nr = self.plan_frei("tab_klicken", p_ort)
+                        if no:
+                            return reply(dict(no, element=kind))
                     # free is only real navigation, and the app does it itself: a link with a script behind it never runs unasked
                     page.view.load_uri(ziel)
-                    return reply({"result": json.dumps({"ok": True}), "freigabe": outside or asked, "bestaetigt": outside, "element": kind, "navigiert": True})
+                    return reply({"result": json.dumps({"ok": True}), "freigabe": outside or asked, "bestaetigt": outside, "element": kind, "navigiert": True, "plan_frei": nr})
+                if rid not in self.plan_offen:
+                    no = self.plan_nehmen(rid, "tab_klicken", p_ort)
+                    if no:
+                        return reply(dict(no, element=kind))
                 if not self.tab_confirm(self.tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"),
-                                        shown + ([self.tr("Ziel: ", "Target: ") + tab_clean(ziel, 300)] if ziel else []) + ["", self.tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something.")], rules, frage="klick", ort=ort):
+                                        self.plan_zeile(rid) + shown + ([self.tr("Ziel: ", "Target: ") + tab_clean(ziel, 300)] if ziel else []) + ["", self.tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something.")], rules, frage="klick", ort=ort):
                     return declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll.")
                 return go("click", {}, True)
             if info.get("passwort"):
@@ -2518,18 +2722,20 @@ class RosettaApp:
             if act == "type":
                 need = enter or touched or not gate["frei"]
                 if need and not self.tab_confirm(self.tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") if enter
-                                                 else self.tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab"), shown + [self.tr("Text:", "Text:")], rules, text[:1200] + (" …" if len(text) > 1200 else ""), "absenden" if enter else "eingabe", ort):
+                                                 else self.tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab"), self.plan_zeile(rid) + shown + [self.tr("Text:", "Text:")], rules, text[:1200] + (" …" if len(text) > 1200 else ""), "absenden" if enter else "eingabe", ort):
                     return declined("Die Person hat das Abschicken nicht freigegeben." if enter else "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll.")
                 return go("type", {"text": text, "enter": enter}, need)
             need = touched or not gate["frei"]
-            if need and not self.tab_confirm(self.tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), shown + [self.tr("Auswahl: ", "Choice: ") + tab_clean(wert, 300)], rules, frage="auswahl", ort=ort):
+            if need and not self.tab_confirm(self.tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), self.plan_zeile(rid) + shown + [self.tr("Auswahl: ", "Choice: ") + tab_clean(wert, 300)], rules, frage="auswahl", ort=ort):
                 return declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll.")
             return go("select", {"wert": wert}, need)
         run("info", base, with_info)
         return False
 
-    def chat_reply(self, rid, data=None, error="", check=None):
+    def chat_reply(self, rid, data=None, error="", check=None, grenze=False):
         res = {"data": data} if data is not None else {"error": error}
+        if grenze:
+            res["grenze"] = True
         nr = (self.spur_offen.get(rid) or {}).get("nr")
         if nr is not None and not self.spur_zu(rid, "ok" if data is not None else "fehler", {"zeichen": len(json.dumps(data)) if data is not None else 0, "werkzeuge": self.chat_calls(data)}):
             res = {"error": rl.FEHLER, "spur": True}
@@ -2567,6 +2773,9 @@ class RosettaApp:
         # Laufspur: noted before anything is checked or sent; the answer closes the step
         if not self.spur_auf(rid, "modell", dict(self.spur_modell(cfg, provider), nachrichten=len(inner["messages"]), quellen=self.chat_sources(inner), stufe=self.tab_conv()["stufe"])):
             return self.chat_reply(rid, error=rl.FEHLER)
+        if not self.plan_grenze():
+            return self.chat_reply(rid, error=rq.GRUND["grenze"], grenze=True)
+        self.plan.zaehlen("modell")
         size = len(json.dumps(inner))
         if size > 3 * AI_PROMPT_LIMIT:
             return self.chat_reply(rid, error="Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen.")
