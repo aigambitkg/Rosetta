@@ -8,6 +8,26 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Laufspur der KI: jeder Schritt nachvollziehbar (Harness Schritt 3 A, 24.12.2026, Risiko hoch)
+- **Anlass:** Was die KI in einer Aufgabe getan hat, stand bisher verteilt auf drei Protokolle, ohne gemeinsame Nummer, und
+  lesende Werkzeuge standen nirgends. Ziel ist volle Transparenz für die Person.
+- **Jeder Schritt zweimal:** vor dem Start und mit dem Ergebnis. Dazu gehören Anfragen an ein Modell, die Eingangsprüfung (auch
+  ohne Treffer), Werkzeuge, Aktionen in Tabs und jede Freigabe. Ohne Ergebnis heißt ein Schritt „abgebrochen“.
+- **Die App schreibt, nicht die Oberfläche.** Was nur die Oberfläche weiß, steht als „von der Oberfläche gemeldet“ da.
+- **Ohne Spur keine KI:** Lässt sich die Spur nicht schreiben, startet kein Lauf und ein laufender hält an.
+- **Fälschung fällt auf:** Die Zeilen sind verkettet, der letzte Wert je Lauf steht signiert im Freigabe-Protokoll.
+- **Ansicht „KI-Läufe“:** live unter dem Chat, danach mit Klartext, Prüfung auf Lücken und Export als PDF und CSV. Aufrufe aus
+  Claude Desktop stehen in derselben Ansicht.
+- **Keine Inhalte:** Der Wortlaut wird nur mit dem Schalter „Inhalte 30 Tage aufheben“ gespeichert (ab Werk aus, verschlüsselt,
+  nur auf diesem Gerät). Aufbewahrung der Spur 12 Monate, einstellbar. Sammeln im Team nur mit eigenem Schalter, ab Werk aus.
+- **Behoben:** Im Freigabe-Protokoll stand bei Treffern der Eingangsprüfung ein technischer Name statt einer Bezeichnung.
+- **Tests:** `laufspur_test.py` (echtes Linux-Programm: jeder Schritt genau einmal, keine Lücke), `laufspur.test.js` (Ansicht),
+  `spur_faelle.py` (Python, C# und Swift schreiben Byte für Byte dieselben Dateien).
+- **PACE:** P = eigener PR, noch kein Release. A = Team-Sammlung und Inhalte bleiben aus. C = Vorversion; sie lässt den Ordner
+  `laufspur` unbeachtet liegen. E = KI in den Einstellungen ausschalten, dann entsteht keine Spur.
+- *English: Every step of an AI task is now recorded by the app itself, before it starts and with its result, chained and signed.
+  New view “AI runs” with live list and export. No contents unless switched on (off by default, encrypted, this computer, 30 days).*
+
 ### Mit Claude verbinden: eigenes Claude-Konto per Knopf (22.12.2026, Risiko hoch)
 - **Anlass:** Die Einrichtung über das eigene Claude-Abo war für Laien nicht zu schaffen: Python fehlte auf Windows und Mac,
   die beschriebene Konfigurationsdatei legten die Installer nicht an, und Rosetta zeigte nicht, ob die Verbindung steht.

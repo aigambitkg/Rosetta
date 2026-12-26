@@ -101,7 +101,8 @@ function teamStrip(st){
   const o=Object.assign({},st);["tools","quick","flows","templates","standards"].forEach(k=>{o[k]=(st[k]||[]).filter(i=>!i.team);});return o;
 }
 async function teamReceive(live){
-  teamLive=live&&live.dir?live:null;
+  /* run traces of the members lie next to their approval logs; the views of the approval log do not know them */
+  teamLive=live&&live.dir?Object.assign({},live,{protokolle:(live.protokolle||[]).filter(f=>!/^laeufe_/.test(f.datei)),laeufe:(live.protokolle||[]).filter(f=>/^laeufe_/.test(f.datei))}):null;
   if(!teamLive){teamCheck=null;render();return;}
   /* the team folder was read again: hand in own log lines it does not have yet, then countersign what was seen */
   setTimeout(()=>{try{auditKeyReady.then(()=>{auditTeamFill();auditWitness();});}catch(e){}},0);
@@ -236,8 +237,8 @@ function teamPublishFiles(){
   const sub=Object.assign({},state,{flows:(state.flows||[]).filter(f=>f.status!=="entwurf"),orders:[],proposals:[],tasks:[],notes:[],absences:[],attachments:[],runs:[],templates:state.templates.map(p=>Object.assign({},p,{rows:[],usedAt:0}))});
   const all=stateToFiles(sub).filter(f=>TEAM_FOLDERS.includes(f.path.split("/")[0])||f.path==="einstellungen/standards.json");
   all.push({path:"einstellungen/erste-woche.json",content:JSON.stringify({ablaeufe:(state.prefs.teamFirstPick||[]).filter(id=>flowById(id)).slice(0,5),hinweis:"Abläufe, die neue Kolleginnen und Kollegen in der ersten Woche einmal geführt durchspielen."},null,2)+"\n"});
-  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,kenntnisnahme:team().essential?{version:team().essential.version,hinweis:team().essential.text,am:team().essential.am}:undefined,gestaltung:auditMe(),mitglieder:normMembers(state.prefs.teamMembers),firmenkonto:typeof ssoConfig==="function"?ssoToJson(ssoConfig()):undefined,
-    hinweis:"Vorgaben der gestaltenden Person für alle im Team. kenntnisnahme: letzte wesentliche Änderung; jede Person bestätigt sie einmal als gelesen und verstanden (Eintrag im eigenen Freigabe-Protokoll). freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners. gestaltung: Name des Protokolls der gestaltenden Person. mitglieder: Personen, deren Schlüssel-Code die gestaltende Person verglichen und bestätigt hat (ueber: firmenkonto = über den Anmeldedienst der Firma bestätigt). firmenkonto: Anmeldedienst der Firma für die Bestätigung per Firmenkonto (SSO); verbunden wird nur nach Klick der Person."},null,2)+"\n"});
+  all.push({path:"einstellungen/team-vorgaben.json",content:JSON.stringify({freigaben_sammeln:state.prefs.teamCollect===true,laeufe_sammeln:state.prefs.teamRuns===true||undefined,kenntnisnahme:team().essential?{version:team().essential.version,hinweis:team().essential.text,am:team().essential.am}:undefined,gestaltung:auditMe(),mitglieder:normMembers(state.prefs.teamMembers),firmenkonto:typeof ssoConfig==="function"?ssoToJson(ssoConfig()):undefined,
+    hinweis:"Vorgaben der gestaltenden Person für alle im Team. kenntnisnahme: letzte wesentliche Änderung; jede Person bestätigt sie einmal als gelesen und verstanden (Eintrag im eigenen Freigabe-Protokoll). freigaben_sammeln: Jede Person schreibt ihr Freigabe-Protokoll (ohne Inhalte) zusätzlich in den Ordner freigaben dieses Team-Ordners. laeufe_sammeln: Jede Person schreibt die Laufspur ihrer KI-Läufe (ohne Inhalte) zusätzlich dorthin. gestaltung: Name des Protokolls der gestaltenden Person. mitglieder: Personen, deren Schlüssel-Code die gestaltende Person verglichen und bestätigt hat (ueber: firmenkonto = über den Anmeldedienst der Firma bestätigt). firmenkonto: Anmeldedienst der Firma für die Bestätigung per Firmenkonto (SSO); verbunden wird nur nach Klick der Person."},null,2)+"\n"});
   return all.map(f=>({path:"standard/"+f.path,content:f.content}));
 }
 async function teamBuild(essential){

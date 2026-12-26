@@ -368,6 +368,34 @@ dialog.docked.under{display:none!important}
 .audit-art.a-ablauf{color:var(--accent,#2b59c3)}
 .audit-opts{display:grid;gap:8px;margin-top:12px}
 @media (max-width:760px){.audit-row{grid-template-columns:44px 1fr;}.audit-row span:nth-child(n+3){grid-column:2}.audit-th span:nth-child(n+3){display:none}}
+/* KI-Läufe (Laufspur) */
+#laufDlg{width:min(1100px,calc(100vw - 24px))}
+.lauf-zwei{display:grid;grid-template-columns:minmax(210px,290px) minmax(0,1fr);gap:12px;align-items:start}
+.lauf-links,.lauf-rechts{max-height:52vh;overflow:auto;border:1px solid var(--line)}
+.lauf-rechts{padding:10px 12px;display:grid;gap:8px}
+.lauf-links>.hint{padding:8px 10px;margin:0}
+.lauf-zeile{display:grid;gap:2px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-left:4px solid transparent;background:none;color:inherit;font:inherit;font-size:.86rem;padding:8px 10px;cursor:pointer}
+.lauf-zeile span{color:var(--muted)}
+.lauf-zeile:hover{background:var(--panel-2)}
+.lauf-zeile[aria-selected="true"]{background:var(--panel-2);border-left-color:var(--brand)}
+.lauf-kopf span{color:var(--muted);font-size:.88rem}
+.lauf-liste{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:.87rem}
+.lauf-schritt{border-left:3px solid #2f8f5b;padding:3px 0 3px 8px}
+.lauf-schritt.zu{margin-left:22px}
+.lauf-schritt.k-warn{border-left-color:#c98a1b}
+.lauf-schritt.k-schlecht,.lauf-schritt.k-offen{border-left-color:#c0392b}
+.lauf-schritt summary{cursor:pointer}
+.lauf-nr{display:inline-block;min-width:24px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lauf-art{display:inline-block;min-width:66px;color:var(--muted);font-size:.8rem}
+.lauf-txt{overflow-wrap:anywhere}
+.lauf-dl{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:2px 12px;margin:6px 0 8px 24px;font-size:.83rem}
+.lauf-dl dt{color:var(--muted)}.lauf-dl dd{margin:0;overflow-wrap:anywhere}
+.lauf-inhalt{margin:4px 0 8px 24px}
+.lauf-inhalt .preview{max-height:200px;overflow:auto}
+.lauf-live{border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px;font-size:.84rem}
+.lauf-live summary{cursor:pointer;color:var(--muted)}
+.lauf-live .lauf-liste{margin-top:6px;max-height:38vh;overflow:auto}
+@media (max-width:760px){.lauf-zwei{grid-template-columns:1fr}.lauf-links{max-height:28vh}}
 /* Übersicht für die Leitung */
 #mgmtDlg{width:min(1000px,calc(100vw - 24px))}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:4px 0 14px}

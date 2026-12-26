@@ -70,7 +70,7 @@ namespace Rosetta
     // ---------- Windows-Anmeldeinformationsverwaltung (Schlüssel für Anthropic) ----------
     static class Vault
     {
-        const string Target = "Rosetta: Anthropic-Schlüssel";
+        public const string Target = "Rosetta: Anthropic-Schlüssel", Inhalte = "Rosetta: Schlüssel für Inhalte der KI-Läufe";
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct CREDENTIAL
         {
@@ -88,10 +88,10 @@ namespace Rosetta
         [DllImport("advapi32.dll")]
         static extern void CredFree(IntPtr p);
 
-        public static string Get()
+        public static string Get(string target = Target)
         {
             IntPtr p;
-            if (!CredReadW(Target, 1, 0, out p)) return "";
+            if (!CredReadW(target, 1, 0, out p)) return "";
             try
             {
                 var c = (CREDENTIAL)Marshal.PtrToStructure(p, typeof(CREDENTIAL));
@@ -102,15 +102,15 @@ namespace Rosetta
             }
             finally { CredFree(p); }
         }
-        public static bool Set(string key)
+        public static bool Set(string key, string target = Target)
         {
-            if (string.IsNullOrEmpty(key)) { CredDeleteW(Target, 1, 0); return true; }
+            if (string.IsNullOrEmpty(key)) { CredDeleteW(target, 1, 0); return true; }
             var bytes = Encoding.Unicode.GetBytes(key);
             var blob = Marshal.AllocHGlobal(bytes.Length);
             try
             {
                 Marshal.Copy(bytes, 0, blob, bytes.Length);
-                var c = new CREDENTIAL { Type = 1, TargetName = Target, CredentialBlobSize = bytes.Length, CredentialBlob = blob, Persist = 2, UserName = "rosetta" };
+                var c = new CREDENTIAL { Type = 1, TargetName = target, CredentialBlobSize = bytes.Length, CredentialBlob = blob, Persist = 2, UserName = "rosetta" };
                 return CredWriteW(ref c, 0);
             }
             finally { Marshal.FreeHGlobal(blob); }
@@ -144,6 +144,7 @@ namespace Rosetta
         const string AuditDir = "freigaben";
         const int AuditLineLimit = 8000;
         const long AuditFileLimit = 8L * 1024 * 1024;
+        const long SpurFileLimit = 64L * 1024 * 1024;   // one month of the run trace; a larger file is named to the page, never left out silently
         const long TeamLimit = 20L * 1024 * 1024;
         string teamSig = "";
         static readonly string[] AiModels = { "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5" };
@@ -495,14 +496,16 @@ namespace Rosetta
             if (cw == null) return;
             ApplyLanguage();   // Rosetta reloads after the person picks another language
             chatSites.Clear(); chatProvider = ""; chatStufe = "sauber"; chatGruende.Clear();   // a freshly loaded page starts a new conversation: approvals for sites do not carry over
+            SpurNeu();
             if (bootScriptId != null) { cw.RemoveScriptToExecuteOnDocumentCreated(bootScriptId); bootScriptId = null; }
             lastSent = Now();
             ClaudeLink.Follow(ClaudeLink.Home(), dataDir);   // a moved data folder keeps its connection to Claude
             var boot = new Dictionary<string, object> {
                 { "dataDir", dataDir }, { "files", ReadFiles() }, { "folders", Managed }, { "platform", "windows" },
-                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso", "claude", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "sso", "claude" } },
+                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude" } },
                 { "team", ReadTeam() }, { "update", UpdateState() }, { "sso", SsoState() }, { "claude", ClaudeState() },
-                { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) }, { "datenordner", DataDirInfo() } };
+                { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) }, { "datenordner", DataDirInfo() },
+                { "laufspurGeloescht", spurWeg }, { "laufInhalte", InhalteState() } };
             // the page talks to the desktop apps through window.webkit.messageHandlers.cockpitApp; WebView2 gets the same door
             var script = "window.webkit=window.webkit||{};window.webkit.messageHandlers={cockpitApp:{postMessage:function(o){window.chrome.webview.postMessage(o);}}};"
                 + "window.__COCKPIT_APP=" + Json.Enc(boot) + ";";
@@ -692,6 +695,7 @@ namespace Rosetta
                 case "auditPurge": AuditPurge(body); break;
                 case "ai": _ = AiRequest(body); break;
                 case "chat": _ = ChatRequest(body); break;
+                case "lauf": LaufMessage(body); break;
                 case "tabs":
                     TabReply(Json.Str(body, "id"), new Dictionary<string, object> { { "tabs", tabs.Select(t => (object)new Dictionary<string, object> {
                         { "tab", t.Id }, { "titel", TabTitle(t) }, { "adresse", t.View.CoreWebView2 != null ? t.View.CoreWebView2.Source : "" } }).ToList() } });
@@ -1135,6 +1139,7 @@ namespace Rosetta
         void TabReply(string rid, Dictionary<string, object> res)
         {
             res["stufe"] = chatStufe;
+            res = SpurTabZu(rid, res);
             Js("window.__appTab&&window.__appTab(" + Json.Enc(rid) + "," + Json.Enc(res) + ");");
         }
         // ---------- Tab-Schutz: the trust boundary. Nothing here relies on what the page says about itself. ----------
@@ -1423,9 +1428,24 @@ return out({fehler:""unbekannt""});})";
         }
 
         /// The person's yes or no in a window of the app. The page can neither show nor answer it.
-        bool TabConfirm(string title, IEnumerable<string> lines, IList<string> rules = null, string preview = "")
+        /// The trace gets the kind of question and the answer. Without a trace there is no question and so no yes.
+        bool TabConfirm(string title, IEnumerable<string> lines, IList<string> rules, string preview, string frage, Dictionary<string, object> ort)
         {
-            if (tabAsking) return false;   // one question at a time: whatever arrives while a window is open is declined
+            var spurOn = lauf != null || frage != "tool-erlauben";   // the switch in the tool dialog is no step of a run
+            var d = new Dictionary<string, object>(ort) { { "frage", frage } };
+            if (tabAsking)
+            {
+                d["antwort"] = "nicht-gefragt";
+                if (spurOn) try { spur.Eintrag(LaufAktiv(), "freigabe", d); } catch (SpurFehler) { }
+                return false;   // one question at a time: whatever arrives while a window is open is declined
+            }
+            d["regeln"] = rules != null ? rules.Count : 0; d["stufe"] = chatStufe;
+            if (spurOn && !SpurAuf("frage", "freigabe", d)) return false;
+            var yes = TabConfirmAsk(title, lines, rules, preview);
+            return SpurZu("frage", "ok", new Dictionary<string, object> { { "antwort", yes ? "ja" : "nein" }, { "regeln", yes && rules != null ? rules.Count : 0 } }) && yes;
+        }
+        bool TabConfirmAsk(string title, IEnumerable<string> lines, IList<string> rules, string preview)
+        {
             tabAsking = true;
             if (chatStufe == "beruehrt")
                 lines = lines.Concat(new[] { "", Tr("Achtung: In diesem Gespräch hat die KI fremde Inhalte gelesen.", "Caution: in this conversation the AI has read outside content.")
@@ -1498,7 +1518,7 @@ return out({fehler:""unbekannt""});})";
                     lokal ? Tr("Nur mit dem lokalen Modell.", "Local model only.") : Tr("Lokales Modell oder Cloud-Modell.", "Local model or cloud model."), "",
                     Tr("Die KI kann dort lesen, was du siehst. Klicks und Eingaben mit Wirkung bestätigst du jeweils in einem Fenster wie diesem.",
                        "The AI can read there what you see. You confirm clicks and input with an effect each time in a window like this one.") };
-                if (!TabConfirm(Tr("Darf die KI „" + name + "“ im Tab bedienen?", "May the AI operate “" + name + "” in the tab?"), lines)) { TabReply(rid, new Dictionary<string, object> { { "ok", false } }); return; }
+                if (!TabConfirm(Tr("Darf die KI „" + name + "“ im Tab bedienen?", "May the AI operate “" + name + "” in the tab?"), lines, null, "", "tool-erlauben", new Dictionary<string, object> { { "tool", tool } })) { TabReply(rid, new Dictionary<string, object> { { "ok", false } }); return; }
             }
             grants[tool] = new Dictionary<string, object> { { "name", name }, { "hosts", hosts.ToArray() }, { "frei", false }, { "lokal", lokal } };
             config["ki_tabs"] = grants;
@@ -1532,7 +1552,7 @@ return out({fehler:""unbekannt""});})";
                         var lines = new List<string> { Tr("Bisher: " + before + ".", "So far: " + before + "."),
                             Tr("Was die KI dort gelesen hat, kann sie in „" + name + "“ eintragen.", "What the AI has read there, it can enter in “" + name + "”.") };
                         if (opening) { lines.Add(""); lines.Add(Tr("Adresse: ", "Address: ") + TabClean(url, 600)); }
-                        if (!TabConfirm(Tr("Die KI will in diesem Gespräch auch „" + name + "“ bedienen", "The AI also wants to operate “" + name + "” in this conversation"), lines))
+                        if (!TabConfirm(Tr("Die KI will in diesem Gespräch auch „" + name + "“ bedienen", "The AI also wants to operate “" + name + "” in this conversation"), lines, null, "", "weiteres-tool", new Dictionary<string, object> { { "tool", tool }, { "seite", site } }))
                             return new TabGateResult { No = "Die Person hat das nicht freigegeben. Frag nach, wie es weitergehen soll.", Declined = true };
                         asked = true;
                     }
@@ -1548,7 +1568,7 @@ return out({fehler:""unbekannt""});})";
                 var title = opening ? Tr("Fremde Adresse öffnen: " + site, "Open an outside address: " + site) : Tr("Die KI will eine fremde Seite bedienen: " + site, "The AI wants to operate an outside page: " + site);
                 var lines = new List<string> { TabClean(url, 600), "", Tr("Diese Adresse gehört zu keinem Tool, das du für die KI eingeschaltet hast. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.",
                                                                            "This address belongs to none of the tools you switched on for the AI. Check it closely: details can leave in an address, too.") };
-                if (!TabConfirm(title, lines)) return new TabGateResult { No = "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll.", Declined = true };
+                if (!TabConfirm(title, lines, null, "", "fremde-adresse", new Dictionary<string, object> { { "seite", site } })) return new TabGateResult { No = "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll.", Declined = true };
                 if (!chatSites.Any(x => x.Key == hkey)) chatSites.Add(new KeyValuePair<string, string>(hkey, site));
                 hasked = true;
             }
@@ -1558,6 +1578,9 @@ return out({fehler:""unbekannt""});})";
         async void ChatTabOpen(Dictionary<string, object> body)
         {
             var rid = Json.Str(body, "id"); var url = Json.Str(body, "url");
+            if (rid == "" || spurOffen.ContainsKey(rid)) return;
+            var ort = SpurOrt(url); ort["aktion"] = "oeffnen";
+            if (!SpurAuf(rid, "tab", ort)) { TabReply(rid, SpurNein()); return; }
             var sc = SchemeOf(url);
             if (sc != "http" && sc != "https") { TabReply(rid, new Dictionary<string, object> { { "error", "Nur http- und https-Adressen." } }); return; }
             if (!Json.True(ReadJson("einstellungen", "ki-modelle.json"), "an")) { TabReply(rid, new Dictionary<string, object> { { "error", "KI ist in den Einstellungen ausgeschaltet." } }); return; }
@@ -1569,7 +1592,7 @@ return out({fehler:""unbekannt""});})";
                 // the AI put this address together itself after reading outside content: details can leave in an address
                 if (!TabConfirm(Tr("Die KI will eine Adresse in „" + gate.Name + "“ öffnen", "The AI wants to open an address in “" + gate.Name + "”"),
                         new[] { TabClean(url, 600), "", Tr("Diese Adresse hast du nicht als Adresse oder Unterseite des Tools gespeichert. Prüfe sie genau: Auch in einer Adresse können Angaben nach außen gehen.",
-                                                          "You did not store this address as the tool's address or sub page. Check it closely: details can leave in an address, too.") }))
+                                                          "You did not store this address as the tool's address or sub page. Check it closely: details can leave in an address, too.") }, null, "", "eigene-adresse", SpurOrt(url)))
                 { TabReply(rid, new Dictionary<string, object> { { "error", "Die Person hat diese Adresse nicht freigegeben. Frag nach, wie es weitergehen soll." }, { "gesperrt", true }, { "abgelehnt", true } }); return; }
                 openAsked = true;
             }
@@ -1607,6 +1630,7 @@ return out({fehler:""unbekannt""});})";
             var rid = Json.Str(body, "id"); var act = Json.Str(body, "aktion");
             var vals = Json.Sub(body, "werte") ?? new Dictionary<string, object>();
             Action<string> fail = msg => TabReply(rid, new Dictionary<string, object> { { "error", msg } });
+            if (rid == "" || spurOffen.ContainsKey(rid)) return;
             if (!TabActions.Contains(act)) { fail("Diese Aktion kennt die App nicht."); return; }
             object tabRaw; body.TryGetValue("tab", out tabRaw);
             var t = tabRaw is int ? tabs.FirstOrDefault(x => x.Id == (int)tabRaw) : null;
@@ -1616,6 +1640,12 @@ return out({fehler:""unbekannt""});})";
                 var r0 = await TabScriptRun(t, act, new Dictionary<string, object>());
                 if (r0.Key == null) fail(r0.Value); else TabReply(rid, new Dictionary<string, object> { { "result", r0.Key } });
                 return;
+            }
+            var ort = SpurOrt(t.View.CoreWebView2.Source ?? "");
+            if (act != "mark")   // frame and Stop button are display only; everything else is a step of the run
+            {
+                var od = new Dictionary<string, object>(ort) { { "aktion", SpurAktion[act] }, { "tab", t.Id } };
+                if (!SpurAuf(rid, "tab", od)) { TabReply(rid, SpurNein()); return; }
             }
             if (!Json.True(ReadJson("einstellungen", "ki-modelle.json"), "an")) { fail("KI ist in den Einstellungen ausgeschaltet."); return; }
             var gate = TabGate(t.View.CoreWebView2.Source ?? "", false);
@@ -1697,7 +1727,7 @@ return out({fehler:""unbekannt""});})";
                 var lines = new List<string>(shown);
                 if (ziel != "") lines.Add(Tr("Ziel: ", "Target: ") + TabClean(ziel, 300));
                 lines.Add(""); lines.Add(Tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something."));
-                if (!TabConfirm(Tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"), lines, rules)) { declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
+                if (!TabConfirm(Tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"), lines, rules, "", "klick", ort)) { declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
                 await go("click", new Dictionary<string, object>(), true);
                 return;
             }
@@ -1709,7 +1739,7 @@ return out({fehler:""unbekannt""});})";
                 {
                     var title = enter ? Tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") : Tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab");
                     var lines = new List<string>(shown) { Tr("Text:", "Text:") };
-                    if (!TabConfirm(title, lines, rules, text.Length > 1200 ? text.Substring(0, 1200) + " …" : text)) { declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
+                    if (!TabConfirm(title, lines, rules, text.Length > 1200 ? text.Substring(0, 1200) + " …" : text, enter ? "absenden" : "eingabe", ort)) { declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
                 }
                 await go("type", new Dictionary<string, object> { { "text", text }, { "enter", enter } }, need);
                 return;
@@ -1718,7 +1748,7 @@ return out({fehler:""unbekannt""});})";
             if (needSel)
             {
                 var lines = new List<string>(shown) { Tr("Auswahl: ", "Choice: ") + TabClean(wert, 300) };
-                if (!TabConfirm(Tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), lines, rules)) { declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
+                if (!TabConfirm(Tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), lines, rules, "", "auswahl", ort)) { declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
             }
             await go("select", new Dictionary<string, object> { { "wert", wert } }, needSel);
         }
@@ -1755,6 +1785,13 @@ return out({fehler:""unbekannt""});})";
         void AiReply(string rid, string text, string error, string via)
         {
             var res = text != null ? new Dictionary<string, object> { { "text", text }, { "via", via } } : new Dictionary<string, object> { { "error", error } };
+            SpurOffen o;
+            if (spurOffen.TryGetValue(rid, out o))   // the step and the run of this request end here, whatever the outcome was
+            {
+                var ok = SpurZu(rid, text != null ? "ok" : "fehler", new Dictionary<string, object> { { "zeichen", (text ?? "").Length } });
+                try { res["lauf"] = spur.Schluss(o.Lauf, new Dictionary<string, object> { { "ergebnis", text != null ? "ok" : "fehler" } }); } catch (SpurFehler) { ok = false; }
+                if (!ok) res = new Dictionary<string, object> { { "error", Spur.Fehler } };
+            }
             Js("window.__appAi&&window.__appAi(" + Json.Enc(rid) + "," + Json.Enc(res) + ");");
         }
         // ---------- Freigabe-Protokoll ----------
@@ -1762,7 +1799,7 @@ return out({fehler:""unbekannt""});})";
         {
             try { var a = Environment.UserName + "@" + Environment.MachineName; return a.Length > 120 ? a.Substring(0, 120) : a; } catch { return ""; }
         }
-        static List<Dictionary<string, object>> AuditFiles(string folder)
+        static List<Dictionary<string, object>> AuditFiles(string folder, long limit = AuditFileLimit)
         {
             var list = new List<Dictionary<string, object>>();
             try
@@ -1772,7 +1809,12 @@ return out({fehler:""unbekannt""});})";
                 {
                     var n = Path.GetFileName(path);
                     if (n.StartsWith(".")) continue;
-                    try { if (new FileInfo(path).Length <= AuditFileLimit) list.Add(new Dictionary<string, object> { { "datei", n }, { "inhalt", ReadText(path) } }); } catch { }
+                    try
+                    {
+                        if (new FileInfo(path).Length <= limit) list.Add(new Dictionary<string, object> { { "datei", n }, { "inhalt", ReadText(path) } });
+                        else if (limit == SpurFileLimit) list.Add(new Dictionary<string, object> { { "datei", n }, { "inhalt", "" }, { "zuGross", true } });
+                    }
+                    catch { }
                 }
             }
             catch { }
@@ -1848,14 +1890,25 @@ return out({fehler:""unbekannt""});})";
             var prompt = Json.Str(body, "prompt"); var flowId = Json.Str(body, "flowId");
             var cfg = ReadJson("einstellungen", "ki-modelle.json");
             if (!Json.True(cfg, "an")) { AiReply(rid, null, "KI-Schritte sind in den Einstellungen ausgeschaltet.", ""); return; }
+            if (rid == "" || spurOffen.ContainsKey(rid)) return;
+            // Laufspur: every "KI fragen" step of a workflow is a run of its own
+            var spurInfo = SpurModell(cfg, provider); SpurLauf aiLauf;
+            try
+            {
+                aiLauf = spur.Beginn(new Dictionary<string, object>(spurInfo) { { "weg", "ablauf" }, { "ablauf", flowId }, { "fassung", PruefRegeln.Fassung } });
+            }
+            catch (SpurFehler) { AiReply(rid, null, Spur.Fehler, ""); return; }
+            if (!SpurAuf(rid, "modell", new Dictionary<string, object>(spurInfo) { { "nachrichten", 1 }, { "datei", Json.Str(body, "file") == "pick" ? "auswahl" : "" } }, aiLauf)) { AiReply(rid, null, Spur.Fehler, ""); return; }
             if (prompt.Trim() == "" || prompt.Length > AiPromptLimit) { AiReply(rid, null, "Der Text für die KI ist leer oder zu lang.", ""); return; }
             if (provider != "anthropic" && provider != "lokal") { AiReply(rid, null, "Unbekannter Anbieter.", ""); return; }
             if (provider == "anthropic" && !FlowCloudOk(flowId)) { AiReply(rid, null, "Für diesen Ablauf ist Senden an Anthropic nicht freigegeben.", ""); return; }
             // Eingangsprüfung: the text of an AI step is checked before it reaches a model
             var check = new PruefSumme();
             PruefMerge(check, Pruefung.Pruefen(prompt, "person", provider != "lokal"));
+            if (!SpurCheck(aiLauf, "nachricht", check, 1)) { AiReply(rid, null, Spur.Fehler, ""); return; }
             if (check.Urteil == "gestoppt")
             {
+                spurOffen[rid].Gestoppt = true;
                 AiLog(new Dictionary<string, object> { { "zeit", Iso() }, { "ablauf_id", flowId }, { "anbieter", provider }, { "ergebnis", "gestoppt" }, { "pruefung", check.Treffer.ToArray() } });
                 AiReply(rid, null, "Die Eingangsprüfung hat diesen Text gestoppt. Er wurde nicht gesendet.", ""); return;
             }
@@ -1914,6 +1967,7 @@ return out({fehler:""unbekannt""});})";
                 url = url.TrimEnd('/') + "/api/chat"; via = "lokal " + model;
             }
             var started = Now();
+            spurOffen[rid].Gesendet = prompt.Length; spurOffen[rid].Datei = ftype;
             string text = null, err = "";
             try
             {
@@ -1953,6 +2007,9 @@ return out({fehler:""unbekannt""});})";
         void ChatReply(string rid, object data, string error, PruefSumme check = null)
         {
             var res = data != null ? new Dictionary<string, object> { { "data", data } } : new Dictionary<string, object> { { "error", error } };
+            SpurOffen o; spurOffen.TryGetValue(rid, out o);
+            if (o != null && !SpurZu(rid, data != null ? "ok" : "fehler", new Dictionary<string, object> { { "zeichen", data != null ? Json.Enc(data).Length : 0 }, { "werkzeuge", ChatCalls(data) } })) res = SpurNein();
+            res["schritt"] = o != null ? o.Nr : 0;
             res["stufe"] = chatStufe;
             if (check != null) res["pruefung"] = check.Dict();
             Js("window.__appChat&&window.__appChat(" + Json.Enc(rid) + "," + Json.Enc(res) + ");");
@@ -1963,6 +2020,10 @@ return out({fehler:""unbekannt""});})";
             var cfg = ReadJson("einstellungen", "ki-modelle.json");
             if (!Json.True(cfg, "an")) { ChatReply(rid, null, "KI ist in den Einstellungen ausgeschaltet."); return; }
             if (inner == null || !(inner.ContainsKey("messages") && inner["messages"] is IList)) { ChatReply(rid, null, "Ungültige Anfrage."); return; }
+            if (rid == "" || spurOffen.ContainsKey(rid)) return;
+            // Laufspur: noted before anything is checked or sent; the answer closes the step
+            var texte = ((IList)inner["messages"]).Count;
+            if (!SpurAuf(rid, "modell", new Dictionary<string, object>(SpurModell(cfg, provider)) { { "nachrichten", texte }, { "quellen", ChatSources(inner) }, { "stufe", chatStufe } })) { ChatReply(rid, null, Spur.Fehler); return; }
             var size = Json.Enc(inner).Length;
             if (size > 3 * AiPromptLimit) { ChatReply(rid, null, "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen."); return; }
             // where the conversation runs decides what the AI may touch in tabs ("local model only" per tool)
@@ -1970,8 +2031,10 @@ return out({fehler:""unbekannt""});})";
             if (Json.Str(body, "stufe") == "beruehrt") ConvTouch(new[] { "seite" });   // the page can raise the stage (its own check found something), never lower it
             // Eingangsprüfung: every text is checked here, before it reaches a model. The page checks too, but this is what counts.
             var check = ChatCheck(inner, provider != "lokal");
+            if (!SpurCheck(spurOffen[rid].Lauf, "anfrage", check, texte)) { ChatReply(rid, null, Spur.Fehler); return; }
             if (check.Urteil == "gestoppt")
             {
+                spurOffen[rid].Gestoppt = true;
                 AiLog(new Dictionary<string, object> { { "zeit", Iso() }, { "art", "chat" }, { "anbieter", provider }, { "ergebnis", "gestoppt" }, { "pruefung", check.Treffer.ToArray() } });
                 ChatReply(rid, null, "Die Eingangsprüfung hat diese Nachricht gestoppt. Sie wurde nicht gesendet.", check); return;
             }
@@ -2003,6 +2066,7 @@ return out({fehler:""unbekannt""});})";
             }
             else { ChatReply(rid, null, "Unbekannter Anbieter."); return; }
             var started = Now();
+            spurOffen[rid].Gesendet = size;
             object data = null; string err = "";
             try
             {

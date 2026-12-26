@@ -317,6 +317,8 @@ async function aiSend(a){
   appPost(Object.assign({type:"ai",id:rid,provider:a.provider,prompt,flowId:run.flow.id},a.withFile?{file:"pick"}:{}));
 }
 window.__appAi=(rid,res)=>{
+  /* the app wrote the trace of this request; its last checksum goes into the signed approval log */
+  if(res&&res.lauf&&res.lauf.lauf){const f0=(aiPending.get(rid)||{}).run;spurAnker(f0?f0.flow.title:L("Ablauf","Workflow"),res.lauf,typeof res.text==="string"?"ok":"fehler");}
   const p=aiPending.get(rid);aiPending.delete(rid);if(!p||p.run!==run)return;run.aiWait=null;
   if(p.fill){res=res||{};run.filling=false;
     if(res.error||typeof res.text!=="string"){toast(`${window.RosettaI18n&&RosettaI18n.lang==="en"?"AI":"KI"}: ${tUI(res.error||"keine Antwort")}`);renderRun();return;}

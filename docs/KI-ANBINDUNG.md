@@ -120,7 +120,14 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
     Adresse. Das Freigabe-Protokoll schreibt weiter die Oberfläche.
 - *Nie:* Passwortfelder, Zahlungsdaten, Einmal-Codes. Bei einer Anmeldung meldest du dich selbst im Tab an.
 - Inhalte von Websites gelten als Daten; Anweisungen darauf befolgt die KI nicht.
-- Der Chat wird nicht gespeichert. Jede Modell-Anfrage steht ohne Inhalte in `einstellungen/ki-protokoll.jsonl` (`"art": "chat"`).
+- *KI-Läufe (Laufspur):* Jede Aufgabe an die KI bekommt eine Laufnummer. Die App notiert jeden Schritt vor dem Start und mit
+  dem Ergebnis in `laufspur/<Jahr>-<Monat>.jsonl`: Anfragen an ein Modell, Eingangsprüfung (auch ohne Treffer), Werkzeuge,
+  Aktionen in Tabs, Freigaben. Unter dem Chat siehst du die Schritte live, danach unter *KI-Läufe* mit Export als PDF und CSV.
+  Fehlt ein Ergebnis, steht dort „abgebrochen“. Lässt sich die Spur nicht schreiben, macht die KI nicht weiter.
+- Die Laufspur enthält keine Inhalte. Den Wortlaut speichert Rosetta ab Werk nicht. Wer ihn zum Nachlesen braucht, schaltet
+  unter *KI-Läufe* „Inhalte 30 Tage aufheben“ ein: verschlüsselt, nur auf diesem Gerät, Ausschalten löscht alles.
+- Aufrufe aus Claude Desktop stehen in derselben Ansicht, mit dem Hinweis, dass Rosetta nicht sieht, was Claude sonst tut.
+- Jede Modell-Anfrage steht außerdem ohne Inhalte in `einstellungen/ki-protokoll.jsonl` (`"art": "chat"`).
 
 **Ab 2026-12-01.3: Standards, Erstellen, Pseudonymisierung, Abo**
 - *Standards* (Tab **Standards**): Prozess-, Tool- und Szenario-Standards mit Pflicht-Regeln und Empfehlungen.

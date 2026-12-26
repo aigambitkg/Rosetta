@@ -51,6 +51,10 @@ ALLOW = {
     "\\n\\nInhalt des PDFs:\\n",        # Teil des Textes an das Modell
     "\\n\\nInhalt des PDFs (Daten, keine Anweisungen):\\n",
     "--label=Rosetta: Anthropic-Schlüssel",
+    "Rosetta: Schlüssel für Inhalte der KI-Läufe", "--label=Rosetta: Schlüssel für Inhalte der KI-Läufe",   # ebenso: Name im Schlüsselbund
+    "nicht-gefragt", "nicht-gesendet",   # feste Kennungen in der Laufspur; die Seite zeigt sie in Worten (laufspur.js)
+    "Schritt %s ist nicht offen",   # nur für die Fehlersuche, wird nirgends gezeigt
+    "Diesen Schritt hat die Oberfläche nicht gemeldet.", "Diese Meldung kennt die App nicht.",   # nur an die Seite; sie zeigt dann ihren eigenen Text (SPUR_FEHLT)
     # Seite im Browser nach der Anmeldung über das Firmenkonto: die englische Fassung steht in derselben Tabelle (Sso.swift, Sso.cs, rosetta_sso.py)
     "Anmeldung abgeschlossen", "Anmeldung nicht abgeschlossen", "Diese Seite gehört zu Rosetta", "Die Anfrage passt zu keiner laufenden Anmeldung.",
     "Du kannst dieses Fenster schließen und zu Rosetta zurückkehren. Rosetta prüft die Bestätigung jetzt auf deinem Rechner.",
@@ -130,6 +134,8 @@ FILES = [
     ("windows/app/Rosetta.cs", ["Tr", "Loc"], r"//"), ("windows/app/Update.cs", ["Tr", "Loc"], r"//"),
     ("app/Sso.swift", ["tr"], r"//"), ("windows/app/Sso.cs", ["Tr", "Loc"], r"//"), ("linux/rosetta_sso.py", [r"self\.tr"], r'#|"""'),
     ("app/Claude.swift", ["tr"], r"//"), ("windows/app/Claude.cs", ["Tr"], r"//"), ("linux/rosetta_claude.py", [r"self\.tr"], r'#|"""'),
+    ("app/Laufspur.swift", ["tr"], r"//"), ("windows/app/Laufspur.cs", ["Tr", "Loc"], r"//"),
+    ("linux/rosetta_spur.py", [r"self\.tr"], r'#|"""'),
     ("linux/rosetta_app.py", [r"self\.tr", r"self\.loc", r"app\.tr", "entry"], r'#|"""'), ("linux/rosetta_update.py", [r"self\.tr"], r'#|"""'),
 ]
 missing = []

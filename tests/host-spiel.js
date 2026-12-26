@@ -5,6 +5,7 @@
    Die Fenster der App (Bestätigungen) werden über confirm(text) → true/false gespielt. */
 const fs = require("fs");
 const path = require("path");
+const { makeSpur } = require("./spur-spiel");
 const TAB_SCRIPT = fs.readFileSync(path.join(__dirname, "..", "harness", "tab-skript.js"), "utf8").trim();
 /* Eingangsprüfung: the same rule file and check core as the apps (harness/regeln.json, harness/pruefung.js) */
 const PRUEF = require(path.join(__dirname, "..", "harness", "pruefung.js"))(require(path.join(__dirname, "..", "harness", "regeln.json")));
@@ -25,6 +26,19 @@ function makeHost(o) {
   const grants = o.grants || {};
   const fresh = provider => ({ sites: new Map(), provider: provider || "", stufe: "sauber", gruende: [] });
   let conv = fresh(""), asking = false;
+  /* Laufspur: the played app writes it like the real one, before and after every step */
+  const spur = makeSpur({ stufe: () => conv.stufe, melden: o.melden, kaputt: o.spurKaputt, mcp: o.mcp });
+  const SPUR_AKTION = { read: "lesen", scroll: "scrollen", info: "ansehen", click: "klick", type: "eingabe", select: "auswahl" };
+  const FRAGEN = [[/im Tab bedienen\?$|in the tab\?$/, "tool-erlauben"], [/in diesem Gespräch auch|in this conversation$/, "weiteres-tool"], [/fremde|outside/, "fremde-adresse"], [/will eine Adresse in|open an address in/, "eigene-adresse"], [/abschicken$|with Enter$/, "absenden"], [/klicken$|click in the tab$/, "klick"], [/eintragen$|enter something in the tab$/, "eingabe"], [/auswählen$|choose something in the tab$/, "auswahl"]];
+  const spurCheck = (quelle, c, texte) => spur.eintrag("pruefung", { quelle, urteil: c.urteil, treffer: c.treffer, entfernt: c.entfernt, versteckt: c.versteckt, texte, stufe: conv.stufe });
+  async function spurTab(daten, run) {
+    let nr; try { nr = spur.start("tab", daten); } catch (e) { return { error: spur.FEHLER, spur: true }; }
+    const r = await run(); let erg = r.abgelehnt ? "abgelehnt" : r.gesperrt ? "gesperrt" : r.error ? "fehler" : "ok";
+    if (typeof r.result === "string") { const d = parse(r.result); if (d.gestoppt) erg = "gestoppt"; else if (!Object.keys(d).length || d.fehler) erg = "fehler"; }
+    try { if (r.pruefung) spurCheck("tab", r.pruefung, 1); spur.ende(nr, Object.assign({ ergebnis: erg, freigabe: !!r.freigabe, element: r.element || "", dauer_ms: 1 }, typeof r.result === "string" ? { zeichen: r.result.length } : {}, r.tab ? { tab: r.tab } : {})); }
+    catch (e) { return { error: spur.FEHLER, spur: true }; }
+    return r;
+  }
   const touchConv = reasons => { conv.stufe = "beruehrt"; reasons.forEach(r => { if (!conv.gruende.includes(r) && conv.gruende.length < 20) conv.gruende.push(r); }); };
   const merge = (total, r) => { if (RANG[r.urteil] > RANG[total.urteil]) total.urteil = r.urteil; r.treffer.forEach(t => { if (!total.treffer.includes(t.id) && t.id !== "gekuerzt") total.treffer.push(t.id); }); total.entfernt += r.entfernt; total.versteckt += r.versteckt; };
   const fremd = (text, cloud, total) => {
@@ -69,7 +83,14 @@ function makeHost(o) {
   const known = async url => { const want = String(url).split("#")[0].replace(/\/+$/, "");
     return (await o.tools()).some(t => [t.adresse].concat((t.unterseiten || []).map(u => u.adresse)).some(u => typeof u === "string" && u.split("#")[0].replace(/\/+$/, "") === want)); };
   const confirm = async (title, lines, rules, preview) => {
-    if (asking) return false;
+    const frage = (FRAGEN.find(([re]) => re.test(title)) || [0, "unbekannt"])[1], inRun = !!spur.offen() || frage !== "tool-erlauben";
+    if (asking) { if (inRun) spur.eintrag("freigabe", { frage, antwort: "nicht-gefragt" }); return false; }
+    let nr = 0; if (inRun) try { nr = spur.start("freigabe", { frage, regeln: (rules || []).length, stufe: conv.stufe }); } catch (e) { return false; }
+    const yes = await confirmAsk(title, lines, rules, preview);
+    if (nr) try { spur.ende(nr, { ergebnis: "ok", antwort: yes ? "ja" : "nein", regeln: yes ? (rules || []).length : 0 }); } catch (e) { return false; }
+    return yes;
+  };
+  const confirmAsk = async (title, lines, rules, preview) => {
     asking = true;
     if (conv.stufe === "beruehrt") lines = lines.concat(["", tr("Achtung: In diesem Gespräch hat die KI fremde Inhalte gelesen.", "Caution: in this conversation the AI has read outside content.")
       + (conv.gruende.some(g => g !== "tab" && g !== "seite") ? tr(" Die Eingangsprüfung hat darin Stellen gefunden, die wie Anweisungen an die KI aussehen.", " The input check found passages in it that look like instructions to the AI.") : "")]);
@@ -212,23 +233,35 @@ function makeHost(o) {
     return go("select", { wert }, need);
   }
 
+  let chatNr = 0;
   return {
-    grants,
+    grants, spur,
     /* answers one message of the page like the app; null for messages the test does not play */
     async answer(m) { const r = await this.reply(m); return r ? Object.assign(r, { stufe: conv.stufe }) : r; },
     /* one model turn: the check runs here, before the played model sees anything. Returns { stop: reply } or { extra } and changes m.body. */
     chat(m) {
       conv.provider = m.provider === "lokal" ? "lokal" : "cloud";
       if (m.stufe === "beruehrt") touchConv(["seite"]);   /* the page can raise the stage, never lower it */
-      const check = chatCheck(m.body || { messages: [] }, m.provider !== "lokal");
+      const inner = m.body || { messages: [] }, sys = [inner.system].concat((inner.messages || []).filter(x => x && x.role === "system").map(x => x.content)).filter(x => typeof x === "string").join("\n");
+      try { chatNr = spur.start("modell", { anbieter: m.provider, ort: m.provider === "lokal" ? "geraet" : "cloud", modell: "testmodell", nachrichten: (inner.messages || []).length, stufe: conv.stufe, quellen: [...new Set([...sys.matchAll(/^DATEN-ANFANG [a-z0-9]{12,40} quelle=([a-z-]{1,40})/gm)].map(x => x[1]))] }); }
+      catch (e) { return { stop: { error: spur.FEHLER, spur: true, stufe: conv.stufe } }; }
+      const check = chatCheck(inner, m.provider !== "lokal");
+      try { spurCheck("anfrage", check, (inner.messages || []).length); if (check.urteil === "gestoppt") spur.ende(chatNr, { ergebnis: "gestoppt" }); } catch (e) { return { stop: { error: spur.FEHLER, spur: true, stufe: conv.stufe } }; }
       if (check.urteil === "gestoppt") return { stop: { error: "Die Eingangsprüfung hat diese Nachricht gestoppt. Sie wurde nicht gesendet.", pruefung: check, stufe: conv.stufe } };
       return { extra: { pruefung: check, stufe: conv.stufe } };
+    },
+    /* the answer of the model closes the step; a trace that cannot be written keeps the answer back */
+    chatEnd(res) {
+      const calls = (((res.data || {}).message || {}).tool_calls || []).map(c => String((c.function || {}).name || "ohne-namen"));
+      try { spur.ende(chatNr, { ergebnis: res.error ? "fehler" : "ok", zeichen: JSON.stringify(res.data || "").length, zeichen_gesendet: 1, dauer_ms: 1, werkzeuge: calls }); } catch (e) { return { error: spur.FEHLER, spur: true, stufe: conv.stufe }; }
+      return Object.assign(res, { schritt: chatNr });
     },
     stufe: () => conv.stufe,
     async reply(m) {
       if (m.type === "tabs") return { tabs: await Promise.all(o.tabs().map(async (t, i) => ({ tab: i + 1, titel: await t.title(), adresse: t.url() }))) };
-      if (m.type === "tabOpen") return open(m);
-      if (m.type === "tabAct") return act(m);
+      if (m.type === "lauf") return spur.nachricht(m);
+      if (m.type === "tabOpen") return spurTab({ aktion: "oeffnen", seite: site(m.url) }, () => open(m));
+      if (m.type === "tabAct") { const t = o.tabs()[Number(m.tab) - 1]; return t && SPUR_AKTION[m.aktion] ? spurTab({ aktion: SPUR_AKTION[m.aktion], seite: site(t.url()), tab: m.tab }, () => act(m)) : act(m); }
       if (m.type === "tabGrant") return grant(m);
       if (m.type === "tabRun") return { error: "Diese Version führt keinen Code aus der Oberfläche in Tabs aus." };
       if (m.type === "chatNew") { conv = fresh(conv.provider); return null; }
