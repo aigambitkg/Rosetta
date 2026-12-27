@@ -20,6 +20,7 @@ Konzept: [`docs/ROSETTA-KONZEPT.md`](ROSETTA-KONZEPT.md) · KI-Anbindung: [`docs
    kopieren, Tool öffnen, E-Mail vorbereiten, Dateinamen bilden, Checkliste, Aufgabe anlegen, Protokoll speichern.
    Deterministisch: gleiche Eingaben ergeben immer dieselben Ergebnisse. Feldregeln (Pflicht, E-Mail, Datum,
    Auswahl, eigenes Muster) prüfen die Eingaben vor dem Start.
+   Ein Ablauf kann auch mehrere Wege haben, siehe [Abläufe mit Entscheidungen](#abläufe-mit-entscheidungen).
 3. **Wegweiser:** „Was möchtest du tun?“ findet den passenden Ablauf und das zuständige Tool.
 
 Abläufe senden selbst nichts: Sie bereiten Texte vor und öffnen Seiten, die man selbst bedient.
@@ -108,6 +109,8 @@ Wichtig im Überblick:
   bevor er beginnt und mit dem Ergebnis. Du siehst die Schritte live unter dem Chat und danach unter *KI-Läufe* (im Chat, in den
   Einstellungen und im Freigabe-Protokoll) in Klartext, mit Prüfung auf Lücken und Export als PDF und CSV. Den Wortlaut speichert
   Rosetta nur, wenn du dort „Inhalte 30 Tage aufheben“ einschaltest. Lässt sich die Spur nicht schreiben, macht die KI nicht weiter.
+- **Noch nicht veröffentlicht: Abläufe mit Entscheidungen.** Ein Ablauf kann eine Person entscheiden lassen, Schritte nur unter
+  einer Bedingung ausführen und bei einem Fehler einen anderen Weg nehmen. Siehe [Abläufe mit Entscheidungen](#abläufe-mit-entscheidungen).
 - **Noch nicht veröffentlicht: Erst der Plan, dann die Wirkung.** Will die KI im Chat etwas anlegen oder in einem Tab etwas
   auslösen, legt sie vorher einen Plan vor. Reine Fragen laufen wie bisher ohne Plan. Die Karte zeigt je Schritt, wozu er
   dient, was er tut, in welchem Tool und wie oft höchstens, dazu die Pflicht-Regeln.
@@ -263,6 +266,37 @@ Ausführlich mit Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis
 
 
 - Die App sendet nichts von selbst: kein Tracking, keine Online-Schriften, keine Nachlade-Bibliotheken. Ausnahmen, die du selbst einschaltest: ein Schritt „KI fragen“, den du abschickst (lokales Modell oder, nur mit Freigabe je Ablauf, Anthropic; aus ab Werk), „Neue Versionen anzeigen“ (siehe unten; aus ab Werk) und „Über Firmenkonto bestätigen“ (nur wenn deine Firma es eingerichtet hat und du klickst).
+
+## Abläufe mit Entscheidungen
+
+Nicht jeder Fall läuft gleich. Im Ablauf-Editor gibt es dafür drei Bausteine:
+
+- **Person entscheidet:** ein Schritt mit einer Frage und zwei bis vier Antworten. Die Antwort bekommt einen Namen, z. B.
+  „Freigabe“. Überspringen geht nicht, und eine KI kann nicht antworten.
+- **Nur unter einer Bedingung:** Unter jedem Schritt lassen sich bis zu drei Bedingungen anlegen, z. B. „Freigabe“ ist „Ja“
+  oder „Betrag“ ist mindestens „5000“. Der Schritt läuft nur, wenn alle zutreffen. Sonst entfällt er.
+- **Wenn es nicht klappt** (KI fragen, Zwischenablage, Tool öffnen, E-Mail, Datei): bis zu dreimal wiederholen, dann den Lauf
+  anhalten oder einen anderen Weg nehmen. Beim Ausführen meldest du das mit *Hat nicht geklappt*. Bei einer KI ohne Antwort,
+  einer ungültigen Adresse oder einer nicht gespeicherten Datei merkt Rosetta es selbst.
+
+Beispiel: Schritt 1 fragt „Nehmen wir das Angebot an?“. Schritt 2 (Zusage) läuft nur bei „Ja“, Schritt 3 (Absage) nur bei „Nein“.
+
+**Vorher durchspielen:** Im Probelauf wählst du Antworten und nimmst Fehler an. Rosetta zeigt sofort, welche Schritte laufen.
+Fehlt etwas auf einem Weg, etwa ein Text, der dort nie entsteht, nennt Rosetta es und lässt den Ablauf nicht starten.
+
+**Nachvollziehen:** Jeder Schritt steht mit seinem Grund unter *KI-Läufe* (Freigabe-Protokoll > KI-Läufe), auch wenn die KI
+aus ist. Gespeichert werden nur Nummern, keine Eingaben. Die Entscheidung selbst steht signiert im Freigabe-Protokoll.
+
+**Gut zu wissen:**
+- Schließt du das Fenster mitten im Lauf, endet er. Was erledigt ist, bleibt erledigt.
+- Pflicht-Regeln der Tools fragt Rosetta auch dann ab, wenn der Schritt mit dem Tool auf diesem Weg entfällt.
+- Ohne Klick laufen Abläufe mit Bedingungen auf Felder, aber keine mit Entscheidung oder Fehlerpfad.
+- Ältere Versionen von Rosetta zeigen solche Abläufe nicht an und starten sie nicht. Das gilt für den Datenordner und den
+  Team-Ordner. Spiele eine Sicherung (JSON) mit solchen Abläufen nicht in eine ältere Version ein, dort fehlt dieser Schutz.
+- Ausschalten: Speichern und Einstellungen > *Entscheidungen und Bedingungen*. Dann starten solche Abläufe nicht.
+
+*English: workflows can ask a person to decide, run steps only under conditions and take another way when a step fails. The
+reason for every step is under “AI runs”. Older versions neither show nor start such workflows.*
 
 ## Lebende Regeln
 

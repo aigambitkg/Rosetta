@@ -117,6 +117,7 @@ function spurLuecken(r){
     if(r.ende)check(true);
   }
   spurPlanLuecken(r,add);
+  if(((r.start||{}).daten||{}).weg==="ablauf-weg")wegLuecken(r,add);
   return out;
 }
 /* counts again, without the app: did everything with an effect have its step in the approved plan, and not more often than approved? */
@@ -134,7 +135,7 @@ function spurPlanLuecken(r,add){
 }
 /* compares the runs with the signed lines in the approval log */
 function spurAnkerPruefen(sp){
-  const out=[],anker=new Map();auditVerify(auditFiles,false).entries.forEach(e=>{if(e.art==="ki-lauf"&&e.daten&&e.daten.lauf)anker.set(e.daten.lauf,e);});
+  const out=[],anker=new Map();auditVerify(auditFiles,false).entries.forEach(e=>{if((e.art==="ki-lauf"||e.art==="ablauf-weg")&&e.daten&&e.daten.lauf)anker.set(e.daten.lauf,e);});
   const da=new Map(sp.laeufe.map(r=>[r.lauf,r]));
   anker.forEach((e,id)=>{const r=da.get(id);
     if(!r){if(sp.erste?e.zeit>sp.erste:Date.now()-new Date(e.zeit).getTime()<state.prefs.spurMonate*28*864e5)out.push(L(`Lauf ${id} steht im Freigabe-Protokoll, fehlt aber in der Spur.`,`Run ${id} is in the approval log but missing in the trace.`));}
@@ -162,7 +163,7 @@ const SPUR_FRAGE={"tool-erlauben":["Darf die KI dieses Tool bedienen?","May the 
 const SPUR_ERG={ok:["erledigt","done"],fehler:["nicht gelungen","failed"],abgelehnt:["von der Person abgelehnt","declined by the person"],gesperrt:["von Rosetta abgewiesen","refused by Rosetta"],gestoppt:["gestoppt","stopped"],"nicht-gesendet":["nicht gesendet","not sent"],uebersprungen:["nicht ausgeführt, angehalten","not carried out, stopped"]};
 const SPUR_QUELLE={nachricht:["Nachricht der Person","message of the person"],anfrage:["ganze Anfrage an das Modell","whole request to the model"],tab:["gelesene Seite","page read"],datei:["Datei","file"],gespeichert:["gespeicherte Inhalte aus Rosetta","stored contents of Rosetta"],"werkzeug-ergebnis":["Ergebnis des Werkzeugs","result of the tool"],
   standards:["Standards","standards"],bestand:["Tools, Abläufe und Vorlagen","tools, workflows and templates"]};
-const SPUR_ART={modell:["Modell","Model"],pruefung:["Prüfung","Check"],werkzeug:["Werkzeug","Tool call"],tab:["Tab","Tab"],freigabe:["Freigabe","Approval"],plan:["Plan","Plan"],mcp:["Claude Desktop","Claude Desktop"]};
+const SPUR_ART={modell:["Modell","Model"],pruefung:["Prüfung","Check"],werkzeug:["Werkzeug","Tool call"],tab:["Tab","Tab"],freigabe:["Freigabe","Approval"],plan:["Plan","Plan"],weg:["Ablauf","Workflow"],mcp:["Claude Desktop","Claude Desktop"]};
 const spurT=(map,k)=>map[k]?map[k][isEn()?1:0]:str(k);
 const spurX=(n,de1,deN,en1,enN)=>`${spurN(n)} ${n===1?L(de1,en1):L(deN,enN)}`;
 const spurSteps=n=>spurX(n,"Schritt","Schritte","step","steps"),spurRuns=n=>spurX(n,"Lauf","Läufe","run","runs");
@@ -176,7 +177,7 @@ function spurZiel(d){const z=str(d.ziel);if(!z)return "";
   return z;}
 const spurPlanNr=d=>d.planschritt?L(` (Plan, Schritt ${d.planschritt})`,` (plan, step ${d.planschritt})`):"";
 /* one step in plain words: {titel, text, klasse} */
-function spurSatz(s){
+function spurSatz(s,r){
   const d=spurD(s),offen=!s.ende,ab=offen?L("abgebrochen, kein Ergebnis notiert","broken off, no result recorded"):"";let titel="",text="",k=offen?"offen":"ok";
   if(s.art==="modell"){titel=L("Modell gefragt","Model asked")+" ("+spurModell(d)+")";
     if(!offen){k=d.ergebnis==="ok"?"ok":"schlecht";text=(d.ergebnis==="ok"?"":spurT(SPUR_ERG,d.ergebnis)+". ")+(d.zeichen_gesendet!==undefined?L(`${spurN(d.zeichen_gesendet)} Zeichen gesendet, ${spurN(d.zeichen)} zurück, ${spurDauer(d.dauer_ms)}.`,`${spurN(d.zeichen_gesendet)} characters sent, ${spurN(d.zeichen)} back, ${spurDauer(d.dauer_ms)}.`):L("Es wurde nichts gesendet.","Nothing was sent."))
@@ -191,28 +192,29 @@ function spurSatz(s){
     if(d.aktion==="abgewiesen"){k="warn";titel=L("Abgewiesen: ","Refused: ")+spurWerkzeug(d.werkzeug)+(spurWo(d)?", "+spurWo(d):"");text=spurT(SPUR_GRUND,d.grund)+". "+L("Nichts ausgeführt.","Nothing carried out.");}
     else if(d.aktion==="abgleich"){k=d.ergebnis==="erfuellt"&&!d.abgewiesen?"ok":"warn";titel=d.plan?L(`Abgleich mit Plan ${d.plan}`,`Compared with plan ${d.plan}`):L("Abgleich ohne Plan","Comparison without a plan");text=planSchlussText({nummer:d.plan||0,abgleich:d.planschritte,abgewiesen:d.abgewiesen});}
     else{titel=L(`Plan ${d.plan} gilt`,`Plan ${d.plan} applies`);text=(d.planschritte||[]).map(spurPlanSchritt).filter(Boolean).map(x=>`${x.nr}. ${planTitel(x)} (${planMal(x.hoechstens)}${x.halt?L(", vorher anhalten",", stop before"):""})`).join("; ")+".";}}
+  else if(s.art==="weg"){const w=wegSatz(s,d,r);titel=w.titel;text=w.text;if(!offen)k=w.klasse;}
   else {titel=s.titel||s.art;text=s.text||"";k=s.klasse||"ok";}
   return {titel,text:offen&&s.art!=="mcp"?ab+".":text,klasse:k};
 }
 const SPUR_FELD={modell:["Modell","Model"],anbieter:["Anbieter","Provider"],ort:["Ort","Place"],nachrichten:["Nachrichten in der Anfrage","Messages in the request"],quellen:["Mitgegebene Datenquellen","Data sources sent along"],stufe:["Stufe des Gesprächs","Stage of the conversation"],zeichen_gesendet:["Zeichen gesendet","Characters sent"],zeichen:["Zeichen im Ergebnis","Characters in the result"],dauer_ms:["Dauer in Millisekunden","Duration in milliseconds"],
   werkzeuge:["Verlangte Werkzeuge","Tools asked for"],werkzeug:["Werkzeug","Tool call"],ziel:["Betrifft","Concerns"],tool:["Tool","Tool"],seite:["Website","Website"],tab:["Tab-Nummer","Tab number"],aktion:["Aktion","Action"],element:["Art des Elements","Kind of element"],ergebnis:["Ergebnis","Result"],freigabe:["Von der Person freigegeben","Approved by the person"],frage:["Frage","Question"],antwort:["Antwort","Answer"],regeln:["Pflicht-Regeln","Mandatory rules"],
-  quelle:["Geprüfter Text","Text checked"],urteil:["Urteil","Verdict"],treffer:["Treffer (Kennungen der Regeln)","Hits (rule ids)"],entfernt:["Entfernte Stellen","Passages removed"],versteckt:["Versteckte Zeichen oder Elemente","Hidden characters or elements"],texte:["Geprüfte Texte","Texts checked"],fassung:["Fassung der Regeln","Version of the rules"],plan:["Nummer des Plans","Number of the plan"],planschritt:["Schritt im Plan","Step in the plan"],planschritte:["Schritte des Plans","Steps of the plan"],abgewiesen:["Abgewiesene Versuche","Refused attempts"],grund:["Grund","Reason"],link:["Einfacher Link oder gespeicherte Adresse","Plain link or stored address"],geaendert:["Von der Person geändert","Changed by the person"],datei:["Datei","File"]};
+  quelle:["Geprüfter Text","Text checked"],urteil:["Urteil","Verdict"],treffer:["Treffer (Kennungen der Regeln)","Hits (rule ids)"],entfernt:["Entfernte Stellen","Passages removed"],versteckt:["Versteckte Zeichen oder Elemente","Hidden characters or elements"],texte:["Geprüfte Texte","Texts checked"],fassung:["Fassung der Regeln","Version of the rules"],plan:["Nummer des Plans","Number of the plan"],planschritt:["Schritt im Plan","Step in the plan"],planschritte:["Schritte des Plans","Steps of the plan"],abgewiesen:["Abgewiesene Versuche","Refused attempts"],ablaufschritt:["Schritt im Ablauf","Step of the workflow"],versuch:["Versuch","Attempt"],bedingungen:["Bedingungen (Nummer und Ergebnis)","Conditions (number and result)"],grund:["Grund","Reason"],link:["Einfacher Link oder gespeicherte Adresse","Plain link or stored address"],geaendert:["Von der Person geändert","Changed by the person"],datei:["Datei","File"]};
 const SPUR_WERT={geraet:["dieses Gerät","this device"],cloud:["Cloud","cloud"],sauber:["sauber","clean"],beruehrt:["berührt","touched"],frei:["frei","free"],markiert:["markiert","flagged"],ja:["ja","yes"],nein:["nein","no"],"nicht-gefragt":["nicht gefragt","not asked"],angehalten:["angehalten","stopped"],freigegeben:["freigegeben","approved"],abgewiesen:["abgewiesen","refused"],abgleich:["Abgleich","comparison"],erfuellt:["alle Schritte gelaufen","all steps carried out"],offen:["nicht alle Schritte gelaufen","not all steps carried out"]};
 const spurWert=v=>v===true?L("ja","yes"):v===false?L("nein","no"):Array.isArray(v)?(v.map(spurWert).join(", ")||L("keine","none")):typeof v==="number"?spurN(v):SPUR_WERT[v]?spurT(SPUR_WERT,v):SPUR_GRUND[v]?spurT(SPUR_GRUND,v):SPUR_ERG[v]?spurT(SPUR_ERG,v):str(v);
 const spurVon=s=>s.von==="app"?L("von der App geschrieben","written by the app"):s.von==="oberflaeche"?L("von der Oberfläche gemeldet","reported by the interface"):L("aus dem MCP-Protokoll","from the MCP log");
 const spurUhr=z=>{const d=new Date(z);return isNaN(d)?str(z):d.toLocaleTimeString(isEn()?"en-GB":"de-DE");};
 function spurTitel(r){const d=(r.start||{}).daten||{};
   if(r.mcp)return "Claude Desktop";
-  if(d.weg==="ablauf"){const f=flowById(d.ablauf);return L("Ablauf","Workflow")+(f?": "+f.title:"");}
+  if(d.weg==="ablauf"||d.weg==="ablauf-weg"){const f=flowById(d.ablauf);return L("Ablauf","Workflow")+(f?": "+f.title:"");}
   return d.quelle==="ohne-anmeldung"?L("Chat, Lauf nicht angemeldet","Chat, run not announced"):"Chat";}
 function spurStand(r){
   if(r.mcp)return ["mcp",""];
-  if(!r.ende)return spurRun&&spurRun.lauf===r.lauf?["laeuft",L("läuft gerade","running")]:["offen",L("abgebrochen","broken off")];
+  if(!r.ende)return spurRun&&spurRun.lauf===r.lauf||run&&run.spur&&run.spur.lauf===r.lauf&&run.phase==="run"?["laeuft",L("läuft gerade","running")]:["offen",L("abgebrochen","broken off")];
   const e=r.ende.daten.ergebnis;return [e==="fertig"||e==="ok"?"ok":"warn",spurEndeText(e)];}
 /* list of steps, shared by the view and the chat. Clean checks fold into one line so the list stays readable; nothing is left out. */
-function spurListe(schritte,voll,inhalte){
+function spurListe(schritte,voll,inhalte,r){
   const cont=nr=>(inhalte||[]).filter(x=>x.schritt===nr);
-  return schritte.map(s=>{const t=spurSatz(s),d=spurD(s);
+  return schritte.map(s=>{const t=spurSatz(s,r),d=spurD(s);
     const head=`<span class="lauf-nr">${s.nr||""}</span><span class="lauf-art">${esc(spurT(SPUR_ART,s.art))}</span><span class="lauf-txt"><b>${esc(t.titel)}</b> ${esc(t.text)}</span>`;
     const cls=`lauf-schritt k-${t.klasse}${s.zu?" zu":""}`;
     if(!voll)return `<li class="${cls}">${head}</li>`;
@@ -239,7 +241,9 @@ function spurLiveEnde(){spurLiveZeigen();}
 window.__appSpur=z=>{
   z=str(z);if(!spurLive)spurLive={vor:[],zeilen:[]};
   if(spurLive.lauf&&z.includes(`"lauf":"${spurLive.lauf}"`)){spurLive.zeilen.push(z);spurLiveZeigen();}else{spurLive.vor.push(z);spurLive.vor=spurLive.vor.slice(-20);}
-  if(spurTeamAn())appPost({type:"audit",datei:"",zeile:z,teamDatei:`laeufe_${auditSafe(auditKonto()||auditWer())}-${new Date().toISOString().slice(0,7)}.jsonl`,nurTeam:true});
+  /* the way of a workflow stays on this computer, also when the team collects the runs of the AI */
+  if(z.includes('"weg":"ablauf-weg"'))wegLaeufe.add((/"lauf":"([^"]+)"/.exec(z)||[])[1]);
+  if(spurTeamAn()&&!wegLaeufe.has((/"lauf":"([^"]+)"/.exec(z)||[])[1]))appPost({type:"audit",datei:"",zeile:z,teamDatei:`laeufe_${auditSafe(auditKonto()||auditWer())}-${new Date().toISOString().slice(0,7)}.jsonl`,nurTeam:true});
 };
 function spurTeamAn(){const t=typeof team==="function"?team():{};return t.role==="gestalten"?state.prefs.teamRuns===true:t.role==="nutzen"?teamVorgaben().laeufe_sammeln===true:false;}
 
@@ -269,7 +273,7 @@ async function spurLaden(){
 function spurAuswahl(){
   const v=spurView,sp=v.data,from=v.range==="30"?Date.now()-30*864e5:v.range==="7"?Date.now()-7*864e5:0,q=normKey(v.q);
   const all=v.src==="team"?sp.team.flatMap(t=>t.laeufe):v.src==="claude"?sp.mcp:sp.laeufe;
-  return all.filter(r=>new Date(r.zeit).getTime()>=from&&(!q||normKey([r.lauf,r.person||"",spurTitel(r),spurStand(r)[1]].concat(r.schritte.map(s=>{const t=spurSatz(s);return t.titel+" "+t.text;})).join(" ")).includes(q))).sort((a,b)=>a.zeit<b.zeit?1:-1);
+  return all.filter(r=>new Date(r.zeit).getTime()>=from&&(!q||normKey([r.lauf,r.person||"",spurTitel(r),spurStand(r)[1]].concat(r.schritte.map(s=>{const t=spurSatz(s,r);return t.titel+" "+t.text;})).join(" ")).includes(q))).sort((a,b)=>a.zeit<b.zeit?1:-1);
 }
 function spurKopf(){
   const sp=spurView.data,box=(c,b,t)=>`<div class="audit-state ${c}"><b>${esc(b)}</b> ${esc(t)}</div>`;
@@ -287,7 +291,7 @@ function spurDetail(r){
   return `<div class="lauf-kopf"><b>${esc(spurTitel(r))}</b> <span>${esc(auditWhen(r))}${st[1]?" · "+esc(st[1]):""}</span></div>${kopf}`+
     r.luecken.map(x=>`<div class="audit-state bad">${esc(x)}</div>`).join("")+
     (inh?inh.filter(x=>x.schritt===0).map(spurInhaltHtml).join(""):"")+
-    `<ol class="lauf-liste">${spurListe(r.schritte,true,inh)}</ol>`+
+    `<ol class="lauf-liste">${spurListe(r.schritte,true,inh,r)}</ol>`+
     (r.mcp?"":`<p class="hint">${esc(inh?(inh.length?L("Inhalte sind entschlüsselt und stehen in den aufgeklappten Schritten.","Contents are decrypted and appear in the opened steps."):L("Zu diesem Lauf sind keine Inhalte gespeichert.","No contents are stored for this run.")):L("Die Spur enthält keine Texte.","The trace holds no texts."))}${!inh&&spurView.src==="ich"&&(d.inhalte===true)?` <button class="link-btn" type="button" id="laufInhaltZeigen">${esc(L("Gespeicherte Inhalte zeigen","Show stored contents"))}</button>`:""}</p>`);
 }
 function spurRender(){
@@ -320,7 +324,7 @@ function spurCsv(list){
   const head=[L("Lauf","Run"),L("Schritt","Step"),L("Gehört zu","Belongs to"),L("Zeit","Time"),L("Person","Person"),L("Art","Kind"),L("Was","What"),L("Ergebnis","Result"),L("Modell","Model"),L("Ort","Place"),L("Website","Website"),L("Zeichen gesendet","Characters sent"),L("Zeichen im Ergebnis","Characters in the result"),L("Dauer (ms)","Duration (ms)"),L("Prüfung","Check"),L("Freigabe","Approval"),L("Quelle der Zeile","Source of the line"),L("Prüfsumme","Checksum")];
   return "\ufeff"+[head.join(";")].concat(spurZeilenExport(list).map(({r,s})=>{
     if(!s){const d=(r.start||{}).daten||{};return [r.lauf,"","",auditWhen(r),r.person||"",L("Lauf","Run"),spurTitel(r),(spurStand(r)[1]+(r.luecken.length?". "+r.luecken.join(" "):"")),d.modell||"",d.ort?spurWert(d.ort):"","","","","","","",r.mcp?spurVon({von:"mcp"}):spurVon({von:"app"}),r.ende?r.ende.summe:""].map(q).join(";");}
-    const d=spurD(s),t=spurSatz(s);return [r.lauf,s.nr,s.zu||"",auditWhen(s),r.person||"",spurT(SPUR_ART,s.art),t.titel,t.text,d.modell||"",d.ort?spurWert(d.ort):"",d.seite||"",d.zeichen_gesendet??"",d.zeichen??"",d.dauer_ms??"",d.urteil?spurWert(d.urteil)+((d.treffer||[]).length?": "+d.treffer.join(", "):""):"",d.antwort?spurWert(d.antwort):d.freigabe===true?L("ja","yes"):"",spurVon(s),s.ende&&s.ende.summe||""].map(q).join(";");})).join("\r\n")+"\r\n";
+    const d=spurD(s),t=spurSatz(s,r);return [r.lauf,s.nr,s.zu||"",auditWhen(s),r.person||"",spurT(SPUR_ART,s.art),t.titel,t.text,d.modell||"",d.ort?spurWert(d.ort):"",d.seite||"",d.zeichen_gesendet??"",d.zeichen??"",d.dauer_ms??"",d.urteil?spurWert(d.urteil)+((d.treffer||[]).length?": "+d.treffer.join(", "):""):"",d.antwort?spurWert(d.antwort):d.freigabe===true?L("ja","yes"):"",spurVon(s),s.ende&&s.ende.summe||""].map(q).join(";");})).join("\r\n")+"\r\n";
 }
 function spurPdf(list,title,check){
   const pages=[];let ops=[],y=0;const cols=[[4,"Nr."],[9,L("Zeit","Time")],[10,L("Art","Kind")],[52,L("Was","What")],[60,L("Ergebnis","Result")],[13,L("Quelle","Source")]],lh=10.5;
@@ -331,7 +335,7 @@ function spurPdf(list,title,check){
     y+=6;ops.push({f:"F2",s:9.5,x:40,y,t:`${spurTitel(r)} · ${auditWhen(r)}${r.person?" · "+r.person:""} · ${spurStand(r)[1]||spurSteps(r.schritte.length)}`});y+=12;
     if(!r.mcp){ops.push({f:"F1",s:8,x:40,y,t:`${L("Lauf","Run")} ${r.lauf}${d.modell?" · "+spurModell(d):""}${r.ende?` · ${L("Prüfsumme","checksum")} ${r.ende.summe}`:""}`});y+=12;}
     r.luecken.forEach(x=>pdfWrap(L("Lücke: ","Gap: ")+x,150).forEach(l=>{ops.push({f:"F2",s:8,x:40,y,t:l});y+=lh;}));
-    r.schritte.forEach(s=>{const t=spurSatz(s),cells=[String(s.nr),spurUhr(s.zeit),spurT(SPUR_ART,s.art),t.titel,t.text,s.von==="app"?"App":s.von==="oberflaeche"?L("Oberfläche","Interface"):"MCP"].map((v,i)=>pdfWrap(v,cols[i][0])),n=Math.max(...cells.map(c=>c.length));
+    r.schritte.forEach(s=>{const t=spurSatz(s,r),cells=[String(s.nr),spurUhr(s.zeit),spurT(SPUR_ART,s.art),t.titel,t.text,s.von==="app"?"App":s.von==="oberflaeche"?L("Oberfläche","Interface"):"MCP"].map((v,i)=>pdfWrap(v,cols[i][0])),n=Math.max(...cells.map(c=>c.length));
       if(y+n*lh>560)neu();let x=40;cells.forEach((c,i)=>{c.forEach((v,j)=>ops.push({f:"F3",s:8,x,y:y+j*lh,t:v}));x+=cols[i][0]*4.8+4;});y+=n*lh+2;});});
   if(!list.length)ops.push({f:"F1",s:10,x:40,y,t:L("Keine Läufe im gewählten Zeitraum.","No runs in the chosen period.")});
   pages.push(ops);pages.forEach((p,i)=>p.push({f:"F1",s:8,x:40,y:580,t:`${L("Seite","Page")} ${i+1} / ${pages.length} · Rosetta ${COCKPIT_VERSION} · ${L("Ohne Inhalte. Angaben eines Modells sind kein Nachweis.","Without contents. Statements of a model are no proof.")}`}));

@@ -688,6 +688,10 @@
         <div class="seg" id="tabSeg"><button type="button" data-tabs-set="in">In Rosetta</button><button type="button" data-tabs-set="out">Im Browser</button></div>
         <span class="hint" style="margin:0;font-weight:400" id="tabHint"></span>
       </div>
+      <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Abläufe
+        <label class="inline-check"><input type="checkbox" id="pathsOn"> Entscheidungen und Bedingungen</label>
+        <span class="hint" style="margin:0;font-weight:400">Aus: Abläufe mit Entscheidung, Bedingung oder Fehlerpfad starten nicht. Rosetta übergeht nie eine Bedingung. Alle anderen Abläufe laufen wie bisher.</span>
+      </div>
       <div style="display:grid;gap:6px;font-weight:700;font-size:.92rem">Inventar und Landkarte
         <div class="seg" id="invSeg"><button type="button" data-inv-set="an">An</button><button type="button" data-inv-set="aus">Aus</button></div>
         <span class="hint" style="margin:0;font-weight:400">Aus: Der Bereich „Inventar“ verschwindet, das KI-Register zeigt wieder nur die Notizen. Steckbriefe bleiben gespeichert.</span>
@@ -849,7 +853,7 @@
   <div class="dlg">
     <div class="dlg-head"><h2 id="laufH">KI-Läufe</h2></div>
     <div class="dlg-body">
-      <p class="hint" style="margin:0">Jeder Schritt der KI mit Zeit, Werkzeug, Modell, Prüfung und Freigabe. Die App schreibt ihn auf, bevor er beginnt, und noch einmal mit dem Ergebnis. Texte stehen nicht darin.</p>
+      <p class="hint" style="margin:0">Jeder Schritt der KI mit Zeit, Werkzeug, Modell, Prüfung und Freigabe. Die App schreibt ihn auf, bevor er beginnt, und noch einmal mit dem Ergebnis. Auch Abläufe mit mehreren Wegen stehen hier. Texte stehen nicht darin.</p>
       <div id="laufBody" data-no-i18n></div>
       <div class="audit-opts">
         <label class="f" style="max-width:260px">Aufbewahren<select class="field" id="laufMonate"><option value="3">3 Monate</option><option value="6">6 Monate</option><option value="12">12 Monate</option><option value="24">24 Monate</option><option value="36">36 Monate</option></select></label>

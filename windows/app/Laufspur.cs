@@ -18,6 +18,8 @@ namespace Rosetta
         sealed class SpurOffen { public SpurLauf Lauf; public int Nr; public string Art = "", Datei; public int Gesendet = -1; public bool Gestoppt; public Stopwatch Seit = Stopwatch.StartNew(); }
         static readonly string InhalteDir = Path.Combine(LocalDir, "laufinhalte");   // contents of AI runs: only with the switch on, encrypted, never in the data folder
         static readonly Dictionary<string, string> SpurAktion = new Dictionary<string, string> { { "read", "lesen" }, { "scroll", "scrollen" }, { "info", "ansehen" }, { "click", "klick" }, { "type", "eingabe" }, { "select", "auswahl" } };
+        const int WegeMax = 20;
+        readonly List<SpurLauf> wege = new List<SpurLauf>();   // open runs of workflows with several ways
         Spur spur; SpurLauf lauf;
         readonly SpurInhalte inhalte = new SpurInhalte(InhalteDir);
         readonly Dictionary<string, SpurOffen> spurOffen = new Dictionary<string, SpurOffen>();
@@ -26,7 +28,7 @@ namespace Rosetta
         /// A freshly loaded page: a run that was open stays without an end and shows as broken off.
         void SpurNeu()
         {
-            lauf = null; spurOffen.Clear(); PlanNeu(false);
+            lauf = null; wege.Clear(); spurOffen.Clear(); PlanNeu(false);
             spur = new Spur(dataDir, z => Js("window.__appSpur&&window.__appSpur(" + Json.Enc(z) + ");"));
             inhalte.Aufraeumen(false);
             object m; ReadJson("einstellungen", "cockpit.json").TryGetValue("laufspur_monate", out m);
@@ -158,6 +160,7 @@ namespace Rosetta
             }
             try
             {
+                if (was == "wegStart" || was == "weg" || was == "wegEnde") { reply(WegMessage(was, body, daten)); return; }
                 if (was == "start")
                 {
                     var cfg = ReadJson("einstellungen", "ki-modelle.json");
@@ -185,6 +188,30 @@ namespace Rosetta
             }
             catch (SpurFehler) { var r = SpurNein(); r["ok"] = false; reply(r); return; }
             no("Diese Meldung kennt die App nicht.");
+        }
+
+        /// A workflow with several ways is a run of its own, also without AI and beside a run of the chat.
+        Dictionary<string, object> WegMessage(string was, Dictionary<string, object> body, Dictionary<string, object> daten)
+        {
+            Func<int, Dictionary<string, object>> ok = nr => { var r = new Dictionary<string, object> { { "ok", true } }; if (nr > 0) r["schritt"] = nr; return r; };
+            Func<string, Dictionary<string, object>> no = msg => new Dictionary<string, object> { { "ok", false }, { "error", msg } };
+            if (was == "wegStart")
+            {
+                var d = new Dictionary<string, object> { { "weg", "ablauf-weg" } }; object v;
+                foreach (var k in new[] { "ablauf", "fassung", "schritte" }) if (daten.TryGetValue(k, out v)) d[k] = v;
+                var neu = spur.Beginn(d);
+                if (wege.Count >= WegeMax) wege.RemoveAt(0);   // the oldest stays without an end and shows as broken off
+                wege.Add(neu);
+                return new Dictionary<string, object> { { "ok", true }, { "lauf", neu.Id } };
+            }
+            var id = Json.Str(body, "lauf"); var l = wege.FirstOrDefault(x => x.Id == id);
+            if (l == null) return no("Diesen Lauf gibt es nicht (mehr).");
+            if (was == "wegEnde") { var r = spur.Schluss(l, daten); wege.Remove(l); r["ok"] = true; return r; }
+            var phase = Json.Str(body, "phase"); object n;
+            if (phase == "start") return ok(spur.Start(l, "weg", daten, "oberflaeche"));
+            if (phase == "eintrag") return ok(spur.Eintrag(l, "weg", daten, "oberflaeche"));
+            if (phase == "ende" && body.TryGetValue("schritt", out n) && n is int && l.Offen.ContainsKey((int)n)) { spur.Ende(l, (int)n, daten); return ok(0); }
+            return no("Diesen Schritt hat die Oberfläche nicht gemeldet.");
         }
 
         /// The last lines of the log of Claude Desktop (tools only, no contents), for the view "KI-Läufe".

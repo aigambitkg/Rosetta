@@ -126,6 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // Laufspur (app/Laufspur.swift): the running run and the steps that wait for their result
     var spur: Spur!
     var lauf: SpurLauf?
+    var wege: [SpurLauf] = []   // open runs of workflows with several ways
     var spurOffen: [String: SpurOffen] = [:]
     var spurWeg: [String] = []
     var planLauf = PlanLauf(pflicht: false)   // Plan mit Freigabe (app/PlanLauf.swift)

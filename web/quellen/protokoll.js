@@ -30,6 +30,8 @@ const AUDIT_ART={
   "pseudonym-an":["Pseudonymisierung eingeschaltet","Pseudonymization switched on"],
   "lauf":["Ablauf durchgeführt","Workflow run"],
   "lauf-ohne-klick":["Ablauf ohne Klick durchgeführt","Workflow run without click"],
+  "entscheidung":["Im Ablauf entschieden","Decided in a workflow"],
+  "ablauf-weg":["Weg eines Ablaufs festgehalten","Way of a workflow recorded"],
   "ki-cloud":["An Anthropic gesendet","Sent to Anthropic"],
   "ki-cloud-datei":["Datei an Anthropic gesendet","File sent to Anthropic"],
   "chat-erlaubt":["Aktion im Chat erlaubt","Chat action allowed"],

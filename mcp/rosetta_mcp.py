@@ -213,7 +213,7 @@ PH_RE = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
 STEP_KINDS = {
     "text": ("Text vorbereiten", True), "vorlage": ("Vorlage ausfüllen", True), "ki": ("KI fragen", False), "kopieren": ("In Zwischenablage", False),
     "oeffnen": ("Tool öffnen", False), "mail": ("E-Mail vorbereiten", False), "datei": ("Datei speichern", False),
-    "pruefen": ("Checkliste", False), "aufgabe": ("Aufgabe anlegen", True), "protokoll": ("Notiz ablegen", True),
+    "pruefen": ("Checkliste", False), "entscheidung": ("Person entscheidet", False), "aufgabe": ("Aufgabe anlegen", True), "protokoll": ("Notiz ablegen", True),
 }
 STEP_ORDER = list(STEP_KINDS)
 FIELD_PATTERNS = {
@@ -228,6 +228,13 @@ RESULT_KINDS = ("text", "vorlage", "ki")
 AI_PROVIDERS = {"lokal": "Lokales Modell (Ollama), bleibt auf dem Gerät", "anthropic": "Anthropic (Cloud), braucht Freigabe je Ablauf"}
 HEADLESS_KINDS = ("text", "vorlage", "aufgabe", "protokoll", "datei")
 MAX_AUTO_ORDERS = 20
+# conditions, decisions and the error path (mirror of ablauf-kern.js): a fixed list, no code. True = needs a value
+COND_KINDS = {"ist": True, "ist_nicht": True, "leer": False, "ausgefuellt": False, "mindestens": True, "hoechstens": True}
+COND_LABEL = {"ist": "ist", "ist_nicht": "ist nicht", "leer": "ist leer", "ausgefuellt": "ist ausgefüllt", "mindestens": "ist mindestens", "hoechstens": "ist höchstens"}
+MAX_CONDS, MAX_RETRY, MAX_ANSWERS, ANSWER_LEN = 3, 3, 4, 80
+FAIL_KINDS = ("ki", "kopieren", "oeffnen", "mail", "datei")
+FLOW_FORMAT = 2
+FLOW_ENVELOPE = "Ablauf mit Entscheidungen oder Bedingungen. Ältere Versionen von Rosetta zeigen ihn nicht an und starten ihn nicht."
 WEEK_SHIFT = {"diese": 0, "naechste": 1, "uebernaechste": 2, "in4": 4}
 WEEK_LABEL = {"diese": "diese Woche", "naechste": "nächste Woche", "uebernaechste": "übernächste Woche", "in4": "in 4 Wochen"}
 
@@ -398,6 +405,48 @@ def norm_field(f):
             "auswahl": [s_(x).strip() for x in opts if s_(x).strip()], "hinweis": s_(f.get("hinweis") or f.get("hint")).strip()}
 
 
+def num_de(v):
+    """A number as people write it in German (1.250,50), as numDe() in ablauf-kern.js; None if it is none."""
+    v = re.sub(r"\s|€|EUR", "", s_(v).strip(), flags=re.I)
+    v = v.replace(".", "").replace(",", ".") if re.fullmatch(r"-?[0-9]{1,3}(\.[0-9]{3})+(,[0-9]+)?", v) else v.replace(",", ".", 1)
+    return float(v) if re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", v) else None
+
+
+def text_of(v):
+    """A plain value of the JSON as text, the same in all three programs."""
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    return v.strip() if isinstance(v, str) else "" if v is None or isinstance(v, (dict, list)) else json.dumps(v)
+
+
+def norm_conds(a):
+    out = []
+    for c in a if isinstance(a, list) else [a] if a else []:
+        c = c if isinstance(c, dict) else {}
+        out.append({"feld": text_of(c.get("field") or c.get("feld")), "art": text_of(c.get("kind") or c.get("art")),
+                    "wert": text_of(c["value"] if c.get("value") is not None else c.get("wert"))})
+    return out
+
+
+def norm_fail(o):
+    if not o:
+        return None
+    x = o if isinstance(o, dict) else {}
+    n = x["retry"] if x.get("retry") is not None else x.get("wiederholen")
+    n = int(n) if isinstance(n, (int, float)) and not isinstance(n, bool) and n == n and abs(n) < 1e9 else 0
+    return {"wiederholen": max(0, min(MAX_RETRY, n)), "dann": text_of(x.get("next") or x.get("dann")) or "anhalten", "name": text_of(x.get("name"))}
+
+
+def has_paths(f):
+    return any(s["art"] == "entscheidung" or s.get("wenn") or s.get("bei_fehler") for s in f["schritte"])
+
+
+def person_steps(steps):
+    """What keeps a flow from running without a click, in plain words (headlessBlockers in ablauf-kern.js)."""
+    bad = [("Fehlerpfad" if s["art"] in HEADLESS_KINDS else STEP_KINDS[s["art"]][0]) for s in steps if not s.get("ungueltig") and (s.get("bei_fehler") or s["art"] not in HEADLESS_KINDS)]
+    return list(dict.fromkeys(bad + [s["art"] for s in steps if s.get("ungueltig")]))
+
+
 def norm_step(s):
     if not isinstance(s, dict):
         return None
@@ -406,6 +455,7 @@ def norm_step(s):
         return {"art": kind, "titel": s_(s.get("titel")), "ungueltig": True}
     items = s.get("punkte") if isinstance(s.get("punkte"), list) else s.get("items") if isinstance(s.get("items"), list) else []
     week = s_(s.get("woche") or s.get("week")) or "diese"
+    answers = s.get("answers") if isinstance(s.get("answers"), list) else s.get("antworten") if isinstance(s.get("antworten"), list) else []
     return {"art": kind, "titel": s_(s.get("titel") or s.get("title")).strip(), "text": s_(s.get("text")),
             "ergebnis": s_(s.get("ergebnis") or s.get("result")).strip(), "vorlage": s_(s.get("vorlage") or s.get("tplId")),
             "tool": s_(s.get("tool") or s.get("toolId")), "seite": s_(s.get("seite") or s.get("page")),
@@ -415,10 +465,17 @@ def norm_step(s):
             "woche": week if week in WEEK_SHIFT else "diese",
             "datei": s.get("datei") is True or s.get("withFile") is True,
             "anbieter": s_(s.get("anbieter") or s.get("provider")) if s_(s.get("anbieter") or s.get("provider")) in AI_PROVIDERS else "lokal",
-            "notizart": "protokoll" if (s.get("notizart") or s.get("noteKind")) == "protokoll" else "notiz"}
+            "notizart": "protokoll" if (s.get("notizart") or s.get("noteKind")) == "protokoll" else "notiz",
+            "antworten": [text_of(x) for x in answers if text_of(x)] if kind == "entscheidung" else [],
+            "wenn": norm_conds(s.get("conds") or s.get("wenn")), "bei_fehler": norm_fail(s.get("onFail") or s.get("bei_fehler"))}
 
 
 def norm_flow(f):
+    # flows with more than one way are stored in an envelope that older versions cannot read (and so never start)
+    if isinstance(f, dict) and f.get("format") is not None and isinstance(f.get("ablauf"), dict):
+        if f["format"] != FLOW_FORMAT:
+            return None
+        f = f["ablauf"]
     if not isinstance(f, dict) or not s_(f.get("titel") or f.get("title")).strip():
         return None
     fields = [x for x in (norm_field(x) for x in (f.get("felder") or f.get("fields") or [])) if x]
@@ -429,11 +486,11 @@ def norm_flow(f):
             "status": "entwurf" if s_(f.get("status")) == "entwurf" else "aktiv",
             "herkunft": origin if origin in ("ki", "beispiel") else "hand", "ki_hinweis": s_(f.get("ki_hinweis")).strip(),
             "cloud_erlaubt": f.get("cloud_erlaubt") is True and s_(f.get("status")) != "entwurf",
-            "ohne_klick": f.get("ohne_klick") is True and s_(f.get("status")) != "entwurf" and all(x["art"] in HEADLESS_KINDS for x in steps),
+            "ohne_klick": f.get("ohne_klick") is True and s_(f.get("status")) != "entwurf" and not person_steps(steps),
             "felder": fields, "schritte": steps}
 
 
-def flow_to_json(f):
+def flow_to_obj(f):
     o = {"id": f["id"], "titel": f["titel"], "beschreibung": f["beschreibung"], "status": f["status"], "herkunft": f["herkunft"]}
     if f.get("ki_hinweis"):
         o["ki_hinweis"] = f["ki_hinweis"]
@@ -461,12 +518,14 @@ def flow_to_json(f):
         d = {"art": k}
         if s["titel"]:
             d["titel"] = s["titel"]
-        if k in ("text", "kopieren", "mail", "datei", "aufgabe", "protokoll", "ki") and s["text"]:
+        if k in ("text", "kopieren", "mail", "datei", "aufgabe", "protokoll", "ki", "entscheidung") and s["text"]:
             d["text"] = s["text"]
         if k == "vorlage":
             d["vorlage"] = s["vorlage"]
-        if k in RESULT_KINDS and s["ergebnis"]:
+        if (k in RESULT_KINDS or k == "entscheidung") and s["ergebnis"]:
             d["ergebnis"] = s["ergebnis"]
+        if k == "entscheidung":
+            d["antworten"] = s["antworten"]
         if k == "ki":
             d["anbieter"] = s["anbieter"]
             if s["datei"]:
@@ -491,8 +550,18 @@ def flow_to_json(f):
             d["notizart"] = s["notizart"]
             if s["vorlage"]:
                 d["vorlage"] = s["vorlage"]
+        if s["wenn"]:
+            d["wenn"] = [{"feld": x["feld"], "art": x["art"], **({"wert": x["wert"]} if x["wert"] else {})} for x in s["wenn"]]
+        if s["bei_fehler"]:
+            b = s["bei_fehler"]
+            d["bei_fehler"] = {**({"wiederholen": b["wiederholen"]} if b["wiederholen"] else {}), "dann": b["dann"], **({"name": b["name"]} if b["name"] else {})}
         o["schritte"].append(d)
-    return json.dumps(o, ensure_ascii=False, indent=2) + "\n"
+    return o
+
+
+def flow_to_json(f):
+    o = flow_to_obj(f)
+    return json.dumps({"format": FLOW_FORMAT, "hinweis": FLOW_ENVELOPE, "ablauf": o} if has_paths(f) else o, ensure_ascii=False, indent=2) + "\n"
 
 # ---------------------------------------------------------------- text from attachments (local, no network)
 TEXT_EXT = {"txt", "md", "csv", "tsv", "json", "xml", "html", "htm", "ics", "vcf", "log", "yaml", "yml"}
@@ -943,6 +1012,8 @@ class Ctx:
         self.tools = store.tools()
         self.templates = store.templates()
         self.formats = store.formats()
+        cfg = store.read_json("einstellungen", "cockpit.json")
+        self.paths = not (isinstance(cfg, dict) and cfg.get("entscheidungen") == "aus")   # the switch of the person for flows with several ways
 
     def tool(self, ident):
         k = norm_key(ident)
@@ -992,8 +1063,24 @@ def step_texts(c, s):
     return [protect(t) for t in out] + tpl
 
 
+def flow_names(f):
+    """Every name a step brings into being: a result, a decision, or "did this step fail?"."""
+    out = []
+    for i, s in enumerate(f["schritte"]):
+        if s.get("ungueltig"):
+            continue
+        if s["art"] in RESULT_KINDS and s["ergebnis"]:
+            out.append({"key": norm_key(s["ergebnis"]), "name": s["ergebnis"], "i": i, "was": "ergebnis", "werte": None})
+        if s["art"] == "entscheidung" and s["ergebnis"]:
+            out.append({"key": norm_key(s["ergebnis"]), "name": s["ergebnis"], "i": i, "was": "entscheidung", "werte": s["antworten"]})
+        b = s["bei_fehler"]
+        if b and b["dann"] == "weg" and b["name"]:
+            out.append({"key": norm_key(b["name"]), "name": b["name"], "i": i, "was": "fehler", "werte": ["ja", "nein"]})
+    return out
+
+
 def result_keys(f):
-    return {norm_key(s["ergebnis"]) for s in f["schritte"] if s["art"] in RESULT_KINDS and s.get("ergebnis")}
+    return {n["key"] for n in flow_names(f)}
 
 
 def flow_fields(c, f):
@@ -1022,6 +1109,13 @@ def flow_fields(c, f):
                     g["def"] = ph["def"]
                 if not g["fmt"] and ph["fmt"]:
                     g["fmt"] = ph["fmt"]
+        # a field that only a condition looks at is asked at the start as well
+        for x in s["wenn"]:
+            key = norm_key(x["feld"])
+            if key and key not in results and key not in out:
+                ph = parse_ph(x["feld"])
+                ph.update({"key": key, "name": x["feld"], "options": None, "def": "", "pflicht": False, "muster": "", "hinweis": ""})
+                out[key] = ph
     return list(out.values())
 
 
@@ -1049,6 +1143,66 @@ def value_issues(c, f, vals):
     return out
 
 
+def cond_text(x):
+    return f"„{x['feld']}“ {COND_LABEL.get(x['art'], x['art'])}" + (f" „{x['wert']}“" if COND_KINDS.get(x["art"]) else "")
+
+
+def cond_same(a, b):
+    return norm_key(a["feld"]) == norm_key(b["feld"]) and a["art"] == b["art"] and a["wert"].lower() == b["wert"].lower()
+
+
+def step_needs(s):
+    """What has to hold so that the result of a step exists: its own conditions, and that it did not fail."""
+    b = s["bei_fehler"]
+    return s["wenn"] + ([{"feld": b["name"], "art": "ist", "wert": "nein"}] if b and b["dann"] == "weg" and b["name"] else [])
+
+
+def path_issues(f, s, i, names, fields, say):
+    """The rules for decisions, conditions and the error path of one step (pathIssues in ablauf-kern.js)."""
+    if s["art"] == "entscheidung":
+        low = [x.lower() for x in s["antworten"]]
+        if not 2 <= len(low) <= MAX_ANSWERS or len(set(low)) != len(low) or any(len(x) > ANSWER_LEN or "{{" in x for x in s["antworten"]):
+            say(i, f"Person entscheidet: zwei bis {MAX_ANSWERS} verschiedene, kurze Antworten ohne Felder nötig.")
+    if len(s["wenn"]) > MAX_CONDS:
+        say(i, f"Höchstens {MAX_CONDS} Bedingungen je Schritt.")
+    for x in s["wenn"]:
+        key = norm_key(x["feld"])
+        if not key or x["art"] not in COND_KINDS:
+            say(i, "Eine Bedingung ist unvollständig oder unbekannt.")
+            continue
+        n, fd = names.get(key), fields.get(key)
+        if n and n["was"] == "ergebnis":
+            say(i, f"Bedingungen prüfen nur Felder und Entscheidungen, nicht das Ergebnis „{n['name']}“ aus Schritt {n['i'] + 1}.")
+            continue
+        if n and n["i"] >= i:
+            say(i, f"„{n['name']}“ steht erst nach Schritt {n['i'] + 1} fest und kann hier noch keine Bedingung sein.")
+            continue
+        if not COND_KINDS[x["art"]]:
+            continue
+        if not x["wert"]:
+            say(i, f"Bedingung zu „{x['feld']}“: Der Wert fehlt.")
+            continue
+        if x["art"] in ("mindestens", "hoechstens"):
+            if num_de(x["wert"]) is None:
+                say(i, f"Bedingung zu „{x['feld']}“: „{x['wert']}“ ist keine Zahl.")
+            continue
+        allowed = n["werte"] if n else fd["options"] if fd else None
+        if allowed and x["wert"].lower() not in [y.lower() for y in allowed]:
+            say(i, f"Bedingung zu „{x['feld']}“: „{x['wert']}“ gibt es nicht. Möglich: {', '.join(allowed)}.")
+    b = s["bei_fehler"]
+    if b:
+        if s["art"] not in FAIL_KINDS:
+            say(i, f"Einen Fehlerpfad gibt es nur bei: {', '.join(STEP_KINDS[k][0] for k in FAIL_KINDS)}.")
+        if b["dann"] not in ("anhalten", "weg"):
+            say(i, f"Fehlerpfad: „{b['dann']}“ gibt es nicht. Möglich: anhalten, weg.")
+        if b["dann"] == "weg" and not b["name"]:
+            say(i, "Fehlerpfad: Der Name für den anderen Weg fehlt.")
+    declared = {norm_key(d["name"]) for d in f["felder"]}
+    for n in names.values():
+        if n["i"] == i and n["was"] != "ergebnis" and (n["key"] in ("datum", "heute") or n["key"] in declared):
+            say(i, f"„{n['name']}“ ist schon ein Feld. Bitte einen eigenen Namen wählen.")
+
+
 def flow_issues(c, f):
     out = []
     say = lambda i, t: out.append(f"Schritt {i + 1}: {t}" if i >= 0 else t)
@@ -1056,14 +1210,15 @@ def flow_issues(c, f):
         say(-1, "Der Ablauf braucht einen Titel.")
     if not f["schritte"]:
         say(-1, "Der Ablauf hat noch keine Schritte.")
+    if not c.paths and has_paths(f):
+        say(-1, "Entscheidungen und Bedingungen sind in Rosetta ausgeschaltet. Einschalten kann das nur eine Person in den Einstellungen.")
     results = {}
-    for i, s in enumerate(f["schritte"]):
-        if s["art"] in RESULT_KINDS and s.get("ergebnis"):
-            k = norm_key(s["ergebnis"])
-            if k in results:
-                say(i, f"Der Name „{s['ergebnis']}“ wird schon in Schritt {results[k] + 1} vergeben.")
-            else:
-                results[k] = i
+    for n in flow_names(f):
+        if n["key"] in results:
+            say(n["i"], f"Der Name „{n['name']}“ wird schon in Schritt {results[n['key']]['i'] + 1} vergeben.")
+        else:
+            results[n["key"]] = n
+    fields = {x["key"]: x for x in flow_fields(c, f)}
     for i, s in enumerate(f["schritte"]):
         if s.get("ungueltig"):
             say(i, f"Unbekannte Schrittart „{s['art']}“. Erlaubt: {', '.join(STEP_ORDER)}.")
@@ -1072,6 +1227,9 @@ def flow_issues(c, f):
         need = lambda v, what: (not s_(v).strip()) and say(i, f"{label}: {what} fehlt.")
         if s["art"] in ("text", "kopieren", "aufgabe", "ki") or (s["art"] == "protokoll" and not s["vorlage"]):
             need(s["text"], "Text")
+        if s["art"] == "entscheidung":
+            need(s["text"], "Frage")
+            need(s["ergebnis"], "Name der Entscheidung")
         if s["art"] == "protokoll" and s["vorlage"] and not c.template(s["vorlage"]):
             say(i, "Die gewählte Protokoll-Vorlage gibt es nicht (mehr).")
         if s["art"] == "vorlage" and not c.template(s["vorlage"]):
@@ -1100,14 +1258,38 @@ def flow_issues(c, f):
                 say(i, f"Das Tool „{s['toolregeln']}“ gibt es nicht.")
             if not s["punkte"] and not (t and any(r["pflicht"] for r in t["rules"])):
                 say(i, "Checkliste: mindestens ein Punkt oder ein Tool mit Pflicht-Regeln nötig.")
+        path_issues(f, s, i, results, fields, say)
         for ph in fields_of(*step_texts(c, s)):
-            at = results.get(ph["key"])
-            if at is not None and at >= i:
-                say(i, f"„{ph['name']}“ entsteht erst in Schritt {at + 1} und kann hier noch nicht verwendet werden.")
+            n = results.get(ph["key"])
+            if not n:
+                continue
+            if n["i"] >= i:
+                say(i, f"„{ph['name']}“ entsteht erst in Schritt {n['i'] + 1} und kann hier noch nicht verwendet werden.")
+                continue
+            # on a way where the step did not run its result does not exist: the user of it needs the same conditions
+            src = f["schritte"][n["i"]]
+            for x in step_needs(src) if n["was"] == "ergebnis" else src["wenn"]:
+                if not any(cond_same(x, y) for y in s["wenn"]):
+                    say(i, f"„{ph['name']}“ aus Schritt {n['i'] + 1} gibt es nicht auf jedem Weg. Dieser Schritt braucht auch die Bedingung: {cond_text(x)}")
     return out
 
 
-def resolve_flow(c, f, vals, now):
+def cond_test(x, v):
+    """One condition against a value; an empty value also stands for a decision nobody had to take."""
+    v = s_(v).strip()
+    if x["art"] in ("leer", "ausgefuellt"):
+        return bool(v) == (x["art"] == "ausgefuellt")
+    if x["art"] in ("ist", "ist_nicht"):
+        return (v.lower() == x["wert"].lower()) == (x["art"] == "ist")
+    a, b = num_de(v), num_de(x["wert"])
+    return a is not None and b is not None and (a >= b if x["art"] == "mindestens" else a <= b)
+
+
+def resolve_flow(c, f, vals, now, choices=None, fails=()):
+    """choices: {key: answer} for the decisions of a person; fails: keys of steps that are assumed to fail. The way follows
+    from the fields and these two alone, exactly as resolveFlow() in ablauf-kern.js does it in the app."""
+    choices, paths = choices or {}, has_paths(f)
+    known = {n["key"]: None for n in flow_names(f) if n["was"] != "ergebnis"}
     today = de_date(now)
     ctx = {}
     for x in flow_fields(c, f):
@@ -1124,6 +1306,34 @@ def resolve_flow(c, f, vals, now):
         k = s["art"]
         a = {"schritt": len(acts) + 1, "art": k, "titel": s["titel"] or STEP_KINDS[k][0],
              "automatisch": STEP_KINDS[k][1]}
+        tests = []
+        for x in s["wenn"]:
+            key = norm_key(x["feld"])
+            v = known[key] if key in known else s_(ctx.get(key))
+            tests.append(None if v is None else cond_test(x, v))
+        weg = "nein" if False in tests else "offen" if None in tests else "ja"
+        if paths:
+            a["weg"] = {"ja": "läuft", "nein": "entfällt", "offen": "offen"}[weg]
+        if s["wenn"]:
+            a["bedingungen"] = [{"bedingung": cond_text(x), "erfuellt": r} for x, r in zip(s["wenn"], tests)]
+        if k == "entscheidung":
+            key = norm_key(s["ergebnis"])
+            a["frage"], a["antworten"] = fill_plain(s["text"], ctx), s["antworten"]
+            a["entschieden"] = choices[key] if weg == "ja" and choices.get(key) in s["antworten"] else ""
+            a["gemerkt_als"], a["hinweis"] = s["ergebnis"], "Das entscheidet beim echten Lauf ein Mensch."
+            known[key] = "" if weg == "nein" else a["entschieden"] or None
+            if a["entschieden"]:
+                ctx[key] = a["entschieden"]
+        b = s["bei_fehler"]
+        if b:
+            a["bei_fehler"] = {"wiederholen": b["wiederholen"], "dann": b["dann"]}
+            if b["dann"] == "weg":
+                key = norm_key(b["name"])
+                known[key] = "" if weg == "nein" else None if weg == "offen" else "ja" if key in fails else "nein"
+                a["bei_fehler"]["name"] = b["name"]
+                a["fehlgeschlagen"] = known[key] == "ja"
+                if known[key]:
+                    ctx[key] = known[key]
         if k in ("text", "kopieren"):
             a["text"] = fill_plain(s["text"], ctx)
         elif k == "ki":
@@ -1183,7 +1393,7 @@ def resolve_flow(c, f, vals, now):
         a["titel"] = fill_plain(a["titel"], ctx)
         if k in RESULT_KINDS and s["ergebnis"]:
             a["gemerkt_als"] = s["ergebnis"]
-            if k != "ki":   # an AI answer only exists in a real run
+            if k != "ki" and weg != "nein":   # an AI answer only exists in a real run
                 ctx[norm_key(s["ergebnis"])] = a.get("text") or ""
         acts.append(a)
     return acts
@@ -1212,11 +1422,35 @@ def flow_rules(c, store, f):
     return out
 
 
+def path_args(f, a):
+    """The arguments entscheidungen and fehler of the dry run. A name or an answer the flow does not have is refused."""
+    names = {n["key"]: n for n in flow_names(f)}
+    choices, fails = {}, []
+    given = a.get("entscheidungen")
+    for k, v in (given if isinstance(given, dict) else {}).items():
+        n, v = names.get(norm_key(k)), text_of(v)
+        if not n or n["was"] != "entscheidung":
+            raise ValueError(f"Die Entscheidung „{k}“ gibt es in diesem Ablauf nicht.")
+        hit = next((x for x in n["werte"] if x.lower() == v.lower()), None)
+        if hit is None:
+            raise ValueError(f"„{n['name']}“ kennt die Antwort „{v}“ nicht. Möglich: {', '.join(n['werte'])}.")
+        choices[n["key"]] = hit
+    for k in a.get("fehler") if isinstance(a.get("fehler"), list) else []:
+        n = names.get(norm_key(text_of(k)))
+        if not n or n["was"] != "fehler":
+            raise ValueError(f"Den Fehlerpfad „{text_of(k)}“ gibt es in diesem Ablauf nicht.")
+        fails.append(n["key"])
+    return choices, fails
+
+
 def rule_step(c, store, f, acts):
     """The step "Pflicht-Regeln bestätigen" that Rosetta adds at the end of every guided run (runResolve in
     ablauf-ui.js): mandatory rules that no checklist of the flow already lists. None if there are none."""
     have = set()
-    for s in f["schritte"]:
+    steps = [s for s in f["schritte"] if not s.get("ungueltig")]
+    for s, act in zip(steps, acts):
+        if act.get("weg") == "entfällt":   # a checklist that is not on this way confirms nothing
+            continue
         t = c.tool(s.get("toolregeln")) if s.get("art") == "pruefen" and s.get("toolregeln") else None
         if t:
             have.update(norm_key(r["text"]) for r in t["rules"] if r["pflicht"])
@@ -1308,9 +1542,20 @@ Schrittarten (art):
 - mail      {"an": "{{E-Mail}}", "betreff": "...", "text": "..."}
 - datei     {"dateiname": "{{Datum:JJJJ-MM-TT}}_{{Firma}}.md", "text": "..."}
 - pruefen   {"punkte": ["...", "..."], "toolregeln": "<tool-id>"} -> Checkliste, Pflicht-Regeln des Tools kommen dazu
+- entscheidung {"titel": "...", "text": "Wie gehen wir weiter?", "antworten": ["Annehmen", "Ablehnen"], "ergebnis": "Freigabe"}
+            -> eine Person wählt eine von zwei bis vier Antworten; danach als {{Freigabe}} und in Bedingungen nutzbar. Du entscheidest nie selbst.
 - aufgabe   {"text": "...", "woche": "diese|naechste|uebernaechste|in4"}
 - protokoll {"titel": "...", "text": "...", "notizart": "notiz|protokoll"} oder {"vorlage": "<protokoll-vorlagen-id>"} -> füllt eine Protokoll-Vorlage
 Jeder Schritt kann "titel" haben (kurz, in Alltagssprache).
+
+Mehrere Wege (nur wenn der Vorgang wirklich verschiedene Wege hat):
+- "wenn": [{"feld": "Betrag", "art": "mindestens", "wert": "5000"}] an einem Schritt: Er läuft nur, wenn alle (höchstens 3) Bedingungen gelten, sonst entfällt er.
+  art: ist | ist_nicht | leer | ausgefuellt | mindestens | hoechstens. "feld" ist ein Feld oder der Name einer früheren Entscheidung,
+  nie das Ergebnis eines Schritts und nie die Antwort einer KI. Eine Entscheidung, die nicht nötig war, zählt als leer.
+- "bei_fehler": {"wiederholen": 2, "dann": "anhalten"} bei ki, kopieren, oeffnen, mail und datei. Mit {"dann": "weg", "name": "Tool gestört"}
+  geht es nach dem Fehler weiter; Schritte mit der Bedingung "Tool gestört" ist "ja" bilden den anderen Weg.
+- Nutzt ein Schritt das Ergebnis eines Schritts mit Bedingungen, braucht er dieselben Bedingungen.
+- ablauf_probelauf zeigt mit "entscheidungen" und "fehler" jeden Weg, bevor ein Mensch den Ablauf freigibt.
 
 Feldsyntax: {{Name}}, {{Ort|Online,Vor Ort}} (Auswahl), {{Anrede=Hallo}} (Standardwert), {{Datum:JJJJ-MM-TT}} (Datumsformat).
 {{Datum}} und {{Heute}} sind automatisch das heutige Datum.
@@ -1360,7 +1605,9 @@ TOOLS = [
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
     {"name": "ablauf_probelauf", "description": "Zeigt, was ein Ablauf mit den angegebenen Werten ergibt (Texte, Adressen, Aufgaben), ohne etwas auszuführen, einschließlich des Schritts \"Pflicht-Regeln bestätigen\", den Rosetta an jeden Lauf anhängt. Geht mit einer ID oder einem ungespeicherten Ablauf.",
      "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "ablauf": FLOW_SCHEMA, "werte": {"type": "object", "additionalProperties": {"type": "string"}},
-                                                       "datum": {"type": "string", "description": "optional JJJJ-MM-TT"}}}, "annotations": RO},
+                                                       "datum": {"type": "string", "description": "optional JJJJ-MM-TT"},
+                                                       "entscheidungen": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Nur im Probelauf angenommen: Name der Entscheidung und Antwort, z. B. {\"Freigabe\": \"Ja\"}. Im echten Lauf entscheidet ein Mensch."},
+                                                       "fehler": {"type": "array", "items": {"type": "string"}, "description": "Nur im Probelauf angenommen: Namen der Fehlerpfade, deren Schritt fehlschlägt"}}}, "annotations": RO},
     {"name": "ablauf_vorbereiten", "description": "Legt für einen FREIGEGEBENEN Ablauf einen Start mit Werten an. Rosetta zeigt ihn als 'vorbereitet'; der Mensch prüft die Werte und startet selbst. Es wird nichts ausgeführt.",
      "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "werte": {"type": "object", "additionalProperties": {"type": "string"}},
                                                        "hinweis": {"type": "string"}}, "required": ["id"]},
@@ -1695,7 +1942,7 @@ class Server:
             f = self.find_flow(s_(a.get("id")))
             if not f:
                 raise ValueError("Diesen Ablauf gibt es nicht. IDs liefert ablaeufe_auflisten.")
-            out = json.loads(flow_to_json(f))
+            out = flow_to_obj(f)
             out["anhaenge"] = self.store.attachments().get("ablauf:" + f["id"], [])
             return as_data(out)
         if name == "ablauf_pruefen":
@@ -1749,11 +1996,14 @@ class Server:
                 now = datetime.strptime(s_(a.get("datum")), "%Y-%m-%d") if a.get("datum") else datetime.now()
             except ValueError:
                 raise ValueError("datum bitte als JJJJ-MM-TT angeben.")
-            acts = resolve_flow(c, f, vals, now)
+            choices, fails = path_args(f, a)
+            acts = resolve_flow(c, f, vals, now, choices, fails)
             extra = rule_step(c, self.store, f, acts)
             if extra:
                 acts.append(extra)
-            return as_data({"probelauf": True, "werte_hinweise": value_issues(c, f, vals), "schritte": acts,
+            ways = {"weg": [x["schritt"] for x in acts if x.get("weg", "läuft") == "läuft"],
+                    "offene_entscheidungen": [x["gemerkt_als"] for x in acts if x["art"] == "entscheidung" and x["weg"] != "entfällt" and not x["entschieden"]]} if has_paths(f) else {}
+            return as_data({"probelauf": True, "werte_hinweise": value_issues(c, f, vals), **ways, "schritte": acts,
                             "hinweis": "Nichts wurde ausgeführt. Felder in [eckigen Klammern] sind noch leer."})
         if name == "ablauf_vorbereiten":
             f = self.find_flow(s_(a.get("id")))
@@ -1785,9 +2035,9 @@ class Server:
             f = self.find_flow(s_(a.get("id")))
             if not f:
                 raise ValueError("Diesen Ablauf gibt es nicht. IDs liefert ablaeufe_auflisten.")
-            bad = [STEP_KINDS[s["art"]][0] for s in f["schritte"] if s["art"] not in HEADLESS_KINDS]
+            bad = person_steps(f["schritte"])
             if bad:
-                raise ValueError("Der Ablauf enthält Schritte, die eine Person brauchen: " + ", ".join(dict.fromkeys(bad)) + ". Nutze ablauf_vorbereiten.")
+                raise ValueError("Der Ablauf enthält Schritte, die eine Person brauchen: " + ", ".join(bad) + ". Nutze ablauf_vorbereiten.")
             if f["status"] != "aktiv" or not f["ohne_klick"]:
                 raise ValueError("Dieser Ablauf ist nicht für 'ohne Klick' freigegeben. Das kann nur ein Mensch in Rosetta "
                                  "(Ablauf bearbeiten > Ohne Klick erlauben). Alternative: ablauf_vorbereiten.")

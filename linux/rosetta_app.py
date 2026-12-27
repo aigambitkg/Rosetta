@@ -58,6 +58,7 @@ AUDIT_DIR = "freigaben"
 AUDIT_LINE_LIMIT = 8000
 AUDIT_FILE_LIMIT = 8 * 1024 * 1024
 SPUR_FILE_LIMIT = 64 * 1024 * 1024   # one month of the run trace; a larger file is named to the page, never left out silently
+WEGE_MAX = 20   # open runs of workflows with several ways
 TEAM_LIMIT = 20 * 1024 * 1024
 ATTACH_LIMIT = 50 * 1024 * 1024
 # Stufe D: AI step. Models a person can pick in Rosetta; the default is the most capable one.
@@ -710,6 +711,7 @@ class RosettaApp:
         self.apply_language()   # Rosetta reloads after the person picks another language
         self.chat_conv = None   # a freshly loaded page starts a new conversation: approvals for sites do not carry over
         self.plan_neu(False)
+        self.wege = {}   # open runs of workflows with several ways, by number
         self.lauf, self.spur_offen = None, {}   # a run that was open stays without an end and shows as broken off
         self.spur = rl.Spur(self.data_dir, self.spur_melden)
         self.inhalte = rl.Inhalte(INHALTE_DIR)
@@ -1990,6 +1992,8 @@ class RosettaApp:
         if was == "inhaltLesen":
             return reply({"ok": True, "zeilen": self.inhalte.lesen(rl.kennung(str(body.get("lauf") or "")))})
         try:
+            if was in ("wegStart", "weg", "wegEnde"):
+                return reply(self.weg_message(was, body, daten))
             if was == "start":
                 cfg = self.read_json("einstellungen", "ki-modelle.json")
                 if cfg.get("an") is not True:
@@ -2025,6 +2029,31 @@ class RosettaApp:
         except rl.SpurFehler:
             return reply({"ok": False, "error": rl.FEHLER, "spur": True})
         return reply({"ok": False, "error": "Diese Meldung kennt die App nicht."})
+
+    def weg_message(self, was, body, daten):
+        """A workflow with several ways is a run of its own, also without AI and beside a run of the chat."""
+        if was == "wegStart":
+            lauf = self.spur.beginn({"weg": "ablauf-weg", "ablauf": daten.get("ablauf"), "fassung": daten.get("fassung"), "schritte": daten.get("schritte")})
+            if len(self.wege) >= WEGE_MAX:   # the oldest stays without an end and shows as broken off
+                del self.wege[next(iter(self.wege))]
+            self.wege[lauf["id"]] = lauf
+            return {"ok": True, "lauf": lauf["id"]}
+        lauf = self.wege.get(str(body.get("lauf") or ""))
+        if lauf is None:
+            return {"ok": False, "error": "Diesen Lauf gibt es nicht (mehr)."}
+        if was == "wegEnde":
+            res = self.spur.schluss(lauf, daten)
+            del self.wege[lauf["id"]]
+            return dict(res, ok=True)
+        phase, nr = body.get("phase"), body.get("schritt")
+        if phase == "start":
+            return {"ok": True, "schritt": self.spur.start(lauf, "weg", daten, "oberflaeche")}
+        if phase == "eintrag":
+            return {"ok": True, "schritt": self.spur.eintrag(lauf, "weg", daten, "oberflaeche")}
+        if phase == "ende" and nr in lauf["offen"]:
+            self.spur.ende(lauf, nr, daten)
+            return {"ok": True}
+        return {"ok": False, "error": "Diesen Schritt hat die Oberfläche nicht gemeldet."}
 
     def mcp_log_tail(self):
         """The last lines of the log of Claude Desktop (tools only, no contents), for the view "KI-Läufe"."""

@@ -1,6 +1,9 @@
 /* ===== Rosetta: Abläufe (Ketten über mehrere Tools), Tool-Regeln und Wegweiser =====
    Deterministisch und lokal: Ein Ablauf plus Feldwerte plus Datum ergibt immer dieselben Aktionen.
    Dieselbe Logik steckt in mcp/rosetta_mcp.py (Probelauf über MCP); Änderungen bitte dort spiegeln. */
+/* Wege (Harness Schritt 3 C): „Person entscheidet“, Bedingungen und Fehlerpfad. Den Weg bestimmen nur Felder und Entscheidungen
+   einer Person, nie das Ergebnis eines Schritts und nie die Antwort einer KI. Gleiche Eingaben und gleiche Entscheidungen
+   ergeben denselben Weg; tests/wege_faelle.py prüft das hier, in rosetta_mcp.py und in server.js mit denselben Fällen. */
 const FLOW_SEED="ablaeufe-1";
 const STEP_KINDS={
   text:{label:"Text vorbereiten",hint:"Setzt einen Text mit Feldern zusammen und merkt ihn sich für spätere Schritte.",auto:true,icon:"¶"},
@@ -11,6 +14,7 @@ const STEP_KINDS={
   mail:{label:"E-Mail vorbereiten",hint:"Öffnet dein Mailprogramm mit Empfänger, Betreff und Text.",auto:false,icon:"✉"},
   datei:{label:"Datei speichern",hint:"Speichert einen Text als Datei mit Standard-Dateinamen.",auto:false,icon:"⤓"},
   pruefen:{label:"Checkliste",hint:"Punkte zum Abhaken. Pflicht-Regeln eines Tools kommen automatisch dazu.",auto:false,icon:"✓"},
+  entscheidung:{label:"Person entscheidet",hint:"Stellt eine Frage mit zwei bis vier Antworten. Spätere Schritte können davon abhängen.",auto:false,icon:"◇"},
   aufgabe:{label:"Aufgabe anlegen",hint:"Legt eine Aufgabe in dieser oder einer späteren Kalenderwoche an.",auto:true,icon:"☐"},
   protokoll:{label:"Notiz ablegen",hint:"Legt eine Notiz oder ein Protokoll im Bereich Protokolle ab.",auto:true,icon:"✎"}
 };
@@ -45,8 +49,15 @@ function parseFormFill(text,fields){
 const RESULT_KINDS=new Set(["text","vorlage","ki"]);
 /* Stufe B: steps that may run without a person (only local results inside Rosetta) */
 const HEADLESS_KINDS=new Set(["text","vorlage","aufgabe","protokoll","datei"]);
-function headlessBlockers(f){return [...new Set((f.steps||[]).filter(s=>!s.invalid&&!HEADLESS_KINDS.has(s.kind)).map(s=>STEP_KINDS[s.kind].label))];}
-const STEP_ORDER=["text","vorlage","ki","kopieren","oeffnen","mail","datei","pruefen","aufgabe","protokoll"];
+function headlessBlockers(f){return [...new Set((f.steps||[]).filter(s=>!s.invalid&&(s.onFail||!HEADLESS_KINDS.has(s.kind))).map(s=>s.onFail&&HEADLESS_KINDS.has(s.kind)?"Fehlerpfad":STEP_KINDS[s.kind].label))];}
+const STEP_ORDER=["text","vorlage","ki","kopieren","oeffnen","mail","datei","pruefen","entscheidung","aufgabe","protokoll"];
+/* conditions: a fixed list, no code. true = needs a value */
+const COND_KINDS={ist:true,ist_nicht:true,leer:false,ausgefuellt:false,mindestens:true,hoechstens:true};
+const COND_LABEL={ist:"ist",ist_nicht:"ist nicht",leer:"ist leer",ausgefuellt:"ist ausgefüllt",mindestens:"ist mindestens",hoechstens:"ist höchstens"};
+const MAX_CONDS=3,MAX_RETRY=3,MAX_ANSWERS=4,ANSWER_LEN=80;
+/* steps that can fail: what Rosetta notices itself (no answer, no address) and what the person reports */
+const FAIL_KINDS=new Set(["ki","kopieren","oeffnen","mail","datei"]);
+const FAIL_VALUES=["ja","nein"];
 /* field rules that keep the company standard: required, pattern, choice */
 const FIELD_PATTERNS={
   email:{re:/^[^\s@]+@[^\s@]+\.[^\s@]+$/,label:"E-Mail-Adresse",hint:"eine E-Mail-Adresse wie name@firma.de"},
@@ -118,6 +129,11 @@ function normFlowField(f){
   const options=(Array.isArray(f.options)?f.options:Array.isArray(f.auswahl)?f.auswahl:[]).map(x=>str(x).trim()).filter(Boolean);
   return {name:str(f.name).trim(),required:!!(f.required||f.pflicht),pattern:normPatternName(f.pattern||f.muster),options,hint:str(f.hint||f.hinweis).trim()};
 }
+/* broken conditions are kept as they are: flowIssues names them and the flow does not start. Nothing is dropped silently. */
+const textOf=v=>v==null||typeof v==="object"?"":String(v).trim();
+const normConds=a=>(Array.isArray(a)?a:a?[a]:[]).map(c=>{c=c&&typeof c==="object"&&!Array.isArray(c)?c:{};return {field:textOf(c.field||c.feld),kind:textOf(c.kind||c.art),value:textOf(c.value!=null?c.value:c.wert)};});
+function normFail(o){if(!o)return null;const x=typeof o==="object"&&!Array.isArray(o)?o:{},r=x.retry!=null?x.retry:x.wiederholen;return {retry:typeof r==="number"&&r>0?Math.min(MAX_RETRY,Math.floor(r)):0,next:textOf(x.next||x.dann)||"anhalten",name:textOf(x.name)};}
+const flowHasPaths=f=>f.steps.some(s=>s.kind==="entscheidung"||(s.conds||[]).length>0||!!s.onFail);
 function normStep(s){
   if(!s||typeof s!=="object")return null;
   const kind=str(s.kind||s.art).toLowerCase();if(!STEP_KINDS[kind])return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel),invalid:true};
@@ -126,9 +142,14 @@ function normStep(s){
   return {id:str(s.id)||uid(),kind,title:str(s.title||s.titel).trim(),text:str(s.text),result:str(s.result||s.ergebnis).trim(),
     tplId:str(s.tplId||s.vorlage),toolId:str(s.toolId||s.tool),page:str(s.page||s.seite),url:str(s.url||s.adresse).trim(),
     to:str(s.to||s.an).trim(),subject:str(s.subject||s.betreff),fileName:str(s.fileName||s.dateiname),items,
-    toolRules:str(s.toolRules||s.toolregeln),provider:AI_PROVIDERS[str(s.provider||s.anbieter)]?str(s.provider||s.anbieter):"lokal",withFile:s.withFile===true||s.withFile==="1"||s.datei===true,week:WEEK_SHIFT[week]!==undefined?week:"diese",noteKind:(s.noteKind||s.notizart)==="protokoll"?"protokoll":"notiz"};
+    toolRules:str(s.toolRules||s.toolregeln),provider:AI_PROVIDERS[str(s.provider||s.anbieter)]?str(s.provider||s.anbieter):"lokal",withFile:s.withFile===true||s.withFile==="1"||s.datei===true,week:WEEK_SHIFT[week]!==undefined?week:"diese",noteKind:(s.noteKind||s.notizart)==="protokoll"?"protokoll":"notiz",
+    answers:kind==="entscheidung"?(Array.isArray(s.answers)?s.answers:Array.isArray(s.antworten)?s.antworten:[]).map(textOf).filter(Boolean):[],conds:normConds(s.conds||s.wenn),onFail:normFail(s.onFail||s.bei_fehler)};
 }
+/* A flow with more than one way is stored inside an envelope (format 2). Versions before it find no title, so they neither
+   show nor start nor rewrite such a file. Flows with one way keep the format they always had. */
+const FLOW_FORMAT=2;
 function normFlow(f){
+  if(f&&f.format!=null&&f.ablauf&&typeof f.ablauf==="object"){if(f.format!==FLOW_FORMAT)return null;f=f.ablauf;}
   if(!f||!str(f.title||f.titel).trim())return null;
   const fields=(Array.isArray(f.fields)?f.fields:Array.isArray(f.felder)?f.felder:[]).map(normFlowField).filter(Boolean);
   const steps=(Array.isArray(f.steps)?f.steps:Array.isArray(f.schritte)?f.schritte:[]).map(normStep).filter(Boolean);
@@ -150,9 +171,10 @@ const runsToJson=list=>JSON.stringify({hinweis:"Läufe ohne Klick, neueste zuers
 /* files: German keys, readable and the same shape the MCP server writes */
 function stepToJson(s){
   const o={art:s.kind};if(s.title)o.titel=s.title;
-  if(["text","kopieren","mail","datei","aufgabe","protokoll","ki"].includes(s.kind)&&s.text)o.text=s.text;
+  if(["text","kopieren","mail","datei","aufgabe","protokoll","ki","entscheidung"].includes(s.kind)&&s.text)o.text=s.text;
   if(s.kind==="vorlage")o.vorlage=s.tplId;
-  if(RESULT_KINDS.has(s.kind)&&s.result)o.ergebnis=s.result;
+  if((RESULT_KINDS.has(s.kind)||s.kind==="entscheidung")&&s.result)o.ergebnis=s.result;
+  if(s.kind==="entscheidung")o.antworten=s.answers;
   if(s.kind==="ki"){o.anbieter=s.provider;if(s.withFile)o.datei=true;}
   if(s.kind==="oeffnen"){if(s.toolId)o.tool=s.toolId;if(s.page)o.seite=s.page;if(s.url)o.adresse=s.url;}
   if(s.kind==="mail"){if(s.to)o.an=s.to;if(s.subject)o.betreff=s.subject;}
@@ -160,8 +182,11 @@ function stepToJson(s){
   if(s.kind==="pruefen"){o.punkte=s.items;if(s.toolRules)o.toolregeln=s.toolRules;}
   if(s.kind==="aufgabe")o.woche=s.week;
   if(s.kind==="protokoll"){o.notizart=s.noteKind;if(s.tplId)o.vorlage=s.tplId;}
+  if((s.conds||[]).length)o.wenn=s.conds.map(c=>Object.assign({feld:c.field,art:c.kind},c.value?{wert:c.value}:{}));
+  if(s.onFail)o.bei_fehler=Object.assign(s.onFail.retry?{wiederholen:s.onFail.retry}:{},{dann:s.onFail.next},s.onFail.name?{name:s.onFail.name}:{});
   return o;
 }
+const FLOW_ENVELOPE="Ablauf mit Entscheidungen oder Bedingungen. Ältere Versionen von Rosetta zeigen ihn nicht an und starten ihn nicht.";
 function flowToJson(f){
   const o={id:f.id,titel:f.title,beschreibung:f.desc,status:f.status,herkunft:f.origin};
   if(f.note)o.ki_hinweis=f.note;
@@ -170,7 +195,7 @@ function flowToJson(f){
   if(f.pseudo===false&&f.status!=="entwurf")o.pseudonym=false;
   o.felder=f.fields.map(x=>Object.assign({name:x.name},x.required?{pflicht:true}:{},x.pattern?{muster:x.pattern}:{},x.options.length?{auswahl:x.options}:{},x.hint?{hinweis:x.hint}:{}));
   o.schritte=f.steps.filter(s=>!s.invalid).map(stepToJson);
-  return JSON.stringify(o,null,2)+"\n";
+  return JSON.stringify(flowHasPaths(f)?{format:FLOW_FORMAT,hinweis:FLOW_ENVELOPE,ablauf:o}:o,null,2)+"\n";
 }
 const orderToJson=o=>JSON.stringify(Object.assign({id:o.id,ablauf_id:o.flowId,werte:o.vals,erstellt:o.created,von:o.from,hinweis:o.note},o.auto?{modus:"ohne_klick"}:{}),null,2)+"\n";
 function toolExtraToJson(t){
@@ -187,14 +212,25 @@ function stepTexts(st,s){
   if(s.kind==="vorlage"||(s.kind==="protokoll"&&s.tplId)){const p=(st.templates||[]).find(x=>x.id===s.tplId);if(p){const cf=!!p.codeFields;tpl.push(protect(p.subject,cf),protect(p.text,cf));}}
   return s.kind==="vorlage"?out.concat(tpl):own.concat(tpl);
 }
-function flowResultKeys(f){return new Set(f.steps.filter(s=>RESULT_KINDS.has(s.kind)&&s.result).map(s=>normKey(s.result)));}
+/* every name a step brings into being: a result, a decision, or "did this step fail?" */
+function flowNames(f){
+  const out=[];
+  f.steps.forEach((s,i)=>{if(s.invalid)return;
+    if(RESULT_KINDS.has(s.kind)&&s.result)out.push({key:normKey(s.result),name:s.result,i,what:"ergebnis"});
+    if(s.kind==="entscheidung"&&s.result)out.push({key:normKey(s.result),name:s.result,i,what:"entscheidung",values:s.answers});
+    if(s.onFail&&s.onFail.next==="weg"&&s.onFail.name)out.push({key:normKey(s.onFail.name),name:s.onFail.name,i,what:"fehler",values:FAIL_VALUES});});
+  return out;
+}
+function flowResultKeys(f){return new Set(flowNames(f).map(n=>n.key));}
 function flowFields(st,f){
   const results=flowResultKeys(f),map=new Map();
   /* declared choices are taken as they are: a value may itself contain a comma ("Nein, alles kann gelöscht werden") */
   f.fields.forEach(d=>{const ph=parsePh(d.name+(d.options.length?"|"+d.options.join(","):""));ph.name=d.name;if(d.options.length)ph.options=d.options.slice();map.set(ph.key,Object.assign(ph,{required:d.required,pattern:d.pattern,hint:d.hint,declared:true}));});
   f.steps.forEach(s=>{if(s.invalid)return;fieldsOf(...stepTexts(st,s)).forEach(ph=>{if(results.has(ph.key))return;
     if(!map.has(ph.key))map.set(ph.key,Object.assign(ph,{required:false,pattern:"",hint:"",declared:false}));
-    else{const g=map.get(ph.key);if(!g.options&&ph.options){g.options=ph.options;g.type="select";}if(!g.def&&ph.def)g.def=ph.def;if(!g.fmt&&ph.fmt)g.fmt=ph.fmt;if(ph.type==="date"&&g.type==="text")g.type="date";if(ph.type==="long"&&g.type==="text")g.type="long";}});});
+    else{const g=map.get(ph.key);if(!g.options&&ph.options){g.options=ph.options;g.type="select";}if(!g.def&&ph.def)g.def=ph.def;if(!g.fmt&&ph.fmt)g.fmt=ph.fmt;if(ph.type==="date"&&g.type==="text")g.type="date";if(ph.type==="long"&&g.type==="text")g.type="long";}});
+    /* a field that only a condition looks at is asked at the start as well */
+    s.conds.forEach(c=>{const key=normKey(c.field);if(key&&!results.has(key)&&!map.has(key))map.set(key,Object.assign(parsePh(c.field),{key,name:c.field,options:null,def:"",required:false,pattern:"",hint:"",declared:false}));});});
   map.forEach(f=>{if(f.pattern==="datum"&&f.type==="text")f.type="date";});
   return [...map.values()];
 }
@@ -211,16 +247,49 @@ function flowValueIssues(st,f,vals){
 /* ---- structural check: the same rules the MCP server applies before saving a draft ---- */
 const httpUrl=u=>/^https?:\/\/[^\s]+$/i.test(str(u).trim());
 function toolPage(t,page){if(!t||!page)return null;const k=normKey(page);return (t.pages||[]).find(pg=>pg.id===page||normKey(pg.name)===k)||null;}
+const condText=c=>`„${c.field}“ ${COND_LABEL[c.kind]||c.kind}${COND_KINDS[c.kind]?` „${c.value}“`:""}`;
+const condSame=(a,b)=>normKey(a.field)===normKey(b.field)&&a.kind===b.kind&&a.value.toLowerCase()===b.value.toLowerCase();
+/* what has to hold so that the result of a step exists: its own conditions, and that it did not fail */
+const stepNeeds=s=>s.conds.concat(s.onFail&&s.onFail.next==="weg"&&s.onFail.name?[{field:s.onFail.name,kind:"ist",value:"nein"}]:[]);
+/* the rules for decisions, conditions and the error path of one step */
+function pathIssues(f,s,i,names,fields,say){
+  if(s.kind==="entscheidung"){
+    const low=s.answers.map(x=>x.toLowerCase());
+    if(low.length<2||low.length>MAX_ANSWERS||new Set(low).size!==low.length||s.answers.some(x=>[...x].length>ANSWER_LEN||x.includes("{{")))say(`Person entscheidet: zwei bis ${MAX_ANSWERS} verschiedene, kurze Antworten ohne Felder nötig.`);
+  }
+  if(s.conds.length>MAX_CONDS)say(`Höchstens ${MAX_CONDS} Bedingungen je Schritt.`);
+  s.conds.forEach(c=>{
+    const key=normKey(c.field);
+    if(!key||COND_KINDS[c.kind]===undefined){say("Eine Bedingung ist unvollständig oder unbekannt.");return;}
+    const n=names.get(key),fd=fields.get(key);
+    if(n&&n.what==="ergebnis"){say(`Bedingungen prüfen nur Felder und Entscheidungen, nicht das Ergebnis „${n.name}“ aus Schritt ${n.i+1}.`);return;}
+    if(n&&n.i>=i){say(`„${n.name}“ steht erst nach Schritt ${n.i+1} fest und kann hier noch keine Bedingung sein.`);return;}
+    if(!COND_KINDS[c.kind])return;
+    if(!c.value){say(`Bedingung zu „${c.field}“: Der Wert fehlt.`);return;}
+    if(c.kind==="mindestens"||c.kind==="hoechstens"){if(isNaN(numDe(c.value)))say(`Bedingung zu „${c.field}“: „${c.value}“ ist keine Zahl.`);return;}
+    const allowed=n?n.values:fd&&fd.options;
+    if(allowed&&allowed.length&&!allowed.some(x=>x.toLowerCase()===c.value.toLowerCase()))say(`Bedingung zu „${c.field}“: „${c.value}“ gibt es nicht. Möglich: ${allowed.join(", ")}.`);
+  });
+  if(s.onFail){
+    if(!FAIL_KINDS.has(s.kind))say(`Einen Fehlerpfad gibt es nur bei: ${[...FAIL_KINDS].map(k=>STEP_KINDS[k].label).join(", ")}.`);
+    if(!["anhalten","weg"].includes(s.onFail.next))say(`Fehlerpfad: „${s.onFail.next}“ gibt es nicht. Möglich: anhalten, weg.`);
+    if(s.onFail.next==="weg"&&!s.onFail.name)say("Fehlerpfad: Der Name für den anderen Weg fehlt.");
+  }
+  names.forEach(n=>{if(n.i===i&&n.what!=="ergebnis"&&(n.key==="datum"||n.key==="heute"||f.fields.some(d=>normKey(d.name)===n.key)))say(`„${n.name}“ ist schon ein Feld. Bitte einen eigenen Namen wählen.`);});
+}
 function flowIssues(st,f){
   const out=[],tools=st.tools||[],tool=id=>tools.find(t=>t.id===id||normKey(t.name)===normKey(id));
   if(!f.title)out.push({step:-1,text:"Der Ablauf braucht einen Titel."});
   if(!f.steps.length)out.push({step:-1,text:"Der Ablauf hat noch keine Schritte."});
-  const results=new Map();f.steps.forEach((s,i)=>{if(RESULT_KINDS.has(s.kind)&&s.result){const k=normKey(s.result);if(results.has(k))out.push({step:i,text:`Der Name „${s.result}“ wird schon in Schritt ${results.get(k)+1} vergeben.`});else results.set(k,i);}});
+  if(st.prefs&&st.prefs.flowPaths===false&&flowHasPaths(f))out.push({step:-1,text:"Entscheidungen und Bedingungen sind in Rosetta ausgeschaltet. Einschalten kann das nur eine Person in den Einstellungen."});
+  const results=new Map();flowNames(f).forEach(n=>{if(results.has(n.key))out.push({step:n.i,text:`Der Name „${n.name}“ wird schon in Schritt ${results.get(n.key).i+1} vergeben.`});else results.set(n.key,n);});
+  const fieldMap=new Map(flowFields(st,f).map(x=>[x.key,x]));
   f.steps.forEach((s,i)=>{
     const say=t=>out.push({step:i,text:t});
     if(s.invalid){say(`Unbekannte Schrittart „${s.kind}“. Erlaubt: ${STEP_ORDER.join(", ")}.`);return;}
     const need=(v,what)=>{if(!str(v).trim())say(`${STEP_KINDS[s.kind].label}: ${what} fehlt.`);};
     if(["text","kopieren","aufgabe","ki"].includes(s.kind)||(s.kind==="protokoll"&&!s.tplId))need(s.text,"Text");
+    if(s.kind==="entscheidung"){need(s.text,"Frage");need(s.result,"Name der Entscheidung");}
     if(s.kind==="protokoll"&&s.tplId&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Vorlage für die Notiz gibt es nicht (mehr).");
     if(s.kind==="vorlage"&&!(st.templates||[]).some(p=>p.id===s.tplId))say("Die gewählte Vorlage gibt es nicht (mehr).");
     if(s.kind==="oeffnen"){
@@ -233,7 +302,12 @@ function flowIssues(st,f){
     if(s.kind==="pruefen"){const t=s.toolRules?tool(s.toolRules):null;if(s.toolRules&&!t)say(`Das Tool „${s.toolRules}“ gibt es nicht.`);
       if(!s.items.length&&!(t&&(t.rules||[]).some(r=>r.required)))say("Checkliste: mindestens ein Punkt oder ein Tool mit Pflicht-Regeln nötig.");}
     /* a result can only be used after the step that produces it */
-    fieldsOf(...stepTexts(st,s)).forEach(ph=>{const at=results.get(ph.key);if(at!==undefined&&at>=i)say(`„${ph.name}“ entsteht erst in Schritt ${at+1} und kann hier noch nicht verwendet werden.`);});
+    pathIssues(f,s,i,results,fieldMap,say);
+    fieldsOf(...stepTexts(st,s)).forEach(ph=>{const n=results.get(ph.key);if(!n)return;
+      if(n.i>=i){say(`„${ph.name}“ entsteht erst in Schritt ${n.i+1} und kann hier noch nicht verwendet werden.`);return;}
+      /* on a way where the step did not run its result does not exist: the user of it needs the same conditions */
+      const miss=(n.what==="ergebnis"?stepNeeds(f.steps[n.i]):f.steps[n.i].conds).filter(c=>!s.conds.some(x=>condSame(x,c)));
+      miss.forEach(c=>say(`„${ph.name}“ aus Schritt ${n.i+1} gibt es nicht auf jedem Weg. Dieser Schritt braucht auch die Bedingung: ${condText(c)}`));});
   });
   return out;
 }
@@ -241,13 +315,29 @@ function flowIssues(st,f){
 function weekShift(now,n){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7*n);return weekKey(d);}
 function fillPlain(text,ctx){return unprotect(fillText(protect(text,false),ctx));}
 function fillUrl(text,ctx){return str(text).replace(PH_RE,(m,raw)=>{const ph=parsePh(raw),v=phValue(ph,ctx);return v?encodeURIComponent(v):"";});}
-function resolveFlow(st,f,vals,now,answers){
+/* one condition against a value; an empty value also stands for a decision nobody had to take */
+function condTest(c,v){
+  v=str(v).trim();
+  if(c.kind==="leer")return !v;if(c.kind==="ausgefuellt")return !!v;
+  if(c.kind==="ist")return v.toLowerCase()===c.value.toLowerCase();if(c.kind==="ist_nicht")return v.toLowerCase()!==c.value.toLowerCase();
+  const a=numDe(v),b=numDe(c.value);return c.kind==="mindestens"?a>=b:c.kind==="hoechstens"?a<=b:false;
+}
+/* path: {choices:{key:answer}, fails:{key:true|false}, live}. Each action carries weg: "ja" (runs), "nein" (dropped) or "offen"
+   (depends on a decision that is not taken yet) and tests, the result of each of its conditions. live: whether a step fails is
+   open until it ran; in a dry run every step succeeds unless fails says otherwise. */
+function resolveFlow(st,f,vals,now,answers,path){
+  path=path||{};const choices=path.choices||{},fails=path.fails||{},known={};flowNames(f).forEach(n=>{if(n.what!=="ergebnis")known[n.key]=undefined;});
   now=now||new Date();const tools=st.tools||[],tool=id=>tools.find(t=>t.id===id||normKey(t.name)===normKey(id));
   const today=fmtDate.format(now),ctx={};
   flowFields(st,f).forEach(x=>{const v=str(vals&&vals[x.key]);ctx[x.key]=v.trim()?v:(x.key==="datum"||x.key==="heute")?today:(meValue(st,x.key)||x.def||"");});
   if(!ctx.datum)ctx.datum=today;if(!ctx.heute)ctx.heute=today;
   return f.steps.filter(s=>!s.invalid).map((s,i)=>{
-    const a={i,id:s.id,kind:s.kind,title:s.title||STEP_KINDS[s.kind].label,auto:STEP_KINDS[s.kind].auto};
+    const a={i,id:s.id,kind:s.kind,title:s.title||STEP_KINDS[s.kind].label,auto:STEP_KINDS[s.kind].auto,conds:s.conds,onFail:s.onFail};
+    a.tests=s.conds.map(c=>{const k=normKey(c.field),v=k in known?known[k]:str(ctx[k]);return v===undefined?null:condTest(c,v);});
+    a.weg=a.tests.includes(false)?"nein":a.tests.includes(null)?"offen":"ja";
+    if(s.kind==="entscheidung"){a.text=fillPlain(s.text,ctx);a.answers=s.answers;a.result=s.result;const k=normKey(s.result),c=s.answers.find(x=>x===choices[k]);
+      a.choice=a.weg==="ja"&&c?c:"";known[k]=a.weg==="nein"?"":a.choice||undefined;if(a.choice)ctx[k]=a.choice;}
+    if(s.onFail&&s.onFail.next==="weg"&&s.onFail.name){const k=normKey(s.onFail.name),x=fails[k];a.failed=a.weg==="ja"&&x===true;known[k]=a.weg==="nein"?"":a.weg==="offen"?undefined:x===true?"ja":x===false||!path.live?"nein":undefined;if(known[k])ctx[k]=known[k];}
     if(s.kind==="text"){a.text=fillPlain(s.text,ctx);}
     else if(s.kind==="vorlage"){const p=(st.templates||[]).find(x=>x.id===s.tplId);
       if(p){const v={};tplFields(p).forEach(ph=>{v[ph.key]=ctx[ph.key]||autoVal(st,ph);});const o=tplOutput(st,p,v);a.text=o.text;a.subject=o.subject;a.tplTitle=p.title;if(!s.title)a.title=`Vorlage „${p.title}“`;}else{a.text="";a.error="Vorlage fehlt";}}
@@ -265,7 +355,7 @@ function resolveFlow(st,f,vals,now,answers){
       const extra=fillPlain(s.text,ctx);a.text=body&&extra.trim()?body.replace(/\s+$/,"")+"\n\n"+extra:body||extra;
       a.noteTitle=fillPlain(s.title||(p?p.title+" {{Datum}}":f.title),ctx).trim()||f.title;a.noteKind=p?"protokoll":s.noteKind;a.date=iso(now);a.flowId=f.id;}
     a.title=fillPlain(a.title,ctx);
-    if(RESULT_KINDS.has(s.kind)&&s.result){a.result=s.result;if(s.kind!=="ki"||a.answered)ctx[normKey(s.result)]=a.text||"";}
+    if(RESULT_KINDS.has(s.kind)&&s.result){a.result=s.result;if(a.weg!=="nein"&&(s.kind!=="ki"||a.answered))ctx[normKey(s.result)]=a.text||"";}
     return a;
   });
 }

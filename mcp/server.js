@@ -44,7 +44,7 @@ const cp1252 = buf => Array.from(buf, b => (b >= 128 && b < 160 ? CP1252[b - 128
 /* ---------------------------------------------------------------- shared core (mirror of ablauf-kern.js) */
 const PH = () => /\{\{\s*([^{}]+?)\s*\}\}/g;
 const A = "\uE000", Z = "\uE001";
-const { STEP_KINDS, STEP_ORDER, FIELD_PATTERNS, RESULT_KINDS, AI_PROVIDERS, HEADLESS_KINDS, WEEK_SHIFT, PROFILE_OPTS, PROFILE_DATA } = D;
+const { STEP_KINDS, STEP_ORDER, FIELD_PATTERNS, RESULT_KINDS, AI_PROVIDERS, HEADLESS_KINDS, WEEK_SHIFT, PROFILE_OPTS, PROFILE_DATA, COND_KINDS, COND_LABEL, FAIL_KINDS } = D;
 
 function norm_key(v) {
   return s_(v).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
@@ -132,23 +132,46 @@ function norm_field(f) {
   return { name: s_(f.name).trim(), pflicht: T(f.pflicht) || T(f.required), muster: norm_pattern(or(f.muster, f.pattern)),
     auswahl: opts.map(x => s_(x).trim()).filter(Boolean), hinweis: s_(or(f.hinweis, f.hint)).trim() };
 }
+function num_de(v) {
+  v = s_(v).trim().replace(/\s|€|EUR/gi, "");
+  v = /^-?[0-9]{1,3}(\.[0-9]{3})+(,[0-9]+)?$/.test(v) ? v.replace(/\./g, "").replace(",", ".") : v.replace(",", ".");
+  return /^-?[0-9]+(\.[0-9]+)?$/.test(v) ? Number(v) : null;
+}
+const text_of = v => (v === null || v === undefined || typeof v === "object" ? "" : String(v).trim());
+const norm_conds = a => (Array.isArray(a) ? a : T(a) ? [a] : []).map(c => {
+  c = isObj(c) ? c : {};
+  return { feld: text_of(or(c.field, c.feld)), art: text_of(or(c.kind, c.art)), wert: text_of(c.value !== null && c.value !== undefined ? c.value : c.wert) };
+});
+function norm_fail(o) {
+  if (!T(o)) return null;
+  const x = isObj(o) ? o : {}, r = x.retry !== null && x.retry !== undefined ? x.retry : x.wiederholen, n = typeof r === "number" && Math.abs(r) < 1e9 ? Math.trunc(r) : 0;
+  return { wiederholen: Math.max(0, Math.min(D.MAX_RETRY, n)), dann: text_of(or(x.next, x.dann)) || "anhalten", name: text_of(x.name) };
+}
+const has_paths = f => f.schritte.some(s => s.art === "entscheidung" || (s.wenn || []).length > 0 || !!s.bei_fehler);
+/* what keeps a flow from running without a click, in plain words */
+const person_steps = steps => [...new Set(steps.filter(s => !s.ungueltig && (s.bei_fehler || !HEADLESS_KINDS.includes(s.art))).map(s => (HEADLESS_KINDS.includes(s.art) ? "Fehlerpfad" : STEP_KINDS[s.art][0]))
+  .concat(steps.filter(s => s.ungueltig).map(s => s.art)))];
 function norm_step(s) {
   if (!isObj(s)) return null;
   const kind = s_(or(s.art, s.kind)).toLowerCase();
   if (!own(STEP_KINDS, kind)) return { art: kind, titel: s_(s.titel), ungueltig: true };
   const items = Array.isArray(s.punkte) ? s.punkte : list(s.items), week = s_(or(s.woche, s.week)) || "diese", prov = s_(or(s.anbieter, s.provider));
+  const answers = Array.isArray(s.answers) ? s.answers : list(s.antworten);
   return { art: kind, titel: s_(or(s.titel, s.title)).trim(), text: s_(s.text), ergebnis: s_(or(s.ergebnis, s.result)).trim(), vorlage: s_(or(s.vorlage, s.tplId)),
     tool: s_(or(s.tool, s.toolId)), seite: s_(or(s.seite, s.page)), adresse: s_(or(s.adresse, s.url)).trim(), an: s_(or(s.an, s.to)).trim(),
     betreff: s_(or(s.betreff, s.subject)), dateiname: s_(or(s.dateiname, s.fileName)), punkte: items.map(x => s_(x).trim()).filter(Boolean),
     toolregeln: s_(or(s.toolregeln, s.toolRules)), woche: own(WEEK_SHIFT, week) ? week : "diese", datei: s.datei === true || s.withFile === true,
-    anbieter: own(AI_PROVIDERS, prov) ? prov : "lokal", notizart: or(s.notizart, s.noteKind) === "protokoll" ? "protokoll" : "notiz" };
+    anbieter: own(AI_PROVIDERS, prov) ? prov : "lokal", notizart: or(s.notizart, s.noteKind) === "protokoll" ? "protokoll" : "notiz",
+    antworten: kind === "entscheidung" ? answers.map(text_of).filter(Boolean) : [], wenn: norm_conds(or(s.conds, s.wenn)), bei_fehler: norm_fail(or(s.onFail, s.bei_fehler)) };
 }
 function norm_flow(f) {
+  /* flows with more than one way are stored in an envelope that older versions cannot read (and so never start) */
+  if (isObj(f) && f.format !== null && f.format !== undefined && isObj(f.ablauf)) { if (f.format !== D.FLOW_FORMAT) return null; f = f.ablauf; }
   if (!isObj(f) || !s_(or(f.titel, f.title)).trim()) return null;
   const steps = list(or(f.schritte, f.steps)).map(norm_step).filter(Boolean), origin = s_(or(f.herkunft, f.origin)), draft = s_(f.status) === "entwurf";
   return { id: s_(f.id), titel: s_(or(f.titel, f.title)).trim(), beschreibung: s_(or(f.beschreibung, f.desc)).trim(), status: draft ? "entwurf" : "aktiv",
     herkunft: origin === "ki" || origin === "beispiel" ? origin : "hand", ki_hinweis: s_(f.ki_hinweis).trim(), cloud_erlaubt: f.cloud_erlaubt === true && !draft,
-    ohne_klick: f.ohne_klick === true && !draft && steps.every(x => HEADLESS_KINDS.includes(x.art)),
+    ohne_klick: f.ohne_klick === true && !draft && !person_steps(steps).length,
     felder: list(or(f.felder, f.fields)).map(norm_field).filter(Boolean), schritte: steps };
 }
 function flow_to_obj(f) {
@@ -167,9 +190,10 @@ function flow_to_obj(f) {
   o.schritte = f.schritte.filter(s => !s.ungueltig).map(s => {
     const k = s.art, d = { art: k };
     if (s.titel) d.titel = s.titel;
-    if (["text", "kopieren", "mail", "datei", "aufgabe", "protokoll", "ki"].includes(k) && s.text) d.text = s.text;
+    if (["text", "kopieren", "mail", "datei", "aufgabe", "protokoll", "ki", "entscheidung"].includes(k) && s.text) d.text = s.text;
     if (k === "vorlage") d.vorlage = s.vorlage;
-    if (RESULT_KINDS.includes(k) && s.ergebnis) d.ergebnis = s.ergebnis;
+    if ((RESULT_KINDS.includes(k) || k === "entscheidung") && s.ergebnis) d.ergebnis = s.ergebnis;
+    if (k === "entscheidung") d.antworten = s.antworten;
     if (k === "ki") { d.anbieter = s.anbieter; if (s.datei) d.datei = true; }
     if (k === "oeffnen") for (const key of ["tool", "seite", "adresse"]) if (s[key]) d[key] = s[key];
     if (k === "mail") for (const key of ["an", "betreff"]) if (s[key]) d[key] = s[key];
@@ -177,10 +201,14 @@ function flow_to_obj(f) {
     if (k === "pruefen") { d.punkte = s.punkte; if (s.toolregeln) d.toolregeln = s.toolregeln; }
     if (k === "aufgabe") d.woche = s.woche;
     if (k === "protokoll") { d.notizart = s.notizart; if (s.vorlage) d.vorlage = s.vorlage; }
+    if (s.wenn.length) d.wenn = s.wenn.map(x => ({ feld: x.feld, art: x.art, ...(x.wert ? { wert: x.wert } : {}) }));
+    const b = s.bei_fehler;
+    if (b) d.bei_fehler = { ...(b.wiederholen ? { wiederholen: b.wiederholen } : {}), dann: b.dann, ...(b.name ? { name: b.name } : {}) };
     return d;
   });
   return o;
 }
+const flow_file = f => (has_paths(f) ? { format: D.FLOW_FORMAT, hinweis: D.FLOW_ENVELOPE, ablauf: flow_to_obj(f) } : flow_to_obj(f));
 
 /* ---------------------------------------------------------------- text from attachments (local, no network) */
 const TEXT_EXT = ["txt", "md", "csv", "tsv", "json", "xml", "html", "htm", "ics", "vcf", "log", "yaml", "yml"];
@@ -494,7 +522,10 @@ function parse_md_template(md, file, defKind) {
 
 /* ---------------------------------------------------------------- flows: fields, checks, dry run */
 class Ctx {
-  constructor(store) { this.tools = store.tools(); this.templates = store.templates(); this.formats = store.formats(); }
+  constructor(store) {
+    this.tools = store.tools(); this.templates = store.templates(); this.formats = store.formats();
+    this.paths = get(store.read_json("einstellungen", "cockpit.json"), "entscheidungen") !== "aus";     // the switch of the person for flows with several ways
+  }
   tool(id) { if (!id) return null; const k = norm_key(id); return this.tools.find(t => t.id === id || norm_key(t.name) === k) || null; }
   template(id) { return (id && this.templates.find(p => p.id === id)) || null; }
 }
@@ -517,20 +548,36 @@ function step_texts(c, s) {
   const tpl = p ? [protect(p.subject, p.codeFields), protect(p.text, p.codeFields)] : [];
   return s.art === "vorlage" ? out.concat(tpl) : out.map(t => protect(t)).concat(tpl);
 }
+/* every name a step brings into being: a result, a decision, or "did this step fail?" */
+function flow_names(f) {
+  const out = [];
+  f.schritte.forEach((s, i) => {
+    if (s.ungueltig) return;
+    if (RESULT_KINDS.includes(s.art) && s.ergebnis) out.push({ key: norm_key(s.ergebnis), name: s.ergebnis, i, was: "ergebnis", werte: null });
+    if (s.art === "entscheidung" && s.ergebnis) out.push({ key: norm_key(s.ergebnis), name: s.ergebnis, i, was: "entscheidung", werte: s.antworten });
+    const b = s.bei_fehler;
+    if (b && b.dann === "weg" && b.name) out.push({ key: norm_key(b.name), name: b.name, i, was: "fehler", werte: ["ja", "nein"] });
+  });
+  return out;
+}
 function flow_fields(c, f) {
-  const results = new Set(f.schritte.filter(s => RESULT_KINDS.includes(s.art) && s.ergebnis).map(s => norm_key(s.ergebnis))), out = new Map();
+  const results = new Set(flow_names(f).map(n => n.key)), out = new Map();
   for (const d of f.felder) {
     const ph = parse_ph(d.name + (d.auswahl.length ? "|" + d.auswahl.join(",") : ""));
     Object.assign(ph, { name: d.name, pflicht: d.pflicht, muster: d.muster, hinweis: d.hinweis });
     if (d.auswahl.length) ph.options = d.auswahl.slice();     // declared choices are taken as they are: a value may contain a comma
     out.set(ph.key, ph);
   }
-  for (const s of f.schritte) if (!s.ungueltig) for (const ph of fields_of(...step_texts(c, s))) {
+  for (const s of f.schritte) if (!s.ungueltig) { for (const ph of fields_of(...step_texts(c, s))) {
     if (results.has(ph.key)) continue;
     const g = out.get(ph.key);
     if (!g) out.set(ph.key, Object.assign(ph, { pflicht: false, muster: "", hinweis: "" }));
     else { if (!g.options && ph.options) g.options = ph.options; if (!g.def && ph.def) g.def = ph.def; if (!g.fmt && ph.fmt) g.fmt = ph.fmt; }
   }
+  for (const x of s.wenn) {                                   // a field that only a condition looks at is asked at the start as well
+    const key = norm_key(x.feld);
+    if (key && !results.has(key) && !out.has(key)) out.set(key, Object.assign(parse_ph(x.feld), { key, name: x.feld, options: null, def: "", pflicht: false, muster: "", hinweis: "" }));
+  } }
   return [...out.values()];
 }
 function pattern_ok(p, v) {
@@ -546,20 +593,54 @@ function value_issues(c, f, vals) {
   }
   return out;
 }
+const cond_text = x => `„${x.feld}“ ${own(COND_LABEL, x.art) ? COND_LABEL[x.art] : x.art}` + (own(COND_KINDS, x.art) && COND_KINDS[x.art] ? ` „${x.wert}“` : "");
+const cond_same = (a, b) => norm_key(a.feld) === norm_key(b.feld) && a.art === b.art && a.wert.toLowerCase() === b.wert.toLowerCase();
+/* what has to hold so that the result of a step exists: its own conditions, and that it did not fail */
+const step_needs = s => (s.bei_fehler && s.bei_fehler.dann === "weg" && s.bei_fehler.name ? s.wenn.concat([{ feld: s.bei_fehler.name, art: "ist", wert: "nein" }]) : s.wenn);
+/* the rules for decisions, conditions and the error path of one step (pathIssues in ablauf-kern.js) */
+function path_issues(f, s, i, names, fields, say) {
+  if (s.art === "entscheidung") {
+    const low = s.antworten.map(x => x.toLowerCase());
+    if (low.length < 2 || low.length > D.MAX_ANSWERS || new Set(low).size !== low.length || s.antworten.some(x => len(x) > D.ANSWER_LEN || x.includes("{{")))
+      say(i, `Person entscheidet: zwei bis ${D.MAX_ANSWERS} verschiedene, kurze Antworten ohne Felder nötig.`);
+  }
+  if (s.wenn.length > D.MAX_CONDS) say(i, `Höchstens ${D.MAX_CONDS} Bedingungen je Schritt.`);
+  for (const x of s.wenn) {
+    const key = norm_key(x.feld);
+    if (!key || !own(COND_KINDS, x.art)) { say(i, "Eine Bedingung ist unvollständig oder unbekannt."); continue; }
+    const n = names.get(key), fd = fields.get(key);
+    if (n && n.was === "ergebnis") { say(i, `Bedingungen prüfen nur Felder und Entscheidungen, nicht das Ergebnis „${n.name}“ aus Schritt ${n.i + 1}.`); continue; }
+    if (n && n.i >= i) { say(i, `„${n.name}“ steht erst nach Schritt ${n.i + 1} fest und kann hier noch keine Bedingung sein.`); continue; }
+    if (!COND_KINDS[x.art]) continue;
+    if (!x.wert) { say(i, `Bedingung zu „${x.feld}“: Der Wert fehlt.`); continue; }
+    if (x.art === "mindestens" || x.art === "hoechstens") { if (num_de(x.wert) === null) say(i, `Bedingung zu „${x.feld}“: „${x.wert}“ ist keine Zahl.`); continue; }
+    const allowed = n ? n.werte : fd && fd.options;
+    if (allowed && allowed.length && !allowed.some(y => y.toLowerCase() === x.wert.toLowerCase())) say(i, `Bedingung zu „${x.feld}“: „${x.wert}“ gibt es nicht. Möglich: ${allowed.join(", ")}.`);
+  }
+  const b = s.bei_fehler;
+  if (b) {
+    if (!FAIL_KINDS.includes(s.art)) say(i, `Einen Fehlerpfad gibt es nur bei: ${FAIL_KINDS.map(k => STEP_KINDS[k][0]).join(", ")}.`);
+    if (b.dann !== "anhalten" && b.dann !== "weg") say(i, `Fehlerpfad: „${b.dann}“ gibt es nicht. Möglich: anhalten, weg.`);
+    if (b.dann === "weg" && !b.name) say(i, "Fehlerpfad: Der Name für den anderen Weg fehlt.");
+  }
+  const declared = new Set(f.felder.map(d => norm_key(d.name)));
+  for (const n of names.values()) if (n.i === i && n.was !== "ergebnis" && (isToday(n.key) || declared.has(n.key))) say(i, `„${n.name}“ ist schon ein Feld. Bitte einen eigenen Namen wählen.`);
+}
 function flow_issues(c, f) {
   const out = [], say = (i, t) => out.push(i >= 0 ? `Schritt ${i + 1}: ${t}` : t), results = new Map();
   if (!f.titel) say(-1, "Der Ablauf braucht einen Titel.");
   if (!f.schritte.length) say(-1, "Der Ablauf hat noch keine Schritte.");
-  f.schritte.forEach((s, i) => {
-    if (!RESULT_KINDS.includes(s.art) || !s.ergebnis) return;
-    const k = norm_key(s.ergebnis);
-    if (results.has(k)) say(i, `Der Name „${s.ergebnis}“ wird schon in Schritt ${results.get(k) + 1} vergeben.`);
-    else results.set(k, i);
-  });
+  if (!c.paths && has_paths(f)) say(-1, "Entscheidungen und Bedingungen sind in Rosetta ausgeschaltet. Einschalten kann das nur eine Person in den Einstellungen.");
+  for (const n of flow_names(f)) {
+    if (results.has(n.key)) say(n.i, `Der Name „${n.name}“ wird schon in Schritt ${results.get(n.key).i + 1} vergeben.`);
+    else results.set(n.key, n);
+  }
+  const fields = new Map(flow_fields(c, f).map(x => [x.key, x]));
   f.schritte.forEach((s, i) => {
     if (s.ungueltig) return say(i, `Unbekannte Schrittart „${s.art}“. Erlaubt: ${STEP_ORDER.join(", ")}.`);
     const need = (v, what) => { if (!s_(v).trim()) say(i, `${STEP_KINDS[s.art][0]}: ${what} fehlt.`); };
     if (["text", "kopieren", "aufgabe", "ki"].includes(s.art) || (s.art === "protokoll" && !s.vorlage)) need(s.text, "Text");
+    if (s.art === "entscheidung") { need(s.text, "Frage"); need(s.ergebnis, "Name der Entscheidung"); }
     if (s.art === "protokoll" && s.vorlage && !c.template(s.vorlage)) say(i, "Die gewählte Protokoll-Vorlage gibt es nicht (mehr).");
     if (s.art === "vorlage" && !c.template(s.vorlage)) say(i, "Die gewählte Vorlage gibt es nicht (mehr).");
     if (s.art === "oeffnen") {
@@ -578,21 +659,56 @@ function flow_issues(c, f) {
       if (s.toolregeln && !t) say(i, `Das Tool „${s.toolregeln}“ gibt es nicht.`);
       if (!s.punkte.length && !(t && t.rules.some(r => r.pflicht))) say(i, "Checkliste: mindestens ein Punkt oder ein Tool mit Pflicht-Regeln nötig.");
     }
+    path_issues(f, s, i, results, fields, say);
     for (const ph of fields_of(...step_texts(c, s))) {
-      const at = results.get(ph.key);
-      if (at !== undefined && at >= i) say(i, `„${ph.name}“ entsteht erst in Schritt ${at + 1} und kann hier noch nicht verwendet werden.`);
+      const n = results.get(ph.key);
+      if (!n) continue;
+      if (n.i >= i) { say(i, `„${ph.name}“ entsteht erst in Schritt ${n.i + 1} und kann hier noch nicht verwendet werden.`); continue; }
+      /* on a way where the step did not run its result does not exist: the user of it needs the same conditions */
+      const src = f.schritte[n.i];
+      for (const x of n.was === "ergebnis" ? step_needs(src) : src.wenn)
+        if (!s.wenn.some(y => cond_same(x, y))) say(i, `„${ph.name}“ aus Schritt ${n.i + 1} gibt es nicht auf jedem Weg. Dieser Schritt braucht auch die Bedingung: ${cond_text(x)}`);
     }
   });
   return out;
 }
 const isToday = k => k === "datum" || k === "heute";
-function resolve_flow(c, f, vals, now) {
+function cond_test(x, v) {
+  v = s_(v).trim();
+  if (x.art === "leer" || x.art === "ausgefuellt") return !!v === (x.art === "ausgefuellt");
+  if (x.art === "ist" || x.art === "ist_nicht") return (v.toLowerCase() === x.wert.toLowerCase()) === (x.art === "ist");
+  const a = num_de(v), b = num_de(x.wert);
+  return a !== null && b !== null && (x.art === "mindestens" ? a >= b : a <= b);
+}
+/* choices: Map key -> answer for the decisions of a person; fails: keys of steps that are assumed to fail */
+function resolve_flow(c, f, vals, now, choices, fails) {
+  const paths = has_paths(f), known = new Map(flow_names(f).filter(n => n.was !== "ergebnis").map(n => [n.key, null]));
   const today = de_date(now), ctx = new Map(), acts = [];
   for (const x of flow_fields(c, f)) { const v = s_(vals.get(x.key)); ctx.set(x.key, v.trim() ? v : isToday(x.key) ? today : x.def || ""); }
   for (const k of ["datum", "heute"]) if (!ctx.get(k)) ctx.set(k, today);
   const tplVals = p => new Map(tpl_fields(p).map(ph => [ph.key, ctx.get(ph.key) || (isToday(ph.key) ? today : ph.def || "")]));
   for (const s of f.schritte.filter(x => !x.ungueltig)) {
     const k = s.art, a = { schritt: acts.length + 1, art: k, titel: s.titel || STEP_KINDS[k][0], automatisch: STEP_KINDS[k][1] };
+    const tests = s.wenn.map(x => { const key = norm_key(x.feld), v = known.has(key) ? known.get(key) : s_(ctx.get(key)); return v === null ? null : cond_test(x, v); });
+    const weg = tests.includes(false) ? "nein" : tests.includes(null) ? "offen" : "ja", b = s.bei_fehler;
+    if (paths) a.weg = { ja: "läuft", nein: "entfällt", offen: "offen" }[weg];
+    if (s.wenn.length) a.bedingungen = s.wenn.map((x, n) => ({ bedingung: cond_text(x), erfuellt: tests[n] }));
+    if (k === "entscheidung") {
+      const key = norm_key(s.ergebnis);
+      a.frage = fill_plain(s.text, ctx); a.antworten = s.antworten;
+      a.entschieden = weg === "ja" && s.antworten.includes(choices.get(key)) ? choices.get(key) : "";
+      a.gemerkt_als = s.ergebnis; a.hinweis = "Das entscheidet beim echten Lauf ein Mensch.";
+      known.set(key, weg === "nein" ? "" : a.entschieden || null);
+      if (a.entschieden) ctx.set(key, a.entschieden);
+    }
+    if (b) {
+      a.bei_fehler = { wiederholen: b.wiederholen, dann: b.dann };
+      if (b.dann === "weg") {
+        const key = norm_key(b.name), v = weg === "nein" ? "" : weg === "offen" ? null : fails.includes(key) ? "ja" : "nein";
+        known.set(key, v); a.bei_fehler.name = b.name; a.fehlgeschlagen = v === "ja";
+        if (v) ctx.set(key, v);
+      }
+    }
     if (k === "text" || k === "kopieren") a.text = fill_plain(s.text, ctx);
     else if (k === "ki") {
       a.frage = fill_plain(s.text, ctx); a.anbieter = s.anbieter;
@@ -632,7 +748,7 @@ function resolve_flow(c, f, vals, now) {
       a.notizart = p ? "protokoll" : s.notizart;
     }
     a.titel = fill_plain(a.titel, ctx);
-    if (RESULT_KINDS.includes(k) && s.ergebnis) { a.gemerkt_als = s.ergebnis; if (k !== "ki") ctx.set(norm_key(s.ergebnis), a.text || ""); }   // an AI answer only exists in a real run
+    if (RESULT_KINDS.includes(k) && s.ergebnis) { a.gemerkt_als = s.ergebnis; if (k !== "ki" && weg !== "nein") ctx.set(norm_key(s.ergebnis), a.text || ""); }   // an AI answer only exists in a real run
     acts.push(a);
   }
   return acts;
@@ -647,10 +763,27 @@ function flow_rules(c, store, f) {
   }
   return out;
 }
+/* the arguments entscheidungen and fehler of the dry run; a name or an answer the flow does not have is refused */
+function path_args(f, a) {
+  const names = new Map(flow_names(f).map(n => [n.key, n])), choices = new Map(), fails = [];
+  for (const [k, w] of Object.entries(isObj(a.entscheidungen) ? a.entscheidungen : {})) {
+    const n = names.get(norm_key(k)), v = text_of(w);
+    if (!n || n.was !== "entscheidung") fail(`Die Entscheidung „${k}“ gibt es in diesem Ablauf nicht.`);
+    const hit = n.werte.find(x => x.toLowerCase() === v.toLowerCase());
+    if (hit === undefined) fail(`„${n.name}“ kennt die Antwort „${v}“ nicht. Möglich: ${n.werte.join(", ")}.`);
+    choices.set(n.key, hit);
+  }
+  for (const k of list(a.fehler)) {
+    const n = names.get(norm_key(text_of(k)));
+    if (!n || n.was !== "fehler") fail(`Den Fehlerpfad „${text_of(k)}“ gibt es in diesem Ablauf nicht.`);
+    fails.push(n.key);
+  }
+  return [choices, fails];
+}
 /* the step "Pflicht-Regeln bestätigen" that Rosetta adds at the end of every guided run */
 function rule_step(c, store, f, acts) {
   const have = new Set();
-  for (const s of f.schritte) { const t = s.art === "pruefen" ? c.tool(s.toolregeln) : null; if (t) t.rules.filter(r => r.pflicht).forEach(r => have.add(norm_key(r.text))); }
+  for (const s of f.schritte.filter(x => !x.ungueltig).filter((x, i) => acts[i].weg !== "entfällt")) { const t = s.art === "pruefen" ? c.tool(s.toolregeln) : null; if (t) t.rules.filter(r => r.pflicht).forEach(r => have.add(norm_key(r.text))); }
   const rest = flow_rules(c, store, f).filter(r => !have.has(norm_key(r.text)));
   if (!rest.length) return null;
   const step = { schritt: acts.length + 1, art: "pruefen", titel: "Pflicht-Regeln bestätigen", automatisch: false, punkte: rest.map(r => `${r.text} (aus ${r.quelle})`), von_rosetta_ergaenzt: true,
@@ -885,7 +1018,7 @@ const TOOLS_FN = {
       target = base + ".json";
       for (let n = 2; there.has(target.toLowerCase()); n++) target = `${base}-${n}.json`;
     }
-    srv.store.write_json("ablaeufe", target, flow_to_obj(f));
+    srv.store.write_json("ablaeufe", target, flow_file(f));
     srv.ref = f.id;
     return as_data({ gespeichert: true, id: f.id, status: "entwurf", naechster_schritt: "Der Mensch prüft den Vorschlag in Rosetta (Tab Abläufe) und gibt ihn frei. Bis dahin kann er nicht gestartet werden." });
   },
@@ -899,9 +1032,11 @@ const TOOLS_FN = {
       if (m) { now = new Date(2000, m[2] - 1, 1); now.setFullYear(+m[1], m[2] - 1, +m[3]); }
       if (!m || now.getMonth() !== m[2] - 1 || now.getDate() !== +m[3]) fail("datum bitte als JJJJ-MM-TT angeben.");
     }
-    const acts = resolve_flow(c, f, vals, now), extra = rule_step(c, srv.store, f, acts);
+    const [choices, fails] = path_args(f, a), acts = resolve_flow(c, f, vals, now, choices, fails), extra = rule_step(c, srv.store, f, acts);
     if (extra) acts.push(extra);
-    return as_data({ probelauf: true, werte_hinweise: value_issues(c, f, vals), schritte: acts, hinweis: "Nichts wurde ausgeführt. Felder in [eckigen Klammern] sind noch leer." });
+    const ways = has_paths(f) ? { weg: acts.filter(x => (x.weg || "läuft") === "läuft").map(x => x.schritt),
+      offene_entscheidungen: acts.filter(x => x.art === "entscheidung" && x.weg !== "entfällt" && !x.entschieden).map(x => x.gemerkt_als) } : {};
+    return as_data({ probelauf: true, werte_hinweise: value_issues(c, f, vals), ...ways, schritte: acts, hinweis: "Nichts wurde ausgeführt. Felder in [eckigen Klammern] sind noch leer." });
   },
   ablauf_vorbereiten(srv, c, a) {
     const f = srv.find_flow(s_(a.id)) || fail("Diesen Ablauf gibt es nicht.");
@@ -914,7 +1049,7 @@ const TOOLS_FN = {
   },
   ablauf_ausfuehren(srv, c, a) {
     const f = srv.find_flow(s_(a.id)) || fail("Diesen Ablauf gibt es nicht. IDs liefert ablaeufe_auflisten.");
-    const bad = [...new Set(f.schritte.filter(s => !HEADLESS_KINDS.includes(s.art)).map(s => (own(STEP_KINDS, s.art) ? STEP_KINDS[s.art][0] : s.art)))];
+    const bad = person_steps(f.schritte);
     if (bad.length) fail("Der Ablauf enthält Schritte, die eine Person brauchen: " + bad.join(", ") + ". Nutze ablauf_vorbereiten.");
     if (f.status !== "aktiv" || !f.ohne_klick) fail("Dieser Ablauf ist nicht für 'ohne Klick' freigegeben. Das kann nur ein Mensch in Rosetta (Ablauf bearbeiten > Ohne Klick erlauben). Alternative: ablauf_vorbereiten.");
     const v = order_values(c, f, a), issues = value_issues(c, f, v.map);

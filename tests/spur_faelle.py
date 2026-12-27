@@ -24,10 +24,11 @@ F = [
     {"tu": "eintrag", "art": "pruefung", "daten": {"urteil": "frei", "treffer": [], "fassung": "2026-12-20.1"}},
     {"tu": "eintrag", "art": "plan", "daten": {"aktion": "freigegeben", "plan": 1, "planschritte": ["1:tab_tippen:t:crm:2:halt", "2:notiz_anlegen:-:1"], "zweck": "Text", "geaendert": True}},
     {"tu": "eintrag", "art": "plan", "daten": {"aktion": "abgewiesen", "grund": "nicht-im-plan", "abgewiesen": 1, "planschritt": 0, "link": False, "planpflicht": True}},
+    {"tu": "eintrag", "art": "weg", "von": "oberflaeche", "daten": {"bedingungen": ["1:ja", "2:nein", 3, "Müller"], "ablaufschritt": 2, "versuch": 1, "aktion": "mail", "ergebnis": "fehler", "grund": "person", "frage": "", "wortlaut": "x"}},
     {"tu": "ende", "nr": 2, "daten": {"ergebnis": "ok"}}, {"tu": "ende", "nr": 1, "daten": {"ergebnis": "ok"}}, {"tu": "eintrag", "art": "pruefung", "von": "oberflaeche"},
     # Stromausfall mitten in der Zeile: die nächste Zeile beginnt neu und schließt an die letzte ganze an
     {"tu": "datei", "name": "laufspur/2026-12.jsonl", "text": '{"v":1,"zeit":"2026-12'}, {"tu": "start", "art": "modell", "daten": {"nachrichten": 4}},
-    {"tu": "ende", "nr": 7, "daten": {"zeichen": 12}}, {"tu": "schluss", "daten": {"ergebnis": "ok", "schritte": 999}},
+    {"tu": "ende", "nr": 8, "daten": {"zeichen": 12}}, {"tu": "schluss", "daten": {"ergebnis": "ok", "schritte": 999}},
     # neuer Monat: neue Datei, die Kette geht weiter
     {"tu": "beginn", "zeit": "2027-01-01T00:00:00.000Z", "zufall": "ffffff"}, {"tu": "schluss"},
     {"tu": "aufraeumen", "monate": 3}, {"tu": "aufraeumen", "zeit": "2027-04-30T23:59:59.999Z", "monate": 3},

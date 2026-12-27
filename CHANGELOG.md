@@ -8,6 +8,30 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Abläufe mit Entscheidung, Bedingung und Fehlerpfad (Harness Schritt 3 C, 27.12.2026, Risiko hoch)
+- **Anlass:** Abläufe liefen immer gleich. Abweichende Fälle entschied die Person im Kopf, und niemand konnte es später nachlesen.
+- **Neuer Schritt „Person entscheidet“:** eine Frage mit zwei bis vier Antworten. Er lässt sich nicht überspringen, nicht
+  „ohne Klick“ ausführen und nicht von einer KI beantworten.
+- **Bedingungen:** Ein Schritt läuft nur, wenn bis zu drei Bedingungen zutreffen (ist, ist nicht, ist leer, ist ausgefüllt,
+  mindestens, höchstens). Sie prüfen Felder und Entscheidungen, nie die Antwort einer KI. Kein Programmcode.
+- **Fehlerpfad:** Klappt ein Schritt nicht (KI, Kopieren, Öffnen, E-Mail, Datei), lässt er sich bis zu dreimal wiederholen.
+  Danach geht es auf dem anderen Weg weiter, oder der Lauf hält an.
+- **Warum dieser Weg?** Beim Ausführen steht an jedem entfallenen Schritt der Grund. Die Ansicht „KI-Läufe“ zeigt den ganzen
+  Weg und rechnet nach, ob er zu den Entscheidungen passt. Jede Entscheidung steht signiert im Freigabe-Protokoll.
+- **Datensparsam:** Die Spur solcher Abläufe nennt nur Nummern, keine Feldwerte und keinen Wortlaut, und wird nie im Team
+  gesammelt. Ohne schreibbare Spur startet ein solcher Ablauf nicht; mitten im Lauf hält er an.
+- **Pflicht-Regeln gehen nicht verloren:** Entfällt eine Checkliste auf dem Weg, fragt der letzte Schritt ihre Regeln ab.
+- **Claude-Verbindung:** `ablauf_probelauf` nimmt Entscheidungen und angenommene Fehler entgegen und zeigt den Weg.
+- **Dateiformat:** Nur Abläufe mit mehreren Wegen stehen in einem Umschlag (`"format": 2`). Ältere Versionen zeigen sie nicht
+  an, starten sie nicht und lassen die Datei unverändert. Alle anderen Dateien bleiben, wie sie sind.
+- **Tests:** `wege_faelle.py` (274 Fälle: Oberfläche und beide MCP-Server gehen denselben Weg, 134 Abläufe wirklich ausgeführt),
+  `wege.test.js`, `wege_test.py` (echtes Linux-Programm), `spur_faelle.py` erweitert.
+- **PACE:** P = eigener PR, noch kein Release. A = Schalter „Entscheidungen und Bedingungen“ aus, solche Abläufe starten dann
+  nicht. C = Vorversion; sie lässt die neuen Dateien unberührt liegen. E = KI in den Einstellungen ausschalten, PR zurücknehmen.
+- *English: Workflows can let a person decide, run steps only under conditions and take another way when a step fails. The same
+  inputs and decisions always give the same way, in the app and in the dry run over MCP. Every step and the reason for the way
+  is traced by number, without contents. Older versions neither show nor start such workflows. Can be switched off.*
+
 ### Plan mit Freigabe: erst der Plan, dann die Wirkung (Harness Schritt 3 B, 26.12.2026, Risiko hoch)
 - **Anlass:** Die Person sah bisher jede Bestätigung einzeln, aber nicht, was die KI insgesamt vorhat.
 - **Plan vor Wirkung:** Will die KI im Chat etwas anlegen oder in einem Tab etwas auslösen, legt sie zuerst einen Plan vor: je

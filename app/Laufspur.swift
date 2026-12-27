@@ -28,6 +28,7 @@ extension AppDelegate {
     /// A freshly loaded page: a run that was open stays without an end and shows as broken off.
     func spurNeu() {
         lauf = nil
+        wege = []
         spurOffen = [:]
         planLauf = PlanLauf(pflicht: false)
         spur = Spur(dataDir, sha256: { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }, melden: { [weak self] zeile in
@@ -170,6 +171,7 @@ extension AppDelegate {
         default: break
         }
         do {
+            if ["wegStart", "weg", "wegEnde"].contains(was) { reply(try wegMessage(was, body, daten)); return }
             if was == "start" {
                 let cfg = readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))
                 guard (cfg["an"] as? Bool) == true else { no("KI ist in den Einstellungen ausgeschaltet."); return }
@@ -216,6 +218,34 @@ extension AppDelegate {
             return
         }
         no("Diese Meldung kennt die App nicht.")
+    }
+
+    /// A workflow with several ways is a run of its own, also without AI and beside a run of the chat.
+    func wegMessage(_ was: String, _ body: [String: Any], _ daten: [String: Any]) throws -> [String: Any] {
+        if was == "wegStart" {
+            var d: [String: Any] = ["weg": "ablauf-weg"]
+            for k in ["ablauf", "fassung", "schritte"] { if let v = daten[k] { d[k] = v } }
+            let neu = try spur.beginn(d)
+            if wege.count >= 20 { wege.removeFirst() }   // the oldest stays without an end and shows as broken off
+            wege.append(neu)
+            return ["ok": true, "lauf": neu.id]
+        }
+        let id = (body["lauf"] as? String) ?? ""
+        guard let l = wege.first(where: { $0.id == id }) else { return ["ok": false, "error": "Diesen Lauf gibt es nicht (mehr)."] }
+        if was == "wegEnde" {
+            var r = try spur.schluss(l, daten)
+            wege.removeAll { $0.id == id }
+            r["ok"] = true
+            return r
+        }
+        let phase = (body["phase"] as? String) ?? ""
+        if phase == "start" { return ["ok": true, "schritt": try spur.start(l, "weg", daten, von: "oberflaeche")] }
+        if phase == "eintrag" { return ["ok": true, "schritt": try spur.eintrag(l, "weg", daten, von: "oberflaeche")] }
+        if phase == "ende", let nr = (body["schritt"] as? NSNumber)?.intValue, l.offen[nr] != nil {
+            try spur.ende(l, nr, daten)
+            return ["ok": true]
+        }
+        return ["ok": false, "error": "Diesen Schritt hat die Oberfläche nicht gemeldet."]
     }
 
     /// The last lines of the log of Claude Desktop (tools only, no contents), for the view "KI-Läufe".
