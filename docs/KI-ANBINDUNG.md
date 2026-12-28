@@ -126,6 +126,17 @@ Text kopieren, Websites in Tabs öffnen, lesen, klicken, tippen und auswählen. 
   Fehlt ein Ergebnis, steht dort „abgebrochen“. Lässt sich die Spur nicht schreiben, macht die KI nicht weiter.
 - Die Laufspur enthält keine Inhalte. Den Wortlaut speichert Rosetta ab Werk nicht. Wer ihn zum Nachlesen braucht, schaltet
   unter *KI-Läufe* „Inhalte 30 Tage aufheben“ ein: verschlüsselt, nur auf diesem Gerät, Ausschalten löscht alles.
+- *Plan mit Freigabe (Harness Schritt 3 B, noch nicht veröffentlicht):* Anlegen und alles mit Wirkung im Tab geht nur mit
+  einem Plan, den du freigegeben hast. Ab Werk an, Schalter „Plan vor Wirkung“ (`einstellungen/ki-modelle.json`, `chat.plan`).
+  - **Ohne Plan frei:** lesen, scrollen, einfache Links im selben Tool, gespeicherte Tool-Adressen öffnen.
+  - **Die App hält den Plan** und vergleicht jede Aktion nach einer festen Regel: Werkzeug, Tool oder Website, Reihenfolge,
+    Höchstzahl. Kein Modell entscheidet mit. Was nicht passt, weist sie ab, ohne dich zu fragen.
+  - **Getrennte Rollen:** Ohne Plan bekommt das Modell nur lesende Werkzeuge und „Plan vorlegen“, mit Plan nur die
+    Werkzeuge des Plans und die lesenden.
+  - **Abschicken ist ein eigener Schritt.** Ein Plan, der Schreiben erlaubt, erlaubt noch nicht das Absenden mit der Eingabetaste.
+  - **Abgleich am Ende:** Im Chat und unter *KI-Läufe* steht je Schritt, was geplant war und was geschah.
+  - Grenze: Die Plankarte zeigt die Oberfläche. Wäre sie manipuliert, könnte sie einen Plan ohne dein Ja melden. Wirkung im
+    Tab entsteht auch dann nur mit deinem Ja im Fenster der App. Aufrufe aus Claude Desktop laufen ohne Plan.
 - Aufrufe aus Claude Desktop stehen in derselben Ansicht, mit dem Hinweis, dass Rosetta nicht sieht, was Claude sonst tut.
 - Jede Modell-Anfrage steht außerdem ohne Inhalte in `einstellungen/ki-protokoll.jsonl` (`"art": "chat"`).
 

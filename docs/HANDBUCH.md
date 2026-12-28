@@ -108,6 +108,16 @@ Wichtig im Überblick:
   bevor er beginnt und mit dem Ergebnis. Du siehst die Schritte live unter dem Chat und danach unter *KI-Läufe* (im Chat, in den
   Einstellungen und im Freigabe-Protokoll) in Klartext, mit Prüfung auf Lücken und Export als PDF und CSV. Den Wortlaut speichert
   Rosetta nur, wenn du dort „Inhalte 30 Tage aufheben“ einschaltest. Lässt sich die Spur nicht schreiben, macht die KI nicht weiter.
+- **Noch nicht veröffentlicht: Erst der Plan, dann die Wirkung.** Will die KI im Chat etwas anlegen oder in einem Tab etwas
+  auslösen, legt sie vorher einen Plan vor. Reine Fragen laufen wie bisher ohne Plan. Die Karte zeigt je Schritt, wozu er
+  dient, was er tut, in welchem Tool und wie oft höchstens, dazu die Pflicht-Regeln.
+  - *Ändern:* Du kannst Zweck und Anzahl ändern, Schritte streichen und mit „Vorher anhalten“ einen Haltepunkt setzen.
+  - *Freigeben:* Danach lässt die App nur zu, was im Plan steht. Braucht die KI etwas anderes, muss sie einen neuen Plan
+    vorlegen, der den Unterschied zeigt. Ein Plan gilt für eine Aufgabe.
+  - *Einzelne Bestätigungen bleiben:* Jeder Klick mit Wirkung und jede Eingabe im Tab fragt weiter im Fenster der App.
+  - *Texte ändern:* Bei Aufgaben, Notizen und Vorlagen kannst du den Text der KI in der Karte ändern, bevor du ihn erlaubst.
+  - *Grenzen:* Nach 40 Anfragen an das Modell, 80 Werkzeugen, 30 Freigaben oder 30 Minuten fragt die App, ob es weitergeht.
+  - *Ausschalten:* Einstellungen > KI-Modelle > „Plan vor Wirkung“. Dann gelten die einzelnen Freigaben wie bisher.
 - **Eigene Windows-App** (WebView2, .NET Framework 4.8) mit Tabs, Anhängen, KI und Chat wie auf Mac und Linux
   (auf echter Hardware mit Windows 10 getestet, 05.12.2026).
 - **Installer:** `Rosetta-Setup.exe` (Windows), `.deb` (Ubuntu, Pop!_OS), `Rosetta.dmg` (Mac). Noch ohne Signatur;

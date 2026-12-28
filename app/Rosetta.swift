@@ -128,6 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var lauf: SpurLauf?
     var spurOffen: [String: SpurOffen] = [:]
     var spurWeg: [String] = []
+    var planLauf = PlanLauf(pflicht: false)   // Plan mit Freigabe (app/PlanLauf.swift)
     lazy var inhalte = SpurInhalte(inhalteDir)
     var tabAsking = false
     var tabChecks: [NSButton] = []
@@ -1148,19 +1149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     /// Name of one of the person's tools that covers this address while its switch is off. Such a page is never an
     /// "outside address" the person could wave through: off stays off.
     func tabToolOff(_ site: String) -> String {
-        let dir = dataDir.appendingPathComponent("tools")
-        let names = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".json") }.sorted().prefix(2000)
-        for n in names {
-            let t = readJSONFile(dir.appendingPathComponent(n))
-            var hosts = [tabSite((t["adresse"] as? String) ?? "")]
-            for u in (t["unterseiten"] as? [[String: Any]]) ?? [] { hosts.append(tabSite((u["adresse"] as? String) ?? "")) }
-            let id = (t["id"] as? String) ?? String(n.dropLast(5))
-            if tabSiteIn(site, hosts.filter { !$0.isEmpty }) && tabSwitch(id) == nil {
-                let name = tabClean(t["name"], 80)
-                return name.isEmpty ? String(n.dropLast(5)) : name
-            }
-        }
-        return ""
+        tabTools().first { tabSiteIn(site, $0.hosts) && tabSwitch($0.id) == nil }?.name ?? ""
     }
 
     // MARK: Eingangsprüfung und Stufen: fixed checks before any text reaches a model (harness/regeln.json, app/Pruefung.swift)
@@ -1353,6 +1342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         d["regeln"] = rules.count
         d["stufe"] = chatStufe
         if spurOn && !spurAuf("frage", "freigabe", d) { return false }
+        if spurOn && frage != "grenze" { planLauf.plan.zaehlen("freigabe") }
         let yes = tabConfirmAsk(title, lines, rules, preview)
         return spurZu("frage", "ok", ["antwort": yes ? "ja" : "nein", "regeln": yes ? rules.count : 0]) && yes
     }
@@ -1510,6 +1500,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         guard (readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))["an"] as? Bool) == true else {
             tabReply(id, ["error": "KI ist in den Einstellungen ausgeschaltet."]); return
         }
+        let (nein, frei) = planOeffnen(id, raw)
+        if let nein = nein { tabReply(id, nein); return }
         let gate = tabGate(raw, opening: true)
         guard gate.no.isEmpty else { tabReply(id, ["error": gate.no, "gesperrt": true, "abgelehnt": gate.declined]); return }
         var asked = gate.asked
@@ -1526,12 +1518,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let host = u.host?.lowercased() ?? ""
         if let t = tabs.first(where: { $0.site == host }) {
             t.view.load(URLRequest(url: u))
-            tabReply(id, ["tab": t.tabId, "freigabe": asked])
+            tabReply(id, ["tab": t.tabId, "freigabe": asked, "plan_frei": frei])
             return
         }
         let t = WebTab(owner: self, url: u, title: host, configuration: nil)
         addTab(t, show: false)   // Rosetta (and the chat) stays in front
-        tabReply(id, ["tab": t.tabId, "freigabe": asked])
+        tabReply(id, ["tab": t.tabId, "freigabe": asked, "plan_frei": frei])
     }
 
     /// Runs the app's own tab script with one action, in its own script world: the site in the tab cannot bend it.
@@ -1575,6 +1567,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         guard (readJSONFile(dataDir.appendingPathComponent("einstellungen/ki-modelle.json"))["an"] as? Bool) == true else {
             tabReply(id, ["error": "KI ist in den Einstellungen ausgeschaltet."]); return
         }
+        // Plan mit Freigabe: decided before any window opens. Reading needs a tab of the plan, input needs its step; whether a
+        // click has an effect is known only once the element was looked at.
+        let pOrt = planOrt(t.view.url?.absoluteString ?? "")
+        var planNr = 0
+        if act != "mark" {
+            var nein: [String: Any]?
+            if let w = planVorher[act] { (nein, planNr) = planFrei(w, pOrt) } else {
+                nein = planNehmen(id, act == "select" ? "tab_auswaehlen" : (vals["enter"] as? Bool) == true ? "tab_absenden" : "tab_tippen", pOrt)
+            }
+            if let nein = nein { tabReply(id, nein); return }
+        }
+        let frei = planNr
         let gate = tabGate(t.view.url?.absoluteString ?? "", opening: false)
         guard gate.no.isEmpty else { tabReply(id, ["error": gate.no, "gesperrt": true, "abgelehnt": gate.declined]); return }
         let asked = gate.asked
@@ -1583,13 +1587,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             run(act, base) { text in
                 var res = self.tabReadCheck(text)
                 res["freigabe"] = asked
+                res["plan_frei"] = frei
                 self.tabReply(id, res)
             }
             return
         }
         if act == "mark" || act == "scroll" {
             if act == "scroll" { base["richtung"] = (vals["richtung"] as? String) == "oben" ? "oben" : "unten" }
-            run(act, base) { self.tabReply(id, ["result": $0, "freigabe": asked]) }
+            run(act, base) { self.tabReply(id, ["result": $0, "freigabe": asked, "plan_frei": frei]) }
             return
         }
         guard let num = vals["n"] as? NSNumber, CFGetTypeID(num) != CFBooleanGetTypeID(), num.doubleValue == Double(num.intValue), (1...250).contains(num.intValue) else {
@@ -1624,6 +1629,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             // Runs the action. After a window was shown the page may have changed: the element must still be the same.
             func go(_ op: String, _ args: [String: Any], _ approved: Bool) {
                 let now = {
+                    self.planLauf.unklar.insert(id)   // sent off from here on: without an answer the step counts as done
                     run(op, args0.merging(args) { _, b in b }) { r in
                         self.tabReply(id, ["result": r, "freigabe": approved || asked, "bestaetigt": approved, "element": kind, "regeln": approved ? rules.count : 0])
                     }
@@ -1645,6 +1651,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 var outside = false
                 let inside = gate.tool.isEmpty ? zielSite == gate.host : tabSiteIn(zielSite, (self.tabGrants()[gate.tool]?["hosts"] as? [String]) ?? [])
                 if link && !inside {
+                    if var nein = self.planOeffnen(id, ziel).nein { nein["element"] = kind; self.tabReply(id, nein); return }
                     let g2 = self.tabGate(ziel, opening: true)   // a link that leaves the tool is a new address: asked with the target shown
                     guard g2.no.isEmpty else { self.tabReply(id, ["error": g2.no, "abgelehnt": g2.declined, "element": kind]); return }
                     outside = g2.asked
@@ -1654,12 +1661,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 let harmless = link && (vals["wirkung"] as? Bool) != true && (info["neu"] as? Bool) != true
                     && !tabMatch(tabRiskRe, (info["text"] as? String) ?? "") && !tabMatch(tabUrlRiskRe, where_)
                 if link && (harmless || outside), let target = URL(string: ziel) {
+                    var nr = 0
+                    if inside {
+                        let r = self.planFrei("tab_klicken", pOrt)
+                        if var nein = r.nein { nein["element"] = kind; self.tabReply(id, nein); return }
+                        nr = r.nr
+                    }
                     // free is only real navigation, and the app does it itself: a link with a script behind it never runs unasked
                     t.view.load(URLRequest(url: target))
-                    self.tabReply(id, ["result": "{\"ok\":true}", "freigabe": outside || asked, "bestaetigt": outside, "element": kind, "navigiert": true])
+                    self.tabReply(id, ["result": "{\"ok\":true}", "freigabe": outside || asked, "bestaetigt": outside, "element": kind, "navigiert": true, "plan_frei": nr])
                     return
                 }
-                let lines = shown + (ziel.isEmpty ? [] : [self.tr("Ziel: ", "Target: ") + tabClean(ziel, 300)]) + ["", self.tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something.")]
+                if self.planLauf.offen[id] == nil, var nein = self.planNehmen(id, "tab_klicken", pOrt) { nein["element"] = kind; self.tabReply(id, nein); return }
+                let lines = self.planZeile(id) + shown + (ziel.isEmpty ? [] : [self.tr("Ziel: ", "Target: ") + tabClean(ziel, 300)]) + ["", self.tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something.")]
                 guard self.tabConfirm(self.tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"), lines, rules: rules, frage: "klick", ort: ort) else {
                     declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll."); return
                 }
@@ -1674,7 +1688,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 if need {
                     let title = enter ? self.tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter")
                                       : self.tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab")
-                    guard self.tabConfirm(title, shown + [self.tr("Text:", "Text:")], rules: rules, preview: String(text.prefix(1200)) + (text.count > 1200 ? " …" : ""),
+                    guard self.tabConfirm(title, self.planZeile(id) + shown + [self.tr("Text:", "Text:")], rules: rules, preview: String(text.prefix(1200)) + (text.count > 1200 ? " …" : ""),
                                           frage: enter ? "absenden" : "eingabe", ort: ort) else {
                         declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll."); return
                     }
@@ -1684,7 +1698,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             }
             let need = touched || !gate.frei
             if need {
-                guard self.tabConfirm(self.tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), shown + [self.tr("Auswahl: ", "Choice: ") + tabClean(wert, 300)], rules: rules, frage: "auswahl", ort: ort) else {
+                guard self.tabConfirm(self.tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), self.planZeile(id) + shown + [self.tr("Auswahl: ", "Choice: ") + tabClean(wert, 300)], rules: rules, frage: "auswahl", ort: ort) else {
                     declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll."); return
                 }
             }
@@ -1692,10 +1706,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
     }
 
-    func chatReply(_ id: String, data: Any?, error: String, check: PruefSumme? = nil) {
+    func chatReply(_ id: String, data: Any?, error: String, check: PruefSumme? = nil, grenze: Bool = false) {
         var res: [String: Any] = data != nil ? ["data": data!] : ["error": error]
         let nr = spurOffen[id]?.nr ?? 0
         if nr > 0 && !spurZu(id, data != nil ? "ok" : "fehler", ["zeichen": data != nil ? json(data!).count : 0, "werkzeuge": chatCalls(data)]) { res = spurNein() }
+        if grenze { res["grenze"] = true }
         res["schritt"] = nr
         res["stufe"] = chatStufe
         if let check = check { res["pruefung"] = check.dict }
@@ -1716,6 +1731,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         guard spurAuf(id, "modell", spurModell(cfg, provider).merging(["nachrichten": texte, "quellen": chatSources(inner0), "stufe": chatStufe]) { _, b in b }) else {
             chatReply(id, data: nil, error: Spur.fehler); return
         }
+        guard planGrenze() else { chatReply(id, data: nil, error: Plan.grund["grenze"] ?? "", grenze: true); return }
+        planLauf.plan.zaehlen("modell")
         guard ((try? JSONSerialization.data(withJSONObject: inner0))?.count ?? 0) <= 600000 else { chatReply(id, data: nil, error: "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen."); return }
         // where the conversation runs decides what the AI may touch in tabs ("local model only" per tool)
         chatProvider = provider == "lokal" ? "lokal" : "cloud"

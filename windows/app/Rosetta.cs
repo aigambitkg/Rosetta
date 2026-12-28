@@ -1257,24 +1257,8 @@ return out({fehler:""unbekannt""});})";
         /// "outside address" the person could wave through: off stays off.
         string TabToolOff(string site)
         {
-            string[] names;
-            try { names = Directory.GetFiles(Path.Combine(dataDir, "tools"), "*.json").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).Take(2000).ToArray(); }
-            catch { return ""; }
-            foreach (var n in names)
-            {
-                var t = ReadJson("tools", n);
-                var hosts = new List<string> { TabSite(Json.Str(t, "adresse")) };
-                object pages;
-                if (t != null && t.TryGetValue("unterseiten", out pages) && pages is IEnumerable && !(pages is string))
-                    foreach (var u in (IEnumerable)pages) hosts.Add(TabSite(Json.Str(Json.Obj(u), "adresse")));
-                var id = Json.Str(t, "id"); if (id == "") id = Path.GetFileNameWithoutExtension(n);
-                if (TabSiteIn(site, hosts.Where(h => h != "")) && TabSwitch(id) == null)
-                {
-                    var name = TabClean(Json.Str(t, "name"), 80);
-                    return name == "" ? Path.GetFileNameWithoutExtension(n) : name;
-                }
-            }
-            return "";
+            var t = TabTools().FirstOrDefault(x => TabSiteIn(site, x.Item3) && TabSwitch(x.Item1) == null);
+            return t == null ? "" : t.Item2;
         }
 
         // ---------- Eingangsprüfung und Stufen: fixed checks before any text reaches a model (harness/regeln.json, Pruefung.cs) ----------
@@ -1441,6 +1425,7 @@ return out({fehler:""unbekannt""});})";
             }
             d["regeln"] = rules != null ? rules.Count : 0; d["stufe"] = chatStufe;
             if (spurOn && !SpurAuf("frage", "freigabe", d)) return false;
+            if (spurOn && frage != "grenze") plan.Zaehlen("freigabe");
             var yes = TabConfirmAsk(title, lines, rules, preview);
             return SpurZu("frage", "ok", new Dictionary<string, object> { { "antwort", yes ? "ja" : "nein" }, { "regeln", yes && rules != null ? rules.Count : 0 } }) && yes;
         }
@@ -1584,6 +1569,8 @@ return out({fehler:""unbekannt""});})";
             var sc = SchemeOf(url);
             if (sc != "http" && sc != "https") { TabReply(rid, new Dictionary<string, object> { { "error", "Nur http- und https-Adressen." } }); return; }
             if (!Json.True(ReadJson("einstellungen", "ki-modelle.json"), "an")) { TabReply(rid, new Dictionary<string, object> { { "error", "KI ist in den Einstellungen ausgeschaltet." } }); return; }
+            int frei; var nein = PlanOeffnen(rid, url, out frei);
+            if (nein != null) { TabReply(rid, nein); return; }
             var gate = TabGate(url, true);
             if (gate.No != "") { TabReply(rid, new Dictionary<string, object> { { "error", gate.No }, { "gesperrt", true }, { "abgelehnt", gate.Declined } }); return; }
             var openAsked = gate.Asked;
@@ -1598,9 +1585,9 @@ return out({fehler:""unbekannt""});})";
             }
             var h = HostOf(url);
             var same = tabs.FirstOrDefault(t => t.Site == h);
-            if (same != null) { if (same.View.CoreWebView2 != null) same.View.CoreWebView2.Navigate(url); TabReply(rid, new Dictionary<string, object> { { "tab", same.Id }, { "freigabe", openAsked } }); return; }
+            if (same != null) { if (same.View.CoreWebView2 != null) same.View.CoreWebView2.Navigate(url); TabReply(rid, new Dictionary<string, object> { { "tab", same.Id }, { "freigabe", openAsked }, { "plan_frei", frei } }); return; }
             var nt = await AddTab(url, h, false);   // Rosetta (and the chat) stays in front
-            TabReply(rid, new Dictionary<string, object> { { "tab", nt.Id }, { "freigabe", openAsked } });
+            TabReply(rid, new Dictionary<string, object> { { "tab", nt.Id }, { "freigabe", openAsked }, { "plan_frei", frei } });
         }
 
         /// Runs the app's own tab script with one action. Returns the script's text, or null and a message.
@@ -1648,6 +1635,15 @@ return out({fehler:""unbekannt""});})";
                 if (!SpurAuf(rid, "tab", od)) { TabReply(rid, SpurNein()); return; }
             }
             if (!Json.True(ReadJson("einstellungen", "ki-modelle.json"), "an")) { fail("KI ist in den Einstellungen ausgeschaltet."); return; }
+            // Plan mit Freigabe: decided before any window opens. Reading needs a tab of the plan, input needs its step; whether a
+            // click has an effect is known only once the element was looked at.
+            var planOrt = PlanOrt(t.View.CoreWebView2.Source ?? ""); var frei = 0;
+            if (act != "mark")
+            {
+                var nein = PlanVorher.ContainsKey(act) ? PlanFrei(PlanVorher[act], planOrt, out frei)
+                    : PlanNehmen(rid, act == "select" ? "tab_auswaehlen" : Json.True(vals, "enter") ? "tab_absenden" : "tab_tippen", planOrt);
+                if (nein != null) { TabReply(rid, nein); return; }
+            }
             var gate = TabGate(t.View.CoreWebView2.Source ?? "", false);
             if (gate.No != "") { TabReply(rid, new Dictionary<string, object> { { "error", gate.No }, { "gesperrt", true }, { "abgelehnt", gate.Declined } }); return; }
             var asked = gate.Asked;
@@ -1660,7 +1656,7 @@ return out({fehler:""unbekannt""});})";
                 var r1 = await TabScriptRun(t, act, a0);
                 if (r1.Key == null) { fail(r1.Value); return; }
                 var res1 = act == "read" ? TabReadCheck(r1.Key) : new Dictionary<string, object> { { "result", r1.Key } };
-                res1["freigabe"] = asked;
+                res1["freigabe"] = asked; res1["plan_frei"] = frei;
                 TabReply(rid, res1);
                 return;
             }
@@ -1696,6 +1692,7 @@ return out({fehler:""unbekannt""});})";
                     { fail("Die Seite hat sich geändert, während die Bestätigung offen war. Nichts ausgeführt. Bitte tab_lesen erneut aufrufen."); return; }
                 }
                 var args = baseArgs(); foreach (var kv in extra) args[kv.Key] = kv.Value;
+                planUnklar.Add(rid);   // sent off from here on: without an answer the step counts as done
                 var r = await TabScriptRun(t, op, args);
                 if (r.Key == null) { fail(r.Value); return; }
                 TabReply(rid, new Dictionary<string, object> { { "result", r.Key }, { "freigabe", approved || asked }, { "bestaetigt", approved }, { "element", kind }, { "regeln", approved ? rules.Count : 0 } });
@@ -1710,6 +1707,8 @@ return out({fehler:""unbekannt""});})";
                 var inside = gate.Tool == "" ? zielSite == gate.Host : TabSiteIn(zielSite, TabStrings(ownHosts));
                 if (link && !inside)
                 {
+                    int f0; var nein = PlanOeffnen(rid, ziel, out f0);
+                    if (nein != null) { nein["element"] = kind; TabReply(rid, nein); return; }
                     var g2 = TabGate(ziel, true);   // a link that leaves the tool is a new address: asked with the target shown
                     if (g2.No != "") { TabReply(rid, new Dictionary<string, object> { { "error", g2.No }, { "abgelehnt", g2.Declined }, { "element", kind } }); return; }
                     outside = g2.Asked;
@@ -1719,12 +1718,15 @@ return out({fehler:""unbekannt""});})";
                 var harmless = link && !Json.True(vals, "wirkung") && !Json.True(info, "neu") && !TabRiskRe.IsMatch(Json.Str(info, "text")) && !TabUrlRiskRe.IsMatch(pathQuery);
                 if (link && (harmless || outside))
                 {
+                    var nr = 0;
+                    if (inside) { var nein = PlanFrei("tab_klicken", planOrt, out nr); if (nein != null) { nein["element"] = kind; TabReply(rid, nein); return; } }
                     // free is only real navigation, and the app does it itself: a link with a script behind it never runs unasked
                     t.View.CoreWebView2.Navigate(ziel);
-                    TabReply(rid, new Dictionary<string, object> { { "result", "{\"ok\":true}" }, { "freigabe", outside || asked }, { "bestaetigt", outside }, { "element", kind }, { "navigiert", true } });
+                    TabReply(rid, new Dictionary<string, object> { { "result", "{\"ok\":true}" }, { "freigabe", outside || asked }, { "bestaetigt", outside }, { "element", kind }, { "navigiert", true }, { "plan_frei", nr } });
                     return;
                 }
-                var lines = new List<string>(shown);
+                if (!planOffen.ContainsKey(rid)) { var nein = PlanNehmen(rid, "tab_klicken", planOrt); if (nein != null) { nein["element"] = kind; TabReply(rid, nein); return; } }
+                var lines = PlanZeile(rid).Concat(shown).ToList();
                 if (ziel != "") lines.Add(Tr("Ziel: ", "Target: ") + TabClean(ziel, 300));
                 lines.Add(""); lines.Add(Tr("Das kann etwas absenden, speichern, löschen oder bezahlen.", "This can send, save, delete or pay for something."));
                 if (!TabConfirm(Tr("Die KI möchte im Tab klicken", "The AI wants to click in the tab"), lines, rules, "", "klick", ort)) { declined("Die Person hat den Klick nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
@@ -1738,7 +1740,7 @@ return out({fehler:""unbekannt""});})";
                 if (need)
                 {
                     var title = enter ? Tr("Die KI möchte im Tab etwas eintragen und mit Enter abschicken", "The AI wants to enter something in the tab and send it with Enter") : Tr("Die KI möchte im Tab etwas eintragen", "The AI wants to enter something in the tab");
-                    var lines = new List<string>(shown) { Tr("Text:", "Text:") };
+                    var lines = new List<string>(PlanZeile(rid).Concat(shown)) { Tr("Text:", "Text:") };
                     if (!TabConfirm(title, lines, rules, text.Length > 1200 ? text.Substring(0, 1200) + " …" : text, enter ? "absenden" : "eingabe", ort)) { declined(enter ? "Die Person hat das Abschicken nicht freigegeben." : "Die Person hat die Eingabe nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
                 }
                 await go("type", new Dictionary<string, object> { { "text", text }, { "enter", enter } }, need);
@@ -1747,7 +1749,7 @@ return out({fehler:""unbekannt""});})";
             var needSel = touched || !gate.Frei;
             if (needSel)
             {
-                var lines = new List<string>(shown) { Tr("Auswahl: ", "Choice: ") + TabClean(wert, 300) };
+                var lines = new List<string>(PlanZeile(rid).Concat(shown)) { Tr("Auswahl: ", "Choice: ") + TabClean(wert, 300) };
                 if (!TabConfirm(Tr("Die KI möchte im Tab etwas auswählen", "The AI wants to choose something in the tab"), lines, rules, "", "auswahl", ort)) { declined("Die Person hat die Auswahl nicht freigegeben. Frag nach, wie es weitergehen soll."); return; }
             }
             await go("select", new Dictionary<string, object> { { "wert", wert } }, needSel);
@@ -2004,11 +2006,12 @@ return out({fehler:""unbekannt""});})";
             AiReply(rid, text, err, via);
         }
 
-        void ChatReply(string rid, object data, string error, PruefSumme check = null)
+        void ChatReply(string rid, object data, string error, PruefSumme check = null, bool grenze = false)
         {
             var res = data != null ? new Dictionary<string, object> { { "data", data } } : new Dictionary<string, object> { { "error", error } };
             SpurOffen o; spurOffen.TryGetValue(rid, out o);
             if (o != null && !SpurZu(rid, data != null ? "ok" : "fehler", new Dictionary<string, object> { { "zeichen", data != null ? Json.Enc(data).Length : 0 }, { "werkzeuge", ChatCalls(data) } })) res = SpurNein();
+            if (grenze) res["grenze"] = true;
             res["schritt"] = o != null ? o.Nr : 0;
             res["stufe"] = chatStufe;
             if (check != null) res["pruefung"] = check.Dict();
@@ -2024,6 +2027,8 @@ return out({fehler:""unbekannt""});})";
             // Laufspur: noted before anything is checked or sent; the answer closes the step
             var texte = ((IList)inner["messages"]).Count;
             if (!SpurAuf(rid, "modell", new Dictionary<string, object>(SpurModell(cfg, provider)) { { "nachrichten", texte }, { "quellen", ChatSources(inner) }, { "stufe", chatStufe } })) { ChatReply(rid, null, Spur.Fehler); return; }
+            if (!PlanGrenze()) { ChatReply(rid, null, Plan.Grund["grenze"], null, true); return; }
+            plan.Zaehlen("modell");
             var size = Json.Enc(inner).Length;
             if (size > 3 * AiPromptLimit) { ChatReply(rid, null, "Das Gespräch ist zu lang. Bitte mit „Neu“ beginnen."); return; }
             // where the conversation runs decides what the AI may touch in tabs ("local model only" per tool)

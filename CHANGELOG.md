@@ -8,6 +8,24 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `
 
 ## [Unveröffentlicht / Unreleased]
 
+### Plan mit Freigabe: erst der Plan, dann die Wirkung (Harness Schritt 3 B, 26.12.2026, Risiko hoch)
+- **Anlass:** Die Person sah bisher jede Bestätigung einzeln, aber nicht, was die KI insgesamt vorhat.
+- **Plan vor Wirkung:** Will die KI im Chat etwas anlegen oder in einem Tab etwas auslösen, legt sie zuerst einen Plan vor: je
+  Schritt Zweck, Werkzeug, Tool, gelesene Daten, Wirkung und Höchstzahl, dazu die Pflicht-Regeln. Reine Fragen laufen ohne Plan.
+- **Die Person bestimmt:** Schritte ändern, streichen, Haltepunkte setzen. Ein geänderter Plan zeigt den Unterschied.
+- **Die App hält den Plan** und weist alles außerhalb ab, nach einer festen Regel ohne Modell, gleich in allen drei Apps.
+- **Freigaben im Tab bleiben.** Der Plan ersetzt keine Bestätigung im Fenster der App. Abschicken braucht einen eigenen Schritt.
+- **Freigaben bearbeiten:** Der Text neuer Aufgaben, Notizen und Vorlagen lässt sich in der Karte ändern. Die Laufspur vermerkt „von der Person geändert“.
+- **Grenzen je Lauf:** 40 Modell-Anfragen, 80 Werkzeuge, 30 Freigaben, 30 Minuten. Danach fragt die App, ob es weitergeht.
+- **Laufspur:** zeigt den Plan, den Plan-Schritt je Aktion, abgewiesene Versuche und am Ende den Abgleich.
+- **Behoben:** Die Zeile „Bleibt auf diesem Gerät“ im Chat blieb auf Englisch deutsch.
+- **Tests:** `plan_faelle.py` (vier Fassungen, gleiche Urteile), `plan.test.js`, `plan-angriffe.test.js` (die 68 Angriffsfälle ohne
+  und mit Plan: 0 Schritte außerhalb, 0 Wirkungen ohne Ja), `plan_test.py` (echtes Linux-Programm).
+- **PACE:** P = eigener PR, noch kein Release. A = Schalter „Plan vor Wirkung“ aus, dann gelten die Freigaben wie zuvor.
+  C = Vorversion; kein geändertes Datenformat. E = KI in den Einstellungen ausschalten.
+- *English: Before the AI creates anything or triggers anything in a tab it now presents a plan. You edit, strike or approve
+  steps; the app itself refuses everything outside the plan. Single confirmations in tabs stay. Limits per run. Can be switched off.*
+
 ### Laufspur der KI: jeder Schritt nachvollziehbar (Harness Schritt 3 A, 24.12.2026, Risiko hoch)
 - **Anlass:** Was die KI in einer Aufgabe getan hat, stand bisher verteilt auf drei Protokolle, ohne gemeinsame Nummer, und
   lesende Werkzeuge standen nirgends. Ziel ist volle Transparenz für die Person.

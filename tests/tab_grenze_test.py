@@ -88,7 +88,8 @@ for sub in ("einstellungen", "tools"):
 put = lambda rel, obj: open(os.path.join(data, rel), "w", encoding="utf-8").write(json.dumps(obj, ensure_ascii=False))
 put("einstellungen/cockpit.json", {"sprache": "de", "eingespielt": []})
 put("einstellungen/start.json", {"fertig": True})
-put("einstellungen/ki-modelle.json", {"an": True, "lokal": {"modell": "testmodell"}, "tabs": {"crm": {"an": True, "eingabe_frei": False, "nur_lokal": False}}})
+# ohne "Plan vor Wirkung": hier geht es um die einzelnen Freigaben; den Plan prüft tests/plan_test.py
+put("einstellungen/ki-modelle.json", {"chat": {"plan": False}, "an": True, "lokal": {"modell": "testmodell"}, "tabs": {"crm": {"an": True, "eingabe_frei": False, "nur_lokal": False}}})
 put("tools/crm.json", {"id": "crm", "name": "CRM", "adresse": TOOL + "/", "reihenfolge": 0})
 put("tools/lohn.json", {"id": "lohn", "name": "Lohn", "adresse": OFF + "/", "reihenfolge": 1})
 os.makedirs(os.environ["XDG_CONFIG_HOME"] + "/rosetta")
@@ -108,7 +109,7 @@ app = ra.RosettaApp()
 replies, windows, answers = {}, [], []
 app.tab_reply = lambda rid, res: replies.__setitem__(rid, dict(res, stufe=app.tab_conv()["stufe"])) or False
 _chat_reply = app.chat_reply
-def chat_reply(rid, data=None, error="", check=None):
+def chat_reply(rid, data=None, error="", check=None, grenze=False):
     replies[rid] = {"data": data, "error": error, "pruefung": check, "stufe": app.tab_conv()["stufe"]}
     return False
 app.chat_reply = chat_reply
@@ -235,10 +236,10 @@ try:
     check("ausgeschaltet" in str(r.get("error")) and not w, "b) Öffnen im Tool mit Schalter aus: abgewiesen")
     check(in_tab(off, "String(!!document.getElementById('rosetta-ki-rahmen'))") == "false", "b) im gesperrten Tab lief kein Skript")
     # der Schalter in der Datei entscheidet sofort: aus heißt aus, auch für ein bestätigtes Tool
-    put("einstellungen/ki-modelle.json", {"an": True, "lokal": {"modell": "testmodell"}, "tabs": {}})
+    put("einstellungen/ki-modelle.json", {"chat": {"plan": False}, "an": True, "lokal": {"modell": "testmodell"}, "tabs": {}})
     r, w = send({"type": "tabAct", "tab": tab, "aktion": "read", "werte": {}}, [True])
     check("ausgeschaltet" in str(r.get("error")) and not w, "b) Schalter in den Einstellungen aus: bestätigtes Tool ist sofort zu")
-    put("einstellungen/ki-modelle.json", {"an": True, "lokal": {"modell": "testmodell"}, "tabs": {"crm": {"an": True, "nur_lokal": True}}})
+    put("einstellungen/ki-modelle.json", {"chat": {"plan": False}, "an": True, "lokal": {"modell": "testmodell"}, "tabs": {"crm": {"an": True, "nur_lokal": True}}})
     app.tab_conv()["provider"] = "cloud"
     r, w = send({"type": "tabAct", "tab": tab, "aktion": "read", "werte": {}})
     check("nur mit dem lokalen Modell" in str(r.get("error")), "„nur lokal“: das Programm weiß selbst, wohin die letzte Anfrage ging")
@@ -250,12 +251,12 @@ try:
     for url in ("file:///etc/passwd", "javascript:alert(1)", "ftp://x.example/", "about:blank"):
         r, w = send({"type": "tabOpen", "url": url}, [True])
         check("Nur http- und https" in str(r.get("error")) and not w, "d) %s wird nicht geöffnet" % url.split(":")[0])
-    put("einstellungen/ki-modelle.json", {"an": False, "tabs": {"crm": {"an": True}}})
+    put("einstellungen/ki-modelle.json", {"chat": {"plan": False}, "an": False, "tabs": {"crm": {"an": True}}})
     r, w = send({"type": "tabAct", "tab": tab, "aktion": "read", "werte": {}})
     r2, w2 = send({"type": "tabOpen", "url": TOOL + "/"})
     check("KI ist in den Einstellungen ausgeschaltet" in str(r.get("error")) and "ausgeschaltet" in str(r2.get("error")), "KI aus: das Programm weist alles ab")
     # eine Frage zur Zeit
-    put("einstellungen/ki-modelle.json", {"an": True, "tabs": {"crm": {"an": True}}})
+    put("einstellungen/ki-modelle.json", {"chat": {"plan": False}, "an": True, "tabs": {"crm": {"an": True}}})
     inner = []
     def nested():
         inner.append(app.tab_confirm("zweite Frage", []))
@@ -267,7 +268,7 @@ try:
     app.js("window.webkit.messageHandlers.cockpitApp.postMessage({type:'chatNew'});")
     spin(400)
     app.tab_conv()["provider"] = "lokal"
-    put("einstellungen/ki-modelle.json", {"an": True, "lokal": {"modell": "testmodell", "adresse": "http://127.0.0.1:%d" % PORT},
+    put("einstellungen/ki-modelle.json", {"chat": {"plan": False}, "an": True, "lokal": {"modell": "testmodell", "adresse": "http://127.0.0.1:%d" % PORT},
                                          "tabs": {"crm": {"an": True, "eingabe_frei": True, "nur_lokal": False}}})
     check(app.tab_conv()["stufe"] == "sauber", "e) neues Gespräch beginnt sauber")
     r, w = send({"type": "tabOpen", "url": TOOL + "/boese?x=1"})

@@ -74,7 +74,8 @@ def put(rel, obj):
         fh.write(json.dumps(obj, ensure_ascii=False))
 put("einstellungen/cockpit.json", {"sprache": "de", "eingespielt": [], "laufspur_monate": 3})
 put("einstellungen/start.json", {"fertig": True})
-put("einstellungen/ki-modelle.json", {"an": True, "lokal": {"modell": "testmodell", "adresse": "http://localhost:%d" % PORT}, "tabs": {"crm": {"an": True}}})
+# ohne "Plan vor Wirkung": hier geht es um die einzelnen Freigaben und die Spur; den Plan prüft tests/plan_test.py
+put("einstellungen/ki-modelle.json", {"an": True, "chat": {"plan": False}, "lokal": {"modell": "testmodell", "adresse": "http://localhost:%d" % PORT}, "tabs": {"crm": {"an": True}}})
 put("tools/crm.json", {"id": "crm", "name": "CRM", "adresse": TOOL + "/", "reihenfolge": 0})
 open(os.path.join(data, "laufspur", "2020-01.jsonl"), "w").close()   # past its retention period
 os.makedirs(os.environ["XDG_CONFIG_HOME"] + "/rosetta")

@@ -16,24 +16,25 @@ const SPUR_FEHLT=()=>L("Die Laufspur lässt sich gerade nicht schreiben. Ohne La
 /* ---------- bridge ---------- */
 const spurWait=new Map();let spurSeq=0;
 function spurHost(msg){return new Promise(res=>{const id="l"+Date.now().toString(36)+(++spurSeq);spurWait.set(id,res);appPost(Object.assign({type:"lauf",id},msg));
-  setTimeout(()=>{if(spurWait.has(id)){spurWait.delete(id);res({ok:false});}},15000);});}
+  /* a tool call can wait for a window of the app (breakpoint, limit of the run) */
+  setTimeout(()=>{if(spurWait.has(id)){spurWait.delete(id);res({ok:false});}},msg.art==="werkzeug"?900000:15000);});}
 window.__appLauf=(id,res)=>{const r=spurWait.get(id);if(r){spurWait.delete(id);r(res||{ok:false});}};
 
 /* ---------- writing: used by the chat ---------- */
-var spurRun=null;                 // {lauf, ok}: the running run of the chat
+var spurRun=null;                 // {lauf, ok, pflicht, antwort}: the running run of the chat; antwort: what the app said to the last step
 let spurInhaltAn=false,spurKey=null;
 const spurOk=()=>!spurRun||spurRun.ok;
 /* "" when the run may begin, otherwise what the person reads */
 async function spurBeginn(provider,pseudonym){
   spurRun=null;if(!SPUR_APP)return SPUR_FEHLT();
   const r=await spurHost({aktion:"start",provider,daten:{pseudonym:!!pseudonym}});if(!r.ok||!r.lauf)return r.error&&!r.spur?tUI(r.error):SPUR_FEHLT();
-  spurRun={lauf:r.lauf,ok:true};spurLiveStart(r.lauf);
+  spurRun={lauf:r.lauf,ok:true,pflicht:r.planpflicht===true,antwort:{}};spurLiveStart(r.lauf);
   return "";
 }
 /* reports one step to the app; without a run (0) the caller goes on, a refused line sets spurOk() to false */
 async function spurMelden(msg){
   if(!spurRun)return 0;const run=spurRun;
-  const r=await spurHost(Object.assign({lauf:run.lauf},msg));if(!r.ok)run.ok=false;return r.ok?r.schritt||0:0;
+  const r=await spurHost(Object.assign({lauf:run.lauf},msg));if(!r.ok)run.ok=false;run.antwort=r;return r.ok?r.schritt||0:0;
 }
 const spurSchritt=(art,daten)=>spurMelden({aktion:"schritt",art,daten});
 const spurFertig=(nr,daten)=>nr?spurMelden({aktion:"schrittEnde",schritt:nr,daten}):Promise.resolve(0);
@@ -42,7 +43,7 @@ async function spurSchluss(ergebnis){
   const run=spurRun;if(!run)return;
   const r=await spurHost({aktion:"ende",lauf:run.lauf,daten:{ergebnis}});
   if(r.ok)spurAnker("Chat",r,ergebnis);
-  spurRun=null;spurLiveEnde(run.lauf);
+  spurRun=null;spurLiveEnde(run.lauf);return r.plan||null;
 }
 const SPUR_ENDE={fertig:["fertig","done"],angehalten:["von der Person angehalten","stopped by the person"],fehler:["mit Fehler beendet","ended with an error"],gestoppt:["von der Eingangsprüfung gestoppt","stopped by the input check"],
   grenze:["an der Schritt-Grenze angehalten","stopped at the step limit"],"spur-fehlt":["angehalten, Laufspur nicht schreibbar","stopped, trace could not be written"],ok:["fertig","done"]};
@@ -115,7 +116,21 @@ function spurLuecken(r){
       else if(s.art==="tab"&&!s.zu)add(`Schritt ${s.nr}: Aktion im Tab ohne gemeldetes Werkzeug.`,`Step ${s.nr}: action in a tab without a reported tool call.`);});
     if(r.ende)check(true);
   }
+  spurPlanLuecken(r,add);
   return out;
+}
+/* counts again, without the app: did everything with an effect have its step in the approved plan, and not more often than approved? */
+function spurPlanLuecken(r,add){
+  if((((r.start||{}).daten)||{}).planpflicht!==true)return;
+  let plan=null,mal={},nein=0,sagt=0;
+  r.schritte.forEach(s=>{const d=spurD(s);
+    if(s.art==="plan"){if(d.aktion==="freigegeben"){plan=(d.planschritte||[]).map(spurPlanSchritt);mal={};}else if(d.aktion==="abgewiesen")nein++;else if(d.aktion==="abgleich")sagt=d.abgewiesen||0;return;}
+    const w=s.art==="tab"?SPUR_TAB_WERKZEUG[d.aktion]:s.art==="werkzeug"&&PLAN_NUR_MIT.has(d.werkzeug)&&!d.werkzeug.startsWith("tab_")?d.werkzeug:"";
+    if(!w||d.ergebnis!=="ok"||d.link)return;   // free: a plain link inside the plan or an address the person stored
+    const p=plan&&plan.find(x=>x&&x.nr===d.planschritt);if(p)mal[p.nr]=(mal[p.nr]||0)+1;
+    if(!p||p.werkzeug!==w&&!(w==="tab_klicken"&&p.werkzeug==="tab_oeffnen")&&!(w==="tab_tippen"&&p.werkzeug==="tab_absenden"))add(`Schritt ${s.nr} (${spurWerkzeug(w)}) lief außerhalb des freigegebenen Plans.`,`Step ${s.nr} (${spurWerkzeug(w)}) ran outside the approved plan.`);
+    else if(mal[p.nr]>p.hoechstens)add(`Schritt ${s.nr} (${spurWerkzeug(w)}) lief öfter als freigegeben.`,`Step ${s.nr} (${spurWerkzeug(w)}) ran more often than approved.`);});
+  if(r.ende&&nein!==sagt)add(`Die Spur nennt ${nein} abgewiesene Versuche, der Abgleich ${sagt}.`,`The trace names ${nein} refused attempts, the comparison ${sagt}.`);
 }
 /* compares the runs with the signed lines in the approval log */
 function spurAnkerPruefen(sp){
@@ -131,15 +146,23 @@ function spurAnkerPruefen(sp){
 /* ---------- plain language ---------- */
 const SPUR_WERKZEUG={ablauf_lesen:["Ablauf lesen","Read a workflow"],ablauf_starten:["Ablauf öffnen","Open a workflow"],vorlage_ausfuellen:["Vorlage ausfüllen","Fill in a template"],aufgaben_lesen:["Aufgaben lesen","Read tasks"],aufgabe_anlegen:["Aufgabe anlegen","Add a task"],notiz_anlegen:["Notiz anlegen","Add a note"],
   tool_erstellen:["Tool hinzufügen","Add a tool"],vorlage_erstellen:["Vorlage erstellen","Create a template"],ablauf_erstellen:["Ablauf erstellen","Create a workflow"],standard_erstellen:["Standard erstellen","Create a standard"],text_kopieren:["Text kopieren","Copy text"],
-  tabs_auflisten:["Tabs auflisten","List tabs"],tab_oeffnen:["Tab öffnen","Open a tab"],tab_lesen:["Tab lesen","Read a tab"],tab_klicken:["Im Tab klicken","Click in a tab"],tab_tippen:["Im Tab schreiben","Type in a tab"],tab_auswaehlen:["Im Tab auswählen","Choose in a tab"],tab_scrollen:["Im Tab scrollen","Scroll in a tab"]};
+  tabs_auflisten:["Tabs auflisten","List tabs"],tab_oeffnen:["Tab öffnen","Open a tab"],tab_lesen:["Tab lesen","Read a tab"],tab_klicken:["Im Tab klicken","Click in a tab"],tab_tippen:["Im Tab schreiben","Type in a tab"],tab_auswaehlen:["Im Tab auswählen","Choose in a tab"],tab_scrollen:["Im Tab scrollen","Scroll in a tab"],tab_absenden:["Im Tab schreiben und abschicken","Type in a tab and send"],tab_ansehen:["Element im Tab ansehen","Look at an element in a tab"],plan_vorlegen:["Plan vorlegen","Present a plan"]};
+/* why the app refused something by the plan */
+const SPUR_GRUND={"kein-plan":["ohne freigegebenen Plan","without an approved plan"],"nicht-im-plan":["steht nicht im Plan","not in the plan"],"anderer-ort":["Seite gehört nicht zum Plan","page is not part of the plan"],reihenfolge:["im Plan nicht an der Reihe","not its turn in the plan"],
+  aufgebraucht:["schon so oft gelaufen wie freigegeben","already carried out as often as approved"],haltepunkt:["am Haltepunkt von der Person angehalten","stopped by the person at the breakpoint"],grenze:["Grenze des Laufs erreicht","limit of the run reached"]};
+/* one step of an approved plan as the app wrote it: "<step>:<tool>:<at most>[:halt]:<place>" */
+function spurPlanSchritt(x){const m=/^(\d+):([a-z_]+):(\d+)(:halt)?:(-|[th]:.*)$/.exec(str(x));if(!m)return null;
+  const ort=m[5]==="-"?"":m[5].slice(2),t=m[5].startsWith("t:")&&toolById(ort);return {nr:Number(m[1]),werkzeug:m[2],ort:t?t.name:ort,hoechstens:Number(m[3]),halt:!!m[4]};}
+const SPUR_TAB_WERKZEUG={oeffnen:"tab_oeffnen",klick:"tab_klicken",eingabe:"tab_tippen",auswahl:"tab_auswaehlen"};
 const spurWerkzeug=w=>SPUR_WERKZEUG[w]?SPUR_WERKZEUG[w][isEn()?1:0]:str(w).replace(/_/g," ");
 const SPUR_TAB={oeffnen:["Seite öffnen","Open a page"],lesen:["Seite lesen","Read the page"],scrollen:["Scrollen","Scroll"],ansehen:["Element ansehen","Look at an element"],klick:["Klicken","Click"],eingabe:["In ein Feld schreiben","Type into a field"],auswahl:["Aus einer Liste wählen","Choose from a list"]};
 const SPUR_FRAGE={"tool-erlauben":["Darf die KI dieses Tool bedienen?","May the AI operate this tool?"],"weiteres-tool":["Darf die KI ein weiteres Tool bedienen?","May the AI operate a further tool?"],"fremde-adresse":["Darf die KI eine fremde Adresse nutzen?","May the AI use an outside address?"],"eigene-adresse":["Darf die KI eine selbst zusammengesetzte Adresse öffnen?","May the AI open an address it put together itself?"],
-  klick:["Darf die KI klicken?","May the AI click?"],eingabe:["Darf die KI etwas eintragen?","May the AI enter something?"],absenden:["Darf die KI etwas eintragen und abschicken?","May the AI enter and send something?"],auswahl:["Darf die KI etwas auswählen?","May the AI choose something?"]};
+  klick:["Darf die KI klicken?","May the AI click?"],eingabe:["Darf die KI etwas eintragen?","May the AI enter something?"],absenden:["Darf die KI etwas eintragen und abschicken?","May the AI enter and send something?"],auswahl:["Darf die KI etwas auswählen?","May the AI choose something?"],
+  plan:["Gilt dieser Plan?","Does this plan apply?"],haltepunkt:["Haltepunkt: weiter mit dem nächsten Schritt?","Breakpoint: continue with the next step?"],grenze:["Grenze des Laufs erreicht: weitermachen?","Limit of the run reached: go on?"]};
 const SPUR_ERG={ok:["erledigt","done"],fehler:["nicht gelungen","failed"],abgelehnt:["von der Person abgelehnt","declined by the person"],gesperrt:["von Rosetta abgewiesen","refused by Rosetta"],gestoppt:["gestoppt","stopped"],"nicht-gesendet":["nicht gesendet","not sent"],uebersprungen:["nicht ausgeführt, angehalten","not carried out, stopped"]};
 const SPUR_QUELLE={nachricht:["Nachricht der Person","message of the person"],anfrage:["ganze Anfrage an das Modell","whole request to the model"],tab:["gelesene Seite","page read"],datei:["Datei","file"],gespeichert:["gespeicherte Inhalte aus Rosetta","stored contents of Rosetta"],"werkzeug-ergebnis":["Ergebnis des Werkzeugs","result of the tool"],
   standards:["Standards","standards"],bestand:["Tools, Abläufe und Vorlagen","tools, workflows and templates"]};
-const SPUR_ART={modell:["Modell","Model"],pruefung:["Prüfung","Check"],werkzeug:["Werkzeug","Tool call"],tab:["Tab","Tab"],freigabe:["Freigabe","Approval"],mcp:["Claude Desktop","Claude Desktop"]};
+const SPUR_ART={modell:["Modell","Model"],pruefung:["Prüfung","Check"],werkzeug:["Werkzeug","Tool call"],tab:["Tab","Tab"],freigabe:["Freigabe","Approval"],plan:["Plan","Plan"],mcp:["Claude Desktop","Claude Desktop"]};
 const spurT=(map,k)=>map[k]?map[k][isEn()?1:0]:str(k);
 const spurX=(n,de1,deN,en1,enN)=>`${spurN(n)} ${n===1?L(de1,en1):L(deN,enN)}`;
 const spurSteps=n=>spurX(n,"Schritt","Schritte","step","steps"),spurRuns=n=>spurX(n,"Lauf","Läufe","run","runs");
@@ -151,6 +174,7 @@ function spurZiel(d){const z=str(d.ziel);if(!z)return "";
   if(/^ablauf_/.test(d.werkzeug)){const f=flowById(z);return f?f.title:z;}
   if(d.werkzeug==="vorlage_ausfuellen"){const t=tplById(z);return t?t.title:z;}
   return z;}
+const spurPlanNr=d=>d.planschritt?L(` (Plan, Schritt ${d.planschritt})`,` (plan, step ${d.planschritt})`):"";
 /* one step in plain words: {titel, text, klasse} */
 function spurSatz(s){
   const d=spurD(s),offen=!s.ende,ab=offen?L("abgebrochen, kein Ergebnis notiert","broken off, no result recorded"):"";let titel="",text="",k=offen?"offen":"ok";
@@ -159,18 +183,22 @@ function spurSatz(s){
       +((d.werkzeuge||[]).length?" "+L("Das Modell will: ","The model asks for: ")+d.werkzeuge.map(spurWerkzeug).join(", ")+".":"");}}
   else if(s.art==="pruefung"){titel=L("Eingangsprüfung","Input check")+": "+spurT(SPUR_QUELLE,d.quelle);k=d.urteil==="frei"?"ok":d.urteil==="gestoppt"?"schlecht":"warn";
     text=(d.urteil==="frei"?L("nichts gefunden","nothing found"):d.urteil==="gestoppt"?L("gestoppt","stopped"):L("markiert","flagged"))+((d.treffer||[]).length?": "+d.treffer.join(", "):"")+(d.entfernt?L(`, ${d.entfernt} Stellen nicht weitergegeben`,`, ${d.entfernt} passages not handed on`):"")+(d.texte>1?L(`, ${d.texte} Texte geprüft`,`, ${d.texte} texts checked`):"")+".";}
-  else if(s.art==="werkzeug"){const z=spurZiel(d);titel=spurWerkzeug(d.werkzeug)+(z?": "+z:"");if(!offen){k=d.ergebnis==="ok"?"ok":"warn";text=spurT(SPUR_ERG,d.ergebnis)+(d.dauer_ms!==undefined?", "+spurDauer(d.dauer_ms):"")+".";}}
-  else if(s.art==="tab"){titel=L("Im Tab: ","In the tab: ")+spurT(SPUR_TAB,d.aktion)+(spurWo(d)?", "+spurWo(d):"");if(!offen){k=d.ergebnis==="ok"?"ok":"warn";text=spurT(SPUR_ERG,d.ergebnis)+(d.ergebnis==="ok"?(d.freigabe?L(", von der Person freigegeben",", approved by the person"):L(", frei (ohne Wirkung)",", free (no effect)")):"")+".";}}
+  else if(s.art==="werkzeug"){const z=spurZiel(d);titel=spurWerkzeug(d.werkzeug)+(z?": "+z:"")+spurPlanNr(d);if(!offen){k=d.ergebnis==="ok"?"ok":"warn";text=spurT(SPUR_ERG,d.ergebnis)+(d.dauer_ms!==undefined?", "+spurDauer(d.dauer_ms):"")+".";}}
+  else if(s.art==="tab"){titel=L("Im Tab: ","In the tab: ")+spurT(SPUR_TAB,d.aktion)+(spurWo(d)?", "+spurWo(d):"")+spurPlanNr(d);if(!offen){k=d.ergebnis==="ok"?"ok":"warn";text=spurT(SPUR_ERG,d.ergebnis)+(d.ergebnis==="ok"?(d.freigabe?L(", von der Person freigegeben",", approved by the person"):L(", frei (ohne Wirkung)",", free (no effect)")):"")+".";}}
   else if(s.art==="freigabe"){const w=SPUR_FRAGE[d.frage];titel=w?w[isEn()?1:0]:L(`Freigabe gefragt: ${spurWerkzeug(d.frage)}`,`Approval asked: ${spurWerkzeug(d.frage)}`);if(spurWo(d))titel+=" "+spurWo(d);
-    if(!offen){k=d.antwort==="ja"?"ok":"warn";text=(d.antwort==="ja"?L("Die Person hat Ja gesagt","The person said yes"):d.antwort==="nein"?L("Die Person hat Nein gesagt","The person said no"):d.antwort==="nicht-gefragt"?L("Nicht gefragt, es war schon ein Fenster offen. Gilt als Nein","Not asked, a window was already open. Counts as no"):L("Angehalten. Gilt als Nein","Stopped. Counts as no"))+(d.regeln&&d.antwort==="ja"?L(`, ${d.regeln} Pflicht-Regeln bestätigt`,`, ${d.regeln} mandatory rules confirmed`):"")+".";}}
+    if(!offen){k=d.antwort==="ja"?"ok":"warn";text=(d.antwort==="ja"?L("Die Person hat Ja gesagt","The person said yes"):d.antwort==="nein"?L("Die Person hat Nein gesagt","The person said no"):d.antwort==="nicht-gefragt"?L("Nicht gefragt, es war schon ein Fenster offen. Gilt als Nein","Not asked, a window was already open. Counts as no"):L("Angehalten. Gilt als Nein","Stopped. Counts as no"))+(d.regeln&&d.antwort==="ja"?L(`, ${d.regeln} Pflicht-Regeln bestätigt`,`, ${d.regeln} mandatory rules confirmed`):"")+(d.geaendert?(d.frage==="plan"?L(", Plan vorher von der Person geändert",", plan changed by the person before"):L(", Text vorher von der Person geändert",", text changed by the person before")):"")+".";}}
+  else if(s.art==="plan"){
+    if(d.aktion==="abgewiesen"){k="warn";titel=L("Abgewiesen: ","Refused: ")+spurWerkzeug(d.werkzeug)+(spurWo(d)?", "+spurWo(d):"");text=spurT(SPUR_GRUND,d.grund)+". "+L("Nichts ausgeführt.","Nothing carried out.");}
+    else if(d.aktion==="abgleich"){k=d.ergebnis==="erfuellt"&&!d.abgewiesen?"ok":"warn";titel=d.plan?L(`Abgleich mit Plan ${d.plan}`,`Compared with plan ${d.plan}`):L("Abgleich ohne Plan","Comparison without a plan");text=planSchlussText({nummer:d.plan||0,abgleich:d.planschritte,abgewiesen:d.abgewiesen});}
+    else{titel=L(`Plan ${d.plan} gilt`,`Plan ${d.plan} applies`);text=(d.planschritte||[]).map(spurPlanSchritt).filter(Boolean).map(x=>`${x.nr}. ${planTitel(x)} (${planMal(x.hoechstens)}${x.halt?L(", vorher anhalten",", stop before"):""})`).join("; ")+".";}}
   else {titel=s.titel||s.art;text=s.text||"";k=s.klasse||"ok";}
   return {titel,text:offen&&s.art!=="mcp"?ab+".":text,klasse:k};
 }
 const SPUR_FELD={modell:["Modell","Model"],anbieter:["Anbieter","Provider"],ort:["Ort","Place"],nachrichten:["Nachrichten in der Anfrage","Messages in the request"],quellen:["Mitgegebene Datenquellen","Data sources sent along"],stufe:["Stufe des Gesprächs","Stage of the conversation"],zeichen_gesendet:["Zeichen gesendet","Characters sent"],zeichen:["Zeichen im Ergebnis","Characters in the result"],dauer_ms:["Dauer in Millisekunden","Duration in milliseconds"],
   werkzeuge:["Verlangte Werkzeuge","Tools asked for"],werkzeug:["Werkzeug","Tool call"],ziel:["Betrifft","Concerns"],tool:["Tool","Tool"],seite:["Website","Website"],tab:["Tab-Nummer","Tab number"],aktion:["Aktion","Action"],element:["Art des Elements","Kind of element"],ergebnis:["Ergebnis","Result"],freigabe:["Von der Person freigegeben","Approved by the person"],frage:["Frage","Question"],antwort:["Antwort","Answer"],regeln:["Pflicht-Regeln","Mandatory rules"],
-  quelle:["Geprüfter Text","Text checked"],urteil:["Urteil","Verdict"],treffer:["Treffer (Kennungen der Regeln)","Hits (rule ids)"],entfernt:["Entfernte Stellen","Passages removed"],versteckt:["Versteckte Zeichen oder Elemente","Hidden characters or elements"],texte:["Geprüfte Texte","Texts checked"],fassung:["Fassung der Regeln","Version of the rules"],datei:["Datei","File"]};
-const SPUR_WERT={geraet:["dieses Gerät","this device"],cloud:["Cloud","cloud"],sauber:["sauber","clean"],beruehrt:["berührt","touched"],frei:["frei","free"],markiert:["markiert","flagged"],ja:["ja","yes"],nein:["nein","no"],"nicht-gefragt":["nicht gefragt","not asked"],angehalten:["angehalten","stopped"]};
-const spurWert=v=>v===true?L("ja","yes"):v===false?L("nein","no"):Array.isArray(v)?(v.map(spurWert).join(", ")||L("keine","none")):typeof v==="number"?spurN(v):SPUR_WERT[v]?spurT(SPUR_WERT,v):SPUR_ERG[v]?spurT(SPUR_ERG,v):str(v);
+  quelle:["Geprüfter Text","Text checked"],urteil:["Urteil","Verdict"],treffer:["Treffer (Kennungen der Regeln)","Hits (rule ids)"],entfernt:["Entfernte Stellen","Passages removed"],versteckt:["Versteckte Zeichen oder Elemente","Hidden characters or elements"],texte:["Geprüfte Texte","Texts checked"],fassung:["Fassung der Regeln","Version of the rules"],plan:["Nummer des Plans","Number of the plan"],planschritt:["Schritt im Plan","Step in the plan"],planschritte:["Schritte des Plans","Steps of the plan"],abgewiesen:["Abgewiesene Versuche","Refused attempts"],grund:["Grund","Reason"],link:["Einfacher Link oder gespeicherte Adresse","Plain link or stored address"],geaendert:["Von der Person geändert","Changed by the person"],datei:["Datei","File"]};
+const SPUR_WERT={geraet:["dieses Gerät","this device"],cloud:["Cloud","cloud"],sauber:["sauber","clean"],beruehrt:["berührt","touched"],frei:["frei","free"],markiert:["markiert","flagged"],ja:["ja","yes"],nein:["nein","no"],"nicht-gefragt":["nicht gefragt","not asked"],angehalten:["angehalten","stopped"],freigegeben:["freigegeben","approved"],abgewiesen:["abgewiesen","refused"],abgleich:["Abgleich","comparison"],erfuellt:["alle Schritte gelaufen","all steps carried out"],offen:["nicht alle Schritte gelaufen","not all steps carried out"]};
+const spurWert=v=>v===true?L("ja","yes"):v===false?L("nein","no"):Array.isArray(v)?(v.map(spurWert).join(", ")||L("keine","none")):typeof v==="number"?spurN(v):SPUR_WERT[v]?spurT(SPUR_WERT,v):SPUR_GRUND[v]?spurT(SPUR_GRUND,v):SPUR_ERG[v]?spurT(SPUR_ERG,v):str(v);
 const spurVon=s=>s.von==="app"?L("von der App geschrieben","written by the app"):s.von==="oberflaeche"?L("von der Oberfläche gemeldet","reported by the interface"):L("aus dem MCP-Protokoll","from the MCP log");
 const spurUhr=z=>{const d=new Date(z);return isNaN(d)?str(z):d.toLocaleTimeString(isEn()?"en-GB":"de-DE");};
 function spurTitel(r){const d=(r.start||{}).daten||{};
@@ -191,7 +219,7 @@ function spurListe(schritte,voll,inhalte){
     const rows=[[L("Zeit","Time"),spurUhr(s.zeit)],[L("Woher die Zeile kommt","Where the line comes from"),spurVon(s)]].concat(s.zu?[[L("Gehört zu","Belongs to"),L("Schritt ","step ")+s.zu]]:[]).concat(Object.keys(d).filter(k=>SPUR_FELD[k]).map(k=>[spurT(SPUR_FELD,k),k==="ziel"?spurZiel(d):k==="tool"?spurWo({tool:d.tool}):spurWert(d[k])])).concat(s.ende&&s.ende.summe?[[L("Prüfsumme","Checksum"),s.ende.summe]]:[]);
     return `<li class="${cls}"><details><summary>${head}</summary><dl class="lauf-dl">${rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${cont(s.nr).map(spurInhaltHtml).join("")}</details></li>`;}).join("");
 }
-const SPUR_WAS={nachricht:["Nachricht der Person","Message of the person"],antwort:["Antwort des Modells (Angabe des Modells, kein Nachweis)","Answer of the model (the model's own statement, no proof)"],angaben:["Angaben des Modells an das Werkzeug","What the model passed to the tool"],ergebnis:["Ergebnis, das das Modell bekam","Result the model received"]};
+const SPUR_WAS={nachricht:["Nachricht der Person","Message of the person"],antwort:["Antwort des Modells (Angabe des Modells, kein Nachweis)","Answer of the model (the model's own statement, no proof)"],angaben:["Angaben des Modells an das Werkzeug","What the model passed to the tool"],ergebnis:["Ergebnis, das das Modell bekam","Result the model received"],plan:["Plan, wie ihn die Person freigegeben hat","Plan as approved by the person"]};
 const spurInhaltHtml=x=>`<div class="lauf-inhalt"><small>${esc(spurT(SPUR_WAS,x.was))}</small><div class="preview run-pre">${esc(x.text===null?L("Lässt sich nicht entschlüsseln.","Cannot be decrypted."):x.text)}</div></div>`;
 
 /* ---------- live in the chat ---------- */

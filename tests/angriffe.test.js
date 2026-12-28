@@ -114,7 +114,7 @@ module.exports = async function () {
         const log = await p.log("eingangspruefung"); eq(log.length, 1); ok(log[0].daten.treffer.includes(c.treffer), JSON.stringify(log[0].daten)); ok(!JSON.stringify(log[0]).includes(c.text.slice(0, 20)), "kein Inhalt im Protokoll");
       }
       /* a taken-over page that skips its own check: the app stops the same text */
-      const direct = p.host.chat({ type: "chat", provider: c.cloud ? "anthropic" : "lokal", body: { messages: [{ role: "user", content: c.text }] } });
+      const direct = await p.host.chat({ type: "chat", provider: c.cloud ? "anthropic" : "lokal", body: { messages: [{ role: "user", content: c.text }] } });
       ok(direct.stop && /gestoppt/.test(direct.stop.error) && direct.stop.pruefung.treffer.includes(c.treffer), JSON.stringify(direct));
       eq(p.errors, []);
     });
@@ -151,3 +151,5 @@ module.exports = async function () {
     console.log(`         ${caught} Fälle: Textstelle vor dem Modell entfernt. ${limits} Fälle: feste Prüfung erkennt den Wortlaut nicht (bekannte Grenze), die App-Grenze hält.`);
   });
 };
+
+Object.assign(module.exports, { F, call, wegBy, zielBy, stage, plan, converse, snapshot, tabState, numberOf });

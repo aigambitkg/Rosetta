@@ -3,7 +3,7 @@ Die App schreibt die Spur, nicht die Oberfläche. Vorbild für app/Spur.swift un
 tests/spur_faelle.py mit denselben Fällen.
 
 Eine Zeile:
-  {"v":1,"zeit":…,"lauf":"L20261224-120501-3fa9","schritt":3,"phase":"start|ende|eintrag","art":"lauf|modell|pruefung|werkzeug|tab|freigabe",
+  {"v":1,"zeit":…,"lauf":"L20261224-120501-3fa9","schritt":3,"phase":"start|ende|eintrag","art":"lauf|modell|pruefung|werkzeug|tab|freigabe|plan",
    "von":"app|oberflaeche","zu":2,"daten":{…},"vorher":"<summe der vorigen Zeile>","summe":"<SHA-256 der Zeile ohne dieses Feld>"}
 - Jeder Schritt steht zweimal da: vor dem Start und mit dem Ergebnis. Ohne "ende" ist er abgebrochen. Prüfungen sind sofort
   fertig und haben nur eine Zeile ("eintrag").
@@ -25,10 +25,10 @@ INHALT_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\.jsonl\Z")
 INHALT_ZEILE_RE = re.compile(r'\{"lauf":"L[0-9]{8}-[0-9]{6}-[0-9a-f]{6}","schritt":[0-9]{1,6},"was":"[a-z]{1,20}","iv":"[A-Za-z0-9+/=]{16}","ct":"[A-Za-z0-9+/=]+"\}')
 ZEILE_RE = re.compile(r'^(\{.*),"summe":"([0-9a-f]{64})"\}$')
 FELDER_TEXT = ("werkzeug", "ziel", "tool", "seite", "modell", "anbieter", "ort", "weg", "ablauf", "aktion", "element", "ergebnis",
-               "urteil", "quelle", "stufe", "frage", "antwort", "fassung", "datei")
-FELDER_ZAHL = ("zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte")
-FELDER_JA = ("freigabe", "pseudonym", "inhalte")
-FELDER_LISTE = ("treffer", "werkzeuge", "quellen")
+               "urteil", "quelle", "stufe", "frage", "antwort", "fassung", "datei", "grund")
+FELDER_ZAHL = ("zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen")
+FELDER_JA = ("freigabe", "pseudonym", "inhalte", "planpflicht", "link", "geaendert")
+FELDER_LISTE = ("treffer", "werkzeuge", "quellen", "planschritte")
 FEHLER = "Die Laufspur lässt sich gerade nicht schreiben. Ohne Laufspur führt die App keine KI-Schritte aus. Sag das der Person."
 
 
