@@ -10,6 +10,8 @@ python3 tests/mcp_probelauf_test.py
 python3 tests/mcp_pruefung_test.py
 # Claude-Erweiterung: server.js antwortet wie rosetta_mcp.py
 python3 tests/mcp_gleichheit_test.py
+# Tor C: gleiche Eingaben und Entscheidungen ergeben denselben Weg in Oberfläche und beiden MCP-Servern
+python3 tests/wege_faelle.py
 python3 tests/lebende_regeln_test.py
 python3 -I tests/update_test.py
 python3 -I tests/sso_test.py
@@ -30,11 +32,13 @@ if command -v xvfb-run >/dev/null 2>&1; then
   xvfb-run -a "$GTK_PY" tests/tab_grenze_test.py
   xvfb-run -a "$GTK_PY" tests/laufspur_test.py
   xvfb-run -a "$GTK_PY" tests/plan_test.py
+  xvfb-run -a "$GTK_PY" tests/wege_test.py
   xvfb-run -a "$GTK_PY" tests/claude_test.py
 else
   "$GTK_PY" tests/tab_grenze_test.py
   "$GTK_PY" tests/laufspur_test.py
   "$GTK_PY" tests/plan_test.py
+  "$GTK_PY" tests/wege_test.py
   "$GTK_PY" tests/claude_test.py
 fi
 python3 tests/host_texte_test.py

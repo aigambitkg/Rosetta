@@ -3,7 +3,7 @@
 const crypto = require("crypto");
 const FEHLER = "Die Laufspur lässt sich gerade nicht schreiben. Ohne Laufspur führt die App keine KI-Schritte aus. Sag das der Person.";
 const TEXT = ["werkzeug", "ziel", "tool", "seite", "modell", "anbieter", "ort", "weg", "ablauf", "aktion", "element", "ergebnis", "urteil", "quelle", "stufe", "frage", "antwort", "fassung", "datei", "grund"];
-const ZAHL = ["zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen"], JA = ["freigabe", "pseudonym", "inhalte", "planpflicht", "link", "geaendert"], LISTE = ["treffer", "werkzeuge", "quellen", "planschritte"];
+const ZAHL = ["zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen", "ablaufschritt", "versuch"], JA = ["freigabe", "pseudonym", "inhalte", "planpflicht", "link", "geaendert"], LISTE = ["treffer", "werkzeuge", "quellen", "planschritte", "bedingungen"];
 const kennung = v => [...v].map(c => /[A-Za-z0-9._:@/-]/.test(c) ? c : "_").slice(0, 80).join("");
 function sauber(d) {
   const out = {};
@@ -17,7 +17,7 @@ function sauber(d) {
 }
 /* o: { melden(line), kaputt() → true while writing fails, stufe() } */
 function makeSpur(o) {
-  const zeilen = [], inhalte = []; let vorher = "", lauf = null, an = false; const key = crypto.randomBytes(32).toString("base64");
+  const zeilen = [], inhalte = []; const wege = new Map(); let vorher = "", lauf = null, an = false; const key = crypto.randomBytes(32).toString("base64");
   const schreiben = (l, schritt, phase, art, von, zu, daten) => {
     if (o.kaputt && o.kaputt(art, phase)) throw new Error("spur");
     const kern = JSON.stringify({ v: 1, zeit: new Date().toISOString(), lauf: l.id, schritt, phase, art, von, zu, daten: sauber(daten), vorher });
@@ -42,6 +42,14 @@ function makeSpur(o) {
       if (w === "inhaltLesen") return { ok: true, zeilen: inhalte.filter(z => z.includes(`"lauf":"${m.lauf}"`)) };
       const plan = o.plan;
       try {
+        if (w === "wegStart") { const l = S.beginn({ weg: "ablauf-weg", ablauf: d.ablauf, fassung: d.fassung, schritte: d.schritte }); wege.set(l.id, l); return { ok: true, lauf: l.id }; }
+        if (w === "weg" || w === "wegEnde") {
+          const l = wege.get(m.lauf); if (!l) return { ok: false, error: "Diesen Lauf gibt es nicht (mehr)." };
+          if (w === "wegEnde") { schreiben(l, 0, "ende", "lauf", "app", 0, Object.assign({}, d, { schritte: l.n })); wege.delete(l.id); return { ok: true, lauf: l.id, schritte: l.n, summe: l.summe }; }
+          if (m.phase === "ende" && l.offen.has(m.schritt)) { schreiben(l, m.schritt, "ende", "weg", "oberflaeche", 0, d); l.offen.delete(m.schritt); return { ok: true }; }
+          if (m.phase === "start" || m.phase === "eintrag") { const nr = l.n + 1; schreiben(l, nr, m.phase, "weg", "oberflaeche", 0, d); l.n = nr; if (m.phase === "start") l.offen.set(nr, 1); return { ok: true, schritt: nr }; }
+          return { ok: false, error: "Diesen Schritt hat die Oberfläche nicht gemeldet." };
+        }
         if (w === "start") { lauf = null; const pflicht = await plan.schalter(); plan.neu(pflicht); lauf = S.beginn({ anbieter: m.provider, ort: m.provider === "lokal" ? "geraet" : "cloud", modell: "testmodell", weg: "chat", stufe: o.stufe(), pseudonym: d.pseudonym === true, inhalte: an, planpflicht: pflicht }); return { ok: true, lauf: lauf.id, planpflicht: pflicht }; }
         if (!lauf || m.lauf !== lauf.id) return { ok: false, error: "Diesen Lauf gibt es nicht (mehr)." };
         if (w === "ende") { const l = lauf, stand = plan.stand(); plan.abgleich(); lauf = null; schreiben(l, 0, "ende", "lauf", "app", 0, Object.assign({}, d, { schritte: l.n })); return { ok: true, lauf: l.id, schritte: l.n, summe: l.summe, plan: stand }; }

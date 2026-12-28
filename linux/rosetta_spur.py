@@ -3,11 +3,12 @@ Die App schreibt die Spur, nicht die Oberfläche. Vorbild für app/Spur.swift un
 tests/spur_faelle.py mit denselben Fällen.
 
 Eine Zeile:
-  {"v":1,"zeit":…,"lauf":"L20261224-120501-3fa9","schritt":3,"phase":"start|ende|eintrag","art":"lauf|modell|pruefung|werkzeug|tab|freigabe|plan",
+  {"v":1,"zeit":…,"lauf":"L20261224-120501-3fa9","schritt":3,"phase":"start|ende|eintrag","art":"lauf|modell|pruefung|werkzeug|tab|freigabe|plan|weg",
    "von":"app|oberflaeche","zu":2,"daten":{…},"vorher":"<summe der vorigen Zeile>","summe":"<SHA-256 der Zeile ohne dieses Feld>"}
 - Jeder Schritt steht zweimal da: vor dem Start und mit dem Ergebnis. Ohne "ende" ist er abgebrochen. Prüfungen sind sofort
   fertig und haben nur eine Zeile ("eintrag").
 - "zu" nennt den Werkzeug-Schritt, zu dem eine Aktion der App gehört (0: zu keinem).
+- "weg" ist ein Schritt eines Ablaufs mit mehreren Wegen (Harness Schritt 3 C); so ein Ablauf ist ein eigener Lauf.
 - "daten" trägt nur Felder aus FELDER_*, Texte werden auf Kennungen gekürzt. Inhalte stehen nie in der Spur.
 - Lässt sich eine Zeile nicht schreiben, gibt es SpurFehler; wer schreibt, hält dann an."""
 import hashlib
@@ -26,9 +27,9 @@ INHALT_ZEILE_RE = re.compile(r'\{"lauf":"L[0-9]{8}-[0-9]{6}-[0-9a-f]{6}","schrit
 ZEILE_RE = re.compile(r'^(\{.*),"summe":"([0-9a-f]{64})"\}$')
 FELDER_TEXT = ("werkzeug", "ziel", "tool", "seite", "modell", "anbieter", "ort", "weg", "ablauf", "aktion", "element", "ergebnis",
                "urteil", "quelle", "stufe", "frage", "antwort", "fassung", "datei", "grund")
-FELDER_ZAHL = ("zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen")
+FELDER_ZAHL = ("zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen", "ablaufschritt", "versuch")
 FELDER_JA = ("freigabe", "pseudonym", "inhalte", "planpflicht", "link", "geaendert")
-FELDER_LISTE = ("treffer", "werkzeuge", "quellen", "planschritte")
+FELDER_LISTE = ("treffer", "werkzeuge", "quellen", "planschritte", "bedingungen")
 FEHLER = "Die Laufspur lässt sich gerade nicht schreiben. Ohne Laufspur führt die App keine KI-Schritte aus. Sag das der Person."
 
 

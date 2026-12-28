@@ -11,7 +11,8 @@ function testPage() {
   if (src.split(hook).length !== 2) throw new Error("Anker für den Test-Zugang nicht gefunden");
   const out = src.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, "").replace(hook, hook + "window.__ev=c=>eval(c);");
   const dir = path.join(__dirname, ".tmp"); fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, "rosetta-test.html"); fs.writeFileSync(file, out); return "file://" + file;
+  const file = path.join(dir, "rosetta-test.html"), neu = file + "." + process.pid; fs.writeFileSync(neu, out); fs.renameSync(neu, file);   /* suites may run side by side */
+  return "file://" + file;
 }
 const MANAGED = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen", "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege"];
 let browser = null;

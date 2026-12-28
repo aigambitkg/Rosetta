@@ -181,6 +181,19 @@ Ergebnis und Fehler, keine Inhalte.
 Technisch: nur stdio (kein Netzwerk-Port), keine Fremdbibliotheken (Python bzw. in der Claude-Erweiterung JavaScript), feste Ordner, Antworten höchstens 50 KB,
 jeder Aufruf wird ohne Inhalte in `daten/einstellungen/mcp-protokoll.jsonl` notiert.
 
+**Entscheidungen, Bedingungen, Fehlerpfad:** Eine KI kann solche Abläufe entwerfen und durchspielen, aber nie entscheiden.
+```json
+{"art": "entscheidung", "text": "Angebot über {{Betrag}} annehmen?", "antworten": ["Ja", "Nein"], "ergebnis": "Freigabe"}
+{"art": "kopieren", "text": "…", "wenn": [{"feld": "Freigabe", "art": "ist", "wert": "Ja"}],
+ "bei_fehler": {"wiederholen": 1, "dann": "weg", "name": "Panne"}}
+{"art": "aufgabe", "text": "Von Hand erledigen", "wenn": [{"feld": "Panne", "art": "ist", "wert": "ja"}]}
+```
+`wenn`: höchstens drei Bedingungen, alle müssen zutreffen. `art` ist `ist`, `ist_nicht`, `leer`, `ausgefuellt`, `mindestens`
+oder `hoechstens`, `feld` ein Feld oder der Name einer früheren Entscheidung, nie das Ergebnis eines Schritts. `dann` ist
+`anhalten` oder `weg`. `ablauf_probelauf` nimmt `entscheidungen` (`{"Freigabe": "Ja"}`) und `fehler` (`["Panne"]`) entgegen
+und nennt je Schritt `weg` (läuft, entfällt, offen) mit den geprüften Bedingungen. Rosetta rechnet beim echten Lauf genauso
+(`tests/wege_faelle.py`). Ist der Schalter „Entscheidungen und Bedingungen“ aus, meldet der Server das als Fehler.
+
 Ein Protokoll-Schritt kann eine Protokoll-Vorlage nutzen: `{"art": "protokoll", "vorlage": "<id>"}`.
 Was die KI künftig zusätzlich können soll (Abo oder API, multimodal): `ROSETTA-KONZEPT.md`, Abschnitt „Horizont“.
 

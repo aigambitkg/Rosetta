@@ -29,9 +29,9 @@ namespace Rosetta
         public const string Fehler = "Die Laufspur lässt sich gerade nicht schreiben. Ohne Laufspur führt die App keine KI-Schritte aus. Sag das der Person.";
         static readonly string[] FelderText = { "werkzeug", "ziel", "tool", "seite", "modell", "anbieter", "ort", "weg", "ablauf", "aktion", "element", "ergebnis",
             "urteil", "quelle", "stufe", "frage", "antwort", "fassung", "datei", "grund" };
-        static readonly string[] FelderZahl = { "zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen" };
+        static readonly string[] FelderZahl = { "zeichen", "zeichen_gesendet", "dauer_ms", "entfernt", "versteckt", "texte", "nachrichten", "regeln", "tab", "schritte", "plan", "planschritt", "abgewiesen", "ablaufschritt", "versuch" };
         static readonly string[] FelderJa = { "freigabe", "pseudonym", "inhalte", "planpflicht", "link", "geaendert" };
-        static readonly string[] FelderListe = { "treffer", "werkzeuge", "quellen", "planschritte" };
+        static readonly string[] FelderListe = { "treffer", "werkzeuge", "quellen", "planschritte", "bedingungen" };
         static readonly Regex DateiRe = new Regex(@"^[0-9]{4}-[0-9]{2}\.jsonl\z");
         static readonly Regex ZeileRe = new Regex("^(\\{.*),\"summe\":\"([0-9a-f]{64})\"\\}\\z");
 
