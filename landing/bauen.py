@@ -45,6 +45,11 @@ FEATURES = {
            "Lebende Regeln mit Regel-Monitor, Frische-Siegel und Kenntnisnahme",
            "KI- und Tool-Inventar mit Landkarte und KI-Register",
            "KI im Tab nur nach Freigabe je Tool und je Aktion",
+           "Plan mit Freigabe: die KI legt vor, die Person gibt frei, die App hält die Grenze",
+           "Laufspur: jeder Schritt der KI nachvollziehbar, ohne Inhalte",
+           "Abläufe mit Entscheidungen, Bedingungen und Fehlerpfad",
+           "Eingangsprüfung vor jedem Modell gegen eingeschleuste Anweisungen",
+           "Eigenes Claude-Konto per Knopf verbinden",
            "KI optional: lokal oder Claude nach Freigabe, mit Pseudonymisierung", "MCP-Server für KI-Assistenten",
            "Deutsch und Englisch"],
     "en": ["Guided no-code workflows", "Mandatory rules per tool", "Templates with fields",
@@ -55,6 +60,11 @@ FEATURES = {
            "Living rules with rule monitor, freshness seal and acknowledgement",
            "AI and tool inventory with map and AI register",
            "AI in tabs only after approval per tool and per action",
+           "Plan with approval: the AI proposes, the person approves, the app holds the line",
+           "Run trace: every step of the AI is traceable, without contents",
+           "Workflows with decisions, conditions and a failure path",
+           "Input check before every model against injected instructions",
+           "Connect your own Claude account with one button",
            "Optional AI: local or Claude after approval, with pseudonymisation", "MCP server for AI assistants",
            "English and German"],
 }
@@ -208,7 +218,11 @@ def llms_txt(site, ver, urls):
 
 def main():
     with open(os.path.join(REPO, "web", "quellen", "app.js"), encoding="utf-8") as fh:
-        ver = re.search(r'const COCKPIT_VERSION="([^"]+)"', fh.read()).group(1)
+        app_js = fh.read()
+    ver = re.search(r'const COCKPIT_VERSION="([^"]+)"', app_js).group(1)
+    # Angezeigt wird der Name des Release (JJJJVx.y), wenn er gesetzt ist; die Dateinamen folgen der technischen Version.
+    name_m = re.search(r'const ROSETTA_NAME="([^"]*)"', app_js)
+    shown = (name_m.group(1) if name_m else "") or ver
     with open(os.path.join(REPO, "web", "quellen", "schrift.css"), encoding="utf-8") as fh:
         fonts = fh.read()
     with open(os.path.join(REPO, "landing", "seite.html"), encoding="utf-8") as fh:
@@ -262,7 +276,7 @@ def main():
                 if v not in assets:
                     print("noch nicht im Release:", v)
                     urls[k] = ""
-    common = {"SCHRIFT": fonts, "VERSION": ver, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"],
+    common = {"SCHRIFT": fonts, "VERSION": shown, "WIN": found["WIN"], "MAC": found["MAC"], "LINUX": found["LINUX"],
               "GITHUB": GITHUB, "RELEASES": RELEASES, "KONTAKT": KONTAKT["mail"], "KONTAKTNAME": KONTAKT["name"]}
     langs = {
         "de": {"BASE": "", "OTHER": "en/", "OTHERCODE": "en", "OTHERNAME": "EN",

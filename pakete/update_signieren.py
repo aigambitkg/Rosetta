@@ -10,7 +10,9 @@ Einmalig (auf dem Rechner, der Releases anlegt; der private Schlüssel verlässt
       nur einbauen (z. B. wenn der Schlüssel auf einem anderen Rechner erzeugt wurde)
 
 Bei jedem Release, nachdem exe, dmg und deb gebaut sind:
-  python3 pakete/update_signieren.py signieren --version 2026.12.06.1 --ordner <Ordner mit den Dateien>
+  python3 pakete/update_signieren.py signieren --version 2027.01.01.1 --ordner <Ordner mit den Dateien>
+      Version wie im Tag ohne "v": bisher JJJJ.MM.TT.N, ab dem Release nach 2027V0.35 der Name selbst (JJJJVx.y).
+      Apps bis einschließlich 2026V0.34 (2026.12.20.1) nehmen nur die Datumsform an.
       schreibt <Ordner>/rosetta-update.json; diese Datei mit ins GitHub-Release laden.
       Notizen kommen aus docs/releases/<version>.md (Abschnitt "Neu in dieser Version" und Zeile "**New:**").
       Optional: --hinweis-de/--hinweis-en für einen Sicherheitshinweis, den die Apps hervorheben.
@@ -102,7 +104,7 @@ def notes(version):
 
 def cmd_sign(a):
     if not ru.VERSION_RE.match(a.version):
-        sys.exit("Version bitte als JJJJ.MM.TT.N, z. B. 2026.12.06.1")
+        sys.exit("Version bitte als JJJJ.MM.TT.N (z. B. 2027.01.01.1) oder JJJJVx.y (z. B. 2027V0.36)")
     d, pub = load_private()
     if ru.UPDATE_KEY != pub:
         sys.exit("Der eingebaute öffentliche Schlüssel passt nicht zu deinem privaten Schlüssel. Erst einbauen und neu bauen.")

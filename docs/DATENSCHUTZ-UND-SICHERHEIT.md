@@ -216,7 +216,7 @@ Hinweis KI (MCP): Aufgaben, Protokolle und Anhang-Inhalte sieht eine angeschloss
 Freigabe in Rosetta (Standard aus). Text aus Anhängen wird lokal ausgelesen. Ob die Daten danach das Gerät
 verlassen, hängt vom angeschlossenen KI-Programm ab (lokales Modell oder Cloud-Abo); bei Cloud-Anbietern AVV prüfen.
 
-Hinweis Claude Desktop (nach Version 2026.12.20.1, Standard aus): Klickt die Person auf „Mit Claude verbinden“ und bestätigt die
+Hinweis Claude Desktop (ab Version 2027V0.35, Standard aus): Klickt die Person auf „Mit Claude verbinden“ und bestätigt die
 Aufklärung, öffnet Rosetta die mitgelieferte Erweiterung in Claude Desktop. Sie läuft auf dem Gerät und baut selbst keine
 Netzwerkverbindung auf. **Was Claude damit liest, geht über das Claude-Konto der Person an Anthropic (USA).** Vorher gelten
 Eingangsprüfung und Pseudonymisierung. Für personenbezogene Firmendaten ein Konto mit Auftragsverarbeitung nutzen (Claude

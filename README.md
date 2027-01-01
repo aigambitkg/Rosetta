@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: Apache 2.0" src="https://img.shields.io/badge/Lizenz-Apache%202.0-0f7a62?style=flat-square"></a>
-  <img alt="Version 2026V0.34" src="https://img.shields.io/badge/Version-2026V0.34-d4af37?style=flat-square">
+  <img alt="Version 2027V0.35" src="https://img.shields.io/badge/Version-2027V0.35-d4af37?style=flat-square">
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0d2329?style=flat-square">
   <img alt="Deutsch und Englisch" src="https://img.shields.io/badge/Sprache-DE%20%7C%20EN-10343a?style=flat-square">
   <img alt="Lokal, ohne Tracking" src="https://img.shields.io/badge/lokal-ohne%20Tracking-5cc4a8?style=flat-square">
@@ -59,6 +59,8 @@ deine Daten bleiben auf deinem Rechner. Oberfläche auf Deutsch und Englisch.
 | **Tools als Tabs** | In den Apps für Windows, Mac und Linux öffnen Tools als Tab in Rosetta, Anmeldungen bleiben erhalten. Mit einem Klick 1, 2 oder 4 Tabs nebeneinander. Die KI im Rosetta-Chat bedient ein Tool im Tab nur, wenn du es je Tool einschaltest, und fragt vor jedem Klick und jeder Eingabe mit Wirkung. |
 | **Lebende Regeln** | Jeder Standard hat verantwortliche Person, Version, nächste Prüfung und Status; der Regel-Monitor zeigt, was fällig ist. Im Team zeigt ein signiertes Frische-Siegel, ob alle mit dem aktuellen Stand arbeiten, wesentliche Änderungen werden einmal als „Gelesen und verstanden“ bestätigt. |
 | **KI- und Tool-Inventar** | Steckbrief je Tool und eine Landkarte wie ein Organigramm: welche Tools und KI-Funktionen wo genutzt werden, mit Regeln, Risikostufen und Lücken. Das KI-Register entsteht aus den Steckbriefen, Export als Tabelle. |
+| **KI mit Leitplanken** | Bevor die KI etwas anlegt oder in einem Tab auslöst, legt sie einen Plan vor; du änderst, streichst oder gibst frei, und die App weist alles außerhalb ab. Feste Regeln prüfen jeden Text, bevor er zu einem Modell geht. Die Ansicht „KI-Läufe“ zeigt jeden Schritt, ohne Inhalte. |
+| **Abläufe mit Entscheidungen** | Schritt „Person entscheidet“, Bedingungen und ein Weg für den Fehlerfall. Gleiche Eingaben ergeben denselben Weg, und im Nachweis steht, warum. Entscheiden kann nur ein Mensch, nie die KI. |
 | **Compliance-Verweise** | Optional je Standard: für welches Regelwerk und welchen Artikel er dient (z. B. DSGVO Art. 30, EU AI Act Art. 4), sichtbar bis ins Freigabe-Protokoll. |
 | **Probeläufe zum Kennenlernen** | „Angebot über 6.000 €“ und „Datenschutz-Auskunft“ zeigen in einer Minute, wie Rosetta an einer Regel anhält und was im Nachweis steht. Dabei passiert nichts wirklich. |
 | **Updates per Klick** | Rosetta meldet neue Versionen und installiert sie erst nach deiner Bestätigung. Aus, bis du es einschaltest. Die Update-Datei ist signiert und wird vor jeder Installation geprüft. |
@@ -86,7 +88,7 @@ Fertige Installer gibt es unter **[Releases](../../releases)**. Kein Konto, kein
 > Die Windows-App ist auf echter Hardware mit Windows 10 getestet. Rückmeldungen sind willkommen.
 
 **Updates:** Ab Version 2026.12.06.1 kommen neue Versionen per Klick (in den Einstellungen einschalten).
-Wer 2026.12.05.1 oder älter nutzt, installiert 2026.12.06.1 einmal von Hand. Der Datenordner bleibt erhalten.
+Wer 2026.12.05.1 oder älter nutzt, installiert die aktuelle Version einmal von Hand. Der Datenordner bleibt erhalten.
 
 ## In drei Schritten startklar
 
@@ -127,7 +129,7 @@ Rosetta funktioniert vollständig ohne KI. Wer möchte, schaltet sie zu:
 - **Claude (Anthropic):** nur nach Freigabe je Ablauf, mit Pseudonymisierung.
 - **MCP-Server** `mcp/rosetta_mcp.py` (stdio, nur Python-Standardbibliothek): Eine KI wie Claude Desktop kann
   Abläufe lesen, prüfen und als **Entwurf** anlegen. Freigeben und Ausführen macht immer ein Mensch.
-- **Eigenes Claude-Konto** (ab dem nächsten Release): In der App auf *Mit Claude verbinden* klicken und in Claude Desktop bestätigen, ohne
+- **Eigenes Claude-Konto** (seit 2027V0.35): In der App auf *Mit Claude verbinden* klicken und in Claude Desktop bestätigen, ohne
   Schlüssel. Was Claude liest, geht an Anthropic: [`docs/CLAUDE-DESKTOP-ABO.md`](docs/CLAUDE-DESKTOP-ABO.md)
 
 ```bash
@@ -266,9 +268,14 @@ Rosetta runs locally on Windows, macOS and Linux, and your data stays on your co
   does not lock other programs. The log shows who confirmed what, not whether the statement is true.
   Security issues: see [SECURITY.md](SECURITY.md). Pilots (free, in return for being named as a reference): [rosetta.ing/en](https://rosetta.ing/en/#pilot).
 - **Bilingual:** English and German, including the menus, dialogs and messages of the app windows.
+- **AI with guardrails:** before the AI creates anything or triggers anything in a tab it presents a plan that you edit or
+  approve; the app refuses everything outside it. Fixed rules check every text before it reaches a model, and the view
+  “AI runs” shows every step without contents.
+- **Workflows with decisions:** a step “person decides”, conditions and a way for failures. The same inputs give the same
+  way, and the record shows why. Only a person can decide, never the AI.
 - **AI optional:** local via Ollama, or Claude only after approval per workflow with pseudonymization, plus an MCP server
   (`mcp/rosetta_mcp.py`) so an AI can draft workflows that a human approves.
-  From the next release: connect your own Claude account with one button ([how it works](docs/CLAUDE-DESKTOP-ABO.md)).
+  Since 2027V0.35: connect your own Claude account with one button ([how it works](docs/CLAUDE-DESKTOP-ABO.md)).
 
 <p align="center">
   <img src="docs/bilder/screenshot-ablauf-en.png" alt="Edit workflow: steps such as prepare text, copy to clipboard and checklist" width="49%">
@@ -291,7 +298,7 @@ Installers are on the **[Releases](../../releases)** page. No account, no admin 
 > hardware running Windows 10. Feedback is welcome.
 
 **Updates:** from version 2026.12.06.1, new versions arrive with one click (switch it on in the settings). If you use
-2026.12.05.1 or older, install 2026.12.06.1 once by hand. Your data folder is kept.
+2026.12.05.1 or older, install the current version once by hand. Your data folder is kept.
 
 ### Roadmap
 

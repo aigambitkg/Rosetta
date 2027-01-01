@@ -44,10 +44,16 @@ python3 mcp/rosetta_mcp.py --daten /pfad/zu/daten
 ## Was ist neu?
 
 Alle Änderungen je Version stehen im [Changelog](../CHANGELOG.md), die Hinweise zum aktuellen Release in
-[`docs/releases/`](releases/). Aktuell: **2026V0.34** (technisch 2026.12.20.1, 20.12.2026, Vorversion 2026.12.06.1). Seit 2026.12.06.1 kann Rosetta neue Versionen
+[`docs/releases/`](releases/). Aktuell: **2027V0.35** (technisch 2027.01.01.1, 01.01.2027, Vorversion 2026V0.34). Seit 2026.12.06.1 kann Rosetta neue Versionen
 selbst melden und per Klick installieren, wenn du das unter Einstellungen > Updates einschaltest.
 
 Wichtig im Überblick:
+
+- **Neu in 2027V0.35:** Die KI legt vor jeder Wirkung einen **Plan** vor, den du änderst oder freigibst. Die Ansicht
+  **KI-Läufe** zeigt jeden Schritt der KI. Abläufe können eine **Person entscheiden** lassen, Schritte an Bedingungen
+  knüpfen und im Fehlerfall einen anderen Weg gehen. Feste Regeln prüfen jeden Text vor dem Modell
+  (**Eingangsprüfung**), und **Mit Claude verbinden** bindet das eigene Claude-Konto per Knopf an. Einzelheiten in
+  [`KI-ANBINDUNG.md`](KI-ANBINDUNG.md) und im [Changelog](../CHANGELOG.md).
 
 - **Lebende Regeln (ab 2026.12.20.1):** Jeder Standard hat einen Steckbrief
   (verantwortliche Person, Version, gültig ab, nächste Prüfung, Status). Unter Standards > „Regel-Monitor“ steht, was

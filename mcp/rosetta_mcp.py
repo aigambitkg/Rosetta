@@ -33,7 +33,7 @@ import zlib
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
-VERSION = "2026-12-22.1"
+VERSION = "2027-01-01.1"
 MAX_OUT = 50_000
 
 # @@PRUEFUNG_ANFANG@@ Eingangsprüfung, eingebaut von harness/einbauen.py (eine Regeldatei für Oberfläche, Apps und diesen Server)

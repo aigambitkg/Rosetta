@@ -174,9 +174,21 @@ extension AppDelegate {
         return nums
     }
 
+    /// two spellings: YYYY.MM.DD.N (date, until now) and YYYYVx.y (new, e.g. 2027V0.36); the new one always ranks higher
+    static let versionPattern = #"^(?:[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}|[0-9]{4}V[0-9]{1,3}\.[0-9]{1,3})\z"#
+
+    static func versionKey(_ s: String) -> [Int] {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        if matches(t, #"^v?[0-9]{4}V[0-9]{1,3}\.[0-9]{1,3}\z"#) {
+            let p = versionParts(t)
+            return [1, p[0], p[1], p[2], 0]
+        }
+        return [0] + versionParts(s)
+    }
+
     static func newer(_ a: String, than b: String) -> Bool {
-        let x = versionParts(a), y = versionParts(b)
-        for i in 0..<4 where x[i] != y[i] { return x[i] > y[i] }
+        let x = versionKey(a), y = versionKey(b)
+        for i in 0..<5 where x[i] != y[i] { return x[i] > y[i] }
         return false
     }
 
@@ -207,7 +219,7 @@ extension AppDelegate {
         }
         guard (m["produkt"] as? String) == "rosetta", (m["format"] as? Int) == 1 else { throw UpdateFehler(text: "Die Update-Datei passt nicht zu Rosetta.") }
         let ver = (m["version"] as? String) ?? ""
-        guard AppDelegate.matches(ver, #"^\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,3}$"#) else { throw UpdateFehler(text: "Die Update-Datei nennt keine gültige Version.") }
+        guard AppDelegate.matches(ver, AppDelegate.versionPattern) else { throw UpdateFehler(text: "Die Update-Datei nennt keine gültige Version.") }
         if !AppDelegate.newer(ver, than: installedVersion()) { return nil }
         guard let f = (m["dateien"] as? [String: Any])?["mac"] as? [String: Any] else {
             throw UpdateFehler(text: "Für dieses System gibt es in der neuen Version keine Datei.")

@@ -2857,7 +2857,11 @@ var qrcode = function() {
 
 const $=s=>document.querySelector(s);
 /* shown under Speichern und Einstellungen, so you can see which file is actually loaded */
-const COCKPIT_VERSION="2026-12-20.1";
+const COCKPIT_VERSION="2027-01-01.1";
+/* Name des Release nach dem Schema JJJJVx.y. Dieses Release trägt technisch noch einmal eine Datumsversion, damit installierte
+   Apps das Update annehmen; ab dem nächsten Release steht der Name selbst in COCKPIT_VERSION, dann bleibt ROSETTA_NAME leer. */
+const ROSETTA_NAME="2027V0.35";
+const VERSION_ANZEIGE=ROSETTA_NAME&&ROSETTA_NAME!==COCKPIT_VERSION?`${ROSETTA_NAME} (${COCKPIT_VERSION})`:COCKPIT_VERSION;
 /* Desktop app: the page runs inside the Rosetta app, which keeps everything as files in a data folder */
 const APP=!!(window.__COCKPIT_APP&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.cockpitApp);
 function appPost(o){try{window.webkit.messageHandlers.cockpitApp.postMessage(o);}catch(e){}}
@@ -4122,7 +4126,7 @@ $("#meAdd").addEventListener("click",()=>{state.prefs.me.push({key:"Neue Angabe"
 function renderAbout(){
   const isFile=location.protocol==="file:",path=isFile?decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/,"$1"):"";
   const bundled=/\/Contents\/Resources\//.test(path);
-  $("#aboutBox").innerHTML=`<span>Rosetta-Version <b>${COCKPIT_VERSION}</b>${APP?(APP_OS==="linux"?", in der Linux-App":APP_OS==="windows"?", in der Windows-App":", in der Mac-App"):isFile?", lokale Datei":""}</span>`+(path?`<span>Geladen aus: <code>${esc(path)}</code></span>`:"")
+  $("#aboutBox").innerHTML=`<span>Rosetta-Version <b>${esc(VERSION_ANZEIGE)}</b>${APP?(APP_OS==="linux"?", in der Linux-App":APP_OS==="windows"?", in der Windows-App":", in der Mac-App"):isFile?", lokale Datei":""}</span>`+(path?`<span>Geladen aus: <code>${esc(path)}</code></span>`:"")
     +(bundled?`<span class="warn">Die App nutzt ihre eingebaute Kopie, weil sie im Repo-Ordner keine web/cockpit.html gefunden hat. Bitte im Repo „bash app/build.sh“ ausführen.</span>`:"");
 }
 $("#syncPill").addEventListener("click",()=>{renderSync();renderAuditSet();applyTheme();renderMe();renderTableStore();renderAbout();renderPrivacy();if(aiCanRun())appPost({type:"secretStatus"});$("#setDlg").showModal();if(syncMode==="cloud")renderVersions();});
