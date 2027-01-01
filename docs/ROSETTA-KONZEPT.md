@@ -1,6 +1,6 @@
 # Rosetta – Konzept
 
-**Stand:** 20.12.2026 · aktuelle Version 2026V0.34, technisch 2026.12.20.1 (Vorversion 2026.12.06.1) · Grundlage: Cockpit (Version 2026-11-04.1)
+**Stand:** 01.01.2027 · aktuelle Version 2027V0.35, technisch 2027.01.01.1 (Vorversion 2026V0.34) · Grundlage: Cockpit (Version 2026-11-04.1)
 
 Was sich je Version geändert hat: [`CHANGELOG.md`](../CHANGELOG.md). Wie Änderungen ab jetzt geplant und geprüft werden:
 [`ENTWICKLUNGSPROZESS.md`](ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
@@ -308,3 +308,15 @@ Reihenfolge: A → E → B → D (Abo zuerst, API danach) → C. Jede Stufe ist 
 - **Als Nächstes:** lebende Regeln Teil 2 (lückenlose automatische Überwachung), Teams und Rollen, danach Tab-Steuerung
   Variante B. Weiter offen: signierte Installer, Schlüssel im Schlüsselbund, Probe mit echten Entra-/Google-Mandanten,
   fachliche Durchsicht der Compliance-Pakete.
+
+## Release 2027V0.35 (technisch 2027.01.01.1, 01.01.2027)
+
+- **Enthält:** die Agenten-Harness Phase 1 bis 3. Phase 1: Vertrauensgrenze in den Apps (feste Aktionsliste, Bestätigung
+  im Fenster der App). Phase 2: Eingangsprüfung vor jedem Modell, Stufen „sauber/berührt“, Angriffstests. Phase 3:
+  Laufspur der KI (Ansicht „KI-Läufe“), Plan mit Freigabe, Abläufe mit Entscheidung, Bedingung und Fehlerpfad. Dazu
+  „Mit Claude verbinden“ (eigenes Claude-Konto per Knopf). Einzelheiten im [Changelog](../CHANGELOG.md).
+- **Versionsschema:** Die Apps verstehen jetzt beide Schreibweisen; `JJJJVx.y` gilt als höher als jede Datumsversion.
+  Dieses Release trägt als Brücke noch einmal eine Datumsversion, das nächste steht ganz im neuen Schema.
+- **Weiter offen:** Harness Phase 4 (eigene Wissensbasis) und 5 (weitere KI-Anbieter), Schlüssel im Schlüsselbund,
+  lebende Regeln Teil 2, Teams und Rollen, signierte Installer, fachliche Durchsicht der Compliance-Pakete, Lauf mit
+  echten Modellen.

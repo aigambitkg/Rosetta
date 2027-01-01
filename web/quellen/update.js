@@ -24,7 +24,7 @@ function renderUpdate(){
   $("#updOnHint").textContent=upd.gesperrt?updL("von der Verwaltung abgeschaltet","switched off by your IT"):upd.an?updL("an","on"):updL("aus (Standard)","off (default)");
   $("#updNow").hidden=!upd.an;$("#updNow").disabled=busy||upd.status==="sucht";
   const st=$("#updState");
-  const lines=[`${updL("Installiert","Installed")}: <b>${esc(COCKPIT_VERSION)}</b>`];
+  const lines=[`${updL("Installiert","Installed")}: <b>${esc(VERSION_ANZEIGE)}</b>`];
   if(upd.an)lines.push(`${updL("Zuletzt geprüft","Last checked")}: ${esc(updWhen(upd.letzte))}`);
   if(upd.status==="sucht")lines.push(updL("Suche nach neuen Versionen …","Looking for new versions …"));
   else if(upd.status==="aktuell")lines.push(updL("Rosetta ist aktuell.","Rosetta is up to date."));

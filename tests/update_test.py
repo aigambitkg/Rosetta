@@ -88,6 +88,31 @@ refused(lambda: ru.check_manifest(json.dumps({"manifest": text, "signatur": base
 
 # 4. Versionen und Adressen
 check(ru.version_tuple("2026-12-05.1") == (2026, 12, 5, 1) and ru.newer("2026.12.10.1", "2026-12-05.2"), "Versionen vergleichen")
+# 4a. Zwei Schreibweisen: Datum (JJJJ.MM.TT.N) und Name (JJJJVx.y). Der Name steht über jeder Datumsversion.
+VFILES = dict(files, linux={"name": "rosetta_2027V0.36_all.deb", "sha256": "c" * 64, "groesse": 999})
+vgood = ru.make_manifest(d, "2027V0.36", VFILES, {"de": "Neu", "en": "New"}, None, "2027-02-01").encode()
+for installed in ("2027-01-01.1", "2027.01.01.1", "2026-12-20.1", "2099.12.31.999", "2027V0.35", "2026V9.9"):
+    o = ru.check_manifest(vgood, KEY, installed, "linux")
+    check(o and o["version"] == "2027V0.36", "Name-Version wird angeboten, installiert ist " + installed)
+check(o["url"] == "https://github.com/aigambitkg/Rosetta/releases/download/v2027V0.36/rosetta_2027V0.36_all.deb", "Download aus dem Release mit Name-Tag")
+for installed in ("2027V0.36", "2027V0.37", "2027V1.0", "2028V0.1"):
+    check(ru.check_manifest(vgood, KEY, installed, "mac") is None, "kein Zurückdrehen von " + installed)
+check(ru.check_manifest(good, KEY, "2026V0.1", "linux") is None, "Datumsversion ersetzt nie eine Name-Version")
+bridge = ru.make_manifest(d, "2027.01.01.1", files).encode()
+check(ru.check_manifest(bridge, KEY, "2026-12-20.1", "windows")["version"] == "2027.01.01.1", "Brücke: 2026.12.20.1 bekommt 2027.01.01.1")
+for a, b in (("2027V0.36", "2027V0.35"), ("2027V0.100", "2027V0.99"), ("2027V1.0", "2027V0.999"), ("2028V0.1", "2027V9.9"),
+             ("2027V0.1", "2099.12.31.999"), ("v2027V0.36", "2027V0.35"), ("2027.01.01.1", "2026-12-20.1"), ("2027.01.01.2", "2027-01-01.1")):
+    check(ru.newer(a, b) and not ru.newer(b, a), f"{a} ist neuer als {b}")
+check(not ru.newer("2027V0.35", "2027V0.35") and not ru.newer("", "2026-12-20.1"), "gleich oder leer ist nicht neuer")
+for bad in ("2027V0", "2027v0.36", "27V0.36", "2027V0.36.1", "2027V0.3666", "2027V-1.2", "2027V0.36 ", "V0.36", "2027.V0.36", "2027V0.36\n", "2027.01.01.1\n"):
+    refused(lambda: ru.check_manifest(ru.make_manifest(d, bad, VFILES).encode(), KEY, "2026.12.05.1", "linux"), "keine gültige Version")
+# dieselben zwei Schreibweisen stehen in der Windows- und der Mac-App
+PAT = r"^(?:[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}|[0-9]{4}V[0-9]{1,3}\.[0-9]{1,3})"   # in den Apps folgt \z: kein Zeilenende am Schluss
+for rel in ("windows/app/Update.cs", "app/Update.swift"):
+    with open(os.path.join(REPO, rel), encoding="utf-8") as fh:
+        check(PAT + "\\z" in fh.read(), "Versionsmuster fehlt in " + rel)
+for v in ("2027.01.01.1", "2026.12.6.1", "2027V0.36", "2027V12.345"):
+    check(bool(re.fullmatch(PAT, v)) and bool(ru.VERSION_RE.match(v)), "beide Muster nehmen an: " + v)
 check(ru.allowed_url("https://github.com/x") and ru.allowed_url("https://objects.githubusercontent.com/y"), "GitHub erlaubt")
 for u in ("http://github.com/x", "https://github.com.evil.de/x", "https://evil.de/github.com", "https://user@github.com/x", "https://github.com:8443/x"):
     check(not ru.allowed_url(u), "abgelehnt: " + u)

@@ -27,7 +27,9 @@ namespace Rosetta
         static readonly string[] UpdateHosts = { "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com" };
         const int UpdateManifestLimit = 64 * 1024;
         const long UpdateFileLimit = 400L * 1024 * 1024;
-        static readonly Regex UpdVersion = new Regex(@"^\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,3}$");
+        // two spellings: YYYY.MM.DD.N (date, until now) and YYYYVx.y (new, e.g. 2027V0.36); the new one always ranks higher
+        static readonly Regex UpdVersion = new Regex(@"^(?:[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}|[0-9]{4}V[0-9]{1,3}\.[0-9]{1,3})\z");
+        static readonly Regex UpdVForm = new Regex(@"^v?([0-9]{4})V([0-9]{1,3})\.([0-9]{1,3})\z");
         static readonly Regex UpdName = new Regex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$");
         static readonly Regex UpdSha = new Regex(@"^[0-9a-f]{64}$");
         static readonly HttpClient UpdHttp = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(10) };
@@ -95,10 +97,17 @@ namespace Rosetta
             while (nums.Count < 4) nums.Add(0);
             return nums.ToArray();
         }
+        static int[] VersionKey(string s)
+        {
+            var m = UpdVForm.Match((s ?? "").Trim());
+            if (m.Success) return new[] { 1, int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), 0 };
+            var p = VersionParts(s);
+            return new[] { 0, p[0], p[1], p[2], p[3] };
+        }
         static bool Newer(string candidate, string current)
         {
-            var a = VersionParts(candidate); var b = VersionParts(current);
-            for (int i = 0; i < 4; i++) if (a[i] != b[i]) return a[i] > b[i];
+            var a = VersionKey(candidate); var b = VersionKey(current);
+            for (int i = 0; i < 5; i++) if (a[i] != b[i]) return a[i] > b[i];
             return false;
         }
         static string InstalledVersion()

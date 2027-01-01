@@ -9691,7 +9691,11 @@ var qrcode = function() {
 
 const $=s=>document.querySelector(s);
 /* shown under Speichern und Einstellungen, so you can see which file is actually loaded */
-const COCKPIT_VERSION="2026-12-20.1";
+const COCKPIT_VERSION="2027-01-01.1";
+/* Name des Release nach dem Schema JJJJVx.y. Dieses Release trägt technisch noch einmal eine Datumsversion, damit installierte
+   Apps das Update annehmen; ab dem nächsten Release steht der Name selbst in COCKPIT_VERSION, dann bleibt ROSETTA_NAME leer. */
+const ROSETTA_NAME="2027V0.35";
+const VERSION_ANZEIGE=ROSETTA_NAME&&ROSETTA_NAME!==COCKPIT_VERSION?`${ROSETTA_NAME} (${COCKPIT_VERSION})`:COCKPIT_VERSION;
 /* Desktop app: the page runs inside the Rosetta app, which keeps everything as files in a data folder */
 const APP=!!(window.__COCKPIT_APP&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.cockpitApp);
 function appPost(o){try{window.webkit.messageHandlers.cockpitApp.postMessage(o);}catch(e){}}
@@ -10956,7 +10960,7 @@ $("#meAdd").addEventListener("click",()=>{state.prefs.me.push({key:"Neue Angabe"
 function renderAbout(){
   const isFile=location.protocol==="file:",path=isFile?decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/,"$1"):"";
   const bundled=/\/Contents\/Resources\//.test(path);
-  $("#aboutBox").innerHTML=`<span>Rosetta-Version <b>${COCKPIT_VERSION}</b>${APP?(APP_OS==="linux"?", in der Linux-App":APP_OS==="windows"?", in der Windows-App":", in der Mac-App"):isFile?", lokale Datei":""}</span>`+(path?`<span>Geladen aus: <code>${esc(path)}</code></span>`:"")
+  $("#aboutBox").innerHTML=`<span>Rosetta-Version <b>${esc(VERSION_ANZEIGE)}</b>${APP?(APP_OS==="linux"?", in der Linux-App":APP_OS==="windows"?", in der Windows-App":", in der Mac-App"):isFile?", lokale Datei":""}</span>`+(path?`<span>Geladen aus: <code>${esc(path)}</code></span>`:"")
     +(bundled?`<span class="warn">Die App nutzt ihre eingebaute Kopie, weil sie im Repo-Ordner keine web/cockpit.html gefunden hat. Bitte im Repo „bash app/build.sh“ ausführen.</span>`:"");
 }
 $("#syncPill").addEventListener("click",()=>{renderSync();renderAuditSet();applyTheme();renderMe();renderTableStore();renderAbout();renderPrivacy();if(aiCanRun())appPost({type:"secretStatus"});$("#setDlg").showModal();if(syncMode==="cloud")renderVersions();});
@@ -14461,7 +14465,7 @@ if(SSO_APP&&SSO_SWITCH.an){
    Antworten kommen über window.__appClaude({an, seit, zuletzt, version, programm, datei, aktion, weg, fehler}). */
 const CLA_SWITCH={an:true};        // PACE "Alternative": Bereich hier abschaltbar, der Server liest ohne Verbindung nichts
 const CLA_APP=APP&&APP_FEATURES.includes("claude")&&CLA_SWITCH.an;
-const CLA_MCP="2026-12-22.1";   // version of the server in this release (build.py)
+const CLA_MCP="2027-01-01.1";   // version of the server in this release (build.py)
 const CLA_DOWNLOAD="https://claude.com/download";
 let cla=Object.assign({an:false,seit:"",zuletzt:"",version:"",programm:false,datei:true},(CLA_APP&&window.__COCKPIT_APP.claude)||{});
 let claHelp=false,claTimer=null;
@@ -15745,7 +15749,7 @@ function renderUpdate(){
   $("#updOnHint").textContent=upd.gesperrt?updL("von der Verwaltung abgeschaltet","switched off by your IT"):upd.an?updL("an","on"):updL("aus (Standard)","off (default)");
   $("#updNow").hidden=!upd.an;$("#updNow").disabled=busy||upd.status==="sucht";
   const st=$("#updState");
-  const lines=[`${updL("Installiert","Installed")}: <b>${esc(COCKPIT_VERSION)}</b>`];
+  const lines=[`${updL("Installiert","Installed")}: <b>${esc(VERSION_ANZEIGE)}</b>`];
   if(upd.an)lines.push(`${updL("Zuletzt geprüft","Last checked")}: ${esc(updWhen(upd.letzte))}`);
   if(upd.status==="sucht")lines.push(updL("Suche nach neuen Versionen …","Looking for new versions …"));
   else if(upd.status==="aktuell")lines.push(updL("Rosetta ist aktuell.","Rosetta is up to date."));

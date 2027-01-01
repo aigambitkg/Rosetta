@@ -35,7 +35,9 @@ ALLOWED_HOSTS = ("github.com", "objects.githubusercontent.com", "release-assets.
 MANIFEST_LIMIT = 64 * 1024
 FILE_LIMIT = 400 * 1024 * 1024
 PLATFORMS = ("windows", "mac", "linux")
-VERSION_RE = re.compile(r"^\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,3}$")
+# Zwei Schreibweisen: bisher JJJJ.MM.TT.N (Datum), neu JJJJVx.y (z. B. 2027V0.36). Die neue gilt immer als höher.
+VERSION_RE = re.compile(r"^(?:\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,3}|\d{4}V\d{1,3}\.\d{1,3})\Z")
+V_RE = re.compile(r"^v?(\d{4})V(\d{1,3})\.(\d{1,3})\Z")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 NOTE_LIMIT = 2000
@@ -199,8 +201,17 @@ def version_tuple(text):
     return tuple(nums + [0] * (4 - len(nums)))
 
 
+def version_key(text):
+    """Vergleichswert für beide Schreibweisen. 'JJJJVx.y' steht über jeder Datumsversion:
+    '2027V0.36' -> (1, 2027, 0, 36, 0); '2027.01.01.1' -> (0, 2027, 1, 1, 1)."""
+    m = V_RE.match(str(text or "").strip())
+    if m:
+        return (1, int(m.group(1)), int(m.group(2)), int(m.group(3)), 0)
+    return (0,) + version_tuple(text)
+
+
 def newer(candidate, current):
-    return version_tuple(candidate) > version_tuple(current)
+    return version_key(candidate) > version_key(current)
 
 
 def version_from_html(path):

@@ -132,7 +132,11 @@ def linux_deb(ver):
     if not shutil.which("dpkg-deb"):
         print("übersprungen: .deb (dpkg-deb fehlt)")
         return None
-    debver = re.sub(r"[^0-9.]", ".", ver)
+    # Datumsversion: 2027-01-01.1 -> 2027.01.01.1. Name nach JJJJVx.y bleibt, wie er ist; im Paket steht er mit Epoche 1,
+    # damit apt ihn über jede Datumsversion stellt (sonst gälte "2027V0.36" als älter als "2027.01.01.1").
+    vform = re.fullmatch(r"\d{4}V\d{1,3}\.\d{1,3}", ver)
+    debver = ver if vform else re.sub(r"[^0-9.]", ".", ver)
+    pkgver = "1:" + debver if vform else debver
     root = os.path.join(OUT, "deb")
     shutil.rmtree(root, ignore_errors=True)
     opt = os.path.join(root, "opt", "rosetta")
@@ -156,7 +160,7 @@ def linux_deb(ver):
     os.makedirs(os.path.join(root, "DEBIAN"))
     size = sum(os.path.getsize(os.path.join(b, n)) for b, _, fs in os.walk(root) for n in fs) // 1024
     with open(os.path.join(root, "DEBIAN", "control"), "w") as fh:
-        fh.write(f"Package: rosetta\nVersion: {debver}\nSection: office\nPriority: optional\nArchitecture: all\n"
+        fh.write(f"Package: rosetta\nVersion: {pkgver}\nSection: office\nPriority: optional\nArchitecture: all\n"
                  f"Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0\n"
                  f"Installed-Size: {size}\nMaintainer: AI-Gambit <rosetta@ai-gambit.com>\n"
                  "Homepage: https://rosetta.ing\n"

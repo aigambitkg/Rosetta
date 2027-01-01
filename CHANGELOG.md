@@ -1,12 +1,48 @@
 # Changelog
 
-Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Versionen heißen `JJJJ.MM.TT.N`
-(Tag der Fertigstellung, laufende Nummer). Jede Änderung durchläuft den Ablauf in
+Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Releases heißen seit 2026V0.34 `JJJJVx.y`; bis
+2027V0.35 tragen sie daneben eine technische Datumsversion `JJJJ.MM.TT.N` (Tag der Fertigstellung, laufende Nummer). Jede Änderung durchläuft den Ablauf in
 [`docs/ENTWICKLUNGSPROZESS.md`](docs/ENTWICKLUNGSPROZESS.md) (PDCA mit PACE-Plan).
 
-*All notable changes to Rosetta, newest first. Versions are `YYYY.MM.DD.N`. Every entry has a short English line.*
+*All notable changes to Rosetta, newest first. Releases are named `YYYYVx.y` since 2026V0.34; up to 2027V0.35 they also carry a technical date version `YYYY.MM.DD.N`. Every entry has a short English line.*
 
 ## [Unveröffentlicht / Unreleased]
+
+## [2027V0.35] – 01.01.2027 (technische Version 2027.01.01.1)
+
+Enthält die Pull Requests #31 bis #38 (Abschnitte unten): Vertrauensgrenze in den Apps, Eingangsprüfung vor jedem
+Modell, „Mit Claude verbinden“, Laufspur der KI, Plan mit Freigabe und Abläufe mit Entscheidungen. Wer 2026V0.34
+(2026.12.20.1) oder 2026.12.06.1 nutzt und Updates eingeschaltet hat, bekommt diese Version per Klick. Installer weiter
+unsigniert (bewusst zurückgestellt).
+*EN: Contains pull requests #31 to #38: trust boundary in the apps, input check before every model, “Connect to Claude”,
+AI run trace, plan with approval and workflows with decisions. With updates switched on, 2026V0.34 gets it with one click.*
+
+### Release vorbereitet, Versionsschema JJJJVx.y in den Apps (01.01.2027, Risiko mittel)
+- **Anlass:** Seit 2026V0.34 heißen Releases `JJJJVx.y`, die Apps verstanden aber nur `JJJJ.MM.TT.N`. Eine Update-Datei mit
+  dem neuen Namen hätten alle installierten Apps als „keine gültige Version“ abgelehnt.
+- **Brücke:** Dieses Release trägt deshalb noch einmal eine Datumsversion (Tag `v2027.01.01.1`, Linux-Paket
+  `rosetta_2027.01.01.1_all.deb`). Die Apps nehmen ab jetzt beide Schreibweisen an; `JJJJVx.y` gilt immer als höher als
+  jede Datumsversion, untereinander zählt erst das Jahr, dann x, dann y. Ab dem nächsten Release stehen Tag, Dateien und
+  Update-Datei im neuen Schema.
+- **Gleich in allen drei Apps:** `linux/rosetta_update.py`, `windows/app/Update.cs`, `app/Update.swift`; das Muster endet
+  jetzt streng am Textende (eine Version mit angehängtem Zeilenende wird abgelehnt).
+- **Werkzeuge:** `pakete/update_signieren.py` signiert beide Schreibweisen. `pakete/bauen.py` gibt einem Linux-Paket mit
+  `JJJJVx.y` die Epoche 1, damit apt es über jede Datumsversion stellt.
+- **Anzeige:** Einstellungen und Update-Bereich zeigen den Namen mit der technischen Version in Klammern, die Landingpage
+  den Namen.
+- **Unterlagen:** Release-Notizen `docs/releases/2027.01.01.1.md`, README, Handbuch, Konzept, Datenschutz-Dokument,
+  Landingpage (Funktionen, Roadmap, llms.txt) und Info für Datenschutzbeauftragte Fassung 10 (DE/EN: Laufspur, Plan mit
+  Freigabe, Entscheidungen, Eingangsprüfung, Tab-Schutz, „Mit Claude verbinden“; weiter zwei Seiten).
+- **Version:** App 2027-01-01.1, MCP-Server und Claude-Erweiterung 2027-01-01.1 (eine verbundene ältere Erweiterung zeigt
+  Rosetta als „veraltet“ an; einmal neu verbinden).
+- **Tests:** `update_test.py` erweitert (beide Schreibweisen, Reihenfolge, Brücke von 2026.12.20.1, ungültige Formen);
+  dieselben Fälle einmal gegen den C#-Code geprüft. Swift wird beim Bau auf dem Mac geprüft.
+- **PACE:** P = dieses Release. A = Fix als 2027.01.01.2 (Datumsform, alle Apps nehmen sie an). C = Vorversion 2026V0.34
+  bleibt auf GitHub; das Datenformat ist nur erweitert. E = Release-Dateien zurückziehen, dann zeigt die Update-Abfrage
+  wieder auf 2026V0.34.
+- *English: Release prepared. The apps now accept both version spellings; `YYYYVx.y` always ranks above any date version.
+  This release still carries a date version so that installed apps accept the update; from the next release on, tag,
+  files and update file use the new scheme.*
 
 ### Abläufe mit Entscheidung, Bedingung und Fehlerpfad (Harness Schritt 3 C, 27.12.2026, Risiko hoch)
 - **Anlass:** Abläufe liefen immer gleich. Abweichende Fälle entschied die Person im Kopf, und niemand konnte es später nachlesen.
