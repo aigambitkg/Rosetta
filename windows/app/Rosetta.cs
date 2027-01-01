@@ -135,7 +135,7 @@ namespace Rosetta
         static readonly string ConfigFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rosetta", "einstellungen.json");
         static readonly string[] Managed = { "tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen",
             "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege" };
-        static readonly string[] AllFolders = Managed.Concat(new[] { "anhaenge", "archiv", "export" }).ToArray();
+        static readonly string[] AllFolders = Managed.Concat(new[] { "anhaenge", "archiv", "export", Wissen.Ordner }).ToArray();
         const long AttachLimit = 50L * 1024 * 1024;
         // Team-Standard: a folder the company already shares. Rosetta reads it; only "Gestalten" writes.
         static readonly string[] TeamSub = { "tools", "schnellzugriffe", "ablaeufe", "vorlagen", "prompts", "einstellungen" };
@@ -502,7 +502,7 @@ namespace Rosetta
             ClaudeLink.Follow(ClaudeLink.Home(), dataDir);   // a moved data folder keeps its connection to Claude
             var boot = new Dictionary<string, object> {
                 { "dataDir", dataDir }, { "files", ReadFiles() }, { "folders", Managed }, { "platform", "windows" },
-                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude" } },
+                { "features", UpdateKey != "" ? new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude", "wissen", "updates" } : new[] { "tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude", "wissen" } },
                 { "team", ReadTeam() }, { "update", UpdateState() }, { "sso", SsoState() }, { "claude", ClaudeState() },
                 { "konto", Account() }, { "protokoll", AuditFiles(Path.Combine(dataDir, AuditDir)) }, { "datenordner", DataDirInfo() },
                 { "laufspurGeloescht", spurWeg }, { "laufInhalte", InhalteState() } };
@@ -666,6 +666,7 @@ namespace Rosetta
                 case "copy": try { var t = Json.Str(body, "text"); if (t == "") Clipboard.Clear(); else Clipboard.SetText(t); } catch { Toast("Kopieren hat nicht geklappt."); } break;
                 case "open": OpenSafely(Json.Str(body, "url")); break;
                 case "tab": OpenTab(Json.Str(body, "url"), Json.Str(body, "title")); break;
+                case "wissen": WissenNachricht(body); break;
                 case "attachPick": AttachPick(Json.Str(body, "id")); break;
                 case "attach": AttachData(body); break;
                 case "openAttachment": OpenAttachment(Json.Str(body, "datei")); break;

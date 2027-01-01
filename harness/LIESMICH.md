@@ -6,6 +6,8 @@ Dieser Ordner hält, was Oberfläche, die drei Apps und der MCP-Server gemeinsam
 |---|---|
 | `regeln.json` | Die Regeln der Eingangsprüfung: Grenzen, Marken, Zeichenbereiche, Muster mit Urteil je Quelle. Die einzige Stelle, an der Regeln geändert werden. |
 | `pruefung.js`, `pruefung.py`, `pruefung.cs`, `pruefung.swift` | Der Prüfkern, wortgleich in vier Sprachen. |
+| `suche.json` | Die Regeln der Wissenssuche: Grenzen, Trennzeichen, Faltung (ä = ae, Akzente), Füllwörter. |
+| `suche.js`, `suche.py` | Der Suchkern, gleich gerechnet in zwei Sprachen (nur ganze Zahlen). Die Seite bekommt `suche.js` über `web/quellen/build.py`. |
 | `tab-skript.js` | Das Skript, das die Apps in einem Tab ausführen (Schritt 1). |
 | `einbauen.py` | Baut Regeln, Prüfkern und Tab-Skript in die Apps und den MCP-Server ein. `--pruefen` meldet, wenn etwas nicht eingebaut ist. |
 
@@ -20,6 +22,16 @@ Dieser Ordner hält, was Oberfläche, die drei Apps und der MCP-Server gemeinsam
 
 Muster arbeiten auf dem vereinheitlichten Text (klein, ohne Akzente, Doppelgänger-Buchstaben ersetzt, einfache Leerzeichen).
 Nur Schreibweisen nutzen, die JavaScript, Python, .NET und Swift gleich verstehen (keine Rückblicke variabler Länge, keine benannten Gruppen).
+
+## Die Wissenssuche ändern
+
+1. Regel in `suche.json` ändern und die Fassung oben hochzählen. Die Oberfläche zeigt die Fassung bei jedem Suchergebnis.
+2. Einen festen Fall in `tests/suche/faelle.json` ergänzen (Bestand, Anfrage, erwartete Treffer in Reihenfolge).
+3. `python3 tests/suche_faelle.py`: Python und JavaScript müssen für die festen Fälle und für einen zufälligen Bestand
+   dieselben Treffer, dieselbe Reihenfolge und dieselben Punkte liefern.
+
+Der Suchkern rechnet nur mit ganzen Zahlen und eigenen Zeichentabellen, damit er in jeder Sprache dasselbe ergibt. Er kennt
+Wörter, keine Bedeutung. Fassungen in C# und Swift kommen erst dazu, wenn die Apps selbst suchen müssen (Schritt B).
 
 ## Was die Prüfung nicht leistet
 

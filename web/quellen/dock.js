@@ -3,7 +3,7 @@
    der Bereiche statt als Fenster darüber. Die bestehenden Dialoge werden dafür in den Detailbereich
    (#dock) gehängt und ohne Abdunklung geöffnet. Kleine Rückfragen (Bestätigen, Suche, Einstellungen) bleiben Fenster. ===== */
 (()=>{
-  const DOCKED=new Set(["useDlg","tplDlg","toolDlg","runDlg","flowDlg","noteDlg","absDlg","qlDlg"]);
+  const DOCKED=new Set(["useDlg","tplDlg","toolDlg","runDlg","flowDlg","noteDlg","absDlg","qlDlg","wisDlg"]);
   let stack=[];
   const proto=HTMLDialogElement.prototype,modal=proto.showModal;
   const dock=()=>document.getElementById("dock");

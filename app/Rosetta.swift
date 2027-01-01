@@ -115,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var repoDir: URL!
     var dataDir: URL!
     let managed = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen", "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege"]
-    let allFolders = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen", "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege", "anhaenge", "archiv", "export"]
+    let allFolders = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen", "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege", "anhaenge", "archiv", "export", Wissen.ordner]
     /// open tool and website tabs
     var tabs: [WebTab] = []
     // Tab-Schutz: what the app remembers of the running conversation (sites the AI acts on, where the model runs)
@@ -434,7 +434,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         lastSent = Date()
         claudeLink.follow(dataDir)   // a moved data folder keeps its connection to Claude
         let boot: [String: Any] = ["dataDir": dataDir.path, "files": readFiles(), "folders": managed, "platform": "mac",
-                                   "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude"] + (updatesOn ? ["updates"] : []),
+                                   "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur", "sso", "claude", "wissen"] + (updatesOn ? ["updates"] : []),
                                    "team": readTeam().map { $0 as Any } ?? NSNull(), "update": updateState(), "sso": ssoState(), "claude": claudeState(),
                                    "konto": account(), "protokoll": auditFiles(dataDir.appendingPathComponent(auditDir)),
                                    "datenordner": dataDirInfo(),
@@ -690,6 +690,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if let s = body["url"] as? String, let u = URL(string: s) { openSafely(u) }
         case "tab":
             if let s = body["url"] as? String { openTab(s, title: (body["title"] as? String) ?? "") }
+        case "wissen":
+            wissenNachricht(body)
         case "attachPick":
             attachPick((body["id"] as? String) ?? "")
         case "attach":

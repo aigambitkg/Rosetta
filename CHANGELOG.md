@@ -8,6 +8,39 @@ Alle wichtigen Änderungen an Rosetta. Neueste Version oben. Releases heißen se
 
 ## [Unveröffentlicht / Unreleased]
 
+### Wissen: die eigene Wissensbasis, lokal (Harness Phase 4, Schritt A, 01.01.2027, Risiko hoch)
+- **Anlass:** Rosetta kannte Regeln und Abläufe, aber nicht das Wissen der Firma (Richtlinien, Handbücher, Preislisten).
+  Wer etwas nachschlagen wollte, suchte außerhalb. Eine KI hatte keine geprüfte Quelle.
+- **Neuer Bereich „Wissen“ (unter „Mehr“):** Ein Eintrag ist eine Textdatei im neuen Ordner `wissen/` des Datenordners, mit
+  Dateikopf: Titel, Status (Entwurf, gültig, ausgelaufen), verantwortliche Person, Stand, nächste Prüfung, Herkunft,
+  Stichworte. „Gültig“ geht nur mit Text und verantwortlicher Person. Fällige Prüfungen stehen oben.
+- **Suche ohne KI und ohne Netz:** feste Regeln (`harness/suche.json`), gleich gerechnet in JavaScript und Python. Jeder
+  Treffer zeigt die Stelle, den Abschnitt und den Grund (ganzes Wort oder Wortteil). Ausgelaufenes erscheint nur getrennt.
+- **Dateien aufnehmen auf allen Geräten gleich:** PDF, Word, Excel, PowerPoint, OpenDocument und Textdateien liest ein
+  eingebauter Leser in der Oberfläche (`web/quellen/lesen.js`), also auf Mac, Windows und Linux derselbe. Er liest auch PDF
+  mit Bearbeitungsschutz (RC4, AES-128, AES-256). Erst nach Durchsicht und „Speichern“ entsteht ein Eintrag, zunächst als
+  Entwurf. Gespeichert werden der Text und ein Prüfwert der Datei, nicht die Datei selbst.
+- **Die KI liest dieses Wissen noch nicht.** Das folgt mit Schritt B, je Eintrag und nur mit Freigabe. Der Dateikopf trägt
+  dafür schon zwei Felder, beide ab Werk „nein“. Die Claude-Verbindung (MCP) hat keinen Zugriff auf den Ordner.
+- **Freigabe-Protokoll:** Aufnehmen, Ändern und Löschen stehen dort mit Titel, Kennung und Prüfwert, nie mit dem Wortlaut.
+  Gelöschte Einträge gehen als Kopie in den Ordner `archiv/`.
+- **Grenzen:** Gescannte PDF ohne Textschicht brauchen eine Texterkennung, die Rosetta nicht mitbringt. PDF, die ein
+  Kennwort zum Öffnen verlangen, liest Rosetta nicht. Schriften von rechts nach links und Texte ohne Wortabstände
+  (z. B. Chinesisch, Japanisch) werden unvollständig gelesen und gesucht. Die Suche kennt Wörter, keine Bedeutung.
+  Eine ältere App zeigt den Bereich nicht an und lässt die Dateien unberührt.
+- **Sicherheit:** Die Oberfläche kann nur Dateien `<kennung>.md` im Ordner `wissen/` lesen, schreiben und löschen; andere
+  Namen, Verweise und Unterordner weist die App ab. Dieselben 61 Schritte laufen gegen Python, C# und Swift und ergeben
+  dieselben Antworten und Dateien. Text aus Einträgen wird nie als Seite ausgeführt.
+- **Tests:** `suche_faelle.py` (453 Vergleiche Python gegen JavaScript), `lesen_test.js` (27, nur selbst erzeugte Dateien),
+  `wissen_faelle.py` (61 Schritte, drei Sprachen), `wissen.test.js` (10, Deutsch und Englisch), `wissen_test.py`
+  (93, davon der ganze Weg am echten Linux-Programm).
+- **PACE:** P = eigener PR, noch kein Release. A = Bereich nicht nutzen; ohne Einträge ändert sich nichts. C = Vorversion;
+  sie lässt den Ordner `wissen/` unberührt liegen. E = PR zurücknehmen; die Einträge bleiben lesbare Textdateien.
+- *English: New area “Knowledge”: the company's own knowledge base as plain text files with a header (status, responsible
+  person, review date) in the data folder. Search runs on the device with fixed rules, without AI and without network, and
+  shows why each hit was found. PDF, Office and text files are read by a built-in reader that is the same on Mac, Windows and
+  Linux. The AI does not read this knowledge yet (step B, per entry, with approval). Nothing leaves the device.*
+
 ## [2027V0.35] – 01.01.2027 (technische Version 2027.01.01.1)
 
 Enthält die Pull Requests #31 bis #38 (Abschnitte unten): Vertrauensgrenze in den Apps, Eingangsprüfung vor jedem

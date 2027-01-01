@@ -135,7 +135,8 @@ FILES = [
     ("app/Sso.swift", ["tr"], r"//"), ("windows/app/Sso.cs", ["Tr", "Loc"], r"//"), ("linux/rosetta_sso.py", [r"self\.tr"], r'#|"""'),
     ("app/Claude.swift", ["tr"], r"//"), ("windows/app/Claude.cs", ["Tr"], r"//"), ("linux/rosetta_claude.py", [r"self\.tr"], r'#|"""'),
     ("app/Laufspur.swift", ["tr"], r"//"), ("windows/app/Laufspur.cs", ["Tr", "Loc"], r"//"),
-    ("app/PlanLauf.swift", ["tr"], r"//"), ("windows/app/PlanLauf.cs", ["Tr"], r"//"),   # Plan.swift, Plan.cs, rosetta_plan.py: nur Antworten an das Modell
+    ("app/PlanLauf.swift", ["tr"], r"//"), ("windows/app/PlanLauf.cs", ["Tr"], r"//"),
+    ("app/WissenFenster.swift", ["tr"], r"//"), ("windows/app/WissenFenster.cs", ["Tr"], r"//"),   # Wissen.swift, Wissen.cs, rosetta_wissen.py: nur Kennungen, den Wortlaut zeigt die Oberfläche   # Plan.swift, Plan.cs, rosetta_plan.py: nur Antworten an das Modell
     ("linux/rosetta_spur.py", [r"self\.tr"], r'#|"""'),
     ("linux/rosetta_app.py", [r"self\.tr", r"self\.loc", r"app\.tr", "entry"], r'#|"""'), ("linux/rosetta_update.py", [r"self\.tr"], r'#|"""'),
 ]

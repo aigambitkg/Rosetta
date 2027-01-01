@@ -1,0 +1,40 @@
+{
+ "hinweis": "Feste Fälle der Wissenssuche. treffer = Anfang der erwarteten Liste [Eintrag, Abschnitt], genau = die ganze Liste.",
+ "bestaende": {
+  "firma": [
+   {"id": "w-urlaub", "titel": "Urlaubsregelung", "text": "# Antrag\nDer Urlaubsantrag wird spätestens vier Wochen vor Urlaubsbeginn über das Personalportal gestellt.\n\n# Übertragung\nResturlaub verfällt am 31. März des Folgejahres.\n\n# Sonderurlaub\nFür Hochzeit, Geburt oder Umzug gibt es Sonderurlaub."},
+   {"id": "w-reise", "titel": "Reisekostenrichtlinie", "text": "Fahrten mit dem eigenen Pkw werden mit 0,30 € je Kilometer erstattet.\n\nÜbernachtungen bis 120 € pro Nacht. Belege sind einzureichen. Während der Reise gilt kein Urlaub."},
+   {"id": "w-adresse", "titel": "Anschrift", "text": "Muster GmbH, Hauptstraße 5, 50667 Köln. Ansprechpartnerin: Frau Müller."},
+   {"id": "w-leer", "titel": "Noch ohne Inhalt", "text": ""},
+   {"id": "w-en", "titel": "Expense policy", "text": "Travel by train is preferred. Receipts are required for every expense above 20 euros."}
+  ]
+ },
+ "faelle": [
+  {"name": "ein Wort, Titel und Inhalt zuerst", "bestand": "firma", "anfrage": "Urlaub", "treffer": [["w-urlaub", 1]]},
+  {"name": "Wortteil findet Zusammensetzungen", "bestand": "firma", "anfrage": "urlaub", "genau": [["w-urlaub", 1], ["w-urlaub", 2], ["w-urlaub", 3], ["w-reise", 1]]},
+  {"name": "alle Wörter vor einzelnen", "bestand": "firma", "anfrage": "Resturlaub März", "treffer": [["w-urlaub", 2]]},
+  {"name": "ss findet ß", "bestand": "firma", "anfrage": "hauptstrasse", "genau": [["w-adresse", 1]]},
+  {"name": "ue findet ü", "bestand": "firma", "anfrage": "Mueller", "genau": [["w-adresse", 1]]},
+  {"name": "Großschreibung egal", "bestand": "firma", "anfrage": "KÖLN", "genau": [["w-adresse", 1]]},
+  {"name": "Stoppwörter fallen weg", "bestand": "firma", "anfrage": "der die Belege", "worte": ["belege"], "genau": [["w-reise", 1]]},
+  {"name": "nur Stoppwörter bleiben stehen", "bestand": "firma", "anfrage": "der die das", "worte": ["der", "die", "das"]},
+  {"name": "nichts gefunden", "bestand": "firma", "anfrage": "Dienstwagen", "genau": []},
+  {"name": "leere Anfrage", "bestand": "firma", "anfrage": "  ", "worte": [], "genau": []},
+  {"name": "kurzes Wort nur genau", "bestand": "firma", "anfrage": "Pkw", "genau": [["w-reise", 1]]},
+  {"name": "drei Buchstaben kein Wortteil", "bestand": "firma", "anfrage": "lau", "genau": []},
+  {"name": "Zahl", "bestand": "firma", "anfrage": "50667", "genau": [["w-adresse", 1]]},
+  {"name": "Titel allein trifft den ersten Abschnitt", "bestand": "firma", "anfrage": "Reisekostenrichtlinie", "genau": [["w-reise", 1]]},
+  {"name": "Titel ohne Inhalt trifft nichts", "bestand": "firma", "anfrage": "Inhalt", "genau": []},
+  {"name": "englisch", "bestand": "firma", "anfrage": "receipts expense", "genau": [["w-en", 1]]}
+ ],
+ "worte": [
+  {"text": "Ärger mit Café und Übung", "worte": ["aerger", "mit", "cafe", "und", "uebung"]},
+  {"text": "U\u0308bung macht den Meister, Cafe\u0301", "worte": ["uebung", "macht", "den", "meister", "cafe"]},
+  {"text": "E-Mail-Adresse: anna.test@muster.example", "worte": ["mail", "adresse", "anna", "test", "muster", "example"]},
+  {"text": "§ 30 Abs. 2 DSGVO, ISO/IEC 42001:2023", "worte": ["30", "abs", "dsgvo", "iso", "iec", "42001", "2023"]},
+  {"text": "Straße STRASSE ﬁnden œuvre Łódź", "worte": ["strasse", "strasse", "finden", "oeuvre", "lodz"]},
+  {"text": "Ελληνικά Кириллица 日本語", "worte": ["ελληνικά", "кириллица", "日本語"]},
+  {"text": "😀 a b c d1 – — … “Zitat”", "worte": ["d1", "zitat"]},
+  {"text": "", "worte": []}
+ ]
+}

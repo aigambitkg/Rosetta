@@ -23,6 +23,11 @@ python3 tests/tab_host_test.py
 python3 tests/spur_faelle.py
 # Plan mit Freigabe: dieselben Pläne und Schritte gegen Python, JavaScript, C# und Swift (soweit hier vorhanden), gleiche Urteile
 python3 tests/plan_faelle.py
+# Wissen: Suchkern in Python und JavaScript liefert dasselbe; Ordner-Regeln gleich in Python, C# und Swift (soweit hier vorhanden)
+python3 tests/suche_faelle.py
+python3 tests/wissen_faelle.py
+# Eingebauter Leser (PDF, Office, Text) an selbst erzeugten Dateien, ohne Browser
+node tests/lesen_test.js
 # Tor 1 am echten Linux-Programm; überspringt sich selbst, wenn GTK oder ein Bildschirm fehlt.
 GTK_PY=python3
 for p in python3 /usr/bin/python3 /usr/bin/python3.12 /usr/bin/python3.11; do
@@ -34,12 +39,14 @@ if command -v xvfb-run >/dev/null 2>&1; then
   xvfb-run -a "$GTK_PY" tests/plan_test.py
   xvfb-run -a "$GTK_PY" tests/wege_test.py
   xvfb-run -a "$GTK_PY" tests/claude_test.py
+  xvfb-run -a "$GTK_PY" tests/wissen_test.py
 else
   "$GTK_PY" tests/tab_grenze_test.py
   "$GTK_PY" tests/laufspur_test.py
   "$GTK_PY" tests/plan_test.py
   "$GTK_PY" tests/wege_test.py
   "$GTK_PY" tests/claude_test.py
+  "$GTK_PY" tests/wissen_test.py
 fi
 python3 tests/host_texte_test.py
 node tests/alle.js "$@"

@@ -174,6 +174,7 @@ Wichtig im Überblick:
 | `daten/abwesenheiten/` | Abwesenheiten mit Vertretungen (nicht im Repo) | `.json` |
 | `daten/anhaenge/` | angehängte Dateien (PDF, Word, Bilder …); Liste in `einstellungen/anhaenge.json` (nicht im Repo) | beliebig |
 | `daten/archiv/` | gelöschte Vorlagen und ihre Tabellen, mit Datum | `.md` und Tabellenformat |
+| `daten/wissen/` | die Wissensbasis: ein Eintrag je Datei (nicht im Repo) | `.md` mit Dateikopf |
 | `daten/einstellungen/` | Ausgabeformate, Prompt-Raster; lokal: Meine Angaben, Nutzung, MCP-Protokoll | `.json` |
 | `daten/export/` | manuelle JSON-Exporte (nicht im Repo) | `.json` |
 | `web/rosetta.html` | die Oberfläche der App (läuft auch im Browser) | |
@@ -272,6 +273,31 @@ Ausführlich mit Prüfbericht, TOM und Vorlage für das Verarbeitungsverzeichnis
 
 
 - Die App sendet nichts von selbst: kein Tracking, keine Online-Schriften, keine Nachlade-Bibliotheken. Ausnahmen, die du selbst einschaltest: ein Schritt „KI fragen“, den du abschickst (lokales Modell oder, nur mit Freigabe je Ablauf, Anthropic; aus ab Werk), „Neue Versionen anzeigen“ (siehe unten; aus ab Werk) und „Über Firmenkonto bestätigen“ (nur wenn deine Firma es eingerichtet hat und du klickst).
+
+## Wissen
+
+Unter **Mehr > Wissen** liegt das Wissen eurer Firma: Richtlinien, Handbücher, Preislisten, Antworten auf häufige Fragen.
+
+- **Ein Eintrag ist eine Textdatei** im Ordner `wissen/` des Datenordners. Oben steht der Dateikopf: Titel, Status,
+  verantwortliche Person, Stand, nächste Prüfung, Herkunft, Stichworte. Du kannst die Datei auch mit einem Texteditor lesen.
+  Eine Textdatei `name.md`, die jemand von Hand in den Ordner legt (Kleinbuchstaben, Ziffern, Bindestrich), erscheint als Entwurf.
+- **Status:** *Entwurf* wird gefunden und ist als Entwurf gekennzeichnet. *Gültig* heißt: Eine verantwortliche Person steht
+  für den Inhalt ein; ohne Text und ohne verantwortliche Person geht „gültig“ nicht. *Ausgelaufen* erscheint in der Suche
+  nur getrennt unter „Ausgelaufen, gilt nicht mehr“. Ist die nächste Prüfung überschritten, steht der Eintrag oben mit
+  „Prüfung fällig“.
+- **Suchen:** Das Suchfeld sucht mit festen Regeln auf deinem Gerät, ohne KI und ohne Netz. Groß und klein, Umlaute (ä = ae)
+  und Akzente spielen keine Rolle. Ab vier Buchstaben zählt auch ein Wortteil: „urlaub“ findet „Resturlaub“. Unter jedem
+  Treffer steht der Abschnitt und warum er gefunden wurde. Eine Zeile, die mit `#` beginnt, ist eine Überschrift und teilt
+  den Text in Abschnitte.
+- **Datei aufnehmen:** PDF, Word, Excel, PowerPoint, OpenDocument und Textdateien (höchstens 25 MB). Rosetta liest den Text
+  auf deinem Gerät, auf Mac, Windows und Linux mit demselben eingebauten Leser, und zeigt ihn dir zur Durchsicht. Erst
+  „Speichern“ legt den Eintrag an, als Entwurf. Die Datei selbst bleibt, wo sie ist; Rosetta merkt sich ihren Namen und
+  einen Prüfwert.
+- **Was nicht geht:** Gescannte PDF ohne Textschicht (dafür bräuchte es eine Texterkennung), PDF mit Kennwort zum Öffnen,
+  Schriften von rechts nach links und Sprachen ohne Wortabstände nur unvollständig. Rosetta sagt es dir beim Aufnehmen.
+- **Die KI liest dieses Wissen noch nicht.** Das kommt mit einer späteren Version, je Eintrag und nur mit deiner Freigabe.
+- **Löschen** legt eine Kopie in den Ordner `archiv/`. Aufnehmen, Ändern und Löschen stehen im Freigabe-Protokoll mit Titel
+  und Prüfwert, nie mit dem Wortlaut.
 
 ## Abläufe mit Entscheidungen
 

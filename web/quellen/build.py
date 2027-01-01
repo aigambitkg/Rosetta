@@ -5,7 +5,7 @@ import os
 D = os.path.dirname(os.path.abspath(__file__))
 r = lambda n: open(os.path.join(D, n), encoding='utf-8').read()
 app = r('app.js')
-for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js', 'wege.js'), ('/*@@STANDARDS@@*/', 'standards.js', 'inventar.js'), ('/*@@CHAT@@*/', 'plan.js', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js', 'laufspur.js', 'probelauf.js', 'sso.js', 'claude.js')):
+for marker, *parts in (('/*@@ABLAUF_KERN@@*/', 'ablauf-kern.js', 'startpakete.js'), ('/*@@ABLAUF_UI@@*/', 'ablauf-ui.js', 'wege.js'), ('/*@@STANDARDS@@*/', 'standards.js', 'inventar.js'), ('/*@@CHAT@@*/', 'plan.js', 'chat.js', 'update.js'), ('/*@@START@@*/', 'start.js', 'team.js', 'protokoll.js', 'laufspur.js', 'probelauf.js', 'sso.js', 'claude.js', 'lesen.js', 'wissen.js')):
     assert app.count(marker) == 1, marker
     app = app.replace(marker, '\n'.join(r(x) for x in parts))
 # version of the MCP server in this release: Rosetta sees by it whether the extension in Claude is out of date
@@ -17,7 +17,7 @@ import json
 H = os.path.join(D, '..', '..', 'harness')
 rules = json.dumps(json.load(open(os.path.join(H, 'regeln.json'), encoding='utf-8')), ensure_ascii=True, separators=(',', ':')).replace('</', '<\\/')
 assert app.count('/*@@HARNESS@@*/') == 1
-app = app.replace('/*@@HARNESS@@*/', 'const HARNESS_REGELN=' + rules + ';\n' + open(os.path.join(H, 'pruefung.js'), encoding='utf-8').read())
+app = app.replace('/*@@HARNESS@@*/', 'const HARNESS_REGELN=' + rules + ';\n' + open(os.path.join(H, 'pruefung.js'), encoding='utf-8').read() + '\nconst SUCHE_REGELN=' + json.dumps(json.load(open(os.path.join(H, 'suche.json'), encoding='utf-8')), ensure_ascii=True, separators=(',', ':')).replace('</', '<\\/') + ';\n' + open(os.path.join(H, 'suche.js'), encoding='utf-8').read())
 page = r('head.html') + r('schrift.css') + r('style.css') + r('ablauf.css') + r('design.css') + r('start.css') + '</style>\n</head>\n' + r('body.html') + '<script data-cockpit>\n' + 'window.ROSETTA_EN=' + r('sprache-en.json').strip() + ';\nwindow.ROSETTA_PACKS_EN=' + r('startpakete-en.json').strip() + ';\nwindow.ROSETTA_START_EN=' + r('startinhalte-en.json').strip() + ';\n' + r('sprache.js') + '\n</script>\n<script data-cockpit>\n' + app + '\n' + r('fx.js') + '\n' + r('dock.js') + '\n' + r('textfeld.js') + '\n</script>\n</body>\n</html>\n'
 import base64
 ICONS = os.path.join(D, '..', '..', 'icons')
