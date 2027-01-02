@@ -42,6 +42,7 @@ import rosetta_claude as rc  # noqa: E402
 import rosetta_pruefung as rp  # noqa: E402  (Eingangsprüfung, erzeugt von harness/einbauen.py)
 import rosetta_plan as rq  # noqa: E402  (Plan mit Freigabe)
 import rosetta_spur as rl  # noqa: E402  (Laufspur der KI)
+import rosetta_wissen as rw  # noqa: E402  (Wissensbasis)
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "rosetta")
@@ -49,7 +50,7 @@ CONFIG_FILE = os.path.join(CONFIG_DIR, "einstellungen.json")
 INHALTE_DIR = os.path.join(CONFIG_DIR, "laufinhalte")   # contents of AI runs: only with the switch on, encrypted, never in the data folder
 MANAGED = ["tools", "vorlagen", "prompts", "schnellzugriffe", "einstellungen", "tabellen",
            "aufgaben", "protokolle", "abwesenheiten", "ablaeufe", "auftraege", "vorschlaege"]
-ALL_FOLDERS = MANAGED + ["anhaenge", "archiv", "export"]
+ALL_FOLDERS = MANAGED + ["anhaenge", "archiv", "export", rw.ORDNER]
 # Team-Standard: a folder the company already shares (OneDrive, Drive, Nextcloud ...). Rosetta reads it; only "Gestalten" writes.
 TEAM_SUB = ["tools", "schnellzugriffe", "ablaeufe", "vorlagen", "prompts", "einstellungen"]
 TEAM_SETTINGS = {"standards.json", "erste-woche.json", "team-vorgaben.json"}
@@ -721,7 +722,7 @@ class RosettaApp:
         self.last_sent = time.time()
         rc.nachziehen(self.data_dir)   # a moved data folder keeps its connection to Claude
         boot = {"dataDir": self.data_dir, "files": self.read_files(), "folders": MANAGED, "platform": "linux",
-                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur"] + (["updates"] if ru.UPDATE_KEY else []) + ["sso", "claude"],
+                "features": ["tabs", "anhaenge", "ki", "chat", "team", "protokoll", "laufspur"] + (["updates"] if ru.UPDATE_KEY else []) + ["sso", "claude", "wissen"],
                 "team": self.read_team(), "update": self.update_state(), "sso": self.sso_state(), "claude": self.claude_state(),
                 "konto": self.account(), "protokoll": self.audit_files(os.path.join(self.data_dir, AUDIT_DIR)),
                 "datenordner": self.data_dir_info(), "laufspurGeloescht": spur_weg, "laufInhalte": self.inhalte_state()}
@@ -915,6 +916,8 @@ class RosettaApp:
             self.attach_pick(str(body.get("id") or ""))
         elif kind == "attach":
             self.attach_data(body)
+        elif kind == "wissen":
+            self.wissen(body)
         elif kind == "openAttachment":
             self.open_attachment(str(body.get("datei") or ""))
         elif kind == "removeAttachment":
@@ -2885,6 +2888,47 @@ class RosettaApp:
                 return self.chat_reply(rid, data, err, check)
             GLib.idle_add(done)
         threading.Thread(target=work, daemon=True).start()
+
+    # ---------- Wissensbasis (Harness Phase 4, Schritt A): entries as files in „wissen“, rules in rosetta_wissen.py ----------
+    def wissen(self, body):
+        rid, op = str(body.get("id") or ""), str(body.get("op") or "")
+        if op == "lesen":
+            res = rw.lesen(self.data_dir)
+        elif op == "speichern":
+            res = rw.speichern(self.data_dir, body.get("name"), body.get("content"))
+        elif op == "loeschen":
+            res = rw.loeschen(self.data_dir, body.get("name"))
+        elif op == "datei":
+            res = self.wissen_datei()
+        else:
+            res = {"ok": False, "fehler": "unbekannt"}
+        self.js("window.__appWissen&&window.__appWissen(" + json.dumps(rid) + "," + json.dumps(res, ensure_ascii=False) + ");")
+
+    def wissen_datei(self):
+        """The person picks one file. Rosetta reads it, nothing more: no copy is kept, nothing is opened or run."""
+        path = self.wissen_waehlen()
+        if not path:
+            return {"ok": False, "abgebrochen": True}
+        res = rw.datei(path)
+        if res.get("ok") and path.lower().endswith(".pdf"):
+            # the reader of the page comes first, the same on every system; pdftotext only steps in where that one cannot read the file
+            text = self.pdf_text(path)
+            if text:
+                res["text"], res["weg"] = text[:rw.MAX_TEXT], "pdftotext"
+        return res
+
+    def wissen_waehlen(self):
+        dlg = Gtk.FileChooserDialog(title=self.tr("Datei ins Wissen aufnehmen", "Add a file to the knowledge base"), transient_for=self.window, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(self.tr("Abbrechen", "Cancel"), Gtk.ResponseType.CANCEL, self.tr("Aufnehmen", "Add"), Gtk.ResponseType.ACCEPT)
+        flt = Gtk.FileFilter()
+        flt.set_name(self.tr("PDF, Word, Excel, PowerPoint, Text", "PDF, Word, Excel, PowerPoint, text"))
+        for ext in rw.ARTEN:
+            flt.add_pattern("*." + ext)
+            flt.add_pattern("*." + ext.upper())
+        dlg.add_filter(flt)
+        path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else ""
+        dlg.destroy()
+        return path or ""
 
     # ---------- attachments ----------
     def attach_dir(self):

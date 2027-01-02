@@ -52,6 +52,7 @@
               <button type="button" role="menuitem" data-area="prompt">Prompts</button>
               <button type="button" role="menuitem" data-area="notes">Notizen</button>
               <button type="button" role="menuitem" data-area="inv" id="invMenu">Inventar</button>
+              <button type="button" role="menuitem" data-area="wis" id="wisMenu" hidden>Wissen</button>
             </span></span>
         </div>
         <div class="tpl-tools">
@@ -102,6 +103,7 @@
       </div>
       <div id="stdArea" hidden></div>
       <div id="invArea" hidden></div>
+      <div id="wisArea" hidden data-no-i18n></div>
       <div id="notesArea" hidden>
         <div class="notes-grid">
           <section class="notes-col" aria-labelledby="absHead">
@@ -878,6 +880,15 @@
     <div class="dlg-head"><h2 id="invDlgH"></h2></div>
     <div class="dlg-body" id="invDlgBody"></div>
     <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" data-close>Abbrechen</button><button class="btn primary" type="button" id="invDlgSave" data-primary>Speichern</button></div>
+  </div>
+</dialog>
+
+<!-- Wissen: one entry of the knowledge base (filled by wissen.js) -->
+<dialog id="wisDlg" aria-labelledby="wisDlgH" style="width:min(760px,calc(100vw - 24px))" data-no-i18n>
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="wisDlgH"></h2></div>
+    <div class="dlg-body" id="wisDlgBody"></div>
+    <div class="dlg-foot"><button class="btn danger" type="button" id="wisDlgDel"></button><span class="spacer"></span><button class="btn" type="button" data-close id="wisDlgNo"></button><button class="btn primary" type="button" id="wisDlgSave" data-primary></button></div>
   </div>
 </dialog>
 

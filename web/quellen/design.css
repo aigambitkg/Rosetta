@@ -544,3 +544,27 @@ details.inv-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:1
 .inv-box>summary{cursor:pointer;font-weight:800}.inv-box .cnt{color:var(--muted);font-weight:400;font-size:.85rem}
 .inv-checks{display:flex;gap:4px 14px;flex-wrap:wrap;font-weight:400}
 .cov-inv{margin:0 0 10px}
+
+/* Wissen: entries of the knowledge base */
+.wis-bar .cnt{color:var(--muted);font-size:.78rem}
+.wis-bar button[aria-pressed="true"] .cnt{color:inherit}
+.wis-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:10px 12px;margin:0 0 8px}
+.wis-top{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.wis-title{border:0;background:none;padding:0;font:inherit;font-family:var(--font-display);font-weight:700;font-size:1rem;color:var(--ink);cursor:pointer;text-align:left}
+.wis-title:hover{text-decoration:underline}
+.wis-chips{display:flex;gap:4px;flex-wrap:wrap}
+.wis-chip{border:1px solid var(--line-strong);border-radius:var(--r-pill);padding:1px 8px;font-size:.76rem;color:var(--muted);white-space:nowrap}
+.wis-chip.wis-gueltig{border-color:var(--brand);color:var(--ink)}
+.wis-chip.wis-faellig{background:var(--gold);border-color:var(--gold);color:#111}
+.wis-chip.wis-ausgelaufen{text-decoration:line-through}
+.wis-meta,.wis-where,.wis-why,.wis-info{color:var(--muted);font-size:.82rem}
+.wis-info{margin:0 0 8px}
+.wis-hit{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.wis-snip{font-size:.92rem;margin:3px 0;overflow-wrap:anywhere}
+.wis-snip mark{background:var(--gold);color:#111;border-radius:2px;padding:0 1px}
+.wis-warn{border:1px solid var(--gold);border-radius:var(--r-sm);padding:8px 10px;margin:0 0 10px;font-size:.88rem}
+.wis-old{margin-top:10px}
+.wis-old summary{cursor:pointer;color:var(--muted);font-size:.88rem;margin-bottom:8px}
+.wis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.wis-grid{grid-template-columns:1fr}}
+#wisText{font-family:var(--font-mono,ui-monospace,monospace);font-weight:400;font-size:.86rem;min-height:220px;resize:vertical}

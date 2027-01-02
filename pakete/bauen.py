@@ -142,7 +142,7 @@ def linux_deb(ver):
     opt = os.path.join(root, "opt", "rosetta")
     common(opt, opt)
     shutil.rmtree(os.path.join(opt, "dokumente"), ignore_errors=True)
-    for n in ("rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_claude.py", "rosetta_pruefung.py", "rosetta_plan.py", "rosetta_spur.py"):
+    for n in ("rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_claude.py", "rosetta_pruefung.py", "rosetta_plan.py", "rosetta_spur.py", "rosetta_wissen.py"):
         cp(f"linux/{n}", os.path.join(opt, n))
     cp("icons/rosetta.png", os.path.join(opt, "rosetta.png"))
     cp("icons/rosetta-512.png", os.path.join(root, "usr", "share", "icons", "hicolor", "512x512", "apps", "rosetta.png"))
@@ -187,7 +187,7 @@ def main():
     shutil.rmtree(lin, ignore_errors=True)
     setup = os.path.join(lin, "setup")
     common(lin, setup)
-    for n in ("rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_claude.py", "rosetta_pruefung.py", "rosetta_plan.py", "rosetta_spur.py", "installer.py", "deinstallieren.py"):
+    for n in ("rosetta_app.py", "rosetta_update.py", "rosetta_sso.py", "rosetta_claude.py", "rosetta_pruefung.py", "rosetta_plan.py", "rosetta_spur.py", "rosetta_wissen.py", "installer.py", "deinstallieren.py"):
         cp(f"linux/{n}", os.path.join(setup, n))
     cp("icons/rosetta.png", os.path.join(setup, "rosetta.png"))
     cp("linux/Rosetta installieren", os.path.join(lin, "Rosetta installieren"))

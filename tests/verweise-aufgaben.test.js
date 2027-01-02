@@ -61,7 +61,7 @@ module.exports = async function () {
     const p = await open();
     const r = await p.run(() => ({ main: [...document.querySelectorAll(".main-tabs > .tab[data-area]")].map(b => b.dataset.area), more: [...document.querySelectorAll("#moreMenu [data-area]")].map(b => b.dataset.area) }));
     eq(r.main, ["start", "flow", "tpl", "std"]);
-    eq(r.more, ["todo", "prompt", "notes", "inv"]);
+    eq(r.more, ["todo", "prompt", "notes", "inv", "wis"]);   // "wis" (Wissen) is only shown in an app that knows the folder
     await p.run(() => document.querySelector('#moreMenu [data-area=todo]').click());
     eq(await p.run(() => [area, document.querySelector("#todoArea").hidden, document.querySelector("#moreBtn").textContent.trim()]), ["todo", false, "Aufgaben ▾"]);
   });

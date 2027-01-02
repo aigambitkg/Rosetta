@@ -3406,11 +3406,11 @@ function renderArea(){
   document.querySelectorAll("[data-area]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.area===area)));
   const pr=area==="prompt",plan=area==="todo"||area==="notes";
   $("#tplOverview").hidden=area!=="tpl";$("#promptArea").hidden=!pr;$("#boardSort").hidden=!pr;
-  if(area==="inv"&&!inventoryOn(state))area="std";$("#stdArea").hidden=area!=="std";$("#invArea").hidden=area!=="inv";if($("#invMenu"))$("#invMenu").hidden=!inventoryOn(state);$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
+  if(area==="inv"&&!inventoryOn(state))area="std";$("#stdArea").hidden=area!=="std";$("#invArea").hidden=area!=="inv";if(area==="wis"&&!WISSEN_OK)area="std";if($("#invMenu"))$("#invMenu").hidden=!inventoryOn(state);$(".tpl-tools").hidden=area==="start";renderMore();$("#todoArea").hidden=area!=="todo"||!PLAN_OK;$("#notesArea").hidden=area!=="notes"||!PLAN_OK;$("#planNotice").hidden=!plan||PLAN_OK;
   $("#work").classList.toggle("wide",pr||area==="notes");
-  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard",inv:"Tool hinzufügen"}[area];
+  $("#newTplBtn").textContent={start:"",flow:"Neuer Ablauf",tpl:"Neue Vorlage",prompt:"Neuer Prompt",todo:"Neue Aufgabe",notes:"Neue Notiz",std:"Neuer Standard",inv:"Tool hinzufügen",wis:"Neuer Eintrag"}[area];
   $("#newTplBtn").hidden=area==="flow"||area==="todo";
-  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …",inv:"Inventar durchsuchen …"}[area];
+  $("#tplSearch").placeholder={start:"",flow:"Abläufe und Tools finden …",tpl:"Vorlagen durchsuchen …",prompt:"Prompts durchsuchen …",todo:"Aufgaben durchsuchen …",notes:"Notizen durchsuchen …",std:"Standards durchsuchen …",inv:"Inventar durchsuchen …",wis:"Wissen durchsuchen …"}[area];
   $("#tplSearch").setAttribute("aria-label",area==="flow"?"Abläufe und Tools finden":"Suchen");
   if(window.RosettaFx)RosettaFx.tabLine();
 }
@@ -3452,7 +3452,7 @@ function movePrompt(id,target){
   const other=promptsOf().find(x=>x.cell===target);
   if(other)other.cell=p.cell;p.cell=target;commit();
 }
-function render(){applyTheme();renderSummary();renderAwayChip();renderMyTasks();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderInventory();renderToolCard();renderQuick();renderSync();}
+function render(){applyTheme();renderSummary();renderAwayChip();renderMyTasks();renderKeys();renderFilterBar();renderArea();renderStart();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();renderStandards();renderInventory();renderWissen();renderToolCard();renderQuick();renderSync();}
 
 /* ---------- Toast & confirm ---------- */
 let toastT;
@@ -4568,7 +4568,7 @@ document.addEventListener("click",e=>{
   if(el.classList.contains("empty")&&el.dataset.cell!==undefined){openTplDlg(null,{kind:"prompt",cell:Number(el.dataset.cell)});return;}
   if(el.dataset.kind!==undefined){kindFilter=el.dataset.kind;renderTemplates();return;}
 });
-$("#newTplBtn").addEventListener("click",()=>{if(area==="flow"){openFlowDlg(null);return;}if(area==="std"){openStdDlg(null);return;}if(area==="inv"){openToolDlg(null);return;}if(area==="todo"){$("#todoInput").focus();return;}if(area==="notes"){openNoteDlg(null);return;}openTplDlg(null,area==="prompt"?{kind:"prompt"}:null);});
+$("#newTplBtn").addEventListener("click",()=>{if(area==="flow"){openFlowDlg(null);return;}if(area==="std"){openStdDlg(null);return;}if(area==="inv"){openToolDlg(null);return;}if(area==="wis"){wisOpen(null);return;}if(area==="todo"){$("#todoInput").focus();return;}if(area==="notes"){openNoteDlg(null);return;}openTplDlg(null,area==="prompt"?{kind:"prompt"}:null);});
 /* grid: double click fills, drag and drop moves (swaps with an occupied cell), Alt + arrow keys move the selected tile */
 $("#board").addEventListener("dblclick",e=>{const t=e.target.closest("[data-prompt]");if(t)openUseDlg(t.dataset.prompt);});
 $("#board").addEventListener("dragstart",e=>{const t=e.target.closest("[data-prompt]");if(!t)return;dragPrompt=t.dataset.prompt;t.classList.add("dragging");try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragPrompt);}catch(x){}});
@@ -4594,7 +4594,7 @@ function renderAuditSet(){const c=auditVerify(auditFiles,false);$("#auditSetStat
 $("#auditOpen").addEventListener("click",()=>{if($("#setDlg").open)$("#setDlg").close();openAudit();});
 $("#pkgBtn").addEventListener("click",()=>{if($("#setDlg").open)$("#setDlg").close();openPkg();});
 $("#tplSearch").addEventListener("input",()=>{query=$("#tplSearch").value.trim();renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();});
-$("#tplSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("#tplSearch").value="";query="";renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();}else if(e.key==="Enter"){if(area==="flow"){const f=document.querySelector("#flowArea [data-flow-run]");if(f)f.click();return;}if(area==="notes"){const n=document.querySelector("#noteList [data-note]");if(n)openNoteDlg(n.dataset.note);return;}if(area==="todo")return;const first=area==="prompt"?document.querySelector("#board .ptile.hit"):document.querySelector("#tplOverview [data-use]");if(first)openUseDlg(first.dataset.use||first.dataset.prompt);}});
+$("#tplSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("#tplSearch").value="";query="";renderFlows();renderTemplates();renderBoard();renderTodo();renderNotes();}else if(e.key==="Enter"){if(area==="flow"){const f=document.querySelector("#flowArea [data-flow-run]");if(f)f.click();return;}if(area==="notes"){const n=document.querySelector("#noteList [data-note]");if(n)openNoteDlg(n.dataset.note);return;}if(area==="todo"||area==="wis")return;const first=area==="prompt"?document.querySelector("#board .ptile.hit"):document.querySelector("#tplOverview [data-use]");if(first)openUseDlg(first.dataset.use||first.dataset.prompt);}});
 document.querySelectorAll("dialog").forEach(d=>d.addEventListener("keydown",e=>{
   if(e.key!=="Enter"||e.isComposing||e.shiftKey||d.id==="palette")return;
   const tg=e.target;if(!tg.matches||!tg.matches("input:not([type=checkbox]):not([type=color]):not([type=file])"))return;

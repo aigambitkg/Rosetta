@@ -142,7 +142,7 @@ $("#startArea")&&$("#startArea").addEventListener("click",e=>{
 });
 
 /* ---------- "Mehr": Vorlagen, Prompts, Protokolle sind da, aber nicht im Weg ---------- */
-const MORE_AREAS={todo:"Aufgaben",prompt:"Prompts",notes:"Notizen",inv:"Inventar"};
+const MORE_AREAS={todo:"Aufgaben",prompt:"Prompts",notes:"Notizen",inv:"Inventar",wis:"Wissen"};
 function renderMore(){
   const b=$("#moreBtn");if(!b)return;const inMore=!!MORE_AREAS[area];
   b.setAttribute("aria-selected",String(inMore));b.firstChild.textContent=inMore?MORE_AREAS[area]+" ":"Mehr ";

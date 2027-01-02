@@ -29,10 +29,19 @@ async function open(opts = {}) {
   if (opts.update) boot.update = opts.update;
   if (opts.sso) boot.sso = opts.sso;
   if (opts.claude) boot.claude = opts.claude;
+  if (opts.wissen) await page.addInitScript(w => { window.__wissen = w; }, opts.wissen);
   await page.addInitScript(b => {
     window.__posts = [];
     window.webkit = { messageHandlers: { cockpitApp: { postMessage: o => { window.__posts.push(JSON.parse(JSON.stringify(o)));
       /* the played app confirms every line of the approval log; window.__auditFail plays a log that cannot be written */
+      /* the played app keeps the knowledge folder in window.__wissen (name -> content); window.__wissenDatei plays the file the person picks */
+      if (o && o.type === "wissen" && o.id) { const W = window.__wissen = window.__wissen || {}; let r = { ok: false, fehler: "unbekannt" };
+        if (window.__wissenFail) r = { ok: false, fehler: window.__wissenFail };
+        else if (o.op === "lesen") r = { ok: true, eintraege: Object.keys(W).sort().map(k => ({ name: k, content: W[k] })), zuviel: false, uebersprungen: 0 };
+        else if (o.op === "speichern") { if (!/^[a-z0-9][a-z0-9-]{0,62}\.md$/.test(o.name)) r = { ok: false, fehler: "name" }; else { W[o.name] = o.content; r = { ok: true }; } }
+        else if (o.op === "loeschen") { delete W[o.name]; r = { ok: true }; }
+        else if (o.op === "datei") r = window.__wissenDatei || { ok: false, abgebrochen: true };
+        setTimeout(() => window.__appWissen && window.__appWissen(o.id, r), 0); }
       if (o && o.type === "audit" && o.id) setTimeout(() => window.__appAudit && window.__appAudit(o.id, !window.__auditFail), 0); } } } };
     window.__COCKPIT_APP = b;
   }, boot);
